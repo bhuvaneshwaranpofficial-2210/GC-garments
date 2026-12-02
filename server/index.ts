@@ -25,11 +25,11 @@ const __dirname = path.dirname(__filename);
 import { uri, connectToMongoDB, disconnectFromMongoDB } from './db';
 
 export const app = express();
-const PORT = process.env.PORT || 5000;
+const PORT = Number(process.env.PORT) || 5000;
 
 const ALLOWED_ORIGINS = (
   process.env.ALLOWED_ORIGINS ||
-  'http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://localhost:5173,http://localhost:5000,https://garments-u131.onrender.com'
+  'http://localhost:3000,http://127.0.0.1:3000,http://localhost:3001,http://localhost:5173,http://localhost:5000,https://garments-u131.onrender.com,https://girirajcitygarments.com,https://www.girirajcitygarments.com'
 )
   .split(',')
   .map((o) => o.trim())
@@ -743,10 +743,10 @@ app.use((req: Request, res: Response, next) => {
 
 // Start Server
 if (process.env.NODE_ENV !== 'test') {
-  app.listen(PORT, () => {
+  app.listen(PORT, '0.0.0.0', () => {
     console.log(`====================================================`);
     console.log(`GIRIRAJ GARMENTS ERP BACKEND SERVER`);
-    console.log(`Listening on http://localhost:${PORT}`);
+    console.log(`Listening on http://0.0.0.0:${PORT}`);
     console.log(`API Health: http://localhost:${PORT}/api/health`);
     console.log(`====================================================`);
   });
