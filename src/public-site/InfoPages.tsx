@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { CatalogItem } from './ShopPage';
 import { api } from '../services/api';
 import { CheckCircle2, Trash2, ShoppingBag, Building2, Phone, Mail, MapPin, AlertCircle } from 'lucide-react';
+import { GCG_FAQ_ITEMS } from '../data/faqItems';
+export { GCG_FAQ_ITEMS };
 
 export const BulkEnquiryPage: React.FC = () => {
   const [enquiryId, setEnquiryId] = useState<string | null>(null);
@@ -344,45 +346,6 @@ export const CartPage: React.FC<{
   );
 };
 
-export const GCG_FAQ_ITEMS = [
-  {
-    q: 'What is Giriraj City Garments?',
-    a: 'Giriraj City Garments is an Indian ethnic wear boutique and bespoke ladies tailoring house specialising in custom blouses, kurthis, sarees, anarkalis, and fusion wear, guided by our promise: Your Style. Your Fit. Your Comfort. Our Satisfaction.',
-  },
-  {
-    q: 'What clothing categories are available?',
-    a: 'We offer eight core women’s fashion categories — Gagra Top, Skirt Top, Jean Top, Kurthi, Short Top, Long Top, Anarkali / Frock, and Sarees — available as ready-to-wear selections or tailored to your personal measurements.',
-  },
-  {
-    q: 'How does custom tailoring work at Giriraj City Garments?',
-    a: 'Select your garment category in our Guided Tailoring flow, customise neckline, sleeve, lining, and fit preferences, enter or reuse your saved measurements, review your quotation, confirm your order, and track every production stage.',
-  },
-  {
-    q: 'Can customers customise blouse and kurthi designs online?',
-    a: 'Yes. Our interactive Design Studio lets you select garment silhouette, fabric, colour, front neck, back neck, sleeve style, sleeve length, border, lining, and embellishments with live front, back, and side previews before handing off to tailoring.',
-  },
-  {
-    q: 'How do customers submit measurements?',
-    a: 'You can enter body measurements in inches or centimetres during Guided Tailoring, upload customer design reference photos, or reuse your saved master measurement profile linked to your Customer Register Number (R.NO).',
-  },
-  {
-    q: 'How are custom tailoring quotations provided?',
-    a: 'Once you complete garment selection, styling details, and measurement submission, Giriraj City Garments provides a transparent itemised quotation covering stitching, lining, design work, and advance payment before production begins.',
-  },
-  {
-    q: 'How can customers track their tailoring or storefront orders?',
-    a: 'Visit the Track Order page and enter your Order Number or Bill Number to check live production progress across cutting, stitching, quality control, and dispatch milestones.',
-  },
-  {
-    q: 'How do customers contact Giriraj City Garments or request bulk orders?',
-    a: 'Use our Contact page for individual consultations and alteration support, or submit institutional, festive group, and boutique requirements through our Bulk Enquiry page.',
-  },
-  {
-    q: 'What are the payment and delivery policies?',
-    a: 'Orders support advance confirmation with transparent balance tracking prior to store pickup or dispatch. Each garment undergoes quality inspection before handover.',
-  },
-];
-
 export const FAQPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavigate }) => {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
@@ -428,7 +391,7 @@ export const FAQPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavi
             }}
             className="px-5 py-2.5 bg-[#B99A67] hover:bg-[#a68652] text-[#292625] text-xs font-bold uppercase tracking-wider"
           >
-            Book Custom Tailoring
+            Start Guided Tailoring
           </a>
           <a
             href="/design-studio"
@@ -438,7 +401,7 @@ export const FAQPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavi
                 onNavigate('DESIGN_STUDIO');
               }
             }}
-            className="px-5 py-2.5 border border-[#F8F5EF]/50 hover:bg-[#3E111E] text-[#F8F5EF] text-xs font-bold uppercase tracking-wider"
+            className="px-5 py-2.5 border border-[#DED5CA] text-[#F8F5EF] hover:bg-white/10 text-xs font-bold uppercase tracking-wider"
           >
             Open Design Studio
           </a>
@@ -451,12 +414,12 @@ export const FAQPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavi
 export const NotFoundPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavigate }) => {
   return (
     <div className="max-w-2xl mx-auto px-4 py-20 text-center space-y-5">
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#B99A67]">404 — Page Not Found</p>
-      <h1 className="font-luxury-serif text-4xl text-[#571B2A]">
-        We couldn&apos;t find that page.
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#B99A67]">404 · Page Not Found</p>
+      <h1 className="font-luxury-serif text-3xl sm:text-4xl text-[#571B2A]">
+        This Page Could Not Be Found
       </h1>
-      <p className="text-sm text-[#625C57] max-w-md mx-auto">
-        The link may have moved or no longer exists. Explore our collections, custom tailoring studio, or return to the homepage.
+      <p className="text-sm text-[#625C57]">
+        The requested Giriraj City Garments page may have moved or no longer exists. Explore our collections or return to the homepage.
       </p>
       <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
         <a
