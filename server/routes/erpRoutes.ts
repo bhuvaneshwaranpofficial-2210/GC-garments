@@ -1,8 +1,7 @@
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
-import path from 'path';
-import fs from 'fs';
 import { UserModel } from '../models/User';
+import { saveBinaryImageToMongo, MAX_MEDIA_FILE_SIZE_BYTES } from '../services/mediaStorageService';
 import { CustomerModel } from '../models/Customer';
 import { OrderModel } from '../models/Order';
 import { InventoryItemModel, StockMovementModel } from '../models/Inventory';
@@ -1438,21 +1437,11 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   const hasBase64Image = (urls: string[] = []): boolean =>
     urls.some((u) => typeof u === 'string' && u.trim().startsWith('data:'));
 
-  const uploadDir = path.resolve(process.cwd(), 'public', 'uploads', 'catalog');
-  if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir, { recursive: true });
-  }
-
+  // SECURITY & PERSISTENCE (Stage 02 F-07): All catalog images are stored as binaries
+  // in MongoDB Atlas (media_assets / media_gridfs) via memoryStorage — never on local disk.
   const catalogUpload = multer({
-    storage: multer.diskStorage({
-      destination: (_req, _file, cb) => cb(null, uploadDir),
-      filename: (_req, file, cb) => {
-        const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
-        const safeBase = path.basename(file.originalname, ext).replace(/[^a-zA-Z0-9_-]/g, '_');
-        cb(null, `${Date.now()}-${safeBase}${ext}`);
-      },
-    }),
-    limits: { fileSize: 5 * 1024 * 1024, files: 8 },
+    storage: multer.memoryStorage(),
+    limits: { fileSize: MAX_MEDIA_FILE_SIZE_BYTES, files: 8 },
     fileFilter: (_req, file, cb) => {
       const allowed = ['image/jpeg', 'image/png', 'image/webp'];
       if (allowed.includes(file.mimetype)) {
@@ -1468,7 +1457,10 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     requireAuth,
     requireStaff,
     (req: AuthenticatedRequest, res: Response) => {
-      catalogUpload.array('images', 8)(req as any, res as any, (err: any) => {
+      if (!isDbConnected()) {
+        return res.status(503).json({ error: 'Database unavailable for media upload' });
+      }
+      catalogUpload.array('images', 8)(req as any, res as any, async (err: any) => {
         if (err) {
           return res.status(400).json({ error: err.message || 'Image upload failed' });
         }
@@ -1477,14 +1469,38 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
           return res.status(400).json({ error: 'No image files uploaded' });
         }
         const angle = String(req.body?.angle || 'front');
-        const uploaded = files.map((f, idx) => ({
-          url: `/uploads/catalog/${f.filename}`,
-          angle,
-          isPrimary: idx === 0,
-          size: f.size,
-          mimeType: f.mimetype,
-        }));
-        res.status(201).json({ files: uploaded });
+        const branchId = req.user?.branchIds?.[0] || 'BR-001';
+        const uploadedBy = req.user?.username || 'STAFF';
+
+        try {
+          const uploaded = [];
+          for (let idx = 0; idx < files.length; idx++) {
+            const f = files[idx];
+            const saved = await saveBinaryImageToMongo({
+              buffer: f.buffer,
+              originalFilename: f.originalname,
+              declaredMimeType: f.mimetype,
+              uploadedBy,
+              branchId,
+              category: 'CATALOG_PRODUCT',
+              title: String(req.body?.title || f.originalname || 'Catalog Image'),
+              notes: `Catalog image (${angle})`,
+            });
+            uploaded.push({
+              fileId: saved.fileId,
+              url: saved.url,
+              angle,
+              isPrimary: idx === 0,
+              size: saved.fileSize,
+              mimeType: saved.mimeType,
+              storageType: saved.storageType,
+              checksum: saved.checksum,
+            });
+          }
+          res.status(201).json({ files: uploaded });
+        } catch (uploadErr: any) {
+          return res.status(400).json({ error: uploadErr?.message || 'Invalid image content' });
+        }
       });
     }
   );
