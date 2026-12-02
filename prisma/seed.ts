@@ -55,34 +55,28 @@ export async function seedCoreRbacAndDefaults() {
     return;
   }
 
-  for (const [code, description] of Object.entries(PERMISSION_DESCRIPTIONS)) {
-    await prisma.permission.upsert({
-      where: { code },
-      update: { description },
-      create: { code, description },
-    });
-  }
+  await prisma.permission.createMany({
+    data: Object.entries(PERMISSION_DESCRIPTIONS).map(([code, description]) => ({ code, description })),
+    skipDuplicates: true,
+  });
 
+  await prisma.role.createMany({
+    data: (Object.keys(ROLE_PERMISSIONS) as UserRole[]).map((roleCode) => ({
+      code: roleCode,
+      displayName: ROLE_DISPLAY_NAMES[roleCode] || roleCode,
+      description: `${ROLE_DISPLAY_NAMES[roleCode] || roleCode} role`,
+    })),
+    skipDuplicates: true,
+  });
+
+  const rpRows: Array<{ roleCode: string; permissionCode: string }> = [];
   for (const [roleCode, perms] of Object.entries(ROLE_PERMISSIONS) as Array<[UserRole, Record<string, boolean>]>) {
-    await prisma.role.upsert({
-      where: { code: roleCode },
-      update: { displayName: ROLE_DISPLAY_NAMES[roleCode] || roleCode },
-      create: {
-        code: roleCode,
-        displayName: ROLE_DISPLAY_NAMES[roleCode] || roleCode,
-        description: `${ROLE_DISPLAY_NAMES[roleCode] || roleCode} role`,
-      },
-    });
-
     for (const [permCode, enabled] of Object.entries(perms)) {
-      if (enabled) {
-        await prisma.rolePermission.upsert({
-          where: { roleCode_permissionCode: { roleCode, permissionCode: permCode } },
-          update: {},
-          create: { roleCode, permissionCode: permCode },
-        });
-      }
+      if (enabled) rpRows.push({ roleCode, permissionCode: permCode });
     }
+  }
+  if (rpRows.length > 0) {
+    await prisma.rolePermission.createMany({ data: rpRows, skipDuplicates: true });
   }
 
   await prisma.branch.upsert({
