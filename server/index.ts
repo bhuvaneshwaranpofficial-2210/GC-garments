@@ -12,6 +12,12 @@ import { BranchModel } from './models/Branch';
 import { hashPassword, requireAuth, requireStaff, requirePermission } from './middleware/auth';
 import { createErpRouter } from './routes/erpRoutes';
 import { createMediaRouter, createLegacyMediaFallbackHandler } from './routes/mediaRoutes';
+import {
+  getPermanentRedirectTarget,
+  generateDynamicSitemapXml,
+  generateRobotsTxt,
+  serveSpaWithSeo,
+} from './services/seoService';
 import { syncProductionJobsForOrder } from './services/productionJobService';
 import { validateAndPrepareOrderMutation } from './services/orderMutationService';
 import { SAMPLE_ORDERS } from '../src/data/sampleData';
@@ -729,14 +735,40 @@ app.delete('/api/tailors/:id', async (req: Request, res: Response) => {
   }
 });
 
-// Serve static frontend files from Vite build in production (e.g. Render)
-const distPath = path.resolve(__dirname, '../dist');
-app.use(express.static(distPath));
-
-// Fallback to index.html for SPA client-side routing (Express 5 compatible)
+// Canonical domain & legacy public URL 301 permanent redirects (single-hop, no redirect chains)
 app.use((req: Request, res: Response, next) => {
   if (req.method === 'GET' && !req.path.startsWith('/api')) {
-    return res.sendFile(path.join(distPath, 'index.html'));
+    const target = getPermanentRedirectTarget(req);
+    if (target) {
+      return res.redirect(301, target);
+    }
+  }
+  next();
+});
+
+// Dynamic Sitemap & Robots.txt
+app.get('/sitemap.xml', async (_req: Request, res: Response) => {
+  const xml = await generateDynamicSitemapXml(isDbConnected);
+  res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.send(xml);
+});
+
+app.get('/robots.txt', (_req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.send(generateRobotsTxt());
+});
+
+// Serve static frontend files from Vite build in production
+const distPath = path.resolve(__dirname, '../dist');
+app.use(express.static(distPath, { index: false }));
+
+// Fallback to index.html with server-side route SEO injection & real HTTP 404 for unknown routes
+app.use(async (req: Request, res: Response, next) => {
+  if (req.method === 'GET' && !req.path.startsWith('/api')) {
+    await serveSpaWithSeo(req, res, distPath, isDbConnected);
+    return;
   }
   next();
 });
