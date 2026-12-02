@@ -15,7 +15,6 @@ export type PublicPage =
   | 'HOME'
   | 'SHOP'
   | 'COLLECTIONS'
-  | 'DESIGN_STUDIO'
   | 'TAILORING'
   | 'TRACKING'
   | 'BULK'
@@ -64,7 +63,6 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
     { id: 'SHOP', href: '/shop', label: 'Shop' },
     { id: 'COLLECTIONS', href: '/collections', label: 'Collections', hasMega: true },
     { id: 'TAILORING', href: '/custom-tailoring', label: 'Custom Tailoring' },
-    { id: 'DESIGN_STUDIO', href: '/design-studio', label: 'Design Studio' },
     { id: 'ABOUT', href: '/about', label: 'Our Story' },
     { id: 'CONTACT', href: '/contact', label: 'Contact' },
   ];
@@ -213,13 +211,6 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                   className="block text-[#571B2A] hover:underline cursor-pointer"
                 >
                   Shop All Ready-to-Wear &rarr;
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleNav('DESIGN_STUDIO')}
-                  className="block text-[#292625] hover:text-[#571B2A] cursor-pointer"
-                >
-                  Enter Custom Design Studio &rarr;
                 </button>
                 <button
                   type="button"

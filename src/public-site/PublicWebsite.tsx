@@ -12,7 +12,7 @@ import { BulkEnquiryPage, AboutPage, ContactPage, CartPage, CartEntry, FAQPage, 
 import { CheckoutPage } from './CheckoutPage';
 import { CartDrawer } from './CartDrawer';
 import { ProductDetailPage } from './ProductDetailPage';
-import { DesignStudioPage, DesignStudioConfig } from './DesignStudioPage';
+import type { DesignStudioConfig } from './DesignStudioPage';
 import {
   PUBLIC_PAGE_PATHS,
   PUBLIC_SEO_META,
@@ -232,17 +232,6 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
             onOpenProduct={handleOpenProduct}
           />
         )}
-        {activePage === 'DESIGN_STUDIO' && (
-          <DesignStudioPage
-            loggedInCustomer={loggedInCustomer}
-            onNavigateAccount={() => setActivePage('ACCOUNT')}
-            onProceedToTailoring={(cfg) => {
-              setStudioDesignConfig(cfg);
-              setTailoringCategory(cfg.garmentCategory || cfg.garmentName || 'Blouse');
-              setActivePage('TAILORING');
-            }}
-          />
-        )}
         {activePage === 'TAILORING' && (
           <TailoringPage
             initialCategory={tailoringCategory}
@@ -294,7 +283,7 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
             onSelectProduct={handleOpenProduct}
             onAddToCart={handleAddToCart}
             onBuyNow={handleBuyNow}
-            onCustomizeInStudio={() => setActivePage('DESIGN_STUDIO')}
+            onCustomizeInStudio={() => handleBookTailoring('Blouse')}
             onContactSupport={() => setActivePage('CONTACT')}
             wishlist={wishlist}
             onToggleWishlist={toggleWishlist}

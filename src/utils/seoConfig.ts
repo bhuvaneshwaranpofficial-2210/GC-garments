@@ -84,7 +84,6 @@ export const PUBLIC_PAGE_PATHS: Record<PublicPage, string> = {
   SHOP: '/shop',
   COLLECTIONS: '/collections',
   PRODUCT: '/products',
-  DESIGN_STUDIO: '/design-studio',
   TAILORING: '/custom-tailoring',
   TRACKING: '/track-order',
   BULK: '/bulk-enquiry',
@@ -147,17 +146,6 @@ export const PUBLIC_SEO_META: Record<PublicPage, RouteSeoMeta> = {
       { name: 'Product', path: '/products' },
     ],
   },
-  DESIGN_STUDIO: {
-    title: 'Custom Design Studio | Giriraj City Garments',
-    description:
-      'Visualise and customise blouse, kurthi, and ethnic garment silhouettes, fabrics, colours, necklines, sleeves, and borders in the Giriraj Design Studio.',
-    canonicalPath: '/design-studio',
-    robots: 'index, follow',
-    breadcrumbs: [
-      { name: 'Home', path: '/' },
-      { name: 'Design Studio', path: '/design-studio' },
-    ],
-  },
   TAILORING: {
     title: 'Custom Tailoring & Guided Measurements | Giriraj City Garments',
     description:
@@ -169,16 +157,10 @@ export const PUBLIC_SEO_META: Record<PublicPage, RouteSeoMeta> = {
       { name: 'Custom Tailoring', path: '/custom-tailoring' },
     ],
   },
-  TRACKING: {
-    title: 'Track Your Order | Giriraj City Garments',
-    description: 'Check live cutting, stitching, quality control, and dispatch milestones for your Giriraj City Garments order.',
-    canonicalPath: '/track-order',
-    robots: 'noindex, nofollow',
-  },
   BULK: {
-    title: 'Bulk & Boutique Enquiries | Giriraj City Garments',
+    title: 'Bulk & Institutional Orders | Giriraj City Garments',
     description:
-      'Submit bulk, festive group, uniform, or boutique tailoring enquiries directly to Giriraj City Garments.',
+      'Submit bulk, boutique, and group tailoring enquiries directly to Giriraj City Garments.',
     canonicalPath: '/bulk-enquiry',
     robots: 'index, follow',
     breadcrumbs: [
@@ -279,7 +261,6 @@ export function parsePublicRoute(pathname: string): ParsedPublicRoute {
   }
 
   if (lower === '/custom-tailoring' || lower === '/tailoring') return { page: 'TAILORING' };
-  if (lower === '/design-studio') return { page: 'DESIGN_STUDIO' };
   if (lower === '/track-order' || lower === '/track') return { page: 'TRACKING' };
   if (lower === '/bulk-enquiry') return { page: 'BULK' };
   if (lower === '/about') return { page: 'ABOUT' };
