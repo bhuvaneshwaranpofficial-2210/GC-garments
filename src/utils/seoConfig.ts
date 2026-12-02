@@ -157,6 +157,13 @@ export const PUBLIC_SEO_META: Record<PublicPage, RouteSeoMeta> = {
       { name: 'Custom Tailoring', path: '/custom-tailoring' },
     ],
   },
+  TRACKING: {
+    title: 'Track Your Order | Giriraj City Garments',
+    description:
+      'Track your Giriraj City Garments tailoring or online order across cutting, stitching, quality check, and dispatch.',
+    canonicalPath: '/track-order',
+    robots: 'noindex, nofollow',
+  },
   BULK: {
     title: 'Bulk & Institutional Orders | Giriraj City Garments',
     description:
