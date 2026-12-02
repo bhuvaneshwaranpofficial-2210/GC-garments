@@ -359,7 +359,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 onClick={onCustomizeInStudio}
                 className="px-3.5 py-1.5 bg-white border border-[#292625] hover:border-[#571B2A] text-[#292625] hover:text-[#571B2A] text-xs font-semibold rounded-sm shrink-0 cursor-pointer transition-colors"
               >
-                Try Studio
+                Book Custom Fit
               </button>
             </div>
           )}
