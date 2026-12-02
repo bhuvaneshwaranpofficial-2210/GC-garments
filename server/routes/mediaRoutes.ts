@@ -8,10 +8,10 @@ import {
   canAccessBranch,
   extractToken,
   verifyAuthToken,
-  TEMPORARY_BYPASS_AUTH,
+  isDevAuthBypassEnabled,
 } from '../middleware/auth';
 import { OrderModel } from '../models/Order';
-import { MediaAssetModel } from '../models/MediaAsset';
+import { MediaAssetModel, PUBLIC_MEDIA_CATEGORIES } from '../models/MediaAsset';
 import {
   MAX_MEDIA_FILE_SIZE_BYTES,
   saveBinaryImageToMongo,
@@ -219,9 +219,72 @@ export function createMediaRouter(isDbConnected: () => boolean) {
     }
   );
 
+  // Central ERP Media Library listing (authenticated staff only, supports category & search filter)
+  router.get(
+    '/library',
+    requireAuth,
+    requireStaff,
+    requirePermission('read'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+      try {
+        const category = String(req.query.category || '').trim();
+        const q = String(req.query.q || '').trim();
+        const filter: any = { isDeleted: false };
+        if (category && category !== 'ALL') filter.category = category;
+        if (q) {
+          const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+          filter.$or = [
+            { title: regex },
+            { altText: regex },
+            { originalFilename: regex },
+            { fileId: regex },
+            { tags: regex },
+          ];
+        }
+        const docs = await MediaAssetModel.find(filter).sort({ uploadedAt: -1 }).limit(200).lean();
+        res.json({ media: docs.map(toMediaDTO) });
+      } catch (err: any) {
+        res.status(500).json({ error: err?.message || 'Failed to load media library' });
+      }
+    }
+  );
+
+  // Update Media SEO metadata (altText, title, tags, category) without modifying binary
+  router.patch(
+    '/:fileId',
+    requireAuth,
+    requireStaff,
+    requirePermission('update'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+      try {
+        const updates: Record<string, any> = {};
+        if (typeof req.body?.title === 'string') updates.title = req.body.title.trim().slice(0, 200);
+        if (typeof req.body?.altText === 'string') updates.altText = req.body.altText.trim().slice(0, 300);
+        if (typeof req.body?.notes === 'string') updates.notes = req.body.notes.trim().slice(0, 1000);
+        if (Array.isArray(req.body?.tags)) {
+          updates.tags = req.body.tags.map((t: any) => String(t).trim()).filter(Boolean).slice(0, 20);
+        }
+        if (Object.keys(updates).length === 0) {
+          return res.status(400).json({ error: 'No valid metadata fields provided' });
+        }
+        const updated = await MediaAssetModel.findOneAndUpdate(
+          { fileId: String(req.params.fileId), isDeleted: false },
+          { $set: updates },
+          { new: true }
+        ).lean();
+        if (!updated) return res.status(404).json({ error: 'Image not found' });
+        res.json({ media: toMediaDTO(updated) });
+      } catch (err: any) {
+        res.status(500).json({ error: err?.message || 'Failed to update media metadata' });
+      }
+    }
+  );
+
   // Stream / retrieve image binary from MongoDB Atlas
-  // Public storefront catalog assets (category === 'CATALOG_PRODUCT') are readable publicly;
-  // customer/order reference images enforce strict authentication, RBAC, and branch/customer ownership.
+  // Public storefront website assets (CATALOG_PRODUCT, HERO_BANNER, CATEGORY_BANNER, etc.) are readable publicly;
+  // private customer/order reference images enforce strict authentication, RBAC, and branch/customer ownership.
   router.get(
     '/:fileId',
     async (req: AuthenticatedRequest, res: Response) => {
@@ -231,11 +294,11 @@ export function createMediaRouter(isDbConnected: () => boolean) {
         if (!result) return res.status(404).json({ error: 'Image not found' });
 
         const { meta, buffer, stream } = result;
-        if (meta.category !== 'CATALOG_PRODUCT') {
+        if (!PUBLIC_MEDIA_CATEGORIES.includes(meta.category)) {
           const token = extractToken(req);
           const payload = token ? verifyAuthToken(token) : null;
           if (!payload) {
-            if (TEMPORARY_BYPASS_AUTH && process.env.NODE_ENV !== 'test') {
+            if (isDevAuthBypassEnabled()) {
               req.user = {
                 userId: 'USR-ADMIN-01',
                 username: 'admin',
