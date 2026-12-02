@@ -1,9 +1,14 @@
 User-agent: *
 Allow: /
+Allow: /assets/
+Allow: /api/media/
 Disallow: /admin
+Disallow: /erp/
+Disallow: /staff/
 Disallow: /api/
 Disallow: /cart
 Disallow: /checkout
 Disallow: /account
+Disallow: /track-order
 
 Sitemap: https://girirajcitygarments.com/sitemap.xml
