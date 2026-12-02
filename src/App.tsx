@@ -37,6 +37,7 @@ const OnlineOrdersManagementView = lazy(() => import('./modules/orders/OnlineOrd
 import { StaffLoginPage, StaffUser } from './components/StaffLoginPage';
 import { api } from './services/api';
 import { getDefaultModuleForRole, isModuleAllowedForRole } from './utils/rbac';
+import { ERP_MODULE_PATHS, isErpPathname, pathnameToErpModule } from './utils/seoConfig';
 
 const PageLoader: React.FC = () => (
   <div className="flex items-center justify-center p-12 text-sm font-semibold text-[#77717D]">
@@ -75,7 +76,6 @@ const MainLayout: React.FC<{
   const [isDemoOpen, setIsDemoOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
-  // Reactive desktop detection so sidebar offset updates on window resize
   const [isDesktop, setIsDesktop] = useState(() => window.innerWidth >= 1024);
   useEffect(() => {
     const handleResize = () => setIsDesktop(window.innerWidth >= 1024);
@@ -84,21 +84,44 @@ const MainLayout: React.FC<{
   }, []);
 
   useEffect(() => {
+    const initialMod = pathnameToErpModule(window.location.pathname);
+    if (initialMod && isModuleAllowedForRole(staffUser.role, initialMod as any) && initialMod !== activeModule) {
+      setActiveModule(initialMod as any);
+    }
+    const onPopState = () => {
+      const mod = pathnameToErpModule(window.location.pathname);
+      if (mod && isModuleAllowedForRole(staffUser.role, mod as any)) {
+        setActiveModule(mod as any);
+      }
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [staffUser.role]);
+
+  useEffect(() => {
     if (!isModuleAllowedForRole(staffUser.role, activeModule)) {
       setActiveModule(getDefaultModuleForRole(staffUser.role));
+      return;
     }
+    const targetPath = ERP_MODULE_PATHS[activeModule];
+    if (targetPath && window.location.pathname !== targetPath) {
+      window.history.pushState({ erpModule: activeModule }, '', targetPath);
+    }
+    document.title = `Giriraj City Garments ERP — ${activeModule.replace(/_/g, ' ')}`;
+    let robots = document.querySelector('meta[name="robots"]');
+    if (!robots) {
+      robots = document.createElement('meta');
+      robots.setAttribute('name', 'robots');
+      document.head.appendChild(robots);
+    }
+    robots.setAttribute('content', 'noindex, nofollow');
   }, [staffUser.role, activeModule, setActiveModule]);
 
-  // Only show modal when explicitly triggered (sidebar/header Orders now opens dedicated page)
   const isOrdersModalVisible = isOrdersOpen;
-
-  // Reactive sidebar offset: 260px expanded, 76px collapsed (desktop only; mobile uses drawer overlay)
   const sidebarWidth = isDesktop ? (isSidebarCollapsed ? 76 : 260) : 0;
 
   return (
     <div className="min-h-screen flex bg-[#F5F1F7] text-[#302936]">
-      
-      {/* Toast Alert */}
       {toastMessage && (
         <div className="fixed top-20 right-4 sm:right-6 z-100 animate-in fade-in slide-in-from-top-4 duration-200">
           <div className={`px-4 py-3 rounded-xl shadow-lg border flex items-center gap-2.5 font-bold text-[15px] ${
@@ -116,7 +139,6 @@ const MainLayout: React.FC<{
         </div>
       )}
 
-      {/* Sticky / Fixed Side Navigation Bar */}
       <SidebarNav
         isMobileOpen={isMobileSidebarOpen}
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
@@ -127,14 +149,10 @@ const MainLayout: React.FC<{
         onLogout={onLogout}
       />
 
-      {/* Main Content Area — reactive to sidebar collapse state */}
-      {/* paddingLeft matches sidebar: 260px expanded, 76px collapsed (desktop only) */}
       <div
         className="flex-1 flex flex-col min-w-0 transition-all duration-300"
         style={sidebarWidth > 0 ? { paddingLeft: `${sidebarWidth}px` } : undefined}
       >
-        
-        {/* Top Header with Hamburger and Department Switcher */}
         <Header 
           onOpenSearch={() => setIsSearchOpen(true)} 
           onOpenOrders={() => setActiveModule('ORDERS')}
@@ -142,10 +160,8 @@ const MainLayout: React.FC<{
           onToggleMobileMenu={() => setIsMobileSidebarOpen(prev => !prev)}
         />
 
-        {/* Content Container */}
         <div className="flex-1 flex flex-col">
           <Suspense fallback={<PageLoader />}>
-          {/* Conditional Module Routing */}
           {activeModule === 'OVERVIEW' ? (
             <main className="flex-1 w-full min-w-0">
               <ManagementOverviewDashboard onOpenOrder={(ord) => setSelectedDetailOrder(ord)} />
@@ -216,34 +232,21 @@ const MainLayout: React.FC<{
               <SettingsView />
             </main>
           ) : (
-            /* FRONT_DESK: Customer Management, Order Entry & Measurement Entry */
             <div className="flex-1 flex flex-col w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
-              {/* 2-Step Front Desk Pipeline Indicator */}
               <StepIndicator />
-
-              {/* Workflow Step Pages (Front Desk: Step 1 Customer & Order Entry, Step 2 Master Measurements) */}
               <main className="flex-1 pb-44 pt-3 w-full">
                 {currentStep === 1 && <Page1Customer onOpenSearch={() => setIsSearchOpen(true)} />}
                 {currentStep >= 2 && <Page2Measurements />}
               </main>
-
-              {/* Sticky Bottom Actions Bar */}
               <BottomNav />
             </div>
           )}
           </Suspense>
-
         </div>
-
       </div>
 
-      {/* Customer Search Modal */}
-      <CustomerSearchModal 
-        isOpen={isSearchOpen} 
-        onClose={() => setIsSearchOpen(false)} 
-      />
+      <CustomerSearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
 
-      {/* Orders Book Modal */}
       <OrderListModal 
         isOpen={isOrdersModalVisible} 
         onClose={() => {
@@ -254,7 +257,6 @@ const MainLayout: React.FC<{
         }} 
       />
 
-      {/* Universal Order Detail Inspector */}
       <OrderDetailModal 
         order={selectedDetailOrder}
         onClose={() => setSelectedDetailOrder(null)}
@@ -262,13 +264,8 @@ const MainLayout: React.FC<{
         onOpenStitching={() => setActiveModule('STITCHING_DEPT')}
       />
 
-      {/* Demo Tour Station Modal */}
-      <DemoModeModal 
-        isOpen={isDemoOpen} 
-        onClose={() => setIsDemoOpen(false)} 
-      />
+      <DemoModeModal isOpen={isDemoOpen} onClose={() => setIsDemoOpen(false)} />
 
-      {/* Centralized WhatsApp Notification Modal */}
       <WhatsAppNotificationModal
         order={whatsAppModalOrder}
         defaultTemplate={whatsAppDefaultTemplate}
@@ -276,7 +273,6 @@ const MainLayout: React.FC<{
         onClose={closeWhatsAppModal}
         onRecordNotification={(orderId, record) => recordNotificationLog(orderId, record)}
       />
-
     </div>
   );
 };
@@ -292,14 +288,36 @@ const TEMP_BYPASS_ADMIN_USER: StaffUser = {
 };
 
 export function App() {
-  const [isAdminMode, setIsAdminMode] = useState(() => {
-    const params = new URLSearchParams(window.location.search);
-    return params.get('portal') === 'admin' || window.location.pathname.startsWith('/admin');
-  });
+  const [isAdminMode, setIsAdminMode] = useState(() =>
+    isErpPathname(window.location.pathname, window.location.search)
+  );
   const [staffUser, setStaffUser] = useState<StaffUser | null>(
     TEMPORARY_BYPASS_STAFF_LOGIN ? TEMP_BYPASS_ADMIN_USER : null
   );
   const [authChecked, setAuthChecked] = useState(TEMPORARY_BYPASS_STAFF_LOGIN);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setIsAdminMode(isErpPathname(window.location.pathname, window.location.search));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const openAdminPortal = () => {
+    const target = staffUser ? '/erp/dashboard' : '/staff/login';
+    if (!isErpPathname(window.location.pathname, window.location.search)) {
+      window.history.pushState({ erp: true }, '', target);
+    }
+    setIsAdminMode(true);
+  };
+
+  const openPublicWebsite = () => {
+    if (isErpPathname(window.location.pathname, window.location.search)) {
+      window.history.pushState({ page: 'HOME' }, '', '/');
+    }
+    setIsAdminMode(false);
+  };
 
   useEffect(() => {
     if (TEMPORARY_BYPASS_STAFF_LOGIN) return;
@@ -330,18 +348,18 @@ export function App() {
         ) : !staffUser ? (
           <StaffLoginPage
             onLoginSuccess={(user) => setStaffUser(user)}
-            onBackToPublic={() => setIsAdminMode(false)}
+            onBackToPublic={openPublicWebsite}
           />
         ) : (
           <MainLayout
             staffUser={staffUser}
             onLogout={handleLogout}
-            onOpenPublicWebsite={() => setIsAdminMode(false)}
+            onOpenPublicWebsite={openPublicWebsite}
           />
         )
       ) : (
         <Suspense fallback={<PageLoader />}>
-          <PublicWebsite onOpenAdmin={() => setIsAdminMode(true)} />
+          <PublicWebsite onOpenAdmin={openAdminPortal} />
         </Suspense>
       )}
     </OrderProvider>

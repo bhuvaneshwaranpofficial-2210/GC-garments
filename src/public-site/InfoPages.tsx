@@ -343,3 +343,159 @@ export const CartPage: React.FC<{
     </div>
   );
 };
+
+export const GCG_FAQ_ITEMS = [
+  {
+    q: 'What is Giriraj City Garments?',
+    a: 'Giriraj City Garments is an Indian ethnic wear boutique and bespoke ladies tailoring house specialising in custom blouses, kurthis, sarees, anarkalis, and fusion wear, guided by our promise: Your Style. Your Fit. Your Comfort. Our Satisfaction.',
+  },
+  {
+    q: 'What clothing categories are available?',
+    a: 'We offer eight core women’s fashion categories — Gagra Top, Skirt Top, Jean Top, Kurthi, Short Top, Long Top, Anarkali / Frock, and Sarees — available as ready-to-wear selections or tailored to your personal measurements.',
+  },
+  {
+    q: 'How does custom tailoring work at Giriraj City Garments?',
+    a: 'Select your garment category in our Guided Tailoring flow, customise neckline, sleeve, lining, and fit preferences, enter or reuse your saved measurements, review your quotation, confirm your order, and track every production stage.',
+  },
+  {
+    q: 'Can customers customise blouse and kurthi designs online?',
+    a: 'Yes. Our interactive Design Studio lets you select garment silhouette, fabric, colour, front neck, back neck, sleeve style, sleeve length, border, lining, and embellishments with live front, back, and side previews before handing off to tailoring.',
+  },
+  {
+    q: 'How do customers submit measurements?',
+    a: 'You can enter body measurements in inches or centimetres during Guided Tailoring, upload customer design reference photos, or reuse your saved master measurement profile linked to your Customer Register Number (R.NO).',
+  },
+  {
+    q: 'How are custom tailoring quotations provided?',
+    a: 'Once you complete garment selection, styling details, and measurement submission, Giriraj City Garments provides a transparent itemised quotation covering stitching, lining, design work, and advance payment before production begins.',
+  },
+  {
+    q: 'How can customers track their tailoring or storefront orders?',
+    a: 'Visit the Track Order page and enter your Order Number or Bill Number to check live production progress across cutting, stitching, quality control, and dispatch milestones.',
+  },
+  {
+    q: 'How do customers contact Giriraj City Garments or request bulk orders?',
+    a: 'Use our Contact page for individual consultations and alteration support, or submit institutional, festive group, and boutique requirements through our Bulk Enquiry page.',
+  },
+  {
+    q: 'What are the payment and delivery policies?',
+    a: 'Orders support advance confirmation with transparent balance tracking prior to store pickup or dispatch. Each garment undergoes quality inspection before handover.',
+  },
+];
+
+export const FAQPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavigate }) => {
+  return (
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+      <header className="space-y-2 border-b border-[#DED5CA] pb-6">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#B99A67]">
+          YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.
+        </p>
+        <h1 className="font-luxury-serif text-3xl sm:text-4xl text-[#571B2A]">
+          Frequently Asked Questions
+        </h1>
+        <p className="text-sm text-[#625C57] max-w-2xl">
+          Clear answers about shopping Giriraj City Garments collections, custom blouse and kurthi tailoring, Design Studio customisation, measurements, quotations, and order tracking.
+        </p>
+      </header>
+
+      <section aria-label="FAQ List" className="space-y-4">
+        {GCG_FAQ_ITEMS.map((item, idx) => (
+          <article
+            key={idx}
+            className="bg-white border border-[#DED5CA] p-5 sm:p-6 space-y-2"
+          >
+            <h2 className="font-luxury-serif text-xl text-[#292625]">{item.q}</h2>
+            <p className="text-sm text-[#625C57] leading-relaxed">{item.a}</p>
+          </article>
+        ))}
+      </section>
+
+      <section className="bg-[#571B2A] text-[#F8F5EF] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="font-luxury-serif text-2xl">Ready to begin your custom garment?</h2>
+          <p className="text-xs sm:text-sm text-[#DED5CA]">
+            Explore ready-to-wear collections, open the Design Studio, or book guided tailoring.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          <a
+            href="/custom-tailoring"
+            onClick={(e) => {
+              if (onNavigate) {
+                e.preventDefault();
+                onNavigate('TAILORING');
+              }
+            }}
+            className="px-5 py-2.5 bg-[#B99A67] hover:bg-[#a68652] text-[#292625] text-xs font-bold uppercase tracking-wider"
+          >
+            Book Custom Tailoring
+          </a>
+          <a
+            href="/design-studio"
+            onClick={(e) => {
+              if (onNavigate) {
+                e.preventDefault();
+                onNavigate('DESIGN_STUDIO');
+              }
+            }}
+            className="px-5 py-2.5 border border-[#F8F5EF]/50 hover:bg-[#3E111E] text-[#F8F5EF] text-xs font-bold uppercase tracking-wider"
+          >
+            Open Design Studio
+          </a>
+        </div>
+      </section>
+    </div>
+  );
+};
+
+export const NotFoundPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavigate }) => {
+  return (
+    <div className="max-w-2xl mx-auto px-4 py-20 text-center space-y-5">
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#B99A67]">404 — Page Not Found</p>
+      <h1 className="font-luxury-serif text-4xl text-[#571B2A]">
+        We couldn&apos;t find that page.
+      </h1>
+      <p className="text-sm text-[#625C57] max-w-md mx-auto">
+        The link may have moved or no longer exists. Explore our collections, custom tailoring studio, or return to the homepage.
+      </p>
+      <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+        <a
+          href="/"
+          onClick={(e) => {
+            if (onNavigate) {
+              e.preventDefault();
+              onNavigate('HOME');
+            }
+          }}
+          className="px-6 py-2.5 bg-[#571B2A] hover:bg-[#3E111E] text-white text-xs font-bold uppercase tracking-wider"
+        >
+          Return Home
+        </a>
+        <a
+          href="/shop"
+          onClick={(e) => {
+            if (onNavigate) {
+              e.preventDefault();
+              onNavigate('SHOP');
+            }
+          }}
+          className="px-6 py-2.5 border border-[#571B2A] text-[#571B2A] hover:bg-[#571B2A]/5 text-xs font-bold uppercase tracking-wider"
+        >
+          Browse Shop
+        </a>
+        <a
+          href="/custom-tailoring"
+          onClick={(e) => {
+            if (onNavigate) {
+              e.preventDefault();
+              onNavigate('TAILORING');
+            }
+          }}
+          className="px-6 py-2.5 border border-[#DED5CA] text-[#292625] hover:border-[#571B2A] text-xs font-bold uppercase tracking-wider"
+        >
+          Custom Tailoring
+        </a>
+      </div>
+    </div>
+  );
+};
