@@ -109,39 +109,55 @@ function wrapSemanticPageShell(opts: {
   }
 
   const headerHtml = [
-    '<header style="padding:16px 24px;border-bottom:1px solid #DED5CA;display:flex;justify-content:space-between;align-items:center;font-family:\'DM Sans\',sans-serif;">',
-    '  <a href="/" style="font-weight:700;color:#571B2A;text-decoration:none;">Giriraj City Garments</a>',
-    '  <nav aria-label="Primary">',
-    '    <a href="/shop">Shop</a> · ',
-    '    <a href="/collections">Collections</a> · ',
-    '    <a href="/custom-tailoring">Custom Tailoring</a> · ',
-    '    <a href="/design-studio">Design Studio</a> · ',
-    '    <a href="/about">Our Story</a> · ',
-    '    <a href="/faq">FAQ</a> · ',
-    '    <a href="/contact">Contact</a>',
-    '  </nav>',
+    '<style>',
+    '@keyframes gcgPulseBar { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }',
+    '.gcg-ssr-nav a { color:#625C57;text-decoration:none;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:500; }',
+    '.gcg-ssr-nav a:hover { color:#571B2A; }',
+    '.gcg-ssr-hero { background:linear-gradient(135deg,#571B2A 0%,#3E111E 100%);color:#F8F5EF;border:1px solid rgba(185,154,103,0.35);padding:36px 32px;margin-bottom:28px; }',
+    '.gcg-ssr-bar { width:200px;height:2px;background:rgba(255,255,255,0.2);overflow:hidden;margin-top:16px; }',
+    '.gcg-ssr-bar > div { width:45%;height:100%;background:#B99A67;animation:gcgPulseBar 1.4s infinite ease-in-out; }',
+    '</style>',
+    '<div style="background:#3E111E;color:#F8F5EF;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;padding:6px 24px;border-bottom:1px solid rgba(185,154,103,0.3);font-family:\'DM Sans\',sans-serif;">YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.</div>',
+    '<header style="padding:14px 24px;background:rgba(255,255,255,0.96);border-bottom:1px solid #DED5CA;font-family:\'DM Sans\',sans-serif;">',
+    '  <div style="max-width:1280px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">',
+    '    <a href="/" style="display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#4A101E;">',
+    '      <svg viewBox="0 0 120 120" fill="none" style="width:34px;height:34px;" aria-hidden="true"><path d="M84 36H34C27.3726 36 22 41.3726 22 48V72C22 78.6274 27.3726 84 34 84H86C92.6274 84 98 78.6274 98 72V60H64" stroke="#4A101E" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M72 28V24C72 17.3726 66.6274 12 60 12H52C45.3726 12 40 17.3726 40 24V96C40 102.627 45.3726 108 52 108H60C66.6274 108 72 102.627 72 96V60H54" stroke="#4A101E" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    '      <span><strong style="display:block;font-family:\'DM Serif Display\',serif;font-size:1.2rem;letter-spacing:0.08em;line-height:1;color:#4A101E;">GIRIRAJ</strong><span style="display:block;font-size:9px;letter-spacing:0.24em;text-transform:uppercase;color:#4A101E;margin-top:2px;">CITY GARMENTS</span></span>',
+    '    </a>',
+    '    <nav class="gcg-ssr-nav" aria-label="Primary" style="display:flex;gap:18px;flex-wrap:wrap;">',
+    '      <a href="/shop">Shop</a>',
+    '      <a href="/collections">Collections</a>',
+    '      <a href="/custom-tailoring">Custom Tailoring</a>',
+    '      <a href="/about">Our Story</a>',
+    '      <a href="/faq">FAQ</a>',
+    '      <a href="/contact">Contact</a>',
+    '    </nav>',
+    '  </div>',
     '</header>',
   ].join('\n');
 
   const footerHtml = [
-    '<footer style="margin-top:48px;padding:24px;border-top:1px solid #DED5CA;font-family:\'DM Sans\',sans-serif;font-size:0.85rem;color:#625C57;">',
-    '  <p><strong>Giriraj City Garments</strong> — YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.</p>',
-    '  <nav aria-label="Footer">',
-    '    <a href="/shop">Shop</a> · <a href="/collections">Collections</a> · <a href="/custom-tailoring">Custom Tailoring</a> · <a href="/design-studio">Design Studio</a> · <a href="/bulk-enquiry">Bulk Enquiry</a> · <a href="/faq">FAQ</a> · <a href="/contact">Contact</a>',
-    '  </nav>',
+    '<footer style="margin-top:48px;padding:28px 24px;background:#571B2A;color:#DED5CA;border-top:1px solid #3E111E;font-family:\'DM Sans\',sans-serif;font-size:0.85rem;">',
+    '  <div style="max-width:1280px;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;">',
+    '    <p style="margin:0;"><strong style="color:#FFFFFF;">Giriraj City Garments</strong> — YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.</p>',
+    '    <nav aria-label="Footer" style="display:flex;gap:14px;flex-wrap:wrap;">',
+    '      <a href="/shop" style="color:#DED5CA;text-decoration:none;">Shop</a> <a href="/collections" style="color:#DED5CA;text-decoration:none;">Collections</a> <a href="/custom-tailoring" style="color:#DED5CA;text-decoration:none;">Custom Tailoring</a> <a href="/bulk-enquiry" style="color:#DED5CA;text-decoration:none;">Bulk Enquiry</a> <a href="/faq" style="color:#DED5CA;text-decoration:none;">FAQ</a> <a href="/contact" style="color:#DED5CA;text-decoration:none;">Contact</a>',
+    '    </nav>',
+    '  </div>',
     '</footer>',
   ].join('\n');
 
   return [
     headerHtml,
-    '<main style="max-width:1120px;margin:32px auto;padding:0 24px;font-family:\'DM Sans\',sans-serif;line-height:1.6;">',
+    '<main style="max-width:1280px;margin:28px auto;padding:0 24px;font-family:\'DM Sans\',sans-serif;line-height:1.6;">',
     opts.breadcrumbs ? buildBreadcrumbNavHtml(opts.breadcrumbs) : '',
-    '  <section>',
+    '  <section class="gcg-ssr-hero">',
     opts.eyebrow
-      ? `    <p style="font-size:0.8rem;letter-spacing:0.16em;text-transform:uppercase;color:#B99A67;font-weight:600;">${escapeHtml(opts.eyebrow)}</p>`
+      ? `    <p style="font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:#B99A67;font-weight:700;margin:0 0 8px;">${escapeHtml(opts.eyebrow)}</p>`
       : '',
-    `    <h1 style="font-family:'DM Serif Display',serif;font-size:2.2rem;color:#571B2A;">${escapeHtml(opts.h1)}</h1>`,
-    opts.lead ? `    <p>${escapeHtml(opts.lead)}</p>` : '',
+    `    <h1 style="font-family:'DM Serif Display',serif;font-size:clamp(1.85rem,3.4vw,2.6rem);line-height:1.15;color:#FFFFFF;margin:0 0 12px;">${escapeHtml(opts.h1)}</h1>`,
+    opts.lead ? `    <p style="color:#DED5CA;max-width:700px;margin:0;">${escapeHtml(opts.lead)}</p>` : '',
+    '    <div class="gcg-ssr-bar" aria-hidden="true"><div></div></div>',
     '  </section>',
     opts.bodySectionsHtml,
     '</main>',
@@ -153,21 +169,20 @@ function wrapSemanticPageShell(opts: {
 
 function renderPublicProductCardsHtml(products: any[]): string {
   if (!products || products.length === 0) {
-    return '<section><p>Browse our bespoke ethnic wear collections or customise your garment in the Design Studio.</p></section>';
+    return '<section><p>Browse our bespoke ethnic wear collections or book guided custom tailoring.</p></section>';
   }
   const itemsHtml = products
     .map((p) => {
       const slug = p.slug || p.productId;
-      const imgUrl = p.mainImage || (Array.isArray(p.images) ? p.images[0] : '') || '';
+      const img = p.mainImage || (Array.isArray(p.images) ? p.images[0] : '') || '';
       const price = Number(p.price || 0);
       return [
-        '<article style="border:1px solid #DED5CA;padding:16px;background:#FFFFFF;">',
-        imgUrl
-          ? `  <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(p.name)}" style="width:100%;max-height:240px;object-fit:cover;" />`
+        '<article style="border:1px solid #DED5CA;background:#fff;padding:12px;">',
+        img
+          ? `  <a href="/products/${escapeHtml(slug)}"><img src="${escapeHtml(img)}" alt="${escapeHtml(p.name)}" style="width:100%;aspect-ratio:3/4;object-fit:cover;" /></a>`
           : '',
-        `  <h2><a href="/products/${encodeURIComponent(slug)}" style="color:#571B2A;text-decoration:none;">${escapeHtml(p.name)}</a></h2>`,
-        `  <p style="font-size:0.85rem;color:#625C57;">${escapeHtml(p.category || 'Ethnic Wear')} · ₹${price.toLocaleString('en-IN')}</p>`,
-        p.description ? `  <p>${escapeHtml(String(p.description).slice(0, 140))}</p>` : '',
+        `  <h2 style="font-size:1rem;margin:8px 0 4px;"><a href="/products/${escapeHtml(slug)}" style="color:#292625;text-decoration:none;">${escapeHtml(p.name)}</a></h2>`,
+        `  <p style="font-size:0.85rem;color:#625C57;margin:0;">${escapeHtml(p.category || 'Ethnic Wear')} · ₹${price.toLocaleString('en-IN')}</p>`,
         '</article>',
       ]
         .filter(Boolean)
@@ -175,7 +190,7 @@ function renderPublicProductCardsHtml(products: any[]): string {
     })
     .join('\n');
 
-  return `<section aria-label="Catalogue Products" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:24px;">\n${itemsHtml}\n</section>`;
+  return `<section aria-label="Product Listing" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px;margin-top:24px;">\n${itemsHtml}\n</section>`;
 }
 
 const STATIC_PUBLIC_ROUTES: Record<
@@ -183,8 +198,8 @@ const STATIC_PUBLIC_ROUTES: Record<
   {
     title: string;
     description: string;
+    eyebrow: string;
     h1: string;
-    eyebrow?: string;
     breadcrumbs?: Array<{ name: string; path: string }>;
     sectionsHtml: string;
   }
@@ -199,7 +214,6 @@ const STATIC_PUBLIC_ROUTES: Record<
       '<section><h2>Explore Giriraj City Garments</h2><ul>',
       '  <li><a href="/shop"><strong>Shop Ready-to-Wear &amp; Ethnic Collections:</strong></a> Curated sarees, kurthis, anarkalis, and fusion sets.</li>',
       '  <li><a href="/custom-tailoring"><strong>Guided Custom Tailoring:</strong></a> Step-by-step garment selection, personal measurements, and milestone tracking.</li>',
-      '  <li><a href="/design-studio"><strong>Interactive Design Studio:</strong></a> Customise silhouettes, necklines, sleeves, borders, and linings.</li>',
       '  <li><a href="/faq"><strong>Tailoring &amp; Ordering FAQ:</strong></a> Answers on custom blouse stitching, measurements, and delivery.</li>',
       '</ul></section>',
     ].join('\n'),
@@ -249,23 +263,7 @@ const STATIC_PUBLIC_ROUTES: Record<
       '  <li>Select neckline, sleeve, lining, and custom fit preferences.</li>',
       '  <li>Enter body measurements in inches or centimetres or reuse your saved Customer Register profile.</li>',
       '  <li>Review your itemised quotation and track cutting, stitching, QC, and dispatch milestones.</li>',
-      '</ol><p><a href="/design-studio">Open Interactive Design Studio</a> · <a href="/faq">Read Tailoring FAQ</a></p></section>',
-    ].join('\n'),
-  },
-  '/design-studio': {
-    title: 'Custom Design Studio | Giriraj City Garments',
-    description:
-      'Visualise and customise blouse, kurthi, and ethnic garment silhouettes, fabrics, colours, necklines, sleeves, and borders in the Giriraj Design Studio.',
-    eyebrow: 'INTERACTIVE ATELIER',
-    h1: 'Custom Garment Design Studio',
-    breadcrumbs: [
-      { name: 'Home', path: '/' },
-      { name: 'Design Studio', path: '/design-studio' },
-    ],
-    sectionsHtml: [
-      '<section><h2>Design Your Silhouette</h2>',
-      '<p>Customise front neck, back neck, sleeve style, sleeve length, border, lining, fabric, and colour with live front, back, and side previews before handing off directly to our master cutters and tailors.</p>',
-      '<p><a href="/custom-tailoring">Proceed to Guided Tailoring</a> · <a href="/shop">Browse Ready-to-Wear</a></p></section>',
+      '</ol><p><a href="/shop">Browse Ready-to-Wear</a> · <a href="/faq">Read Tailoring FAQ</a></p></section>',
     ].join('\n'),
   },
   '/about': {
@@ -710,7 +708,6 @@ export async function generateDynamicSitemapXml(isDbConnected: boolean): Promise
   pushEntry(`${CANONICAL_ORIGIN}/shop`, today, 'daily', '0.9');
   pushEntry(`${CANONICAL_ORIGIN}/collections`, today, 'weekly', '0.9');
   pushEntry(`${CANONICAL_ORIGIN}/custom-tailoring`, today, 'weekly', '0.9');
-  pushEntry(`${CANONICAL_ORIGIN}/design-studio`, today, 'weekly', '0.8');
   pushEntry(`${CANONICAL_ORIGIN}/about`, today, 'monthly', '0.7');
   pushEntry(`${CANONICAL_ORIGIN}/contact`, today, 'monthly', '0.7');
   pushEntry(`${CANONICAL_ORIGIN}/bulk-enquiry`, today, 'monthly', '0.6');
