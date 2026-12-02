@@ -120,7 +120,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
   }, []);
 
   const handleStartCustomization = () => {
-    onNavigate('DESIGN_STUDIO');
+    onNavigate('TAILORING');
   };
 
   const categoryMap = new Map<string, HomeProduct[]>();
@@ -332,10 +332,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
             <div className="flex flex-wrap gap-3 pt-2">
               <button
                 type="button"
-                onClick={() => onNavigate('DESIGN_STUDIO')}
+                onClick={() => onNavigate('TAILORING')}
                 className="px-5 py-2.5 bg-[#571B2A] text-white text-xs font-bold uppercase tracking-wider hover:bg-[#3E111E] transition-colors cursor-pointer"
               >
-                Open Design Studio
+                Book Custom Tailoring
               </button>
               <button
                 type="button"
