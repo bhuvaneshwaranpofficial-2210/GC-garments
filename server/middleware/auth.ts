@@ -125,8 +125,27 @@ export function extractToken(req: Request): string | null {
   return null;
 }
 
-// Temporary auth bypass while building/testing ERP features (flip to false to re-enable strict auth)
-export const TEMPORARY_BYPASS_AUTH = true;
+// Production MUST fail closed. Development auth bypass is strictly opt-in, local-dev only,
+// and rejected whenever NODE_ENV === 'production'.
+export const TEMPORARY_BYPASS_AUTH = false;
+
+export function isDevAuthBypassEnabled(): boolean {
+  if (process.env.NODE_ENV === 'production') {
+    return false;
+  }
+  return (
+    process.env.NODE_ENV === 'development' &&
+    process.env.ALLOW_DEV_AUTH_BYPASS === 'true'
+  );
+}
+
+export function assertProductionAuthSafety(): void {
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEV_AUTH_BYPASS === 'true') {
+    throw new Error(
+      'FATAL SECURITY ERROR: ALLOW_DEV_AUTH_BYPASS cannot be enabled when NODE_ENV=production.'
+    );
+  }
+}
 
 const DEFAULT_BYPASS_ADMIN: AuthPayload = {
   userId: 'USR-ADMIN-01',
@@ -134,12 +153,13 @@ const DEFAULT_BYPASS_ADMIN: AuthPayload = {
   fullName: 'Giriraj Super Admin',
   role: 'SUPER_ADMIN',
   branchIds: ['BR-001'],
+  tokenVersion: 1,
 };
 
 export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const token = extractToken(req);
   if (!token) {
-    if (TEMPORARY_BYPASS_AUTH && process.env.NODE_ENV !== 'test') {
+    if (isDevAuthBypassEnabled()) {
       req.user = DEFAULT_BYPASS_ADMIN;
       return next();
     }
@@ -147,7 +167,7 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
   }
   const payload = verifyAuthToken(token);
   if (!payload) {
-    if (TEMPORARY_BYPASS_AUTH && process.env.NODE_ENV !== 'test') {
+    if (isDevAuthBypassEnabled()) {
       req.user = DEFAULT_BYPASS_ADMIN;
       return next();
     }
@@ -159,7 +179,7 @@ export function requireAuth(req: AuthenticatedRequest, res: Response, next: Next
 
 export function requireStaff(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   if (!req.user) {
-    if (TEMPORARY_BYPASS_AUTH && process.env.NODE_ENV !== 'test') {
+    if (isDevAuthBypassEnabled()) {
       req.user = DEFAULT_BYPASS_ADMIN;
       return next();
     }
