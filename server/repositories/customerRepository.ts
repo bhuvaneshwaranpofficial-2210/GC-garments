@@ -280,13 +280,12 @@ export async function deleteOrArchiveCustomer(customerId: string): Promise<{ del
 export async function generateNextCustomerId(namePrefix: string): Promise<string> {
   const prisma = getPrisma();
   const letter = (namePrefix.trim().charAt(0) || 'C').toUpperCase().replace(/[^A-Z]/g, '') || 'C';
-  const rows = await prisma.customer.findMany({
-    where: { customerId: { startsWith: letter } },
-    select: { customerId: true },
-  });
+  const rows = await prisma.$queryRaw<Array<{ customer_id: string }>>`
+    SELECT customer_id FROM customers WHERE LEFT(customer_id, 1) = ${letter}
+  `;
   let maxNum = 0;
   for (const r of rows) {
-    const match = r.customerId.slice(1).match(/^\d+$/);
+    const match = r.customer_id.slice(1).match(/^\d+$/);
     if (match) {
       const n = Number(match[0]);
       if (n > maxNum) maxNum = n;
