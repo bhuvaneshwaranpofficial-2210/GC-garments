@@ -64,7 +64,10 @@ export interface SaveMediaInput {
   customerId?: string;
   category?: MediaCategory;
   title?: string;
+  altText?: string;
   notes?: string;
+  tags?: string[];
+  usageRefs?: string[];
   width?: number;
   height?: number;
 }
@@ -86,7 +89,10 @@ export interface MediaMetadataDTO {
   customerId: string;
   category: MediaCategory;
   title: string;
+  altText: string;
   notes: string;
+  tags: string[];
+  usageRefs: string[];
   width?: number;
   height?: number;
 }
@@ -109,7 +115,10 @@ export function toMediaDTO(doc: IMediaAssetDoc | any): MediaMetadataDTO {
     customerId: doc.customerId || '',
     category: doc.category || 'ORDER_REFERENCE',
     title: doc.title || '',
+    altText: doc.altText || doc.title || '',
     notes: doc.notes || '',
+    tags: Array.isArray(doc.tags) ? doc.tags : [],
+    usageRefs: Array.isArray(doc.usageRefs) ? doc.usageRefs : [],
     width: doc.width,
     height: doc.height,
   };
@@ -177,7 +186,10 @@ export async function saveBinaryImageToMongo(input: SaveMediaInput): Promise<Med
     customerId: input.customerId || '',
     category: input.category || 'ORDER_REFERENCE',
     title: input.title || '',
+    altText: input.altText || input.title || '',
     notes: input.notes || '',
+    tags: Array.isArray(input.tags) ? input.tags : [],
+    usageRefs: Array.isArray(input.usageRefs) ? input.usageRefs : [],
     width: input.width,
     height: input.height,
     isDeleted: false,

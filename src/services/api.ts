@@ -12,7 +12,7 @@ export interface DatabaseStatus {
 export interface HealthResponse {
   status: string;
   timestamp: string;
-  database: DatabaseStatus;
+  database?: DatabaseStatus;
 }
 
 export class ApiError extends Error {
