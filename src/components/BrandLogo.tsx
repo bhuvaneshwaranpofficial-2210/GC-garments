@@ -16,9 +16,9 @@ interface BrandLogoProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
+/** Locked primary interlocked geometric GCG monogram matching /brand/giriraj-primary-logo.png */
 const GcgMonogramSvg: React.FC<{ color: string; accent?: string; className?: string }> = ({
   color,
-  accent = color,
   className = 'w-9 h-9',
 }) => (
   <svg
@@ -28,28 +28,22 @@ const GcgMonogramSvg: React.FC<{ color: string; accent?: string; className?: str
     className={className}
     aria-hidden="true"
   >
-    <circle cx="60" cy="60" r="56" stroke={accent} strokeWidth="2.5" />
-    <path d="M60 12 L63 18 L69 21 L63 24 L60 30 L57 24 L51 21 L57 18 Z" fill={accent} />
+    {/* Outer horizontal G / C loop */}
     <path
-      d="M74 42 C65 32 46 34 39 46 C32 58 37 76 51 82 C61 86 72 82 78 73"
+      d="M84 36H34C27.3726 36 22 41.3726 22 48V72C22 78.6274 27.3726 84 34 84H86C92.6274 84 98 78.6274 98 72V60H64"
       stroke={color}
-      strokeWidth="5.5"
-      strokeLinecap="round"
-    />
-    <path
-      d="M58 58 H80 V72 C76 80 67 84 58 84"
-      stroke={color}
-      strokeWidth="5.5"
+      strokeWidth="10"
       strokeLinecap="round"
       strokeLinejoin="round"
     />
+    {/* Interlocking vertical G loop */}
     <path
-      d="M69 58 V82 C69 91 61 96 51 95 C45 94 40 91 37 87"
+      d="M72 28V24C72 17.3726 66.6274 12 60 12H52C45.3726 12 40 17.3726 40 24V96C40 102.627 45.3726 108 52 108H60C66.6274 108 72 102.627 72 96V60H54"
       stroke={color}
-      strokeWidth="5"
+      strokeWidth="10"
       strokeLinecap="round"
+      strokeLinejoin="round"
     />
-    <path d="M35 88 L37 92 L41 94 L37 96 L35 100 L33 96 L29 94 L33 92 Z" fill={accent} />
   </svg>
 );
 
@@ -60,42 +54,31 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 }) => {
   const isReverse = variant === 'reverse';
   const isMono = variant === 'monochrome' || variant === 'label';
-  const iconColor = isReverse ? '#FFFFFF' : isMono ? '#292625' : '#571B2A';
-  const accentColor = isReverse ? '#B99A67' : isMono ? '#292625' : '#571B2A';
-  const titleColor = isReverse ? 'text-white' : 'text-[#292625]';
-  const subColor = isReverse ? 'text-[#B99A67]' : isMono ? 'text-[#625C57]' : 'text-[#571B2A]';
+  const iconColor = isReverse ? '#FFFFFF' : isMono ? '#292625' : '#4A101E';
+  const titleColor = isReverse ? 'text-white' : 'text-[#4A101E]';
+  const subColor = isReverse ? 'text-[#B99A67]' : isMono ? 'text-[#625C57]' : 'text-[#4A101E]';
 
   if (variant === 'icon' || variant === 'label') {
     const dim = size === 'sm' ? 'w-7 h-7' : size === 'lg' ? 'w-12 h-12' : 'w-9 h-9';
     return (
-      <span className={`inline-flex items-center justify-center rounded-full ${className}`}>
-        <GcgMonogramSvg color={iconColor} accent={accentColor} className={dim} />
+      <span className={`inline-flex items-center justify-center ${className}`}>
+        <GcgMonogramSvg color={iconColor} className={dim} />
       </span>
     );
   }
 
   if (variant === 'primary' || variant === 'signage') {
     return (
-      <div className={`inline-flex flex-col items-center text-center gap-2 ${className}`}>
-        <GcgMonogramSvg
-          color={iconColor}
-          accent={accentColor}
-          className={variant === 'signage' ? 'w-20 h-20' : 'w-14 h-14'}
+      <div className={`inline-flex flex-col items-center text-center ${className}`}>
+        <img
+          src="/brand/giriraj-primary-logo.png"
+          alt="Giriraj City Garments"
+          className={
+            variant === 'signage'
+              ? 'h-28 w-auto object-contain select-none'
+              : 'h-20 w-auto object-contain select-none'
+          }
         />
-        <div>
-          <span
-            className={`block font-luxury-serif tracking-[0.14em] leading-none ${titleColor} ${
-              variant === 'signage' ? 'text-3xl' : 'text-2xl'
-            }`}
-          >
-            GIRIRAJ
-          </span>
-          <span
-            className={`block text-[10px] uppercase tracking-[0.28em] font-medium mt-1 ${subColor}`}
-          >
-            City Garments
-          </span>
-        </div>
       </div>
     );
   }
@@ -106,13 +89,13 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
   return (
     <div className={`inline-flex items-center gap-2.5 text-left ${className}`}>
-      <GcgMonogramSvg color={iconColor} accent={accentColor} className={`${iconDim} shrink-0`} />
+      <GcgMonogramSvg color={iconColor} className={`${iconDim} shrink-0`} />
       <div className="min-w-0">
-        <span className={`block font-luxury-serif tracking-tight leading-none ${titleColor} ${titleSize}`}>
+        <span className={`block font-luxury-serif tracking-[0.08em] leading-none ${titleColor} ${titleSize}`}>
           GIRIRAJ
         </span>
-        <span className={`block text-[10px] uppercase tracking-[0.24em] font-medium mt-0.5 ${subColor}`}>
-          City Garments
+        <span className={`block text-[10px] uppercase tracking-[0.24em] font-semibold mt-0.5 ${subColor}`}>
+          CITY GARMENTS
         </span>
       </div>
     </div>

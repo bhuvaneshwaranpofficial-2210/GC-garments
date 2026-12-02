@@ -79,7 +79,6 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenAd
           <ul className="space-y-2.5 text-sm text-[#DED5CA]">
             <li><a href="/about" onClick={(e) => { e.preventDefault(); nav('ABOUT'); }} className="hover:text-[#FFFFFF]">Our Story</a></li>
             <li><a href="/custom-tailoring" onClick={(e) => { e.preventDefault(); nav('TAILORING'); }} className="hover:text-[#FFFFFF]">Custom Tailoring</a></li>
-            <li><a href="/design-studio" onClick={(e) => { e.preventDefault(); nav('DESIGN_STUDIO'); }} className="hover:text-[#FFFFFF]">Design Studio</a></li>
             <li><a href="/bulk-enquiry" onClick={(e) => { e.preventDefault(); nav('BULK'); }} className="hover:text-[#FFFFFF]">Bulk Enquiries</a></li>
             <li><a href="/contact" onClick={(e) => { e.preventDefault(); nav('CONTACT'); }} className="hover:text-[#FFFFFF]">Contact Us</a></li>
           </ul>

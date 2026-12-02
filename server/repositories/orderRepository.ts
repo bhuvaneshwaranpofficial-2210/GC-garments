@@ -314,10 +314,9 @@ export async function findOrderByIdempotencyKey(key: string) {
 
 export async function allocateNextBillNumber(datePrefixDDMMYY: string): Promise<string> {
   const prisma = getPrisma();
-  const rows = await prisma.order.findMany({
-    where: { id: { startsWith: datePrefixDDMMYY } },
-    select: { id: true },
-  });
+  const rows = await prisma.$queryRaw<Array<{ id: string }>>`
+    SELECT id FROM orders WHERE LEFT(id, ${datePrefixDDMMYY.length}) = ${datePrefixDDMMYY}
+  `;
   let maxSeq = 0;
   for (const r of rows) {
     const suffix = r.id.slice(datePrefixDDMMYY.length);

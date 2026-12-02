@@ -45,35 +45,90 @@ export function createMediaRouter(isDbConnected: () => boolean) {
     },
   });
 
+  const DETERMINISTIC_CANARY_PNG = Buffer.from(
+    '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c63000100000500010d0a2db40000000049454e44ae426082',
+    'hex'
+  );
+  const EXPECTED_CANARY_SHA256 = crypto.createHash('sha256').update(DETERMINISTIC_CANARY_PNG).digest('hex');
+
+  function runStorageDiagnostic(writeCanary: boolean) {
+    const root = resolveMediaStorageRoot();
+    fs.mkdirSync(root, { recursive: true, mode: 0o750 });
+    const canonicalRoot = fs.realpathSync(root);
+    const norm = canonicalRoot.replace(/\\/g, '/').toLowerCase();
+    const outsideDeploymentPaths =
+      !norm.includes('/hbuilds/') &&
+      !norm.endsWith('/hbuilds') &&
+      !norm.includes('/public_html/') &&
+      !norm.endsWith('/public_html');
+
+    const canaryDir = path.join(canonicalRoot, 'canary');
+    const canaryPath = path.join(canaryDir, '__gcg_persistence_canary__.png');
+
+    if (writeCanary) {
+      fs.mkdirSync(canaryDir, { recursive: true, mode: 0o750 });
+      const tmpPath = `${canaryPath}.tmp-${process.pid}-${crypto.randomBytes(4).toString('hex')}`;
+      fs.writeFileSync(tmpPath, DETERMINISTIC_CANARY_PNG, { mode: 0o640 });
+      fs.renameSync(tmpPath, canaryPath);
+      try {
+        fs.chmodSync(canaryDir, 0o750);
+        fs.chmodSync(canaryPath, 0o640);
+      } catch {
+        // chmod no-op on Windows
+      }
+    }
+
+    const rootStat = fs.statSync(canonicalRoot);
+    let freeBytes: number | null = null;
+    try {
+      const sfs = fs.statfsSync(canonicalRoot);
+      freeBytes = Number(sfs.bavail) * Number(sfs.bsize);
+    } catch {
+      freeBytes = null;
+    }
+
+    const canaryExists = fs.existsSync(canaryPath);
+    let canarySize: number | null = null;
+    let canarySha256: string | null = null;
+    let canaryMode: string | null = null;
+    if (canaryExists) {
+      const buf = fs.readFileSync(canaryPath);
+      canarySize = buf.length;
+      canarySha256 = crypto.createHash('sha256').update(buf).digest('hex');
+      canaryMode = (fs.statSync(canaryPath).mode & 0o777).toString(8).padStart(4, '0');
+    }
+
+    const uInfo = os.userInfo();
+    return {
+      ok: outsideDeploymentPaths && (!writeCanary || (canaryExists && canarySha256 === EXPECTED_CANARY_SHA256)),
+      outsideDeploymentPaths,
+      canonicalRoot,
+      rootMode: (rootStat.mode & 0o777).toString(8).padStart(4, '0'),
+      ownership: { uid: rootStat.uid, gid: rootStat.gid },
+      processUser: { username: uInfo.username, uid: uInfo.uid, gid: uInfo.gid },
+      freeBytes,
+      canaryExists,
+      canarySize,
+      canarySha256,
+      expectedSha256: EXPECTED_CANARY_SHA256,
+      checksumMatch: canaryExists ? canarySha256 === EXPECTED_CANARY_SHA256 : false,
+      canaryMode,
+    };
+  }
+
   // Temporary Admin-Only Hostinger Persistent Storage Diagnostic (Phase 2.2)
   router.get(
     '/admin/storage-diagnostic',
     requireAuth,
     requireStaff,
     requirePermission('admin'),
-    (_req: AuthenticatedRequest, res: Response) => {
+    (req: AuthenticatedRequest, res: Response) => {
+      if (req.user?.role !== 'SUPER_ADMIN' && req.user?.role !== 'OWNER') {
+        return res.status(403).json({ ok: false, error: 'Forbidden: SUPER_ADMIN required' });
+      }
       try {
-        const root = resolveMediaStorageRoot();
-        const canaryPath = path.join(root, '.storage_canary.png');
-        const exists = fs.existsSync(root);
-        const canaryExists = fs.existsSync(canaryPath);
-        let canarySha256: string | null = null;
-        let canarySize: number | null = null;
-        if (canaryExists) {
-          const buf = fs.readFileSync(canaryPath);
-          canarySize = buf.length;
-          canarySha256 = crypto.createHash('sha256').update(buf).digest('hex');
-        }
-        res.json({
-          ok: true,
-          mediaStorageRoot: root,
-          rootExists: exists,
-          userInfo: os.userInfo(),
-          cwd: process.cwd(),
-          canaryExists,
-          canarySize,
-          canarySha256,
-        });
+        const verifyOnly = String(req.query.action || '') === 'verify';
+        res.json(runStorageDiagnostic(!verifyOnly));
       } catch (err: any) {
         res.status(500).json({ ok: false, error: err?.message || 'Storage diagnostic failed' });
       }
@@ -85,27 +140,12 @@ export function createMediaRouter(isDbConnected: () => boolean) {
     requireAuth,
     requireStaff,
     requirePermission('admin'),
-    (_req: AuthenticatedRequest, res: Response) => {
+    (req: AuthenticatedRequest, res: Response) => {
+      if (req.user?.role !== 'SUPER_ADMIN' && req.user?.role !== 'OWNER') {
+        return res.status(403).json({ ok: false, error: 'Forbidden: SUPER_ADMIN required' });
+      }
       try {
-        const root = resolveMediaStorageRoot();
-        fs.mkdirSync(root, { recursive: true, mode: 0o750 });
-        const canaryPath = path.join(root, '.storage_canary.png');
-        const tmpPath = `${canaryPath}.tmp-${process.pid}`;
-        // 1x1 valid PNG payload
-        const pngBytes = Buffer.from(
-          '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c63000100000500010d0a2db40000000049454e44ae426082',
-          'hex'
-        );
-        fs.writeFileSync(tmpPath, pngBytes, { mode: 0o640 });
-        fs.renameSync(tmpPath, canaryPath);
-        const readBack = fs.readFileSync(canaryPath);
-        const sha256 = crypto.createHash('sha256').update(readBack).digest('hex');
-        res.json({
-          ok: true,
-          mediaStorageRoot: root,
-          canarySize: readBack.length,
-          canarySha256: sha256,
-        });
+        res.json(runStorageDiagnostic(true));
       } catch (err: any) {
         res.status(500).json({ ok: false, error: err?.message || 'Canary write failed' });
       }

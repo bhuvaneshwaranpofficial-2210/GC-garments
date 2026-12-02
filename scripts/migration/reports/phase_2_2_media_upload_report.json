@@ -1,0 +1,24 @@
+{
+  "generatedAt": "2026-12-03T01:00:35+05:30",
+  "status": "BLOCKED",
+  "localStaging": {
+    "directory": ".local_private_media",
+    "exportedFiles": 69,
+    "expectedFiles": 69,
+    "sha256Parity": "100%",
+    "manifest": "scripts/migration/reports/media_export_manifest.json"
+  },
+  "hostingerStagingCanary": {
+    "domain": "patient-lightblue-barracuda-60.hostingersite.com",
+    "mediaStorageRoot": "/home/u728224207/domains/patient-lightblue-barracuda-60.hostingersite.com/private_media",
+    "canaryTestsPassed": [1, 2, 3, 4, 7],
+    "persistenceProven": true
+  },
+  "productionUpload": {
+    "targetDirectory": "/home/u728224207/domains/girirajcitygarments.com/private_media",
+    "uploadedCount": 0,
+    "verifiedCount": 0,
+    "status": "BLOCKED",
+    "blockerReason": "SFTP/SSH password is not available in .env or Hostinger MCP, and Hostinger MCP has no SFTP/FTP or outside-public_html file upload API. Manual SFTP upload from .local_private_media/ is required before Phase 9 cutover."
+  }
+}

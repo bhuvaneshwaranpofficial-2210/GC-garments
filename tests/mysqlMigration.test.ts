@@ -205,4 +205,64 @@ describe('Phase 3–8 MariaDB/Prisma & Hostinger Filesystem Media Verification',
     expect(resTrack.status).toBe(503);
     setTestDatabaseReadyOverride(null);
   });
+
+  it('10. Protects /api/media/admin/storage-diagnostic behind SUPER_ADMIN and writes deterministic canary', async () => {
+    process.env.MEDIA_STORAGE_ROOT = tempMediaRoot;
+    const { signAuthToken, SESSION_COOKIE_NAME } = await import('../server/middleware/auth');
+
+    const unauth = await request(app).get('/api/media/admin/storage-diagnostic');
+    expect(unauth.status).toBe(401);
+
+    const fdToken = signAuthToken({
+      userId: 'USR-FD-01',
+      username: 'fd_user',
+      fullName: 'Front Desk',
+      role: 'FRONT_DESK',
+      branchIds: ['BR-001'],
+      tokenVersion: 0,
+    });
+    const forbidden = await request(app)
+      .get('/api/media/admin/storage-diagnostic')
+      .set('Cookie', `${SESSION_COOKIE_NAME}=${fdToken}`);
+    expect(forbidden.status).toBe(403);
+
+    const adminToken = signAuthToken({
+      userId: 'USR-ADMIN-01',
+      username: 'admin',
+      fullName: 'Super Admin',
+      role: 'SUPER_ADMIN',
+      branchIds: ['BR-001'],
+      tokenVersion: 0,
+    });
+    const res = await request(app)
+      .get('/api/media/admin/storage-diagnostic')
+      .set('Cookie', `${SESSION_COOKIE_NAME}=${adminToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.ok).toBe(true);
+    expect(res.body.outsideDeploymentPaths).toBe(true);
+    expect(res.body.canaryExists).toBe(true);
+    expect(res.body.checksumMatch).toBe(true);
+    const bodyText = JSON.stringify(res.body);
+    expect(bodyText).not.toContain('DATABASE_URL');
+    expect(bodyText).not.toContain('JWT_SECRET');
+  });
+
+  it('11. Handles 10 concurrent atomic media writes without collisions or partial files', async () => {
+    process.env.MEDIA_STORAGE_ROOT = tempMediaRoot;
+    const sha = crypto.createHash('sha256').update(VALID_1X1_PNG).digest('hex');
+    const paths = await Promise.all(
+      Array.from({ length: 10 }, (_, idx) => {
+        const key = buildMediaFileKey('ORDER_REFERENCE', `MED-CONC-${idx}-${Date.now()}`, 'image/png', new Date('2026-12-02T00:00:00Z'));
+        return Promise.resolve(writeMediaBinaryAtomic(key, VALID_1X1_PNG, sha));
+      })
+    );
+    expect(new Set(paths).size).toBe(10);
+    for (const p of paths) {
+      expect(fs.existsSync(p)).toBe(true);
+      const buf = fs.readFileSync(p);
+      expect(crypto.createHash('sha256').update(buf).digest('hex')).toBe(sha);
+    }
+    const dirEntries = fs.readdirSync(path.dirname(paths[0]));
+    expect(dirEntries.some((name) => name.includes('.tmp-'))).toBe(false);
+  });
 });

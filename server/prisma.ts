@@ -19,7 +19,8 @@ function buildMariaDbAdapter(databaseUrl?: string): PrismaMariaDb {
     connectTimeout: Number(process.env.PRISMA_CONNECT_TIMEOUT_MS || 10000),
     acquireTimeout: Number(process.env.PRISMA_ACQUIRE_TIMEOUT_MS || 15000),
     allowPublicKeyRetrieval: true,
-  });
+    collation: 'UTF8MB4_UNICODE_CI',
+  } as any);
 }
 
 const globalForPrisma = globalThis as unknown as {

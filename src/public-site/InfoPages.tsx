@@ -357,7 +357,7 @@ export const FAQPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavi
           Frequently Asked Questions
         </h1>
         <p className="text-sm text-[#625C57] max-w-2xl">
-          Clear answers about shopping Giriraj City Garments collections, custom blouse and kurthi tailoring, Design Studio customisation, measurements, quotations, and order tracking.
+          Clear answers about shopping Giriraj City Garments collections, custom blouse and kurthi tailoring, measurements, quotations, and order tracking.
         </p>
       </header>
 
@@ -377,7 +377,7 @@ export const FAQPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavi
         <div className="space-y-1">
           <h2 className="font-luxury-serif text-2xl">Ready to begin your custom garment?</h2>
           <p className="text-xs sm:text-sm text-[#DED5CA]">
-            Explore ready-to-wear collections, open the Design Studio, or book guided tailoring.
+            Explore ready-to-wear collections or book guided tailoring.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
@@ -394,16 +394,16 @@ export const FAQPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavi
             Start Guided Tailoring
           </a>
           <a
-            href="/design-studio"
+            href="/shop"
             onClick={(e) => {
               if (onNavigate) {
                 e.preventDefault();
-                onNavigate('DESIGN_STUDIO');
+                onNavigate('SHOP');
               }
             }}
             className="px-5 py-2.5 border border-[#DED5CA] text-[#F8F5EF] hover:bg-white/10 text-xs font-bold uppercase tracking-wider"
           >
-            Open Design Studio
+            Browse Collections
           </a>
         </div>
       </section>
