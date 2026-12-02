@@ -1,4 +1,20 @@
-import { ProductionJobModel, ProductionJobDocument, ProductionStageStatus, FulfillmentStageStatus } from '../models/ProductionJob';
+import { getPrisma } from '../prisma';
+
+export type ProductionStageStatus =
+  | 'AWAITING_CUTTING'
+  | 'CUTTING'
+  | 'AWAITING_STITCHING'
+  | 'STITCHING'
+  | 'AWAITING_QC'
+  | 'QC_APPROVED'
+  | 'REWORK';
+
+export type FulfillmentStageStatus =
+  | 'NOT_READY'
+  | 'READY_FOR_PICKUP'
+  | 'READY_FOR_DISPATCH'
+  | 'DISPATCHED'
+  | 'DELIVERED';
 
 const GARMENT_PREFIX_MAP: Record<string, string> = {
   'blouse & saree': 'B',
@@ -54,7 +70,7 @@ export interface CreateJobsForOrderInput {
  * Uses upsert with $setOnInsert keyed by deterministic jobId so retries
  * never create duplicate production jobs.
  */
-export async function syncProductionJobsForOrder(input: CreateJobsForOrderInput): Promise<ProductionJobDocument[]> {
+export async function syncProductionJobsForOrder(input: CreateJobsForOrderInput): Promise<any[]> {
   const {
     orderId,
     customerId,
@@ -144,47 +160,62 @@ export async function syncProductionJobsForOrder(input: CreateJobsForOrderInput)
     }
   }
 
-  const results: ProductionJobDocument[] = [];
+  const prisma = getPrisma();
+  const results: any[] = [];
 
   for (const job of jobsToCreate) {
-    const doc = await ProductionJobModel.findOneAndUpdate(
-      { jobId: job.jobId },
-      {
-        $setOnInsert: {
-          jobId: job.jobId,
-          orderId,
-          orderItemId: job.orderItemId,
-          customerId,
-          customerName,
-          garmentType: job.garmentType,
-          quantity: job.quantity,
-          measurementSnapshot: measurements,
-          conversionInstructions: job.conversionInstructions,
-          bottomWearDetails: job.bottomWearDetails || [],
-          assignedDepartment: 'CUTTING',
-          assignedEmployee: '',
-          priority,
-          dueDate,
-          productionStatus: 'AWAITING_CUTTING' as ProductionStageStatus,
-          fulfillmentStatus: 'NOT_READY' as FulfillmentStageStatus,
-          reworkHistory: [],
-          transitionHistory: [
-            {
-              fromStatus: 'NONE',
-              toStatus: 'AWAITING_CUTTING',
-              department: 'FRONT_DESK',
-              actor: 'System',
-              timestamp: new Date(),
-              note: `Production job ${job.jobId} created on order confirmation`,
-            },
-          ],
-        },
-      },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-    if (doc) {
-      results.push(doc);
+    const existing = await prisma.productionJob.findUnique({ where: { jobId: job.jobId } });
+    if (existing) {
+      results.push({
+        ...existing,
+        measurementSnapshot: existing.measurementSnapJson,
+        conversionInstructions: existing.conversionInstJson,
+        bottomWearDetails: existing.bottomWearJson,
+        reworkHistory: existing.reworkHistoryJson,
+        transitionHistory: existing.transitionHistoryJson,
+      });
+      continue;
     }
+
+    const doc = await prisma.productionJob.create({
+      data: {
+        jobId: job.jobId,
+        orderId,
+        orderItemId: job.orderItemId,
+        customerId,
+        customerName,
+        garmentType: job.garmentType,
+        quantity: job.quantity,
+        measurementSnapJson: measurements,
+        conversionInstJson: job.conversionInstructions,
+        bottomWearJson: job.bottomWearDetails || [],
+        assignedDepartment: 'CUTTING',
+        assignedEmployee: '',
+        priority,
+        dueDate,
+        productionStatus: 'AWAITING_CUTTING',
+        fulfillmentStatus: 'NOT_READY',
+        reworkHistoryJson: [],
+        transitionHistoryJson: [
+          {
+            fromStatus: 'NONE',
+            toStatus: 'AWAITING_CUTTING',
+            department: 'FRONT_DESK',
+            actor: 'System',
+            timestamp: new Date().toISOString(),
+            note: `Production job ${job.jobId} created on order confirmation`,
+          },
+        ],
+      },
+    });
+    results.push({
+      ...doc,
+      measurementSnapshot: doc.measurementSnapJson,
+      conversionInstructions: doc.conversionInstJson,
+      bottomWearDetails: doc.bottomWearJson,
+      reworkHistory: doc.reworkHistoryJson,
+      transitionHistory: doc.transitionHistoryJson,
+    });
   }
 
   return results;

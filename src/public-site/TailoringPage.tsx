@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { CustomerRecord } from '../types/order';
 import { useOrder } from '../context/OrderContext';
-import { api } from '../services/api';
 import { EMPTY_MEASUREMENTS } from '../data/defaultTemplates';
 import {
   Scissors,
@@ -192,6 +191,7 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submittedOrderId, setSubmittedOrderId] = useState<string | null>(null);
+  const submissionKeyRef = useRef<string>('');
 
   // Sync initialCategory when navigated from ShopPage
   useEffect(() => {
@@ -366,8 +366,9 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
       }
     }
 
-    const newOrderId = `WEB-${Date.now().toString().slice(-6)}`;
-    const today = new Date().toISOString().split('T')[0];
+    if (!submissionKeyRef.current) {
+      submissionKeyRef.current = `tlr-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    }
 
     const customFields = isLongDress
       ? LONG_DRESS_MEASUREMENTS.map((m) => ({
@@ -381,87 +382,71 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
           value: value ? `${value} ${measurementUnit}` : '',
         }));
 
-    const payload: any = {
-      id: newOrderId,
-      serialNumber: '',
-      status: 'ORDER_CONFIRMED',
-      currentStep: 1,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      customer: {
-        customerId: linkedCustomer.customerId,
-        billNumber: newOrderId,
-        date: today,
-        customerName: deliveryAddress.fullName.trim() || linkedCustomer.customerName,
-        relationshipType:
-          linkedCustomer.relationshipType === 'D/O' || linkedCustomer.relationshipType === 'W/O'
-            ? linkedCustomer.relationshipType
-            : 'D/O',
-        fatherName: linkedCustomer.fatherName || '',
-        husbandName: linkedCustomer.husbandName || '',
-        primaryPhone: deliveryAddress.mobileNumber.trim() || linkedCustomer.primaryPhone,
-        secondaryPhone: linkedCustomer.secondaryPhone || '',
-        additionalPhones: linkedCustomer.additionalPhones || [],
-        doorNo: deliveryAddress.doorNo,
-        street: deliveryAddress.streetArea,
-        city: deliveryAddress.city,
-        district: deliveryAddress.district,
-        state: deliveryAddress.state,
-        pinCode: deliveryAddress.pinCode,
-        fullAddress: formattedAddress,
-        areaLocation: deliveryAddress.streetArea,
-      },
-      garments: [
-        { id: garment.toLowerCase(), category: garment, label: garment, quantity: 1 },
-      ],
+    const designIds = [
+      ...(initialDesignConfig
+        ? [initialDesignConfig.frontNeckId, initialDesignConfig.backNeckId, initialDesignConfig.sleeveId].filter(Boolean)
+        : []),
+      ...selectedDesignIds,
+    ];
+    const workIds = Array.from(
+      new Set([...(initialDesignConfig?.workIds || []), ...selectedWorkIds])
+    );
+
+    const requestBody = {
+      customerId: linkedCustomer.customerId,
+      customerName: deliveryAddress.fullName.trim() || linkedCustomer.customerName,
+      primaryPhone: deliveryAddress.mobileNumber.trim() || linkedCustomer.primaryPhone,
+      email: deliveryAddress.email || custEmail || '',
+      deliveryAddress: formattedAddress,
+      garmentId: selectedGarmentId || initialDesignConfig?.garmentId || undefined,
+      garmentName: initialDesignConfig?.garmentName || garment,
+      fabricId: selectedFabricId || initialDesignConfig?.fabricId || undefined,
+      fabricColor: initialDesignConfig?.colorName || '',
+      customerProvidedFabric: initialDesignConfig?.customerProvidedFabric ?? !selectedFabricId,
+      designIds,
+      workIds,
       measurements: {
         ...EMPTY_MEASUREMENTS,
         unit: measurementUnit,
         customFields,
       },
-      specifications: [
-        {
-          id: `spec-${Date.now()}`,
-          garmentType: garment,
-          notes: `${instructions || 'Standard custom tailoring'} | Delivery: ${formattedAddress}`,
-          liningRequired: false,
-          zipRequired: false,
-          pipingRequired: false,
-          fallsPicoRequired: garment.includes('Saree'),
-        },
-      ],
-      billing: {
-        items: [],
-        additionalCharges: {
-          liningCharge: 0,
-          pipingCharge: 0,
-          fallsPicoCharge: 0,
-          urgentCharge: 0,
-          otherCharge: 0,
-          discount: 0,
-        },
-        totalAmount: 0,
-        advancePaid: 0,
-        balanceDue: 0,
-        paymentMode: 'CASH',
-        dueDate: '',
-        deliveryTime: '',
-      },
+      specialInstructions: `${instructions || 'Standard custom tailoring'} | Delivery: ${formattedAddress}`,
+      idempotencyKey: submissionKeyRef.current,
     };
 
-    // Attempt backend persistence; if guest/offline, persist locally so customer journey completes cleanly
-    await api.saveOrder(payload).catch(() => null);
     try {
-      const existingWebOrders = JSON.parse(localStorage.getItem('giriraj_public_submitted_orders_v1') || '[]');
-      localStorage.setItem(
-        'giriraj_public_submitted_orders_v1',
-        JSON.stringify([payload, ...existingWebOrders].slice(0, 20))
-      );
-      localStorage.removeItem(PUBLIC_DRAFT_KEY);
-    } catch {}
+      const res = await fetch('/api/public/tailoring/order', {
+        method: 'POST',
+        credentials: 'include',
+        cache: 'no-store',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': submissionKeyRef.current,
+        },
+        body: JSON.stringify(requestBody),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.ok || !data?.orderId) {
+        setError(
+          data?.error ||
+            'Unable to save your tailoring order right now. Your details have been kept — please try submitting again.'
+        );
+        setSubmitting(false);
+        return;
+      }
 
-    setSubmitting(false);
-    setSubmittedOrderId(newOrderId);
+      try {
+        localStorage.removeItem(PUBLIC_DRAFT_KEY);
+      } catch {}
+      submissionKeyRef.current = '';
+      setSubmitting(false);
+      setSubmittedOrderId(String(data.orderId));
+    } catch {
+      setError(
+        'Network error while saving your tailoring order. Your details have been kept — please check your connection and retry.'
+      );
+      setSubmitting(false);
+    }
   };
 
   if (submittedOrderId) {

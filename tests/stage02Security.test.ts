@@ -182,7 +182,7 @@ describe('Stage 02 P0 Security & Data Integrity Verification', () => {
       expect(erpRoutesSrc).not.toContain('multer.diskStorage');
       expect(erpRoutesSrc).not.toContain("uploads', 'catalog'");
       expect(erpRoutesSrc).toContain('multer.memoryStorage()');
-      expect(erpRoutesSrc).toContain('saveBinaryImageToMongo');
+      expect(erpRoutesSrc).toContain('saveBinaryImageToStorage');
     });
 
     it('rejects unauthenticated and non-staff catalog upload requests', async () => {

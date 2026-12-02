@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { CustomerRecord } from '../types/order';
 import { CartEntry } from './InfoPages';
 import {
@@ -38,6 +38,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
     billNumber: string;
     totalAmount: number;
   } | null>(null);
+  const checkoutKeyRef = useRef<string>('');
 
   const subtotal = cart.reduce(
     (sum, entry) => sum + Number(entry.item.price || 0) * (Number(entry.quantity) || 1),
@@ -69,16 +70,24 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
     setSubmitting(true);
     try {
+      if (!checkoutKeyRef.current) {
+        checkoutKeyRef.current = `chk-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+      }
       const res = await fetch('/api/public/checkout', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': checkoutKeyRef.current,
+        },
         credentials: 'include',
+        cache: 'no-store',
         body: JSON.stringify({
           customerId: loggedInCustomer?.customerId,
           customerName: customerName.trim(),
           primaryPhone: phone.trim(),
           email: email.trim(),
           deliveryAddress: formatPublicAddressLine(address),
+          idempotencyKey: checkoutKeyRef.current,
           items: cart.map((entry) => ({
             productId: entry.item.id,
             name: entry.item.name,
@@ -93,6 +102,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
         return;
       }
 
+      checkoutKeyRef.current = '';
       onClearCart();
       setConfirmedOrder({
         orderId: data.orderId,

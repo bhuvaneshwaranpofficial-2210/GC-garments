@@ -47,11 +47,17 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
 }) => {
   if (!order) return null;
 
-  const { openWhatsAppModal, updateOrderReferenceImages } = useOrder();
+  const { openWhatsAppModal, updateOrderReferenceImages, fetchOrderById } = useOrder();
   const [activeTab, setActiveTab] = useState<DetailTab>('OVERVIEW');
   const [whatsAppSent, setWhatsAppSent] = useState(false);
   const [isWorksheetsOpen, setIsWorksheetsOpen] = useState(false);
   const [jobCardOpen, setJobCardOpen] = useState(false);
+
+  React.useEffect(() => {
+    if (order?.id) {
+      fetchOrderById(order.id);
+    }
+  }, [order?.id, fetchOrderById]);
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

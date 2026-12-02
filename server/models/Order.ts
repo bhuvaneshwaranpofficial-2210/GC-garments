@@ -1,13 +1,19 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
 export interface IOrderDoc extends Document {
-  id: string; // Order reference e.g. GG-2025-0842
+  id: string; // Order reference e.g. 021226001 or GG-2025-0842
   serialNumber: string;
+  branchId?: string;
+  idempotencyKey?: string;
   orderSource?: 'ONLINE' | 'OFFLINE';
   status: 'NEW' | 'READY_FOR_CUTTING' | 'IN_CUTTING' | 'CUTTING_COMPLETED' | 'IN_STITCHING' | 'READY_FOR_QC' | 'IN_QC' | 'READY_FOR_DISPATCH' | 'READY_FOR_TRIAL' | 'COMPLETED' | 'DELIVERED' | 'ON_HOLD';
+  orderStatus?: string;
+  productionStatus?: string;
+  fulfillmentStatus?: string;
   currentStep: number;
   customer: {
     customerId: string;
+    oldRNo?: string;
     billNumber: string;
     date: string;
     customerName: string;
@@ -17,6 +23,7 @@ export interface IOrderDoc extends Document {
     primaryPhone: string;
     secondaryPhone: string;
     additionalPhones?: string[];
+    email?: string;
     fullAddress: string;
     areaLocation: string;
   };
@@ -145,7 +152,9 @@ export interface IOrderDoc extends Document {
 const OrderSchema = new Schema<IOrderDoc>(
   {
     id: { type: String, required: true, unique: true, index: true },
-    serialNumber: { type: String, required: true, index: true },
+    serialNumber: { type: String, default: '', index: true },
+    branchId: { type: String, default: 'BR-001', index: true },
+    idempotencyKey: { type: String, index: true, sparse: true },
     orderSource: {
       type: String,
       enum: ['ONLINE', 'OFFLINE'],
@@ -159,20 +168,32 @@ const OrderSchema = new Schema<IOrderDoc>(
       default: 'NEW',
       index: true,
     },
+    orderStatus: { type: String, default: 'CONFIRMED', index: true },
+    productionStatus: { type: String, default: 'AWAITING_CUTTING', index: true },
+    fulfillmentStatus: { type: String, default: 'NOT_READY', index: true },
     cuttingDetails: { type: Schema.Types.Mixed, default: null },
+    stitchingDetails: { type: Schema.Types.Mixed, default: null },
+    qcDetails: { type: Schema.Types.Mixed, default: null },
+    dispatchDetails: { type: Schema.Types.Mixed, default: null },
+    capacityOverride: { type: Schema.Types.Mixed, default: null },
+    workflowHistory: { type: Schema.Types.Mixed, default: [] },
+    notificationHistory: { type: Schema.Types.Mixed, default: [] },
+    productionMilestones: { type: Schema.Types.Mixed, default: {} },
     currentStep: { type: Number, default: 1 },
     customer: {
       customerId: { type: String, required: true, index: true },
+      oldRNo: { type: String, default: '' },
       billNumber: { type: String, required: true },
       date: { type: String, required: true },
       customerName: { type: String, required: true, index: true },
-      relationshipType: { type: String, enum: ['D/O', 'W/O'], default: 'D/O' },
+      relationshipType: { type: String, enum: ['D/O', 'W/O', 'None'], default: 'D/O' },
       fatherName: { type: String, default: '' },
       husbandName: { type: String, default: '' },
       primaryPhone: { type: String, required: true, index: true },
       secondaryPhone: { type: String, default: '' },
       additionalPhones: { type: [String], default: [] },
-      fullAddress: { type: String, required: true },
+      email: { type: String, default: '' },
+      fullAddress: { type: String, default: '' },
       areaLocation: { type: String, default: '' },
     },
     garmentQuantities: [

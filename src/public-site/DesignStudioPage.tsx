@@ -125,8 +125,12 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
 
   const loadSavedDesigns = async () => {
     const token = localStorage.getItem('giriraj_public_token') || localStorage.getItem('giriraj_staff_token');
-    if (!token) return;
-    const res = await fetch('/api/designs', { headers: authHeaders() });
+    if (!token && !loggedInCustomer?.customerId) return;
+    const res = await fetch('/api/designs', {
+      credentials: 'include',
+      cache: 'no-store',
+      headers: authHeaders(),
+    });
     if (res.ok) {
       const list = await res.json();
       setSavedDesigns(Array.isArray(list) ? list : []);
@@ -213,7 +217,13 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
       };
       const url = editingId ? `/api/designs/${encodeURIComponent(editingId)}` : '/api/designs';
       const method = editingId ? 'PATCH' : 'POST';
-      const res = await fetch(url, { method, headers: authHeaders(), body: JSON.stringify(payload) });
+      const res = await fetch(url, {
+        method,
+        credentials: 'include',
+        cache: 'no-store',
+        headers: authHeaders(),
+        body: JSON.stringify(payload),
+      });
       const data = await res.json();
       if (!res.ok) {
         setStatusMsg({ type: 'err', text: data.error || 'Could not save design.' });
@@ -230,6 +240,8 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
   const handleDuplicate = async (designProjectId: string) => {
     const res = await fetch(`/api/designs/${encodeURIComponent(designProjectId)}/duplicate`, {
       method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
       headers: authHeaders(),
     });
     if (res.ok) await loadSavedDesigns();
@@ -238,6 +250,8 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
   const handleDelete = async (designProjectId: string) => {
     const res = await fetch(`/api/designs/${encodeURIComponent(designProjectId)}`, {
       method: 'DELETE',
+      credentials: 'include',
+      cache: 'no-store',
       headers: authHeaders(),
     });
     if (res.ok) await loadSavedDesigns();
@@ -246,6 +260,8 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
   const handleSubmitForApproval = async (designProjectId: string) => {
     const res = await fetch(`/api/designs/${encodeURIComponent(designProjectId)}/submit`, {
       method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
       headers: authHeaders(),
       body: JSON.stringify({ action: 'SUBMITTED', note: 'Submitted from Design Studio' }),
     });

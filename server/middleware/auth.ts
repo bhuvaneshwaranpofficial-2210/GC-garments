@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { UserRole } from '../models/User';
+import { UserRole } from '../types/domain';
 
 export const SESSION_COOKIE_NAME = 'giriraj_session';
 

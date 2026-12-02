@@ -56,6 +56,7 @@ export const ProductionJobsPanel: React.FC<ProductionJobsPanelProps> = ({ depart
     try {
       const res = await fetch(`/api/production-jobs?assignedDepartment=${department}`, {
         credentials: 'include',
+        cache: 'no-store',
       });
       if (!res.ok) {
         throw new Error(`Failed to fetch production jobs (${res.status})`);
@@ -81,6 +82,7 @@ export const ProductionJobsPanel: React.FC<ProductionJobsPanelProps> = ({ depart
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
+        cache: 'no-store',
         body: JSON.stringify(payload),
       });
       if (!res.ok) {

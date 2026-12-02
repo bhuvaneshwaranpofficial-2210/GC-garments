@@ -1,4 +1,4 @@
-import { UserRole } from '../models/User';
+import { UserRole } from '../types/domain';
 
 export const VALID_PRODUCTION_TRANSITIONS: Record<string, string[]> = {
   AWAITING_CUTTING: ['CUTTING'],

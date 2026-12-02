@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useOrder } from '../../context/OrderContext';
 import { OrderStageTickBar } from '../../components/OrderStageTickBar';
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
@@ -12,6 +12,9 @@ import {
   IndianRupee,
   Scissors,
   Eye,
+  RefreshCw,
+  AlertTriangle,
+  Database,
 } from 'lucide-react';
 import { OrderStatus, OrderReferenceImage } from '../../types/order';
 import { getAllOrderReferenceImages } from '../../components/OrderReferenceImageSection';
@@ -27,11 +30,39 @@ export const OrdersManagementView: React.FC = () => {
     setSelectedDetailOrder,
     setActiveModule,
     setCurrentStep,
+    refreshOrders,
+    fetchOrderById,
+    lastSyncedAt,
+    unsyncedLocalOrders,
+    recoverLocalOrders,
+    isSyncing,
   } = useOrder();
 
   const [filter, setFilter] = useState<'ALL' | OrderStatus>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [previewImage, setPreviewImage] = useState<OrderReferenceImage | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  useEffect(() => {
+    refreshOrders(true);
+  }, [refreshOrders]);
+
+  const handleManualRefresh = async () => {
+    setIsRefreshing(true);
+    try {
+      await refreshOrders(false);
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
+  const handleInspectOrder = async (ord: typeof savedOrders[number]) => {
+    setSelectedDetailOrder(ord);
+    const fresh = await fetchOrderById(ord.id);
+    if (fresh) {
+      setSelectedDetailOrder(fresh);
+    }
+  };
 
   const filteredOrders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -96,24 +127,66 @@ export const OrdersManagementView: React.FC = () => {
           <div>
             <h1 className="text-2xl font-black text-[#302936] leading-tight">Orders Master Ledger</h1>
             <p className="text-xs font-semibold text-[#77717D]">
-              Showing {filteredOrders.length} of {savedOrders.length} order{savedOrders.length === 1 ? '' : 's'}
+              Showing {filteredOrders.length} of {savedOrders.length} order{savedOrders.length === 1 ? '' : 's'} from MongoDB Atlas
+              {lastSyncedAt ? ` · Synced ${new Date(lastSyncedAt).toLocaleTimeString()}` : ''}
             </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            createNewOrder();
-            setCurrentStep(1);
-            setActiveModule('FRONT_DESK');
-          }}
-          className="min-h-[42px] px-4 rounded-xl bg-[#70416F] hover:bg-[#0E605A] text-white font-bold text-sm flex items-center gap-2 shadow-sm cursor-pointer transition-colors"
-        >
-          <PlusCircle className="w-4 h-4" />
-          <span>+ New Order</span>
-        </button>
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <button
+            type="button"
+            onClick={handleManualRefresh}
+            disabled={isRefreshing}
+            className="min-h-[42px] px-3.5 rounded-xl bg-[#F5F1F7] hover:bg-[#E8DFEA] border border-[#E8DFEA] text-[#302936] font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-60"
+            title="Fetch latest orders from MongoDB Atlas"
+          >
+            <RefreshCw className={`w-4 h-4 text-[#70416F] ${isRefreshing ? 'animate-spin' : ''}`} />
+            <span>{isRefreshing ? 'Syncing...' : 'Refresh'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              createNewOrder();
+              setCurrentStep(1);
+              setActiveModule('FRONT_DESK');
+            }}
+            className="min-h-[42px] px-4 rounded-xl bg-[#70416F] hover:bg-[#0E605A] text-white font-bold text-sm flex items-center gap-2 shadow-sm cursor-pointer transition-colors"
+          >
+            <PlusCircle className="w-4 h-4" />
+            <span>+ New Order</span>
+          </button>
+        </div>
       </div>
+
+      {/* Controlled Local Order Recovery Banner (Non-destructive: shown only when unsynced legacy localStorage orders exist) */}
+      {unsyncedLocalOrders.length > 0 && (
+        <div className="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+            <div>
+              <h3 className="text-sm font-black text-amber-900">
+                {unsyncedLocalOrders.length} Unsynced Device-Local Order{unsyncedLocalOrders.length === 1 ? '' : 's'} Detected
+              </h3>
+              <p className="text-xs font-medium text-amber-800 mt-0.5">
+                Order ID(s) found in this browser&apos;s local storage but not yet in MongoDB Atlas:{' '}
+                <strong className="font-mono">{unsyncedLocalOrders.map((o) => o.id).join(', ')}</strong>.
+                Local records are safely preserved until recovered.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={isSyncing}
+            onClick={() => recoverLocalOrders()}
+            className="h-10 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
+          >
+            <Database className="w-4 h-4" />
+            <span>{isSyncing ? 'Recovering...' : 'Recover to MongoDB'}</span>
+          </button>
+        </div>
+      )}
 
       {/* Search & Status Filters */}
       <div className="bg-white rounded-2xl border border-[#E8DFEA] shadow-sm p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -268,7 +341,7 @@ export const OrdersManagementView: React.FC = () => {
                 <div className="flex items-center gap-2 self-end md:self-center">
                   <button
                     type="button"
-                    onClick={() => setSelectedDetailOrder(ord)}
+                    onClick={() => handleInspectOrder(ord)}
                     className="min-h-[40px] px-3.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 text-sm font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                     title="Inspect full details, timeline & measurements"
                   >

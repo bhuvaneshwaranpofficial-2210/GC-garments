@@ -1,4 +1,4 @@
-import { ChecklistDepartment } from '../models/OrderChecklistTask';
+import { ChecklistDepartment } from '../types/domain';
 
 export interface CanonicalCategoryMapping {
   canonicalKey: string;

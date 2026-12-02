@@ -1,0 +1,45 @@
+{
+  "generatedAt": "2026-12-02T16:01:14.294Z",
+  "databaseName": "giriraj_garments",
+  "totalCollections": 27,
+  "populatedCollections": 11,
+  "totalDocuments": 4395,
+  "collectionCounts": {
+    "branches": 1,
+    "catalogproducts": 45,
+    "checklisttemplates": 0,
+    "customers": 4227,
+    "enquiries": 0,
+    "inventory_items": 0,
+    "kurthi_conversions": 0,
+    "media_assets": 69,
+    "media_gridfs.chunks": 0,
+    "media_gridfs.files": 0,
+    "notificationlogs": 0,
+    "operationalalerts": 18,
+    "orderchecklisttasks": 14,
+    "orders": 13,
+    "payments": 2,
+    "production_jobs": 1,
+    "productreviews": 0,
+    "saree_conversions": 0,
+    "saveddesigns": 0,
+    "stock_movements": 0,
+    "tailoringdesigns": 0,
+    "tailoringfabrics": 0,
+    "tailoringgarments": 0,
+    "tailoringsettings": 0,
+    "tailoringworks": 0,
+    "tailors": 4,
+    "users": 1
+  },
+  "phoneUniqueness": {
+    "unique10DigitPhones": 3717,
+    "duplicatePhoneGroupsCount": 1133
+  },
+  "orphans": {
+    "orderCustomersCount": 11,
+    "paymentOrdersCount": 0,
+    "mediaOrdersCount": 0
+  }
+}

@@ -60,6 +60,44 @@ export function validateAndPrepareOrderMutation(
   }
 
   const sanitized: Record<string, any> = { ...incoming };
+  // Never allow client payload to overwrite immutable MongoDB _id or orderSource on updates
+  delete sanitized._id;
+  delete sanitized.__v;
+  if (existing && existing.orderSource) {
+    sanitized.orderSource = existing.orderSource;
+  }
+
+  // Normalize valid status enum (map legacy 'Confirmed' -> 'NEW' if passed by older billing panel)
+  const VALID_ORDER_STATUSES = new Set([
+    'NEW',
+    'READY_FOR_CUTTING',
+    'IN_CUTTING',
+    'CUTTING_COMPLETED',
+    'ON_HOLD',
+    'IN_STITCHING',
+    'READY_FOR_QC',
+    'IN_QC',
+    'READY_FOR_DISPATCH',
+    'READY_FOR_TRIAL',
+    'COMPLETED',
+    'DELIVERED',
+  ]);
+  if (sanitized.status && !VALID_ORDER_STATUSES.has(String(sanitized.status))) {
+    sanitized.status = existing?.status || 'NEW';
+  }
+  if (!sanitized.status) {
+    sanitized.status = existing?.status || 'NEW';
+  }
+
+  // Normalize nested customer required fields safely
+  if (sanitized.customer && typeof sanitized.customer === 'object') {
+    sanitized.customer = {
+      ...sanitized.customer,
+      billNumber: String(sanitized.customer.billNumber || sanitized.id).trim(),
+      date: String(sanitized.customer.date || new Date().toISOString().slice(0, 10)),
+      fullAddress: String(sanitized.customer.fullAddress || ''),
+    };
+  }
 
   // Decimal-safe billing recalculation when billing is provided
   if (sanitized.billing) {

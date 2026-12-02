@@ -1,0 +1,80 @@
+{
+  "reconciledAt": "2026-12-02T17:44:42.811Z",
+  "allCountsMatch": true,
+  "entityCounts": [
+    {
+      "entity": "branches",
+      "mongoCount": 1,
+      "mysqlCount": 1,
+      "match": true
+    },
+    {
+      "entity": "users",
+      "mongoCount": 1,
+      "mysqlCount": 1,
+      "match": true
+    },
+    {
+      "entity": "customers",
+      "mongoCount": 4227,
+      "mysqlCount": 4227,
+      "match": true
+    },
+    {
+      "entity": "orders",
+      "mongoCount": 13,
+      "mysqlCount": 13,
+      "match": true
+    },
+    {
+      "entity": "payments",
+      "mongoCount": 2,
+      "mysqlCount": 2,
+      "match": true
+    },
+    {
+      "entity": "catalogproducts",
+      "mongoCount": 45,
+      "mysqlCount": 45,
+      "match": true
+    },
+    {
+      "entity": "media_assets",
+      "mongoCount": 69,
+      "mysqlCount": 69,
+      "match": true
+    },
+    {
+      "entity": "tailors",
+      "mongoCount": 4,
+      "mysqlCount": 4,
+      "match": true
+    },
+    {
+      "entity": "production_jobs",
+      "mongoCount": 1,
+      "mysqlCount": 1,
+      "match": true
+    },
+    {
+      "entity": "orderchecklisttasks",
+      "mongoCount": 14,
+      "mysqlCount": 14,
+      "match": true
+    },
+    {
+      "entity": "operationalalerts",
+      "mongoCount": 18,
+      "mysqlCount": 18,
+      "match": true
+    }
+  ],
+  "financialParity": {
+    "mongoGrandTotal": 46400,
+    "mysqlGrandTotal": 46400,
+    "grandTotalMatch": true,
+    "mongoPaidTotal": 30150,
+    "mysqlPaidTotal": 30150,
+    "paidTotalMatch": true
+  }
+}

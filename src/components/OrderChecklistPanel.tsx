@@ -38,6 +38,8 @@ export const OrderChecklistPanel: React.FC<OrderChecklistPanelProps> = ({ orderI
     try {
       const token = localStorage.getItem('giriraj_staff_token') || '';
       const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}/checklist`, {
+        credentials: 'include',
+        cache: 'no-store',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (res.ok) {
@@ -64,6 +66,8 @@ export const OrderChecklistPanel: React.FC<OrderChecklistPanelProps> = ({ orderI
         `/api/orders/${encodeURIComponent(orderId)}/checklist/${encodeURIComponent(task.taskId)}`,
         {
           method: 'PATCH',
+          credentials: 'include',
+          cache: 'no-store',
           headers: {
             'Content-Type': 'application/json',
             ...(token ? { Authorization: `Bearer ${token}` } : {}),

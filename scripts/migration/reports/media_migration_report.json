@@ -1,0 +1,879 @@
+{
+  "migratedAt": "2026-12-02T16:14:30.498Z",
+  "mediaStorageRoot": "E:\\Garments\\.local_private_media",
+  "totalSourceAssets": 69,
+  "migratedCount": 69,
+  "failedCount": 0,
+  "totalBytesMigrated": 12786937,
+  "allChecksumsMatched": true,
+  "publicDirectoryAudit": {
+    "totalFiles": 68,
+    "keptBundledCount": 6,
+    "candidateStaticAssets": [
+      {
+        "relativePath": "assets/fashion/categories/cat-anarkali.webp",
+        "size": 49328,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/categories/cat-gagra-top.webp",
+        "size": 66250,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/categories/cat-jean-top.webp",
+        "size": 45306,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/categories/cat-kurthi.webp",
+        "size": 34506,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/categories/cat-long-top.webp",
+        "size": 37368,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/categories/cat-saree.webp",
+        "size": 58634,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/categories/cat-short-top.webp",
+        "size": 36498,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/categories/cat-skirt-top.webp",
+        "size": 53512,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/categories/category-indo-western.webp",
+        "size": 95356,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/categories/category-western-wear.webp",
+        "size": 75312,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/hero/hero-fashion-group-4k.webp",
+        "size": 851012,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/hero/hero-fashion-group-desktop.webp",
+        "size": 494684,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/hero/hero-fashion-group-raw.jpg",
+        "size": 345503,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/hero/hero-fashion-group.jpg",
+        "size": 109752,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/anarkali/anarkali_1.jpg",
+        "size": 163824,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/anarkali/anarkali_2.jpg",
+        "size": 106430,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/anarkali/anarkali_3.jpg",
+        "size": 113950,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/anarkali/anarkali_4.jpg",
+        "size": 117198,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/gagra_top/gagra_1.jpg",
+        "size": 141394,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/gagra_top/gagra_2.jpg",
+        "size": 156466,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/gagra_top/gagra_3.jpg",
+        "size": 125259,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/gagra_top/gagra_4.jpg",
+        "size": 119501,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/gagra_top/gagra_5.jpg",
+        "size": 218636,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/jean/jean_1.jpg",
+        "size": 225560,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/jean/jean_2.jpg",
+        "size": 101681,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/jean/jean_3.jpg",
+        "size": 89291,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/jean/jean_4.jpg",
+        "size": 83732,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/jean/jean_5.jpg",
+        "size": 95337,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/jean/jean_6.jpg",
+        "size": 105727,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/kurthi/kurthi_1.jpg",
+        "size": 178203,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/kurthi/kurthi_2.jpg",
+        "size": 94395,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/kurthi/kurthi_3.jpg",
+        "size": 100604,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/kurthi/kurthi_4.jpg",
+        "size": 140035,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/kurthi/kurthi_5.jpg",
+        "size": 90782,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/long_top/long_1.jpg",
+        "size": 171503,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/long_top/long_2.jpg",
+        "size": 165073,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/long_top/long_3.jpg",
+        "size": 158420,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/long_top/long_4.jpg",
+        "size": 122061,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/long_top/long_5.jpg",
+        "size": 87824,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/long_top/long_6.jpg",
+        "size": 143492,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/sarees/saree_1.jpg",
+        "size": 121577,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/sarees/saree_2.jpg",
+        "size": 133525,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/sarees/saree_3.jpg",
+        "size": 94024,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/sarees/saree_4.jpg",
+        "size": 162604,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/sarees/saree_5.jpg",
+        "size": 119730,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/sarees/saree_6.jpg",
+        "size": 144206,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/sarees/saree_7.jpg",
+        "size": 158592,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/short_top/short_1.jpg",
+        "size": 206528,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/short_top/short_2.jpg",
+        "size": 106911,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/short_top/short_3.jpg",
+        "size": 131357,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/short_top/short_4.jpg",
+        "size": 157835,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/short_top/short_5.jpg",
+        "size": 165416,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/short_top/short_6.jpg",
+        "size": 140847,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/short_top/short_7.jpg",
+        "size": 148235,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/skirt_top/skirt_1.jpg",
+        "size": 244012,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/skirt_top/skirt_2.jpg",
+        "size": 165288,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/skirt_top/skirt_3.jpg",
+        "size": 122457,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/skirt_top/skirt_4.jpg",
+        "size": 118180,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "assets/fashion/products/skirt_top/skirt_5.jpg",
+        "size": 114618,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "images/storefront/cat-blouse.jpg",
+        "size": 771350,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "images/storefront/cat-chudidhar.jpg",
+        "size": 826920,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      },
+      {
+        "relativePath": "images/storefront/hero-editorial.jpg",
+        "size": 748760,
+        "classification": "CATALOG_OR_EDITORIAL_CANDIDATE"
+      }
+    ]
+  },
+  "items": [
+    {
+      "fileId": "MED-1796189535854-2D7A76E2",
+      "fileKey": "products/2026/12/MED-1796189535854-2D7A76E2.webp",
+      "sourceSha256": "99867d79e99d57b12c6672830fbffd5fb5363d7c3622680c691a0b8725aac6be",
+      "destSha256": "99867d79e99d57b12c6672830fbffd5fb5363d7c3622680c691a0b8725aac6be",
+      "fileSize": 49328,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189535991-3ADA50A8",
+      "fileKey": "products/2026/12/MED-1796189535991-3ADA50A8.webp",
+      "sourceSha256": "522ed15e46e82a65a73e9b5f384efe0f67fd3721de8f7eddb60ec61d809cec0b",
+      "destSha256": "522ed15e46e82a65a73e9b5f384efe0f67fd3721de8f7eddb60ec61d809cec0b",
+      "fileSize": 66250,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189536088-448FA61C",
+      "fileKey": "products/2026/12/MED-1796189536088-448FA61C.webp",
+      "sourceSha256": "80586a7e36f8748b7ef2b45d09b2dc5b7f1657b79c932ffb5cee0513476871a7",
+      "destSha256": "80586a7e36f8748b7ef2b45d09b2dc5b7f1657b79c932ffb5cee0513476871a7",
+      "fileSize": 45306,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189536154-335EF020",
+      "fileKey": "products/2026/12/MED-1796189536154-335EF020.webp",
+      "sourceSha256": "f91a2fecbbfb2e6518edbf15296764494169dd7b322666a3ce57824f4c4818b5",
+      "destSha256": "f91a2fecbbfb2e6518edbf15296764494169dd7b322666a3ce57824f4c4818b5",
+      "fileSize": 34506,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189536222-62B57629",
+      "fileKey": "products/2026/12/MED-1796189536222-62B57629.webp",
+      "sourceSha256": "239e3a86e587fcaeb2fcaa4689aeb444721abcc2d9f891ec7e84e5237da71cf5",
+      "destSha256": "239e3a86e587fcaeb2fcaa4689aeb444721abcc2d9f891ec7e84e5237da71cf5",
+      "fileSize": 37368,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189536287-2A368D96",
+      "fileKey": "products/2026/12/MED-1796189536287-2A368D96.webp",
+      "sourceSha256": "704e4e34b4b1c649fb52dae62203ee970690c94c95cb0fd4c05f0d2294e7c47b",
+      "destSha256": "704e4e34b4b1c649fb52dae62203ee970690c94c95cb0fd4c05f0d2294e7c47b",
+      "fileSize": 58634,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189536352-B700CBF2",
+      "fileKey": "products/2026/12/MED-1796189536352-B700CBF2.webp",
+      "sourceSha256": "2004aadde98d02e9109ceacc566d17d29f35a6a6b7e7c30f532ccd5840db8867",
+      "destSha256": "2004aadde98d02e9109ceacc566d17d29f35a6a6b7e7c30f532ccd5840db8867",
+      "fileSize": 36498,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189536417-71FC3765",
+      "fileKey": "products/2026/12/MED-1796189536417-71FC3765.webp",
+      "sourceSha256": "0d2e3edf17030b9c2a266ee53d42782e6e2d97fe7c3b535da8c7f95274bb2f5c",
+      "destSha256": "0d2e3edf17030b9c2a266ee53d42782e6e2d97fe7c3b535da8c7f95274bb2f5c",
+      "fileSize": 53512,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189536524-3625DD42",
+      "fileKey": "products/2026/12/MED-1796189536524-3625DD42.webp",
+      "sourceSha256": "ca3dbbe57dabc4b49dcae6a4e06ad3aac95dd0db9d402e8f3e21fad17ead0441",
+      "destSha256": "ca3dbbe57dabc4b49dcae6a4e06ad3aac95dd0db9d402e8f3e21fad17ead0441",
+      "fileSize": 95356,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189536652-0997A342",
+      "fileKey": "products/2026/12/MED-1796189536652-0997A342.webp",
+      "sourceSha256": "e2c906e7b13b7dc078bfac9e8ff057fe9b5bddd99ff8e6604161372105576e3c",
+      "destSha256": "e2c906e7b13b7dc078bfac9e8ff057fe9b5bddd99ff8e6604161372105576e3c",
+      "fileSize": 75312,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189536719-AB7F537D",
+      "fileKey": "products/2026/12/MED-1796189536719-AB7F537D.webp",
+      "sourceSha256": "56d8096a4e1b6397ac2662b408e996d13011bea0502bc772ed84f5ea9c53cc46",
+      "destSha256": "56d8096a4e1b6397ac2662b408e996d13011bea0502bc772ed84f5ea9c53cc46",
+      "fileSize": 851012,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189536850-EBEC5443",
+      "fileKey": "products/2026/12/MED-1796189536850-EBEC5443.webp",
+      "sourceSha256": "4ac8887a3710d46c6e88199a3a3ad434aa9d6ced3040ceaaf9d267b1242f0ab5",
+      "destSha256": "4ac8887a3710d46c6e88199a3a3ad434aa9d6ced3040ceaaf9d267b1242f0ab5",
+      "fileSize": 494684,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189536946-945ACA63",
+      "fileKey": "products/2026/12/MED-1796189536946-945ACA63.jpg",
+      "sourceSha256": "26940ebc4d78f601383033eb16b25bd73031d32085fbd31b105aacb5cd4f5e4e",
+      "destSha256": "26940ebc4d78f601383033eb16b25bd73031d32085fbd31b105aacb5cd4f5e4e",
+      "fileSize": 345503,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189537028-53195791",
+      "fileKey": "products/2026/12/MED-1796189537028-53195791.jpg",
+      "sourceSha256": "e0e35746a37814de45f2a0cee1e107dd85a3b89bfc150862bb7f9acf71f0bfba",
+      "destSha256": "e0e35746a37814de45f2a0cee1e107dd85a3b89bfc150862bb7f9acf71f0bfba",
+      "fileSize": 109752,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189537097-F1A27127",
+      "fileKey": "products/2026/12/MED-1796189537097-F1A27127.jpg",
+      "sourceSha256": "571c9204424b4fec3f07c794a4fbce8680afb1b9be9e8af2a48e8a9da1aedb6e",
+      "destSha256": "571c9204424b4fec3f07c794a4fbce8680afb1b9be9e8af2a48e8a9da1aedb6e",
+      "fileSize": 163824,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189537166-404B2ABA",
+      "fileKey": "products/2026/12/MED-1796189537166-404B2ABA.jpg",
+      "sourceSha256": "1223aabd4dfc0ab423343061abb8c25067ec6a6b477b74be69f6a402705f6345",
+      "destSha256": "1223aabd4dfc0ab423343061abb8c25067ec6a6b477b74be69f6a402705f6345",
+      "fileSize": 106430,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189537247-B93FE400",
+      "fileKey": "products/2026/12/MED-1796189537247-B93FE400.jpg",
+      "sourceSha256": "1797dcb4b3c8da3ede9c4d1f43e6b02cf5badb4f383ef037e035f0de59bfe329",
+      "destSha256": "1797dcb4b3c8da3ede9c4d1f43e6b02cf5badb4f383ef037e035f0de59bfe329",
+      "fileSize": 113950,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189537325-9270585B",
+      "fileKey": "products/2026/12/MED-1796189537325-9270585B.jpg",
+      "sourceSha256": "36c5efa084ae7631f4e04cd16a93b7fdc38c9dda0f91e340b584a31b8a5548fe",
+      "destSha256": "36c5efa084ae7631f4e04cd16a93b7fdc38c9dda0f91e340b584a31b8a5548fe",
+      "fileSize": 117198,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189537397-8AF8EC4C",
+      "fileKey": "products/2026/12/MED-1796189537397-8AF8EC4C.jpg",
+      "sourceSha256": "55d91a664be1e2e8e26a4ce5f934b25a397ef98964b57ee2d59811235bf5b19f",
+      "destSha256": "55d91a664be1e2e8e26a4ce5f934b25a397ef98964b57ee2d59811235bf5b19f",
+      "fileSize": 141394,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189537472-8809344F",
+      "fileKey": "products/2026/12/MED-1796189537472-8809344F.jpg",
+      "sourceSha256": "e5f4bc6ff26913b5eb8d679e5b3214e025d5ee3c1b13db6cba56366f4125aad3",
+      "destSha256": "e5f4bc6ff26913b5eb8d679e5b3214e025d5ee3c1b13db6cba56366f4125aad3",
+      "fileSize": 156466,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189537548-33A8C050",
+      "fileKey": "products/2026/12/MED-1796189537548-33A8C050.jpg",
+      "sourceSha256": "8947468bc84e9514760f82b321fad0c2ff37711874b6622fd95143813ec71b37",
+      "destSha256": "8947468bc84e9514760f82b321fad0c2ff37711874b6622fd95143813ec71b37",
+      "fileSize": 125259,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189537619-40054FBE",
+      "fileKey": "products/2026/12/MED-1796189537619-40054FBE.jpg",
+      "sourceSha256": "939f23dfdcd0a614854ac3b889bb9bd49340d2aa8dd9f9d87540e67bc49a1bba",
+      "destSha256": "939f23dfdcd0a614854ac3b889bb9bd49340d2aa8dd9f9d87540e67bc49a1bba",
+      "fileSize": 119501,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189537699-B73D546A",
+      "fileKey": "products/2026/12/MED-1796189537699-B73D546A.jpg",
+      "sourceSha256": "6e97d2f6984be590f33d271256972c8962003aadf2d79afb38b3feebdb6d5972",
+      "destSha256": "6e97d2f6984be590f33d271256972c8962003aadf2d79afb38b3feebdb6d5972",
+      "fileSize": 218636,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189537770-20023C4A",
+      "fileKey": "products/2026/12/MED-1796189537770-20023C4A.jpg",
+      "sourceSha256": "a07dd2242142914ec61416d8edda19dd7ca2f54715c5d0f42898109b57307901",
+      "destSha256": "a07dd2242142914ec61416d8edda19dd7ca2f54715c5d0f42898109b57307901",
+      "fileSize": 225560,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189537854-4B8083DE",
+      "fileKey": "products/2026/12/MED-1796189537854-4B8083DE.jpg",
+      "sourceSha256": "8aff875bd25db6e5524b83f712ea427eb8ffd2b1880feece69010df4840ad4cd",
+      "destSha256": "8aff875bd25db6e5524b83f712ea427eb8ffd2b1880feece69010df4840ad4cd",
+      "fileSize": 101681,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189537925-A0A816BD",
+      "fileKey": "products/2026/12/MED-1796189537925-A0A816BD.jpg",
+      "sourceSha256": "6385a548c4cd784204aea70b5d57b8482075d35e83df2367d19ca216323bfc3f",
+      "destSha256": "6385a548c4cd784204aea70b5d57b8482075d35e83df2367d19ca216323bfc3f",
+      "fileSize": 89291,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189538002-3C9EC65E",
+      "fileKey": "products/2026/12/MED-1796189538002-3C9EC65E.jpg",
+      "sourceSha256": "cd09ba2c55b8f1a766ba1c94643c04753d9f21deeaf01b5e84798d307110e000",
+      "destSha256": "cd09ba2c55b8f1a766ba1c94643c04753d9f21deeaf01b5e84798d307110e000",
+      "fileSize": 83732,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189538069-65371579",
+      "fileKey": "products/2026/12/MED-1796189538069-65371579.jpg",
+      "sourceSha256": "29827ab8d1fb382acd6e07c13195124e936b9af00252ebece6b3297cc85c1931",
+      "destSha256": "29827ab8d1fb382acd6e07c13195124e936b9af00252ebece6b3297cc85c1931",
+      "fileSize": 95337,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189538141-B52DBBAB",
+      "fileKey": "products/2026/12/MED-1796189538141-B52DBBAB.jpg",
+      "sourceSha256": "a72fed10b3029403005b6e35b28e78d33dcb3d42742cfde136fc7b75daffa109",
+      "destSha256": "a72fed10b3029403005b6e35b28e78d33dcb3d42742cfde136fc7b75daffa109",
+      "fileSize": 105727,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189538215-45A4A1FA",
+      "fileKey": "products/2026/12/MED-1796189538215-45A4A1FA.jpg",
+      "sourceSha256": "3cabeb133c4ba20bee9a2871bf0695738fce497ffb476c1f30ebef99588356a5",
+      "destSha256": "3cabeb133c4ba20bee9a2871bf0695738fce497ffb476c1f30ebef99588356a5",
+      "fileSize": 178203,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189538287-2CCF7EE9",
+      "fileKey": "products/2026/12/MED-1796189538287-2CCF7EE9.jpg",
+      "sourceSha256": "d169973fd1ae31b461a7cc1981dfce1fb497c0dd07cc5a0df6030dc7548f44d7",
+      "destSha256": "d169973fd1ae31b461a7cc1981dfce1fb497c0dd07cc5a0df6030dc7548f44d7",
+      "fileSize": 94395,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189538359-16BBA51A",
+      "fileKey": "products/2026/12/MED-1796189538359-16BBA51A.jpg",
+      "sourceSha256": "97eecfed1efca4fc937bd4b21d9b611774eb71ebea7927f59ff4edd60438578c",
+      "destSha256": "97eecfed1efca4fc937bd4b21d9b611774eb71ebea7927f59ff4edd60438578c",
+      "fileSize": 100604,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189538428-0E79C061",
+      "fileKey": "products/2026/12/MED-1796189538428-0E79C061.jpg",
+      "sourceSha256": "4144afa0c50885b12ca22033a97ffc6a9827bb8e0ba39ff32587797d371bafa5",
+      "destSha256": "4144afa0c50885b12ca22033a97ffc6a9827bb8e0ba39ff32587797d371bafa5",
+      "fileSize": 140035,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189538502-F2EC719C",
+      "fileKey": "products/2026/12/MED-1796189538502-F2EC719C.jpg",
+      "sourceSha256": "0a95e762299bcc495d372b65eef0bf1086949b7b4fcdf4c0e3af8a4b7a19cd21",
+      "destSha256": "0a95e762299bcc495d372b65eef0bf1086949b7b4fcdf4c0e3af8a4b7a19cd21",
+      "fileSize": 90782,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189538583-48E2C311",
+      "fileKey": "products/2026/12/MED-1796189538583-48E2C311.jpg",
+      "sourceSha256": "ddcbdd1402c550f1c02b67bd50fa2c280f52dc44b7bbd93e37d202229c64e9d1",
+      "destSha256": "ddcbdd1402c550f1c02b67bd50fa2c280f52dc44b7bbd93e37d202229c64e9d1",
+      "fileSize": 171503,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189538655-E96DA9FB",
+      "fileKey": "products/2026/12/MED-1796189538655-E96DA9FB.jpg",
+      "sourceSha256": "3c43c5be12747de957d0c2dc9084582b46fce8ac3a25b8847ede7d337c5ef983",
+      "destSha256": "3c43c5be12747de957d0c2dc9084582b46fce8ac3a25b8847ede7d337c5ef983",
+      "fileSize": 165073,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189538763-CEEC77DE",
+      "fileKey": "products/2026/12/MED-1796189538763-CEEC77DE.jpg",
+      "sourceSha256": "86069184596b3b0b07dd631160d30263c1f17317a5f49935a67c6e58d28b58f2",
+      "destSha256": "86069184596b3b0b07dd631160d30263c1f17317a5f49935a67c6e58d28b58f2",
+      "fileSize": 158420,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189538841-1A52AE6C",
+      "fileKey": "products/2026/12/MED-1796189538841-1A52AE6C.jpg",
+      "sourceSha256": "5baa1c53af245a58e40adb85db016bbc54868693f7261ada09a706be60c013f7",
+      "destSha256": "5baa1c53af245a58e40adb85db016bbc54868693f7261ada09a706be60c013f7",
+      "fileSize": 122061,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189538916-A94A68A9",
+      "fileKey": "products/2026/12/MED-1796189538916-A94A68A9.jpg",
+      "sourceSha256": "8c29141ac050f381d2871c16f6080053b6e6dfbdecf0d7f32d992efa5665fbb0",
+      "destSha256": "8c29141ac050f381d2871c16f6080053b6e6dfbdecf0d7f32d992efa5665fbb0",
+      "fileSize": 87824,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189538998-18E5AA65",
+      "fileKey": "products/2026/12/MED-1796189538998-18E5AA65.jpg",
+      "sourceSha256": "20bcc3c17083a1b9b60cb8f48ebd6d43d7843607d71891f90b64b4bfad96bea7",
+      "destSha256": "20bcc3c17083a1b9b60cb8f48ebd6d43d7843607d71891f90b64b4bfad96bea7",
+      "fileSize": 143492,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189539064-92A8F0AB",
+      "fileKey": "products/2026/12/MED-1796189539064-92A8F0AB.jpg",
+      "sourceSha256": "c86621ede6d54973da11e82db3c818c5fcc581de0319fc6f296f5575bfe3c4ff",
+      "destSha256": "c86621ede6d54973da11e82db3c818c5fcc581de0319fc6f296f5575bfe3c4ff",
+      "fileSize": 121577,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189539157-F5814163",
+      "fileKey": "products/2026/12/MED-1796189539157-F5814163.jpg",
+      "sourceSha256": "801d7942c7224bb1817e0e0d82d87b0abf3553680131e4cb8dbfc77249ad2d7e",
+      "destSha256": "801d7942c7224bb1817e0e0d82d87b0abf3553680131e4cb8dbfc77249ad2d7e",
+      "fileSize": 133525,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189539227-4B31C548",
+      "fileKey": "products/2026/12/MED-1796189539227-4B31C548.jpg",
+      "sourceSha256": "3e8f06263c554407c2c9e17dd96a430007655c29eec6df94e8c829857a590634",
+      "destSha256": "3e8f06263c554407c2c9e17dd96a430007655c29eec6df94e8c829857a590634",
+      "fileSize": 94024,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189539296-25EB3323",
+      "fileKey": "products/2026/12/MED-1796189539296-25EB3323.jpg",
+      "sourceSha256": "9f4359f540ce960cfc33e6fb6fa877068dc9d7939d572142636ecbfc0a4df537",
+      "destSha256": "9f4359f540ce960cfc33e6fb6fa877068dc9d7939d572142636ecbfc0a4df537",
+      "fileSize": 162604,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189539368-7732EE30",
+      "fileKey": "products/2026/12/MED-1796189539368-7732EE30.jpg",
+      "sourceSha256": "9b38568eecaa3f9b82b949866688790f4ceff50b8b4f9cb910c51a1b0c7d0a82",
+      "destSha256": "9b38568eecaa3f9b82b949866688790f4ceff50b8b4f9cb910c51a1b0c7d0a82",
+      "fileSize": 119730,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189539445-34EA1D4D",
+      "fileKey": "products/2026/12/MED-1796189539445-34EA1D4D.jpg",
+      "sourceSha256": "66762e8a740d2b3dbe2b8c9c9f1ee13e6499bb3dd691580a878e7de67c2cfec7",
+      "destSha256": "66762e8a740d2b3dbe2b8c9c9f1ee13e6499bb3dd691580a878e7de67c2cfec7",
+      "fileSize": 144206,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189539517-B95F4B75",
+      "fileKey": "products/2026/12/MED-1796189539517-B95F4B75.jpg",
+      "sourceSha256": "7328a069b3639b523490e3c9d46f44971d93c3a23ebafb67b974ee7ba4e88223",
+      "destSha256": "7328a069b3639b523490e3c9d46f44971d93c3a23ebafb67b974ee7ba4e88223",
+      "fileSize": 158592,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189539591-1B4FAADE",
+      "fileKey": "products/2026/12/MED-1796189539591-1B4FAADE.jpg",
+      "sourceSha256": "d7f99a962cf5e4028723309ececc60816b57a4409c3e67cf05681e36f6df3e7c",
+      "destSha256": "d7f99a962cf5e4028723309ececc60816b57a4409c3e67cf05681e36f6df3e7c",
+      "fileSize": 206528,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189539699-EBA056F3",
+      "fileKey": "products/2026/12/MED-1796189539699-EBA056F3.jpg",
+      "sourceSha256": "c9701069d56a9e61c18ad11ce8b28251d582e465d4baca94f8c13058f4ca9858",
+      "destSha256": "c9701069d56a9e61c18ad11ce8b28251d582e465d4baca94f8c13058f4ca9858",
+      "fileSize": 106911,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189539770-26313DA8",
+      "fileKey": "products/2026/12/MED-1796189539770-26313DA8.jpg",
+      "sourceSha256": "f476d1f6fddde85d5154b2fad0ea0213973727ee4ee59262de3881fcefaca049",
+      "destSha256": "f476d1f6fddde85d5154b2fad0ea0213973727ee4ee59262de3881fcefaca049",
+      "fileSize": 131357,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189539842-D88CA3FF",
+      "fileKey": "products/2026/12/MED-1796189539842-D88CA3FF.jpg",
+      "sourceSha256": "227199f31ad7675408ab10be3c326512cc4f4ecdcc51e0e66df4aecc73aed93e",
+      "destSha256": "227199f31ad7675408ab10be3c326512cc4f4ecdcc51e0e66df4aecc73aed93e",
+      "fileSize": 157835,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189539932-F2672101",
+      "fileKey": "products/2026/12/MED-1796189539932-F2672101.jpg",
+      "sourceSha256": "bc70d3555e968be49fa4241ed5445931fc74d7e2224b507a0b580030db2774af",
+      "destSha256": "bc70d3555e968be49fa4241ed5445931fc74d7e2224b507a0b580030db2774af",
+      "fileSize": 165416,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189540007-87C4AC4A",
+      "fileKey": "products/2026/12/MED-1796189540007-87C4AC4A.jpg",
+      "sourceSha256": "2fb54605f7afea383684e9d776d8e0728f30565c7e8b1f643e0883a8c28225fd",
+      "destSha256": "2fb54605f7afea383684e9d776d8e0728f30565c7e8b1f643e0883a8c28225fd",
+      "fileSize": 140847,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189540081-7B6BB70E",
+      "fileKey": "products/2026/12/MED-1796189540081-7B6BB70E.jpg",
+      "sourceSha256": "19f8097b59ebfbcaa1f1a7aa599fbddf80280c7458d2e7dc607f708928ec2679",
+      "destSha256": "19f8097b59ebfbcaa1f1a7aa599fbddf80280c7458d2e7dc607f708928ec2679",
+      "fileSize": 148235,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189540155-A1B9C3A0",
+      "fileKey": "products/2026/12/MED-1796189540155-A1B9C3A0.jpg",
+      "sourceSha256": "d39c5f1c7f06effe8c39fa6c9f6cfc9cb96a1becaf2111f89e859c5a92b0e740",
+      "destSha256": "d39c5f1c7f06effe8c39fa6c9f6cfc9cb96a1becaf2111f89e859c5a92b0e740",
+      "fileSize": 244012,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189540231-55104557",
+      "fileKey": "products/2026/12/MED-1796189540231-55104557.jpg",
+      "sourceSha256": "2c955325e440ad93916b44a90b0d05574e358776cb373b56390f3e4881b2262e",
+      "destSha256": "2c955325e440ad93916b44a90b0d05574e358776cb373b56390f3e4881b2262e",
+      "fileSize": 165288,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189540298-81652EAE",
+      "fileKey": "products/2026/12/MED-1796189540298-81652EAE.jpg",
+      "sourceSha256": "22ed0dfcffd832568c9f1fe3f963306fd38f408343245a94ec6bf368c7dfe33b",
+      "destSha256": "22ed0dfcffd832568c9f1fe3f963306fd38f408343245a94ec6bf368c7dfe33b",
+      "fileSize": 122457,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189540404-960A80F5",
+      "fileKey": "products/2026/12/MED-1796189540404-960A80F5.jpg",
+      "sourceSha256": "ba4e57450afe8a8b56429e612be2bb38b30ed275f58724e4b61c7b54ea2efa08",
+      "destSha256": "ba4e57450afe8a8b56429e612be2bb38b30ed275f58724e4b61c7b54ea2efa08",
+      "fileSize": 118180,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189540472-C2CE2FB7",
+      "fileKey": "products/2026/12/MED-1796189540472-C2CE2FB7.jpg",
+      "sourceSha256": "4ea06d49238fea9cd7329ee2c00e405262eb33d1f3fdb24b214bb8f1fb596b45",
+      "destSha256": "4ea06d49238fea9cd7329ee2c00e405262eb33d1f3fdb24b214bb8f1fb596b45",
+      "fileSize": 114618,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189540542-8C758E84",
+      "fileKey": "products/2026/12/MED-1796189540542-8C758E84.png",
+      "sourceSha256": "9efcb1618a86524268b006e11daaba6b5ac1e33a5dd0ed1dea766d27cb81573d",
+      "destSha256": "9efcb1618a86524268b006e11daaba6b5ac1e33a5dd0ed1dea766d27cb81573d",
+      "fileSize": 731795,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189541026-08ECDFC6",
+      "fileKey": "products/2026/12/MED-1796189541026-08ECDFC6.jpg",
+      "sourceSha256": "d9cdf1a9055d2e21e78e71bef0a8c7fc57c8e0ff075fdb6bc812a0b58bf3c99f",
+      "destSha256": "d9cdf1a9055d2e21e78e71bef0a8c7fc57c8e0ff075fdb6bc812a0b58bf3c99f",
+      "fileSize": 337403,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189541118-EC6DE5C3",
+      "fileKey": "products/2026/12/MED-1796189541118-EC6DE5C3.jpg",
+      "sourceSha256": "19413a8302ea48a306c76c20eb8c36e49a95be6a04861cc7b295b67c02da1541",
+      "destSha256": "19413a8302ea48a306c76c20eb8c36e49a95be6a04861cc7b295b67c02da1541",
+      "fileSize": 425904,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189541210-F9257BDE",
+      "fileKey": "products/2026/12/MED-1796189541210-F9257BDE.jpg",
+      "sourceSha256": "1fec54fc412f32aa54ae4b864ac67cf0ecf5c5f5e4b0845404dd9287c46dba51",
+      "destSha256": "1fec54fc412f32aa54ae4b864ac67cf0ecf5c5f5e4b0845404dd9287c46dba51",
+      "fileSize": 56112,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189541278-C7D05395",
+      "fileKey": "products/2026/12/MED-1796189541278-C7D05395.jpg",
+      "sourceSha256": "5a5b0135926440ab2fda5aff73431cb07f55a26186e19e8d46e3bb03b2ee576b",
+      "destSha256": "5a5b0135926440ab2fda5aff73431cb07f55a26186e19e8d46e3bb03b2ee576b",
+      "fileSize": 771350,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189541392-76DCCEBA",
+      "fileKey": "products/2026/12/MED-1796189541392-76DCCEBA.jpg",
+      "sourceSha256": "a92164ae7ffabd2a56a8f354a536831e4c7598499d309c578524948647345619",
+      "destSha256": "a92164ae7ffabd2a56a8f354a536831e4c7598499d309c578524948647345619",
+      "fileSize": 826920,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796189541516-17A219C5",
+      "fileKey": "products/2026/12/MED-1796189541516-17A219C5.jpg",
+      "sourceSha256": "2e0aeb7e88fc36a18eec011d033946cf97469ba229ec5284b40408b3f228575d",
+      "destSha256": "2e0aeb7e88fc36a18eec011d033946cf97469ba229ec5284b40408b3f228575d",
+      "fileSize": 748760,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796207779555-67361571",
+      "fileKey": "customer_references/2026/12/MED-1796207779555-67361571.jpg",
+      "sourceSha256": "a2c87df3339a54267fa131ad92c98a548e5add90cd44c7bf3447b257e933de8d",
+      "destSha256": "a2c87df3339a54267fa131ad92c98a548e5add90cd44c7bf3447b257e933de8d",
+      "fileSize": 296626,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796215577156-732FB4F9",
+      "fileKey": "customer_references/2026/12/MED-1796215577156-732FB4F9.jpg",
+      "sourceSha256": "b8ed5f29b8298188262651f5c46989099d05dd62f9b388f5d40281620d92a443",
+      "destSha256": "b8ed5f29b8298188262651f5c46989099d05dd62f9b388f5d40281620d92a443",
+      "fileSize": 48801,
+      "matched": true
+    },
+    {
+      "fileId": "MED-1796223730579-F3D3D366",
+      "fileKey": "customer_references/2026/12/MED-1796223730579-F3D3D366.jpg",
+      "sourceSha256": "b6affb8dec117203fb1662b0dc9d84b95dbb7b1833e0826d1012928cc19877c0",
+      "destSha256": "b6affb8dec117203fb1662b0dc9d84b95dbb7b1833e0826d1012928cc19877c0",
+      "fileSize": 17925,
+      "matched": true
+    }
+  ]
+}

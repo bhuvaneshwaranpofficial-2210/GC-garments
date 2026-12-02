@@ -1,15 +1,91 @@
 import crypto from 'crypto';
-import mongoose from 'mongoose';
-import { Readable } from 'stream';
-import { MediaAssetModel, IMediaAssetDoc, MediaCategory } from '../models/MediaAsset';
+import fs from 'fs';
+import path from 'path';
+import { getPrisma } from '../prisma';
 
 export const MAX_MEDIA_FILE_SIZE_BYTES = 15 * 1024 * 1024; // 15 MB max
-export const BSON_INLINE_THRESHOLD_BYTES = 8 * 1024 * 1024; // <= 8 MB as BSON Binary, > 8 MB in GridFS
 
 export type AllowedImageMime = 'image/jpeg' | 'image/png' | 'image/webp';
 
+export type MediaCategoryType =
+  | 'ORDER_REFERENCE'
+  | 'CATALOG_PRODUCT'
+  | 'DESIGN_STUDIO'
+  | 'ATTACHMENT'
+  | 'HERO_BANNER'
+  | 'CATEGORY_BANNER'
+  | 'COLLECTION_COVER'
+  | 'PROMO_BANNER'
+  | 'EDITORIAL'
+  | 'BRAND_ASSET'
+  | 'INVENTORY_REFERENCE';
+
+export const PUBLIC_MEDIA_CATEGORIES: ReadonlySet<string> = new Set([
+  'CATALOG_PRODUCT',
+  'HERO_BANNER',
+  'CATEGORY_BANNER',
+  'COLLECTION_COVER',
+  'PROMO_BANNER',
+  'EDITORIAL',
+  'BRAND_ASSET',
+]);
+
+const CATEGORY_SUBFOLDER: Record<MediaCategoryType, string> = {
+  CATALOG_PRODUCT: 'products',
+  CATEGORY_BANNER: 'categories',
+  HERO_BANNER: 'hero',
+  COLLECTION_COVER: 'collections',
+  PROMO_BANNER: 'promotions',
+  EDITORIAL: 'editorial',
+  BRAND_ASSET: 'brand',
+  ORDER_REFERENCE: 'customer_references',
+  DESIGN_STUDIO: 'design_studio',
+  ATTACHMENT: 'attachments',
+  INVENTORY_REFERENCE: 'inventory_references',
+};
+
 /**
- * Validates actual file magic bytes so spoofed MIME types or non-image payloads are rejected.
+ * Resolves the persistent filesystem root for media binaries.
+ * Refuses deployment-managed paths (hbuilds, public_html) in production.
+ */
+export function resolveMediaStorageRoot(): string {
+  const configured = (process.env.MEDIA_STORAGE_ROOT || '').trim();
+  const fallbackLocal = path.resolve(process.cwd(), '.local_private_media');
+  const root = configured ? path.resolve(configured) : fallbackLocal;
+  const normalized = root.replace(/\\/g, '/').toLowerCase();
+
+  if (
+    normalized.includes('/hbuilds/') ||
+    normalized.endsWith('/hbuilds') ||
+    normalized.includes('/public_html/') ||
+    normalized.endsWith('/public_html')
+  ) {
+    throw new Error(
+      `Unsafe MEDIA_STORAGE_ROOT "${root}": deployment-managed directories (hbuilds, public_html) are forbidden.`
+    );
+  }
+  return root;
+}
+
+/**
+ * Resolves a relative fileKey strictly inside MEDIA_STORAGE_ROOT, blocking path traversal.
+ */
+export function resolveSafeMediaPath(fileKey: string): string {
+  const root = resolveMediaStorageRoot();
+  const rawKey = String(fileKey || '').trim().replace(/\\/g, '/');
+  if (!rawKey || rawKey.startsWith('/') || /^[a-zA-Z]:/.test(rawKey) || rawKey.includes('..')) {
+    throw new Error('Invalid media fileKey: path traversal rejected.');
+  }
+  const target = path.resolve(root, rawKey);
+  const rootWithSep = root.endsWith(path.sep) ? root : root + path.sep;
+  if (!target.startsWith(rootWithSep)) {
+    throw new Error('Invalid media fileKey: resolved path escapes MEDIA_STORAGE_ROOT.');
+  }
+  return target;
+}
+
+/**
+ * Validates actual file magic bytes so spoofed MIME types or non-image payloads (SVG/HTML/PHP/JS/EXE) are rejected.
  */
 export function detectImageMimeFromBytes(buffer: Buffer): AllowedImageMime | null {
   if (!buffer || buffer.length < 12) return null;
@@ -44,12 +120,18 @@ export function detectImageMimeFromBytes(buffer: Buffer): AllowedImageMime | nul
   return null;
 }
 
-function getGridFSBucket(): mongoose.mongo.GridFSBucket {
-  const db = mongoose.connection.db;
-  if (!db) {
-    throw new Error('MongoDB connection is not initialized for GridFS');
-  }
-  return new mongoose.mongo.GridFSBucket(db, { bucketName: 'media_gridfs' });
+export function mimeToExtension(mime: AllowedImageMime): 'jpg' | 'png' | 'webp' {
+  if (mime === 'image/png') return 'png';
+  if (mime === 'image/webp') return 'webp';
+  return 'jpg';
+}
+
+export function buildMediaFileKey(category: MediaCategoryType, fileId: string, mime: AllowedImageMime, date = new Date()): string {
+  const folder = CATEGORY_SUBFOLDER[category] || 'attachments';
+  const yyyy = String(date.getUTCFullYear());
+  const mm = String(date.getUTCMonth() + 1).padStart(2, '0');
+  const ext = mimeToExtension(mime);
+  return `${folder}/${yyyy}/${mm}/${fileId}.${ext}`;
 }
 
 export interface SaveMediaInput {
@@ -62,7 +144,7 @@ export interface SaveMediaInput {
   garmentItemId?: string;
   garmentType?: string;
   customerId?: string;
-  category?: MediaCategory;
+  category?: MediaCategoryType;
   title?: string;
   altText?: string;
   notes?: string;
@@ -70,16 +152,20 @@ export interface SaveMediaInput {
   usageRefs?: string[];
   width?: number;
   height?: number;
+  fileIdOverride?: string;
+  uploadedAtOverride?: Date;
 }
 
 export interface MediaMetadataDTO {
   fileId: string;
+  fileKey?: string;
   url: string;
   originalFilename: string;
   mimeType: AllowedImageMime;
   fileSize: number;
   checksum: string;
-  storageType: 'BSON' | 'GRIDFS';
+  storageType: string;
+  visibility?: 'PUBLIC' | 'PRIVATE';
   uploadedAt: string;
   uploadedBy: string;
   branchId: string;
@@ -87,7 +173,7 @@ export interface MediaMetadataDTO {
   garmentItemId: string;
   garmentType: string;
   customerId: string;
-  category: MediaCategory;
+  category: MediaCategoryType;
   title: string;
   altText: string;
   notes: string;
@@ -97,34 +183,70 @@ export interface MediaMetadataDTO {
   height?: number;
 }
 
-export function toMediaDTO(doc: IMediaAssetDoc | any): MediaMetadataDTO {
+export function toMediaDTO(doc: any): MediaMetadataDTO {
   return {
     fileId: doc.fileId,
+    fileKey: doc.fileKey || '',
     url: `/api/media/${encodeURIComponent(doc.fileId)}`,
     originalFilename: doc.originalFilename,
     mimeType: doc.mimeType,
     fileSize: doc.fileSize,
     checksum: doc.checksum,
-    storageType: doc.storageType,
+    storageType: doc.storageType || 'FILESYSTEM',
+    visibility: doc.visibility,
     uploadedAt: doc.uploadedAt ? new Date(doc.uploadedAt).toISOString() : new Date().toISOString(),
     uploadedBy: doc.uploadedBy || 'SYSTEM',
     branchId: doc.branchId || 'BR-001',
-    orderId: doc.orderId || '',
+    orderId: doc.legacyOrderId || doc.orderId || '',
     garmentItemId: doc.garmentItemId || '',
     garmentType: doc.garmentType || '',
-    customerId: doc.customerId || '',
-    category: doc.category || 'ORDER_REFERENCE',
+    customerId: doc.legacyCustomerId || doc.customerId || '',
+    category: (doc.category || 'ORDER_REFERENCE') as MediaCategoryType,
     title: doc.title || '',
     altText: doc.altText || doc.title || '',
     notes: doc.notes || '',
-    tags: Array.isArray(doc.tags) ? doc.tags : [],
-    usageRefs: Array.isArray(doc.usageRefs) ? doc.usageRefs : [],
-    width: doc.width,
-    height: doc.height,
+    tags: Array.isArray(doc.tagsJson) ? doc.tagsJson : Array.isArray(doc.tags) ? doc.tags : [],
+    usageRefs: Array.isArray(doc.usageRefsJson) ? doc.usageRefsJson : Array.isArray(doc.usageRefs) ? doc.usageRefs : [],
+    width: doc.width ?? undefined,
+    height: doc.height ?? undefined,
   };
 }
 
-export async function saveBinaryImageToMongo(input: SaveMediaInput): Promise<MediaMetadataDTO> {
+/**
+ * Writes binary atomically (0750 dirs, 0640 file via temp+rename) and verifies size & SHA-256.
+ */
+export function writeMediaBinaryAtomic(fileKey: string, buffer: Buffer, expectedChecksum: string): string {
+  const destPath = resolveSafeMediaPath(fileKey);
+  const destDir = path.dirname(destPath);
+  fs.mkdirSync(destDir, { recursive: true, mode: 0o750 });
+
+  const tmpPath = `${destPath}.tmp-${process.pid}-${crypto.randomBytes(4).toString('hex')}`;
+  try {
+    fs.writeFileSync(tmpPath, buffer, { mode: 0o640 });
+    fs.renameSync(tmpPath, destPath);
+    try {
+      fs.chmodSync(destPath, 0o640);
+    } catch {
+      // chmod may be a no-op on Windows NTFS
+    }
+
+    const written = fs.readFileSync(destPath);
+    const writtenHash = crypto.createHash('sha256').update(written).digest('hex');
+    if (written.length !== buffer.length || writtenHash !== expectedChecksum) {
+      throw new Error('Post-write binary size or SHA-256 verification failed.');
+    }
+    return destPath;
+  } catch (err) {
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch {
+      // ignore cleanup error
+    }
+    throw err;
+  }
+}
+
+export async function saveBinaryImageToStorage(input: SaveMediaInput): Promise<MediaMetadataDTO> {
   if (!input.buffer || input.buffer.length === 0) {
     throw new Error('Uploaded image file is empty');
   }
@@ -138,105 +260,124 @@ export async function saveBinaryImageToMongo(input: SaveMediaInput): Promise<Med
   }
 
   const checksum = crypto.createHash('sha256').update(input.buffer).digest('hex');
-  const fileId = `MED-${Date.now()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
-  const sanitizedFilename = String(input.originalFilename || 'reference.jpg')
+  const fileId = input.fileIdOverride || `MED-${Date.now()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+  const sanitizedFilename = String(input.originalFilename || `image.${mimeToExtension(detectedMime)}`)
     .replace(/[^a-zA-Z0-9._-]/g, '_')
     .slice(0, 120);
 
-  let storageType: 'BSON' | 'GRIDFS' = 'BSON';
-  let data: Buffer | undefined = input.buffer;
-  let gridfsFileId: mongoose.Types.ObjectId | undefined;
+  const category: MediaCategoryType = input.category || 'ORDER_REFERENCE';
+  const visibility = PUBLIC_MEDIA_CATEGORIES.has(category) ? 'PUBLIC' : 'PRIVATE';
+  const uploadedAt = input.uploadedAtOverride || new Date();
+  const fileKey = buildMediaFileKey(category, fileId, detectedMime, uploadedAt);
 
-  if (input.buffer.length > BSON_INLINE_THRESHOLD_BYTES) {
-    storageType = 'GRIDFS';
-    data = undefined;
-    const bucket = getGridFSBucket();
-    gridfsFileId = await new Promise<mongoose.Types.ObjectId>((resolve, reject) => {
-      const uploadStream = bucket.openUploadStream(sanitizedFilename, {
-        metadata: {
-          fileId,
-          mimeType: detectedMime,
-          checksum,
-          orderId: input.orderId || '',
-          customerId: input.customerId || '',
-        },
-      });
-      Readable.from(input.buffer)
-        .pipe(uploadStream)
-        .on('error', reject)
-        .on('finish', () => resolve(uploadStream.id as mongoose.Types.ObjectId));
+  const destPath = writeMediaBinaryAtomic(fileKey, input.buffer, checksum);
+
+  try {
+    const prisma = getPrisma();
+    const created = await prisma.mediaAsset.create({
+      data: {
+        fileId,
+        fileKey,
+        originalFilename: sanitizedFilename,
+        mimeType: detectedMime,
+        fileSize: input.buffer.length,
+        checksum,
+        storageType: 'FILESYSTEM',
+        width: input.width ?? null,
+        height: input.height ?? null,
+        category,
+        title: input.title || '',
+        altText: input.altText || input.title || '',
+        notes: input.notes || '',
+        tagsJson: Array.isArray(input.tags) ? input.tags : [],
+        usageRefsJson: Array.isArray(input.usageRefs) ? input.usageRefs : [],
+        visibility,
+        version: 1,
+        branchId: input.branchId || 'BR-001',
+        uploadedBy: input.uploadedBy || 'SYSTEM',
+        legacyOrderId: input.orderId || '',
+        legacyCustomerId: input.customerId || '',
+        legacyProductId: '',
+        isDeleted: false,
+        uploadedAt,
+      },
     });
+    return toMediaDTO(created);
+  } catch (dbErr) {
+    // Clean up orphaned binary if DB insert fails
+    try {
+      if (fs.existsSync(destPath)) fs.unlinkSync(destPath);
+    } catch {
+      // ignore
+    }
+    throw dbErr;
   }
-
-  const created = await MediaAssetModel.create({
-    fileId,
-    originalFilename: sanitizedFilename,
-    mimeType: detectedMime,
-    fileSize: input.buffer.length,
-    checksum,
-    storageType,
-    data,
-    gridfsFileId,
-    uploadedAt: new Date(),
-    uploadedBy: input.uploadedBy || 'SYSTEM',
-    branchId: input.branchId || 'BR-001',
-    orderId: input.orderId || '',
-    garmentItemId: input.garmentItemId || '',
-    garmentType: input.garmentType || '',
-    customerId: input.customerId || '',
-    category: input.category || 'ORDER_REFERENCE',
-    title: input.title || '',
-    altText: input.altText || input.title || '',
-    notes: input.notes || '',
-    tags: Array.isArray(input.tags) ? input.tags : [],
-    usageRefs: Array.isArray(input.usageRefs) ? input.usageRefs : [],
-    width: input.width,
-    height: input.height,
-    isDeleted: false,
-  });
-
-  return toMediaDTO(created);
 }
 
-export async function getMediaBinaryFromMongo(fileId: string): Promise<{
+export async function getMediaBinaryFromStorage(fileId: string): Promise<{
   meta: MediaMetadataDTO;
-  buffer?: Buffer;
-  stream?: NodeJS.ReadableStream;
+  buffer: Buffer;
 } | null> {
-  const doc = await MediaAssetModel.findOne({ fileId, isDeleted: false }).select('+data').lean();
+  const prisma = getPrisma();
+  const doc = await prisma.mediaAsset.findFirst({
+    where: { fileId, isDeleted: false },
+  });
   if (!doc) return null;
 
-  const meta = toMediaDTO(doc);
-  if (doc.storageType === 'GRIDFS' && doc.gridfsFileId) {
-    const bucket = getGridFSBucket();
-    const stream = bucket.openDownloadStream(new mongoose.Types.ObjectId(doc.gridfsFileId));
-    return { meta, stream };
+  const fullPath = resolveSafeMediaPath(doc.fileKey);
+  if (!fs.existsSync(fullPath)) {
+    return null;
   }
-
-  // Mongoose lean() returns Binary or Buffer for Buffer fields
-  const raw = doc.data as any;
-  const buffer = Buffer.isBuffer(raw)
-    ? raw
-    : raw?.buffer
-      ? Buffer.from(raw.buffer)
-      : Buffer.from(raw || []);
-
-  return { meta, buffer };
+  const buffer = fs.readFileSync(fullPath);
+  return { meta: toMediaDTO(doc), buffer };
 }
 
-export async function deleteMediaFromMongo(fileId: string): Promise<boolean> {
-  const doc = await MediaAssetModel.findOne({ fileId });
-  if (!doc) return false;
+export async function checkMediaReferences(fileId: string): Promise<string[]> {
+  const prisma = getPrisma();
+  const refs: string[] = [];
 
-  if (doc.storageType === 'GRIDFS' && doc.gridfsFileId) {
-    try {
-      const bucket = getGridFSBucket();
-      await bucket.delete(new mongoose.Types.ObjectId(doc.gridfsFileId));
-    } catch (err) {
-      console.warn('GridFS cleanup warning:', err);
+  const [orderLinks, productLinks, categoryLinks, collectionLinks] = await Promise.all([
+    prisma.orderReferenceMedia.count({ where: { mediaId: fileId } }),
+    prisma.productMedia.count({ where: { mediaId: fileId } }),
+    prisma.category.count({ where: { bannerMediaId: fileId } }),
+    prisma.collection.count({ where: { coverMediaId: fileId } }),
+  ]);
+
+  if (orderLinks > 0) refs.push(`order_reference_media(${orderLinks})`);
+  if (productLinks > 0) refs.push(`product_media(${productLinks})`);
+  if (categoryLinks > 0) refs.push(`categories(${categoryLinks})`);
+  if (collectionLinks > 0) refs.push(`collections(${collectionLinks})`);
+
+  return refs;
+}
+
+export async function deleteMediaFromStorage(fileId: string): Promise<{ deleted: boolean; conflictRefs?: string[] }> {
+  const prisma = getPrisma();
+  const doc = await prisma.mediaAsset.findUnique({ where: { fileId } });
+  if (!doc) return { deleted: false };
+
+  const conflictRefs = await checkMediaReferences(fileId);
+  if (conflictRefs.length > 0) {
+    return { deleted: false, conflictRefs };
+  }
+
+  try {
+    const fullPath = resolveSafeMediaPath(doc.fileKey);
+    if (fs.existsSync(fullPath)) {
+      fs.unlinkSync(fullPath);
     }
+  } catch (err) {
+    console.warn('Filesystem media cleanup warning:', err);
   }
 
-  await MediaAssetModel.deleteOne({ fileId });
-  return true;
+  await prisma.mediaAsset.delete({ where: { fileId } });
+  return { deleted: true };
 }
+
+// Compatibility aliases for existing imports during transition
+export const saveBinaryImageToMongo = saveBinaryImageToStorage;
+export const getMediaBinaryFromMongo = getMediaBinaryFromStorage;
+export const deleteMediaFromMongo = async (fileId: string): Promise<boolean> => {
+  const res = await deleteMediaFromStorage(fileId);
+  return res.deleted;
+};

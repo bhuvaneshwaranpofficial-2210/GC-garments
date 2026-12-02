@@ -1,0 +1,693 @@
+import { getPrisma } from '../prisma';
+
+function decToNum(v: any, fallback = 0): number {
+  if (v === null || v === undefined || v === '') return fallback;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function decToMeasVal(v: any): number | '' {
+  if (v === null || v === undefined || v === '') return '';
+  const n = Number(v);
+  return Number.isFinite(n) ? n : '';
+}
+
+export const ORDER_INCLUDE = {
+  items: true,
+  garmentSpecs: {
+    orderBy: { garmentNumber: 'asc' as const },
+    include: { materials: true },
+  },
+  measurementSnapshot: {
+    include: { customFields: true },
+  },
+  notes: { orderBy: { createdAt: 'asc' as const } },
+  statusHistory: { orderBy: { changedAt: 'asc' as const } },
+  bottomWearRecords: true,
+  manualConversions: true,
+  referenceMediaLinks: { include: { media: true } },
+};
+
+export function toOrderDTO(row: any): Record<string, any> {
+  const custSnap = (row.customerSnapshotJson && typeof row.customerSnapshotJson === 'object')
+    ? row.customerSnapshotJson
+    : {};
+
+  const customer = {
+    customerId: row.customerId || row.rawCustomerId || custSnap.customerId || '',
+    oldRNo: row.oldRNo || custSnap.oldRNo || '',
+    billNumber: row.billNumber || custSnap.billNumber || row.id,
+    date: row.orderDateStr || custSnap.date || '',
+    customerName: row.customerNameSnap || custSnap.customerName || 'Walk-in',
+    relationshipType: custSnap.relationshipType || 'D/O',
+    fatherName: custSnap.fatherName || '',
+    husbandName: custSnap.husbandName || '',
+    primaryPhone: row.customerPhoneSnap || custSnap.primaryPhone || '',
+    secondaryPhone: custSnap.secondaryPhone || '',
+    additionalPhones: Array.isArray(custSnap.additionalPhones) ? custSnap.additionalPhones : [],
+    email: row.customerEmailSnap || custSnap.email || '',
+    doorNo: custSnap.doorNo || '',
+    street: custSnap.street || '',
+    city: custSnap.city || '',
+    state: custSnap.state || '',
+    pinCode: custSnap.pinCode || '',
+    fullAddress: row.customerAddressSnap || custSnap.fullAddress || '',
+    areaLocation: custSnap.areaLocation || '',
+  };
+
+  const ms = row.measurementSnapshot;
+  const rawMeas = (ms?.rawMeasurementsJson && typeof ms.rawMeasurementsJson === 'object') ? ms.rawMeasurementsJson : {};
+  const measurements = ms
+    ? {
+        ...rawMeas,
+        id: ms.sourceId || rawMeas.id || 'meas-1',
+        name: ms.name || rawMeas.name || customer.customerName,
+        unit: ms.unit === 'cm' ? 'cm' : 'in',
+        date: ms.measuredDate || rawMeas.date || row.orderDateStr || '',
+        shoulder: decToMeasVal(ms.shoulder),
+        chest: decToMeasVal(ms.chest),
+        bust: decToMeasVal(ms.bust),
+        upperBust: decToMeasVal(ms.upperBust),
+        underBust: decToMeasVal(ms.underBust),
+        shLowerChest: decToMeasVal(ms.shLowerChest),
+        shUpperHip: decToMeasVal(ms.shUpperHip),
+        waist: decToMeasVal(ms.waist),
+        hip: decToMeasVal(ms.hip),
+        armhole: decToMeasVal(ms.armhole),
+        sleeveLength: decToMeasVal(ms.sleeveLength),
+        sleeveRound: decToMeasVal(ms.sleeveRound),
+        bicep: decToMeasVal(ms.bicep),
+        elbow: decToMeasVal(ms.elbow),
+        wrist: decToMeasVal(ms.wrist),
+        blouseLength: decToMeasVal(ms.blouseLength),
+        topLength: decToMeasVal(ms.topLength),
+        frontLength: decToMeasVal(ms.frontLength),
+        backLength: decToMeasVal(ms.backLength),
+        frontNeckDepth: decToMeasVal(ms.frontNeckDepth),
+        backNeckDepth: decToMeasVal(ms.backNeckDepth),
+        frontNeckWidth: decToMeasVal(ms.frontNeckWidth),
+        backNeckWidth: decToMeasVal(ms.backNeckWidth),
+        lowerWaist: decToMeasVal(ms.lowerWaist),
+        lowerHip: decToMeasVal(ms.lowerHip),
+        thigh: decToMeasVal(ms.thigh),
+        knee: decToMeasVal(ms.knee),
+        calf: decToMeasVal(ms.calf),
+        ankle: decToMeasVal(ms.ankle),
+        bottomLength: decToMeasVal(ms.bottomLength),
+        inseam: decToMeasVal(ms.inseam),
+        outseam: decToMeasVal(ms.outseam),
+        crotch: decToMeasVal(ms.crotch),
+        customFields: Array.isArray(ms.customFields) && ms.customFields.length > 0
+          ? ms.customFields.map((cf: any) => ({
+              id: cf.fieldKey,
+              code: cf.code || '',
+              label: cf.label || '',
+              value: cf.valueStr || '',
+              note: cf.note || '',
+            }))
+          : (Array.isArray(rawMeas.customFields) ? rawMeas.customFields : []),
+        notes: ms.notes || rawMeas.notes || '',
+      }
+    : {};
+
+  const conversionRecords: Record<string, any> = {};
+  if (Array.isArray(row.manualConversions)) {
+    for (const mc of row.manualConversions) {
+      conversionRecords[mc.garmentKey] = mc.worksheetJson;
+    }
+  }
+
+  const billing = {
+    items: Array.isArray(row.items)
+      ? row.items.map((it: any) => ({
+          id: it.id,
+          productId: it.productId || undefined,
+          category: it.category || '',
+          itemName: it.itemName,
+          description: it.description || '',
+          quantity: it.quantity,
+          rate: decToNum(it.rate),
+          amount: decToNum(it.amount),
+        }))
+      : [],
+    additionalCharges: {
+      stitchingCharges: decToNum(row.stitchingCharges),
+      materialCharges: decToNum(row.materialCharges),
+      designCharges: decToNum(row.designCharges),
+      otherCharges: decToNum(row.otherCharges),
+      discount: decToNum(row.discount),
+    },
+    subtotal: decToNum(row.subtotal),
+    grandTotal: decToNum(row.grandTotal),
+    advanceAmount: decToNum(row.advanceAmount),
+    amountPaid: decToNum(row.amountPaid),
+    balanceAmount: decToNum(row.balanceAmount),
+    paymentMethod: row.paymentMethod || 'Cash',
+    paymentStatus: row.paymentStatus || 'UNPAID',
+    orderDate: row.orderDateStr || '',
+    dueDate: row.dueDateStr || '',
+    priority: row.priority || 'Normal',
+    prioritySurcharge: decToNum(row.prioritySurcharge),
+    prioritySnapshot: row.prioritySnapshotJson || undefined,
+    deliveryNotes: row.deliveryNotes || '',
+    referralId: row.referralId || '',
+    referredBy: row.referredBy || '',
+    referralNotes: row.referralNotes || '',
+  };
+
+  return {
+    id: row.id,
+    serialNumber: row.serialNumber || row.id,
+    branchId: row.branchId || 'BR-001',
+    idempotencyKey: row.idempotencyKey || undefined,
+    orderSource: row.orderSource || 'OFFLINE',
+    status: row.status,
+    orderStatus: row.orderStatus,
+    productionStatus: row.productionStatus,
+    fulfillmentStatus: row.fulfillmentStatus,
+    currentStep: row.currentStep ?? 1,
+    customer,
+    garmentQuantities: Array.isArray(row.garmentQuantitiesJson) ? row.garmentQuantitiesJson : [],
+    conversionRecords,
+    bottomWearRecords: Array.isArray(row.bottomWearRecords)
+      ? row.bottomWearRecords.map((bw: any) => ({
+          type: bw.bottomType,
+          quantity: bw.quantity,
+          identificationColor: bw.identificationColor || '',
+          measurements: bw.measurementsJson || {},
+          convertedMeasurements: bw.convertedMeasurementsJson || {},
+        }))
+      : [],
+    measurements,
+    garmentSpecs: Array.isArray(row.garmentSpecs)
+      ? row.garmentSpecs.map((s: any) => ({
+          id: s.id,
+          garmentNumber: s.garmentNumber,
+          category: s.category,
+          title: s.title,
+          sleeveType: s.sleeveType || '',
+          garmentType: s.garmentType || '',
+          slit: s.slit || 'No',
+          zip: s.zip || 'No',
+          lining: s.lining || 'Yes',
+          neckType: s.neckType || 'Standard',
+          frontNeckDesign: s.frontNeckDesign || '',
+          backNeckDesign: s.backNeckDesign || '',
+          frontHookOrBack: s.frontHookOrBack || 'Front Hook',
+          neckDepthNotes: s.neckDepthNotes || '',
+          fitting: s.fitting || 'M+',
+          bottomStyle: s.bottomStyle || 'Salwar',
+          regionalStyle: s.regionalStyle || '',
+          cuttingStatus: s.cuttingStatus || 'Pending',
+          stitchingDetails: s.stitchingDetailsJson || undefined,
+          materials: Array.isArray(s.materials)
+            ? s.materials.map((m: any) => ({
+                id: m.id,
+                category: m.category,
+                name: m.name,
+                quantity: m.quantity,
+                source: m.source,
+                receivedStatus: m.receivedStatus,
+                notes: m.notes,
+              }))
+            : [],
+          referenceImages: Array.isArray(s.referenceImagesJson) ? s.referenceImagesJson : [],
+          customerInstructions: s.customerInstructions || '',
+          tailorInstructions: s.tailorInstructions || '',
+          specialDesignNotes: s.specialDesignNotes || '',
+        }))
+      : [],
+    billing,
+    cuttingDetails: row.cuttingDetailsJson || undefined,
+    stitchingDetails: row.stitchingDetailsJson || undefined,
+    qcDetails: row.qcDetailsJson || undefined,
+    dispatchDetails: row.dispatchDetailsJson || undefined,
+    capacityOverride: row.capacityOverrideJson || undefined,
+    customizationSnapshot: row.customizationSnapJson || undefined,
+    referenceImages: Array.isArray(row.referenceImagesJson) ? row.referenceImagesJson : [],
+    workflowHistory: Array.isArray(row.statusHistory)
+      ? row.statusHistory.map((h: any) => ({
+          fromStatus: h.fromStatus,
+          toStatus: h.toStatus,
+          stage: h.stage,
+          changedBy: h.changedBy,
+          role: h.role,
+          timestamp: h.changedAt,
+          note: h.note,
+        }))
+      : [],
+    notificationHistory: Array.isArray(row.notificationHistoryJson) ? row.notificationHistoryJson : [],
+    productionMilestones: row.productionMilestonesJson || undefined,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}
+
+function toDecOrNull(v: unknown): number | null {
+  if (v === '' || v === null || v === undefined) return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function toDec(v: unknown, fallback = 0): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+export async function listOrders(opts: {
+  branchIds?: string[];
+  allBranches?: boolean;
+  customerId?: string;
+  status?: string;
+  orderSource?: 'ONLINE' | 'OFFLINE';
+  q?: string;
+  limit?: number;
+}) {
+  const prisma = getPrisma();
+  const where: any = {};
+  if (!opts.allBranches && Array.isArray(opts.branchIds) && opts.branchIds.length > 0) {
+    where.branchId = { in: opts.branchIds };
+  }
+  if (opts.customerId) {
+    where.OR = [{ customerId: opts.customerId }, { rawCustomerId: opts.customerId }];
+  }
+  if (opts.status) where.status = opts.status;
+  if (opts.orderSource) where.orderSource = opts.orderSource;
+  if (opts.q) {
+    const q = opts.q.trim();
+    const searchOr = [
+      { id: { contains: q } },
+      { billNumber: { contains: q } },
+      { customerNameSnap: { contains: q } },
+      { customerPhoneSnap: { contains: q } },
+      { rawCustomerId: { contains: q } },
+    ];
+    where.AND = [...(where.AND || []), { OR: searchOr }];
+  }
+
+  const rows = await prisma.order.findMany({
+    where,
+    include: ORDER_INCLUDE,
+    orderBy: { createdAt: 'desc' },
+    take: opts.limit ?? 500,
+  });
+  return rows.map(toOrderDTO);
+}
+
+export async function findOrderById(id: string) {
+  const prisma = getPrisma();
+  const row = await prisma.order.findUnique({
+    where: { id },
+    include: ORDER_INCLUDE,
+  });
+  return row ? toOrderDTO(row) : null;
+}
+
+export async function findOrderByIdempotencyKey(key: string) {
+  const prisma = getPrisma();
+  const row = await prisma.order.findUnique({
+    where: { idempotencyKey: key },
+    include: ORDER_INCLUDE,
+  });
+  return row ? toOrderDTO(row) : null;
+}
+
+export async function allocateNextBillNumber(datePrefixDDMMYY: string): Promise<string> {
+  const prisma = getPrisma();
+  const rows = await prisma.order.findMany({
+    where: { id: { startsWith: datePrefixDDMMYY } },
+    select: { id: true },
+  });
+  let maxSeq = 0;
+  for (const r of rows) {
+    const suffix = r.id.slice(datePrefixDDMMYY.length);
+    if (/^\d+$/.test(suffix)) {
+      const n = Number(suffix);
+      if (n > maxSeq) maxSeq = n;
+    }
+  }
+  return `${datePrefixDDMMYY}${String(maxSeq + 1).padStart(3, '0')}`;
+}
+
+export async function upsertOrderRecord(o: Record<string, any>) {
+  const prisma = getPrisma();
+  const oid = String(o.id);
+  const b = o.billing || {};
+  const add = b.additionalCharges || {};
+  const m = o.measurements || {};
+  const rawCid = String(o.customer?.customerId || '').trim();
+
+  const saved = await prisma.$transaction(async (tx) => {
+    let linkedCid: string | null = null;
+    if (rawCid) {
+      const custExists = await tx.customer.findUnique({ where: { customerId: rawCid }, select: { customerId: true } });
+      if (custExists) linkedCid = custExists.customerId;
+    }
+
+    const payStat = String(b.paymentStatus || 'UNPAID').toUpperCase();
+    const paymentStatus = payStat === 'PAID' || payStat === 'PARTIAL' ? payStat : 'UNPAID';
+    const prio = b.priority === 'Urgent' || b.priority === 'Express' ? b.priority : 'Normal';
+
+    await tx.order.upsert({
+      where: { id: oid },
+      update: {
+        serialNumber: String(o.serialNumber || oid),
+        branchId: o.branchId || 'BR-001',
+        idempotencyKey: o.idempotencyKey || null,
+        orderSource: o.orderSource === 'ONLINE' ? 'ONLINE' : 'OFFLINE',
+        status: String(o.status || 'NEW'),
+        orderStatus: String(o.orderStatus || 'CONFIRMED'),
+        productionStatus: String(o.productionStatus || 'AWAITING_CUTTING'),
+        fulfillmentStatus: String(o.fulfillmentStatus || 'NOT_READY'),
+        currentStep: Number(o.currentStep || 1),
+        customerId: linkedCid,
+        rawCustomerId: rawCid,
+        oldRNo: String(o.customer?.oldRNo || ''),
+        billNumber: String(o.customer?.billNumber || oid),
+        orderDateStr: String(o.customer?.date || b.orderDate || ''),
+        dueDateStr: String(b.dueDate || ''),
+        customerNameSnap: String(o.customer?.customerName || 'Walk-in'),
+        customerPhoneSnap: String(o.customer?.primaryPhone || ''),
+        customerAddressSnap: String(o.customer?.fullAddress || ''),
+        customerEmailSnap: String(o.customer?.email || ''),
+        customerSnapshotJson: o.customer || {},
+        subtotal: toDec(b.subtotal, 0),
+        stitchingCharges: toDec(add.stitchingCharges, 0),
+        materialCharges: toDec(add.materialCharges, 0),
+        designCharges: toDec(add.designCharges, 0),
+        otherCharges: toDec(add.otherCharges, 0),
+        discount: toDec(add.discount, 0),
+        grandTotal: toDec(b.grandTotal, 0),
+        advanceAmount: toDec(b.advanceAmount, 0),
+        amountPaid: toDec(b.amountPaid, 0),
+        balanceAmount: toDec(b.balanceAmount, 0),
+        paymentMethod: String(b.paymentMethod || 'Cash'),
+        paymentStatus,
+        priority: prio,
+        prioritySurcharge: toDec(b.prioritySurcharge, 0),
+        prioritySnapshotJson: b.prioritySnapshot || undefined,
+        deliveryNotes: String(b.deliveryNotes || ''),
+        referralId: String(b.referralId || ''),
+        referredBy: String(b.referredBy || ''),
+        referralNotes: String(b.referralNotes || ''),
+        cuttingIsNoted: Boolean(o.cuttingDetails?.isNoted),
+        cuttingDetailsJson: o.cuttingDetails || undefined,
+        stitchingDetailsJson: o.stitchingDetails || undefined,
+        qcDetailsJson: o.qcDetails || undefined,
+        dispatchDetailsJson: o.dispatchDetails || undefined,
+        capacityOverrideJson: o.capacityOverride || undefined,
+        customizationSnapJson: o.customizationSnapshot || undefined,
+        garmentQuantitiesJson: Array.isArray(o.garmentQuantities) ? o.garmentQuantities : [],
+        productionMilestonesJson: o.productionMilestones || undefined,
+        notificationHistoryJson: Array.isArray(o.notificationHistory) ? o.notificationHistory : [],
+        referenceImagesJson: Array.isArray(o.referenceImages) ? o.referenceImages : [],
+      },
+      create: {
+        id: oid,
+        serialNumber: String(o.serialNumber || oid),
+        branchId: o.branchId || 'BR-001',
+        idempotencyKey: o.idempotencyKey || null,
+        orderSource: o.orderSource === 'ONLINE' ? 'ONLINE' : 'OFFLINE',
+        status: String(o.status || 'NEW'),
+        orderStatus: String(o.orderStatus || 'CONFIRMED'),
+        productionStatus: String(o.productionStatus || 'AWAITING_CUTTING'),
+        fulfillmentStatus: String(o.fulfillmentStatus || 'NOT_READY'),
+        currentStep: Number(o.currentStep || 1),
+        customerId: linkedCid,
+        rawCustomerId: rawCid,
+        oldRNo: String(o.customer?.oldRNo || ''),
+        billNumber: String(o.customer?.billNumber || oid),
+        orderDateStr: String(o.customer?.date || b.orderDate || ''),
+        dueDateStr: String(b.dueDate || ''),
+        customerNameSnap: String(o.customer?.customerName || 'Walk-in'),
+        customerPhoneSnap: String(o.customer?.primaryPhone || ''),
+        customerAddressSnap: String(o.customer?.fullAddress || ''),
+        customerEmailSnap: String(o.customer?.email || ''),
+        customerSnapshotJson: o.customer || {},
+        subtotal: toDec(b.subtotal, 0),
+        stitchingCharges: toDec(add.stitchingCharges, 0),
+        materialCharges: toDec(add.materialCharges, 0),
+        designCharges: toDec(add.designCharges, 0),
+        otherCharges: toDec(add.otherCharges, 0),
+        discount: toDec(add.discount, 0),
+        grandTotal: toDec(b.grandTotal, 0),
+        advanceAmount: toDec(b.advanceAmount, 0),
+        amountPaid: toDec(b.amountPaid, 0),
+        balanceAmount: toDec(b.balanceAmount, 0),
+        paymentMethod: String(b.paymentMethod || 'Cash'),
+        paymentStatus,
+        priority: prio,
+        prioritySurcharge: toDec(b.prioritySurcharge, 0),
+        prioritySnapshotJson: b.prioritySnapshot || undefined,
+        deliveryNotes: String(b.deliveryNotes || ''),
+        referralId: String(b.referralId || ''),
+        referredBy: String(b.referredBy || ''),
+        referralNotes: String(b.referralNotes || ''),
+        cuttingIsNoted: Boolean(o.cuttingDetails?.isNoted),
+        cuttingDetailsJson: o.cuttingDetails || undefined,
+        stitchingDetailsJson: o.stitchingDetails || undefined,
+        qcDetailsJson: o.qcDetails || undefined,
+        dispatchDetailsJson: o.dispatchDetails || undefined,
+        capacityOverrideJson: o.capacityOverride || undefined,
+        customizationSnapJson: o.customizationSnapshot || undefined,
+        garmentQuantitiesJson: Array.isArray(o.garmentQuantities) ? o.garmentQuantities : [],
+        productionMilestonesJson: o.productionMilestones || undefined,
+        notificationHistoryJson: Array.isArray(o.notificationHistory) ? o.notificationHistory : [],
+        referenceImagesJson: Array.isArray(o.referenceImages) ? o.referenceImages : [],
+      },
+    });
+
+    // Items
+    if (Array.isArray(b.items)) {
+      await tx.orderItem.deleteMany({ where: { orderId: oid } });
+      for (let idx = 0; idx < b.items.length; idx++) {
+        const it = b.items[idx];
+        await tx.orderItem.create({
+          data: {
+            id: String(it.id || `${oid}-item-${idx + 1}`).slice(0, 64),
+            orderId: oid,
+            category: String(it.category || ''),
+            itemName: String(it.itemName || 'Garment'),
+            description: String(it.description || ''),
+            quantity: Number(it.quantity || 1),
+            rate: toDec(it.rate, 0),
+            amount: toDec(it.amount, 0),
+          },
+        });
+      }
+    }
+
+    // Garment Specs & Materials
+    if (Array.isArray(o.garmentSpecs)) {
+      await tx.orderGarmentSpec.deleteMany({ where: { orderId: oid } });
+      for (let idx = 0; idx < o.garmentSpecs.length; idx++) {
+        const s = o.garmentSpecs[idx];
+        const sid = String(s.id || `${oid}-spec-${idx + 1}`).slice(0, 64);
+        await tx.orderGarmentSpec.create({
+          data: {
+            id: sid,
+            orderId: oid,
+            garmentNumber: Number(s.garmentNumber || idx + 1),
+            category: String(s.category || ''),
+            title: String(s.title || ''),
+            sleeveType: String(s.sleeveType || ''),
+            garmentType: String(s.garmentType || ''),
+            slit: String(s.slit || 'No').slice(0, 32),
+            zip: String(s.zip || 'No').slice(0, 32),
+            lining: String(s.lining || 'Yes').slice(0, 32),
+            neckType: String(s.neckType || 'Standard').slice(0, 64),
+            frontNeckDesign: String(s.frontNeckDesign || '').slice(0, 180),
+            backNeckDesign: String(s.backNeckDesign || '').slice(0, 180),
+            frontHookOrBack: String(s.frontHookOrBack || 'Front Hook').slice(0, 48),
+            neckDepthNotes: String(s.neckDepthNotes || ''),
+            fitting: String(s.fitting || 'M+').slice(0, 48),
+            bottomStyle: String(s.bottomStyle || 'Salwar').slice(0, 64),
+            regionalStyle: String(s.regionalStyle || '').slice(0, 64),
+            cuttingStatus: String(s.cuttingStatus || 'Pending').slice(0, 32),
+            stitchingDetailsJson: s.stitchingDetails || undefined,
+            referenceImagesJson: Array.isArray(s.referenceImages) ? s.referenceImages : [],
+            customerInstructions: String(s.customerInstructions || ''),
+            tailorInstructions: String(s.tailorInstructions || ''),
+            specialDesignNotes: String(s.specialDesignNotes || ''),
+          },
+        });
+        if (Array.isArray(s.materials)) {
+          for (let mIdx = 0; mIdx < s.materials.length; mIdx++) {
+            const mat = s.materials[mIdx];
+            await tx.orderGarmentMaterial.create({
+              data: {
+                id: String(mat.id || `${sid}-mat-${mIdx + 1}`).slice(0, 64),
+                garmentSpecId: sid,
+                category: String(mat.category || '').slice(0, 64),
+                name: String(mat.name || '').slice(0, 120),
+                quantity: String(mat.quantity || '').slice(0, 64),
+                source: String(mat.source || '').slice(0, 48),
+                receivedStatus: String(mat.receivedStatus || '').slice(0, 32),
+                notes: String(mat.notes || ''),
+              },
+            });
+          }
+        }
+      }
+    }
+
+    // Measurement Snapshot
+    if (o.measurements && typeof o.measurements === 'object') {
+      await tx.measurementSnapshot.upsert({
+        where: { orderId: oid },
+        update: {
+          sourceId: String(m.id || ''),
+          name: String(m.name || ''),
+          unit: m.unit === 'cm' ? 'cm' : 'in',
+          measuredDate: String(m.date || ''),
+          shoulder: toDecOrNull(m.shoulder),
+          chest: toDecOrNull(m.chest),
+          bust: toDecOrNull(m.bust),
+          upperBust: toDecOrNull(m.upperBust),
+          underBust: toDecOrNull(m.underBust),
+          shLowerChest: toDecOrNull(m.shLowerChest),
+          shUpperHip: toDecOrNull(m.shUpperHip),
+          waist: toDecOrNull(m.waist),
+          hip: toDecOrNull(m.hip),
+          armhole: toDecOrNull(m.armhole),
+          sleeveLength: toDecOrNull(m.sleeveLength),
+          sleeveRound: toDecOrNull(m.sleeveRound),
+          bicep: toDecOrNull(m.bicep),
+          elbow: toDecOrNull(m.elbow),
+          wrist: toDecOrNull(m.wrist),
+          blouseLength: toDecOrNull(m.blouseLength),
+          topLength: toDecOrNull(m.topLength),
+          frontLength: toDecOrNull(m.frontLength),
+          backLength: toDecOrNull(m.backLength),
+          frontNeckDepth: toDecOrNull(m.frontNeckDepth),
+          backNeckDepth: toDecOrNull(m.backNeckDepth),
+          frontNeckWidth: toDecOrNull(m.frontNeckWidth),
+          backNeckWidth: toDecOrNull(m.backNeckWidth),
+          lowerWaist: toDecOrNull(m.lowerWaist),
+          lowerHip: toDecOrNull(m.lowerHip),
+          thigh: toDecOrNull(m.thigh),
+          knee: toDecOrNull(m.knee),
+          calf: toDecOrNull(m.calf),
+          ankle: toDecOrNull(m.ankle),
+          bottomLength: toDecOrNull(m.bottomLength),
+          inseam: toDecOrNull(m.inseam),
+          outseam: toDecOrNull(m.outseam),
+          crotch: toDecOrNull(m.crotch),
+          notes: String(m.notes || ''),
+          rawMeasurementsJson: m,
+        },
+        create: {
+          orderId: oid,
+          sourceId: String(m.id || ''),
+          name: String(m.name || ''),
+          unit: m.unit === 'cm' ? 'cm' : 'in',
+          measuredDate: String(m.date || ''),
+          shoulder: toDecOrNull(m.shoulder),
+          chest: toDecOrNull(m.chest),
+          bust: toDecOrNull(m.bust),
+          upperBust: toDecOrNull(m.upperBust),
+          underBust: toDecOrNull(m.underBust),
+          shLowerChest: toDecOrNull(m.shLowerChest),
+          shUpperHip: toDecOrNull(m.shUpperHip),
+          waist: toDecOrNull(m.waist),
+          hip: toDecOrNull(m.hip),
+          armhole: toDecOrNull(m.armhole),
+          sleeveLength: toDecOrNull(m.sleeveLength),
+          sleeveRound: toDecOrNull(m.sleeveRound),
+          bicep: toDecOrNull(m.bicep),
+          elbow: toDecOrNull(m.elbow),
+          wrist: toDecOrNull(m.wrist),
+          blouseLength: toDecOrNull(m.blouseLength),
+          topLength: toDecOrNull(m.topLength),
+          frontLength: toDecOrNull(m.frontLength),
+          backLength: toDecOrNull(m.backLength),
+          frontNeckDepth: toDecOrNull(m.frontNeckDepth),
+          backNeckDepth: toDecOrNull(m.backNeckDepth),
+          frontNeckWidth: toDecOrNull(m.frontNeckWidth),
+          backNeckWidth: toDecOrNull(m.backNeckWidth),
+          lowerWaist: toDecOrNull(m.lowerWaist),
+          lowerHip: toDecOrNull(m.lowerHip),
+          thigh: toDecOrNull(m.thigh),
+          knee: toDecOrNull(m.knee),
+          calf: toDecOrNull(m.calf),
+          ankle: toDecOrNull(m.ankle),
+          bottomLength: toDecOrNull(m.bottomLength),
+          inseam: toDecOrNull(m.inseam),
+          outseam: toDecOrNull(m.outseam),
+          crotch: toDecOrNull(m.crotch),
+          notes: String(m.notes || ''),
+          rawMeasurementsJson: m,
+        },
+      });
+    }
+
+    // Bottom wear
+    if (Array.isArray(o.bottomWearRecords)) {
+      await tx.bottomWearRecord.deleteMany({ where: { orderId: oid } });
+      if (o.bottomWearRecords.length > 0) {
+        await tx.bottomWearRecord.createMany({
+          data: o.bottomWearRecords.map((bw: any) => ({
+            orderId: oid,
+            bottomType: String(bw.type || 'Salwar').slice(0, 64),
+            quantity: Number(bw.quantity || 1),
+            identificationColor: String(bw.identificationColor || '').slice(0, 48),
+            measurementsJson: bw.measurements || undefined,
+            convertedMeasurementsJson: bw.convertedMeasurements || undefined,
+          })),
+        });
+      }
+    }
+
+    // Manual Conversions
+    if (o.conversionRecords && typeof o.conversionRecords === 'object') {
+      for (const [gKey, ws] of Object.entries(o.conversionRecords)) {
+        const cType = gKey === '__WORKSHEET_KURTHI__' ? 'KURTHI' : 'ORDER_WORKSHEET';
+        await tx.manualConversion.upsert({
+          where: { orderId_conversionType_garmentKey: { orderId: oid, conversionType: cType, garmentKey: gKey.slice(0, 64) } },
+          update: { worksheetJson: ws as any },
+          create: {
+            orderId: oid,
+            conversionType: cType,
+            garmentKey: gKey.slice(0, 64),
+            customerId: rawCid,
+            customerName: String(o.customer?.customerName || ''),
+            billNumber: String(o.customer?.billNumber || oid),
+            unit: m.unit === 'cm' ? 'cm' : 'in',
+            worksheetJson: ws as any,
+          },
+        });
+      }
+    }
+
+    // Workflow history
+    if (Array.isArray(o.workflowHistory)) {
+      await tx.orderStatusHistory.deleteMany({ where: { orderId: oid } });
+      if (o.workflowHistory.length > 0) {
+        await tx.orderStatusHistory.createMany({
+          data: o.workflowHistory.map((wh: any) => ({
+            orderId: oid,
+            fromStatus: String(wh.fromStatus || '').slice(0, 40),
+            toStatus: String(wh.toStatus || '').slice(0, 40),
+            stage: String(wh.stage || 'ORDER').slice(0, 24),
+            changedBy: String(wh.changedBy || 'SYSTEM').slice(0, 120),
+            role: String(wh.role || '').slice(0, 32),
+            note: String(wh.note || ''),
+            changedAt: wh.timestamp ? new Date(wh.timestamp) : new Date(),
+          })),
+        });
+      }
+    }
+
+    return tx.order.findUnique({ where: { id: oid }, include: ORDER_INCLUDE });
+  });
+
+  return saved ? toOrderDTO(saved) : null;
+}
+
+export async function deleteOrderRecord(id: string): Promise<boolean> {
+  const prisma = getPrisma();
+  const existing = await prisma.order.findUnique({ where: { id }, select: { id: true } });
+  if (!existing) return false;
+  await prisma.order.delete({ where: { id } });
+  return true;
+}

@@ -66,7 +66,11 @@ export const ChecklistTemplateAdmin: React.FC = () => {
   const loadTemplates = async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/checklist-templates', { headers: authHeaders() });
+      const res = await fetch('/api/checklist-templates', {
+        credentials: 'include',
+        cache: 'no-store',
+        headers: authHeaders(),
+      });
       if (res.ok) {
         const data = await res.json();
         setTemplates(Array.isArray(data) ? data : []);
@@ -104,6 +108,8 @@ export const ChecklistTemplateAdmin: React.FC = () => {
 
       const res = await fetch('/api/checklist-templates', {
         method: 'POST',
+        credentials: 'include',
+        cache: 'no-store',
         headers: authHeaders(),
         body: JSON.stringify({
           name: name.trim(),
@@ -133,6 +139,8 @@ export const ChecklistTemplateAdmin: React.FC = () => {
 
     const res = await fetch(`/api/checklist-templates/${encodeURIComponent(tpl.templateId)}`, {
       method: 'PATCH',
+      credentials: 'include',
+      cache: 'no-store',
       headers: authHeaders(),
       body: JSON.stringify({ tasks: updatedTasks }),
     });
@@ -144,6 +152,8 @@ export const ChecklistTemplateAdmin: React.FC = () => {
   const toggleActive = async (tpl: ChecklistTemplate) => {
     const res = await fetch(`/api/checklist-templates/${encodeURIComponent(tpl.templateId)}`, {
       method: 'PATCH',
+      credentials: 'include',
+      cache: 'no-store',
       headers: authHeaders(),
       body: JSON.stringify({ isActive: !tpl.isActive }),
     });
@@ -156,6 +166,8 @@ export const ChecklistTemplateAdmin: React.FC = () => {
     if (!window.confirm('Delete this checklist template? Existing order checklists will remain intact.')) return;
     const res = await fetch(`/api/checklist-templates/${encodeURIComponent(templateId)}`, {
       method: 'DELETE',
+      credentials: 'include',
+      cache: 'no-store',
       headers: authHeaders(),
     });
     if (res.ok) {

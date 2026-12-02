@@ -6,13 +6,44 @@ export interface DatabaseStatus {
   connected: boolean;
   host: string;
   name: string;
+  readyState?: number;
+  environment?: string;
+  deploymentId?: string;
   uriMasked?: string;
 }
 
 export interface HealthResponse {
   status: string;
   timestamp: string;
+  environment?: string;
+  deploymentId?: string;
   database?: DatabaseStatus;
+}
+
+export interface OrderMutationApiResponse {
+  ok: boolean;
+  order?: Order;
+  deduplicated?: boolean;
+  status?: number;
+  error?: string;
+}
+
+export interface OrderReconcileResponse {
+  existingIds: string[];
+  missingIds: string[];
+  existingCount: number;
+  missingCount: number;
+  serverRecords?: { id: string; status: string; updatedAt?: string }[];
+}
+
+export interface SyncOrdersResponse {
+  message?: string;
+  count: number;
+  imported: number;
+  skippedExisting: number;
+  importedIds: string[];
+  skippedIds: string[];
+  failed: { id: string; error: string }[];
 }
 
 export class ApiError extends Error {
@@ -38,7 +69,7 @@ export function getLastApiError(): ApiError | null {
 export async function apiRequest<T>(url: string, init?: RequestInit): Promise<T> {
   lastApiError = null;
   try {
-    const res = await fetch(url, { credentials: 'include', ...init });
+    const res = await fetch(url, { credentials: 'include', cache: 'no-store', ...init });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       const msg = (body as any)?.error || `Request failed with status ${res.status}`;
@@ -56,11 +87,12 @@ export async function apiRequest<T>(url: string, init?: RequestInit): Promise<T>
 }
 
 export const api = {
-  // Check backend server and MongoDB connection
+  // Check backend server (public minimal endpoint)
   async checkHealth(): Promise<HealthResponse | null> {
     try {
       const res = await fetch(`${API_BASE}/health`, {
-        signal: AbortSignal.timeout(3000),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(4000),
       });
       if (!res.ok) return null;
       return await res.json();
@@ -69,38 +101,39 @@ export const api = {
     }
   },
 
-  // Fetch all orders
-  async getOrders(query?: string, status?: string): Promise<Order[] | null> {
+  // Check authenticated staff DB connection status (redacted, safe)
+  async checkStaffDbStatus(): Promise<HealthResponse | null> {
     try {
-      const params = new URLSearchParams();
-      if (query) params.append('q', query);
-      if (status && status !== 'ALL') params.append('status', status);
-
-      const url = `${API_BASE}/orders${params.toString() ? `?${params.toString()}` : ''}`;
-      return await apiRequest<Order[]>(url, { signal: AbortSignal.timeout(4000) });
+      const res = await fetch(`${API_BASE}/health/status`, {
+        credentials: 'include',
+        cache: 'no-store',
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!res.ok) return null;
+      return await res.json();
     } catch {
       return null;
     }
   },
 
-  // Fetch single order
-  async getOrder(id: string): Promise<Order | null> {
+  // Allocate collision-safe server-side Order / Bill Number from MongoDB
+  async getNextOrderNumber(): Promise<{ orderId: string; billNumber: string } | null> {
     try {
-      return await apiRequest<Order>(`${API_BASE}/orders/${encodeURIComponent(id)}`, {
-        signal: AbortSignal.timeout(4000),
+      return await apiRequest<{ orderId: string; billNumber: string }>(`${API_BASE}/orders/next-number`, {
+        signal: AbortSignal.timeout(5000),
       });
     } catch {
       return null;
     }
   },
 
-  // Save / Upsert order to MongoDB
-  async saveOrder(order: Order): Promise<Order | null> {
+  // Non-destructive reconciliation of device-local order IDs against MongoDB
+  async reconcileLocalOrders(orderIds: string[]): Promise<OrderReconcileResponse | null> {
     try {
-      return await apiRequest<Order>(`${API_BASE}/orders`, {
+      return await apiRequest<OrderReconcileResponse>(`${API_BASE}/orders/reconcile`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(order),
+        body: JSON.stringify({ orderIds }),
         signal: AbortSignal.timeout(6000),
       });
     } catch {
@@ -108,17 +141,159 @@ export const api = {
     }
   },
 
-  // Delete order
-  async deleteOrder(id: string): Promise<boolean> {
+  // Fetch all authorized orders from MongoDB (never cached)
+  async getOrders(
+    query?: string,
+    status?: string,
+    extra?: { branchId?: string; orderSource?: 'ONLINE' | 'OFFLINE'; fromDate?: string; toDate?: string }
+  ): Promise<Order[] | null> {
+    try {
+      const params = new URLSearchParams();
+      if (query) params.append('q', query);
+      if (status && status !== 'ALL') params.append('status', status);
+      if (extra?.branchId && extra.branchId !== 'ALL') params.append('branchId', extra.branchId);
+      if (extra?.orderSource) params.append('orderSource', extra.orderSource);
+      if (extra?.fromDate) params.append('fromDate', extra.fromDate);
+      if (extra?.toDate) params.append('toDate', extra.toDate);
+
+      const url = `${API_BASE}/orders${params.toString() ? `?${params.toString()}` : ''}`;
+      return await apiRequest<Order[]>(url, { signal: AbortSignal.timeout(8000) });
+    } catch {
+      return null;
+    }
+  },
+
+  // Fetch single authoritative order by ID from MongoDB
+  async getOrder(id: string): Promise<Order | null> {
+    try {
+      return await apiRequest<Order>(`${API_BASE}/orders/${encodeURIComponent(id)}`, {
+        signal: AbortSignal.timeout(6000),
+      });
+    } catch {
+      return null;
+    }
+  },
+
+  // Create order in MongoDB with explicit error & idempotency reporting
+  async createOrder(
+    order: Order,
+    options?: { idempotencyKey?: string; isNewOrder?: boolean }
+  ): Promise<OrderMutationApiResponse> {
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (options?.idempotencyKey) {
+        headers['Idempotency-Key'] = options.idempotencyKey;
+      }
+      const res = await apiRequest<Order & { deduplicated?: boolean }>(`${API_BASE}/orders`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          ...order,
+          ...(options?.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : {}),
+          ...(options?.isNewOrder ? { isNewOrder: true } : {}),
+        }),
+        signal: AbortSignal.timeout(10000),
+      });
+      return { ok: true, order: res, deduplicated: Boolean((res as any)?.deduplicated) };
+    } catch (err: any) {
+      return {
+        ok: false,
+        status: err?.status || 0,
+        error: err?.message || 'Failed to save order to MongoDB',
+      };
+    }
+  },
+
+  // Update existing order in MongoDB via PUT /api/orders/:id (works for CUTTING, STITCHING, QC, DISPATCH, FRONT_DESK, ADMIN)
+  async updateOrder(orderId: string, order: Partial<Order>): Promise<OrderMutationApiResponse> {
+    try {
+      const res = await apiRequest<Order>(`${API_BASE}/orders/${encodeURIComponent(orderId)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(order),
+        signal: AbortSignal.timeout(10000),
+      });
+      return { ok: true, order: res };
+    } catch (err: any) {
+      return {
+        ok: false,
+        status: err?.status || 0,
+        error: err?.message || 'Failed to update order in MongoDB',
+      };
+    }
+  },
+
+  // Backward-compatible saveOrder wrapper (uses createOrder)
+  async saveOrder(order: Order): Promise<Order | null> {
+    const res = await this.createOrder(order);
+    return res.ok && res.order ? res.order : null;
+  },
+
+  // Delete order from MongoDB
+  async deleteOrder(id: string): Promise<{ ok: boolean; error?: string }> {
     try {
       const res = await fetch(`${API_BASE}/orders/${encodeURIComponent(id)}`, {
         method: 'DELETE',
         credentials: 'include',
-        signal: AbortSignal.timeout(4000),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(6000),
       });
-      return res.ok;
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        return { ok: false, error: body.error || `Delete failed (${res.status})` };
+      }
+      return { ok: true };
+    } catch (err: any) {
+      return { ok: false, error: err?.message || 'Network error while deleting order' };
+    }
+  },
+
+  // Tailors MongoDB APIs
+  async getTailors(): Promise<any[] | null> {
+    try {
+      return await apiRequest<any[]>(`${API_BASE}/tailors`, { signal: AbortSignal.timeout(6000) });
     } catch {
-      return false;
+      return null;
+    }
+  },
+
+  async saveTailor(tailor: any): Promise<{ ok: boolean; tailor?: any; error?: string }> {
+    try {
+      const res = await apiRequest<any>(`${API_BASE}/tailors`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(tailor),
+        signal: AbortSignal.timeout(6000),
+      });
+      return { ok: true, tailor: res };
+    } catch (err: any) {
+      return { ok: false, error: err?.message || 'Failed to save tailor' };
+    }
+  },
+
+  async updateTailorApi(id: string, fields: Record<string, any>): Promise<{ ok: boolean; tailor?: any; error?: string }> {
+    try {
+      const res = await apiRequest<any>(`${API_BASE}/tailors/${encodeURIComponent(id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(fields),
+        signal: AbortSignal.timeout(6000),
+      });
+      return { ok: true, tailor: res };
+    } catch (err: any) {
+      return { ok: false, error: err?.message || 'Failed to update tailor' };
+    }
+  },
+
+  async deleteTailorApi(id: string): Promise<{ ok: boolean; error?: string }> {
+    try {
+      await apiRequest(`${API_BASE}/tailors/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+        signal: AbortSignal.timeout(6000),
+      });
+      return { ok: true };
+    } catch (err: any) {
+      return { ok: false, error: err?.message || 'Failed to delete tailor' };
     }
   },
 
@@ -176,15 +351,16 @@ export const api = {
     }
   },
 
-  // Batch sync all local orders to MongoDB
-  async syncOrders(orders: Order[]): Promise<{ count: number } | null> {
+  // Controlled recovery of unsynced local orders to MongoDB (non-destructive)
+  async syncOrders(orders: Order[]): Promise<SyncOrdersResponse | null> {
     try {
       const res = await fetch(`${API_BASE}/sync`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
+        cache: 'no-store',
         body: JSON.stringify({ orders }),
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(15000),
       });
       if (!res.ok) return null;
       return await res.json();
@@ -200,7 +376,7 @@ export const api = {
       if (query) params.append('q', query);
       if (includeArchived) params.append('includeArchived', 'true');
       const url = `${API_BASE}/customers${params.toString() ? `?${params.toString()}` : ''}`;
-      const res = await fetch(url, { credentials: 'include', signal: AbortSignal.timeout(5000) });
+      const res = await fetch(url, { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(8000) });
       if (!res.ok) return null;
       return await res.json();
     } catch {
@@ -321,7 +497,8 @@ export const api = {
     try {
       const res = await fetch(`${API_BASE}/auth/me`, {
         credentials: 'include',
-        signal: AbortSignal.timeout(4000),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(5000),
       });
       if (!res.ok) return null;
       const json = await res.json();

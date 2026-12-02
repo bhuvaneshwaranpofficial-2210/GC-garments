@@ -67,8 +67,8 @@ export const MyWorkTodayPanel: React.FC<MyWorkTodayPanelProps> = ({ orders, onOp
     setError(null);
     try {
       const [workRes, alertRes] = await Promise.all([
-        fetch('/api/work-today', { headers: authHeaders() }),
-        fetch('/api/alerts', { headers: authHeaders() }),
+        fetch('/api/work-today', { credentials: 'include', cache: 'no-store', headers: authHeaders() }),
+        fetch('/api/alerts', { credentials: 'include', cache: 'no-store', headers: authHeaders() }),
       ]);
       if (workRes.ok) {
         const w = await workRes.json();
@@ -103,6 +103,8 @@ export const MyWorkTodayPanel: React.FC<MyWorkTodayPanelProps> = ({ orders, onOp
         `/api/orders/${encodeURIComponent(task.orderId)}/checklist/${encodeURIComponent(task.taskId)}`,
         {
           method: 'PATCH',
+          credentials: 'include',
+          cache: 'no-store',
           headers: authHeaders(),
           body: JSON.stringify({ status: 'COMPLETED' }),
         }
@@ -118,6 +120,8 @@ export const MyWorkTodayPanel: React.FC<MyWorkTodayPanelProps> = ({ orders, onOp
   const dismissAlert = async (alertId: string) => {
     await fetch(`/api/alerts/${encodeURIComponent(alertId)}/read`, {
       method: 'PATCH',
+      credentials: 'include',
+      cache: 'no-store',
       headers: authHeaders(),
     });
     setAlerts((prev) => prev.filter((a) => a._id !== alertId));

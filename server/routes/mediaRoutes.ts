@@ -1,5 +1,9 @@
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
+import crypto from 'crypto';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import {
   AuthenticatedRequest,
   requireAuth,
@@ -10,20 +14,22 @@ import {
   verifyAuthToken,
   isDevAuthBypassEnabled,
 } from '../middleware/auth';
-import { OrderModel } from '../models/Order';
-import { MediaAssetModel, PUBLIC_MEDIA_CATEGORIES } from '../models/MediaAsset';
+import { prisma } from '../prisma';
 import {
   MAX_MEDIA_FILE_SIZE_BYTES,
-  saveBinaryImageToMongo,
-  getMediaBinaryFromMongo,
-  deleteMediaFromMongo,
+  PUBLIC_MEDIA_CATEGORIES,
+  resolveMediaStorageRoot,
+  saveBinaryImageToStorage,
+  getMediaBinaryFromStorage,
+  deleteMediaFromStorage,
   toMediaDTO,
+  type MediaCategoryType,
 } from '../services/mediaStorageService';
 
 export function createMediaRouter(isDbConnected: () => boolean) {
   const router = Router();
 
-  // Strictly memoryStorage — binaries go directly into MongoDB Atlas (BSON / GridFS), never local disk
+  // Strictly memoryStorage — binaries are magic-byte validated and atomically written to MEDIA_STORAGE_ROOT
   const memoryUpload = multer({
     storage: multer.memoryStorage(),
     limits: {
@@ -39,15 +45,127 @@ export function createMediaRouter(isDbConnected: () => boolean) {
     },
   });
 
-  // Upload (or safely replace) an Order Reference Image into MongoDB Atlas
+  // Temporary Admin-Only Hostinger Persistent Storage Diagnostic (Phase 2.2)
+  router.get(
+    '/admin/storage-diagnostic',
+    requireAuth,
+    requireStaff,
+    requirePermission('admin'),
+    (_req: AuthenticatedRequest, res: Response) => {
+      try {
+        const root = resolveMediaStorageRoot();
+        const canaryPath = path.join(root, '.storage_canary.png');
+        const exists = fs.existsSync(root);
+        const canaryExists = fs.existsSync(canaryPath);
+        let canarySha256: string | null = null;
+        let canarySize: number | null = null;
+        if (canaryExists) {
+          const buf = fs.readFileSync(canaryPath);
+          canarySize = buf.length;
+          canarySha256 = crypto.createHash('sha256').update(buf).digest('hex');
+        }
+        res.json({
+          ok: true,
+          mediaStorageRoot: root,
+          rootExists: exists,
+          userInfo: os.userInfo(),
+          cwd: process.cwd(),
+          canaryExists,
+          canarySize,
+          canarySha256,
+        });
+      } catch (err: any) {
+        res.status(500).json({ ok: false, error: err?.message || 'Storage diagnostic failed' });
+      }
+    }
+  );
+
+  router.post(
+    '/admin/storage-diagnostic',
+    requireAuth,
+    requireStaff,
+    requirePermission('admin'),
+    (_req: AuthenticatedRequest, res: Response) => {
+      try {
+        const root = resolveMediaStorageRoot();
+        fs.mkdirSync(root, { recursive: true, mode: 0o750 });
+        const canaryPath = path.join(root, '.storage_canary.png');
+        const tmpPath = `${canaryPath}.tmp-${process.pid}`;
+        // 1x1 valid PNG payload
+        const pngBytes = Buffer.from(
+          '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c63000100000500010d0a2db40000000049454e44ae426082',
+          'hex'
+        );
+        fs.writeFileSync(tmpPath, pngBytes, { mode: 0o640 });
+        fs.renameSync(tmpPath, canaryPath);
+        const readBack = fs.readFileSync(canaryPath);
+        const sha256 = crypto.createHash('sha256').update(readBack).digest('hex');
+        res.json({
+          ok: true,
+          mediaStorageRoot: root,
+          canarySize: readBack.length,
+          canarySha256: sha256,
+        });
+      } catch (err: any) {
+        res.status(500).json({ ok: false, error: err?.message || 'Canary write failed' });
+      }
+    }
+  );
+
+  // Generic Central Media Library upload (CATALOG_PRODUCT, HERO_BANNER, CATEGORY_BANNER, etc.)
+  router.post(
+    '/upload',
+    requireAuth,
+    requireStaff,
+    requirePermission('update'),
+    (req: AuthenticatedRequest, res: Response) => {
+      if (!isDbConnected()) {
+        return res.status(503).json({ error: 'Database unavailable.' });
+      }
+      memoryUpload.single('image')(req as any, res as any, async (err: any) => {
+        if (err) {
+          return res.status(400).json({ error: err.message || 'Image upload failed' });
+        }
+        const file = (req as any).file as Express.Multer.File | undefined;
+        if (!file || !file.buffer) {
+          return res.status(400).json({ error: 'No image file provided' });
+        }
+        try {
+          const branchId = String(req.body?.branchId || req.user?.branchIds?.[0] || 'BR-001').trim();
+          if (!canAccessBranch(req.user!, branchId)) {
+            return res.status(403).json({ error: 'Forbidden: Branch access denied' });
+          }
+          const category = (String(req.body?.category || 'CATALOG_PRODUCT').toUpperCase() || 'CATALOG_PRODUCT') as MediaCategoryType;
+          const savedMedia = await saveBinaryImageToStorage({
+            buffer: file.buffer,
+            originalFilename: file.originalname,
+            declaredMimeType: file.mimetype,
+            uploadedBy: req.user?.username || req.user?.fullName || 'STAFF',
+            branchId,
+            orderId: String(req.body?.orderId || '').trim(),
+            customerId: String(req.body?.customerId || '').trim(),
+            category,
+            title: String(req.body?.title || '').trim(),
+            altText: String(req.body?.altText || '').trim(),
+            notes: String(req.body?.notes || '').trim(),
+          });
+          res.status(201).json({ media: savedMedia });
+        } catch (uploadErr: any) {
+          res.status(400).json({ error: uploadErr?.message || 'Failed to store image' });
+        }
+      });
+    }
+  );
+
+  // Upload (or safely replace) an Order Reference Image
   router.post(
     '/order-reference',
     requireAuth,
     requireStaff,
-    requirePermission('create'),
+    requirePermission('update'),
     (req: AuthenticatedRequest, res: Response) => {
       if (!isDbConnected()) {
-        return res.status(503).json({ error: 'Database unavailable. Cannot store image in MongoDB.' });
+        return res.status(503).json({ error: 'Database unavailable. Cannot store image.' });
       }
 
       memoryUpload.single('image')(req as any, res as any, async (err: any) => {
@@ -76,8 +194,8 @@ export function createMediaRouter(isDbConnected: () => boolean) {
             return res.status(403).json({ error: 'Forbidden: Branch access denied' });
           }
 
-          // 1. Save new image binary to MongoDB Atlas FIRST (so replacement never destroys valid image on failure)
-          const savedMedia = await saveBinaryImageToMongo({
+          // 1. Save new image binary & metadata FIRST
+          const savedMedia = await saveBinaryImageToStorage({
             buffer: file.buffer,
             originalFilename: file.originalname,
             declaredMimeType: file.mimetype,
@@ -94,13 +212,15 @@ export function createMediaRouter(isDbConnected: () => boolean) {
             height: Number.isFinite(height) ? height : undefined,
           });
 
-          // 2. If order already exists in MongoDB, attach the media reference to it
+          // 2. If order already exists in MySQL, attach the media reference to it
           if (orderId) {
-            const existingOrder = await OrderModel.findOne({ id: orderId });
+            const existingOrder = await prisma.order.findUnique({
+              where: { id: orderId },
+              include: { garmentSpecs: true },
+            });
             if (existingOrder) {
-              if (!canAccessBranch(req.user!, (existingOrder as any).branchId)) {
-                // Compensating cleanup to avoid orphaned media
-                await deleteMediaFromMongo(savedMedia.fileId);
+              if (!canAccessBranch(req.user!, existingOrder.branchId)) {
+                await deleteMediaFromStorage(savedMedia.fileId);
                 return res.status(403).json({ error: 'Forbidden: Order branch access denied' });
               }
 
@@ -110,7 +230,7 @@ export function createMediaRouter(isDbConnected: () => boolean) {
                 url: savedMedia.url,
                 title: savedMedia.title,
                 notes: savedMedia.notes,
-                garmentItemId: savedMedia.garmentItemId,
+                garmentItemId,
                 garmentType: savedMedia.garmentType,
                 originalFilename: savedMedia.originalFilename,
                 mimeType: savedMedia.mimeType,
@@ -120,41 +240,70 @@ export function createMediaRouter(isDbConnected: () => boolean) {
                 uploadedBy: savedMedia.uploadedBy,
               };
 
-              const currentRefs: any[] = Array.isArray((existingOrder as any).referenceImages)
-                ? [...(existingOrder as any).referenceImages]
+              const currentRefs: any[] = Array.isArray(existingOrder.referenceImagesJson)
+                ? [...(existingOrder.referenceImagesJson as any[])]
                 : [];
               const filteredRefs = replaceMediaId
                 ? currentRefs.filter((r) => r.id !== replaceMediaId && r.mediaId !== replaceMediaId)
                 : currentRefs;
               filteredRefs.push(refEntry);
-              (existingOrder as any).referenceImages = filteredRefs;
 
-              if (Array.isArray(existingOrder.garmentSpecs) && garmentItemId) {
-                existingOrder.garmentSpecs = existingOrder.garmentSpecs.map((spec: any) => {
-                  if (spec.id !== garmentItemId) return spec;
-                  const specRefs = Array.isArray(spec.referenceImages) ? [...spec.referenceImages] : [];
+              await prisma.$transaction(async (tx) => {
+                await tx.order.update({
+                  where: { id: orderId },
+                  data: { referenceImagesJson: filteredRefs },
+                });
+
+                const validSpecId =
+                  garmentItemId && existingOrder.garmentSpecs.some((s) => s.id === garmentItemId)
+                    ? garmentItemId
+                    : null;
+
+                if (replaceMediaId) {
+                  await tx.orderReferenceMedia.deleteMany({
+                    where: { orderId, mediaId: replaceMediaId },
+                  });
+                }
+
+                await tx.orderReferenceMedia.create({
+                  data: {
+                    orderId,
+                    garmentSpecId: validSpecId,
+                    mediaId: savedMedia.fileId,
+                    garmentType: savedMedia.garmentType,
+                    title: savedMedia.title,
+                    notes: savedMedia.notes,
+                  },
+                });
+
+                if (validSpecId) {
+                  const spec = existingOrder.garmentSpecs.find((s) => s.id === validSpecId);
+                  const specRefs = Array.isArray(spec?.referenceImagesJson)
+                    ? [...(spec!.referenceImagesJson as any[])]
+                    : [];
                   const nextSpecRefs = replaceMediaId
                     ? specRefs.filter((r: any) => r.id !== replaceMediaId && r.mediaId !== replaceMediaId)
                     : specRefs;
                   nextSpecRefs.push(refEntry);
-                  return { ...spec, referenceImages: nextSpecRefs };
-                });
-              }
-
-              await existingOrder.save();
+                  await tx.orderGarmentSpec.update({
+                    where: { id: validSpecId },
+                    data: { referenceImagesJson: nextSpecRefs },
+                  });
+                }
+              });
             }
           }
 
-          // 3. Only after new image & order link succeeded, remove replaced image if requested
+          // 3. Only after new image & order link succeeded, remove replaced unreferenced image
           if (replaceMediaId) {
-            await deleteMediaFromMongo(replaceMediaId).catch((e) =>
+            await deleteMediaFromStorage(replaceMediaId).catch((e) =>
               console.warn('Old media cleanup warning:', e)
             );
           }
 
           res.status(201).json({ media: savedMedia });
         } catch (uploadErr: any) {
-          res.status(400).json({ error: uploadErr?.message || 'Failed to store reference image in MongoDB' });
+          res.status(400).json({ error: uploadErr?.message || 'Failed to store reference image' });
         }
       });
     }
@@ -168,23 +317,41 @@ export function createMediaRouter(isDbConnected: () => boolean) {
       if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
       try {
         const orderId = String(req.params.orderId || '');
-        const order = await OrderModel.findOne({ id: orderId }).lean();
+        const order = await prisma.order.findUnique({ where: { id: orderId } });
         if (order) {
           if (req.user?.role === 'CUSTOMER') {
-            if (order.customer?.customerId !== req.user.customerId) {
+            if ((order.customerId || order.rawCustomerId) !== req.user.customerId) {
               return res.status(403).json({ error: 'Forbidden: Cannot access another customer order images' });
             }
-          } else if (!canAccessBranch(req.user!, (order as any).branchId)) {
+          } else if (!canAccessBranch(req.user!, order.branchId)) {
             return res.status(403).json({ error: 'Forbidden: Branch access denied' });
           }
         } else if (req.user?.role === 'CUSTOMER') {
           return res.status(403).json({ error: 'Forbidden' });
         }
 
-        const docs = await MediaAssetModel.find({ orderId, isDeleted: false })
-          .sort({ uploadedAt: 1 })
-          .lean();
-        res.json({ images: docs.map(toMediaDTO) });
+        const links = await prisma.orderReferenceMedia.findMany({
+          where: { orderId },
+          include: { media: true },
+          orderBy: { createdAt: 'asc' },
+        });
+        const direct = await prisma.mediaAsset.findMany({
+          where: { legacyOrderId: orderId, isDeleted: false },
+          orderBy: { uploadedAt: 'asc' },
+        });
+
+        const byId = new Map<string, any>();
+        for (const d of direct) byId.set(d.fileId, toMediaDTO(d));
+        for (const l of links) {
+          if (l.media && !l.media.isDeleted) {
+            byId.set(l.media.fileId, {
+              ...toMediaDTO(l.media),
+              garmentItemId: l.garmentSpecId || '',
+              garmentType: l.garmentType || '',
+            });
+          }
+        }
+        res.json({ images: [...byId.values()] });
       } catch (err: any) {
         res.status(500).json({ error: err?.message || 'Failed to list order images' });
       }
@@ -198,14 +365,13 @@ export function createMediaRouter(isDbConnected: () => boolean) {
     async (req: AuthenticatedRequest, res: Response) => {
       if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
       try {
-        const doc = await MediaAssetModel.findOne({
-          fileId: String(req.params.fileId),
-          isDeleted: false,
-        }).lean();
+        const doc = await prisma.mediaAsset.findFirst({
+          where: { fileId: String(req.params.fileId), isDeleted: false },
+        });
         if (!doc) return res.status(404).json({ error: 'Image not found' });
 
         if (req.user?.role === 'CUSTOMER') {
-          if (doc.customerId !== req.user.customerId) {
+          if (doc.legacyCustomerId !== req.user.customerId) {
             return res.status(403).json({ error: 'Forbidden' });
           }
         } else if (!canAccessBranch(req.user!, doc.branchId)) {
@@ -219,7 +385,7 @@ export function createMediaRouter(isDbConnected: () => boolean) {
     }
   );
 
-  // Central ERP Media Library listing (authenticated staff only, supports category & search filter)
+  // Central ERP Media Library listing (authenticated staff only)
   router.get(
     '/library',
     requireAuth,
@@ -230,19 +396,21 @@ export function createMediaRouter(isDbConnected: () => boolean) {
       try {
         const category = String(req.query.category || '').trim();
         const q = String(req.query.q || '').trim();
-        const filter: any = { isDeleted: false };
-        if (category && category !== 'ALL') filter.category = category;
+        const where: any = { isDeleted: false };
+        if (category && category !== 'ALL') where.category = category;
         if (q) {
-          const regex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-          filter.$or = [
-            { title: regex },
-            { altText: regex },
-            { originalFilename: regex },
-            { fileId: regex },
-            { tags: regex },
+          where.OR = [
+            { title: { contains: q } },
+            { altText: { contains: q } },
+            { originalFilename: { contains: q } },
+            { fileId: { contains: q } },
           ];
         }
-        const docs = await MediaAssetModel.find(filter).sort({ uploadedAt: -1 }).limit(200).lean();
+        const docs = await prisma.mediaAsset.findMany({
+          where,
+          orderBy: { uploadedAt: 'desc' },
+          take: 200,
+        });
         res.json({ media: docs.map(toMediaDTO) });
       } catch (err: any) {
         res.status(500).json({ error: err?.message || 'Failed to load media library' });
@@ -250,7 +418,7 @@ export function createMediaRouter(isDbConnected: () => boolean) {
     }
   );
 
-  // Update Media SEO metadata (altText, title, tags, category) without modifying binary
+  // Update Media SEO metadata (altText, title, tags) without modifying binary
   router.patch(
     '/:fileId',
     requireAuth,
@@ -259,22 +427,25 @@ export function createMediaRouter(isDbConnected: () => boolean) {
     async (req: AuthenticatedRequest, res: Response) => {
       if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
       try {
-        const updates: Record<string, any> = {};
-        if (typeof req.body?.title === 'string') updates.title = req.body.title.trim().slice(0, 200);
-        if (typeof req.body?.altText === 'string') updates.altText = req.body.altText.trim().slice(0, 300);
-        if (typeof req.body?.notes === 'string') updates.notes = req.body.notes.trim().slice(0, 1000);
+        const data: Record<string, any> = {};
+        if (typeof req.body?.title === 'string') data.title = req.body.title.trim().slice(0, 200);
+        if (typeof req.body?.altText === 'string') data.altText = req.body.altText.trim().slice(0, 300);
+        if (typeof req.body?.notes === 'string') data.notes = req.body.notes.trim().slice(0, 1000);
         if (Array.isArray(req.body?.tags)) {
-          updates.tags = req.body.tags.map((t: any) => String(t).trim()).filter(Boolean).slice(0, 20);
+          data.tagsJson = req.body.tags.map((t: any) => String(t).trim()).filter(Boolean).slice(0, 20);
         }
-        if (Object.keys(updates).length === 0) {
+        if (Object.keys(data).length === 0) {
           return res.status(400).json({ error: 'No valid metadata fields provided' });
         }
-        const updated = await MediaAssetModel.findOneAndUpdate(
-          { fileId: String(req.params.fileId), isDeleted: false },
-          { $set: updates },
-          { new: true }
-        ).lean();
-        if (!updated) return res.status(404).json({ error: 'Image not found' });
+        const existing = await prisma.mediaAsset.findFirst({
+          where: { fileId: String(req.params.fileId), isDeleted: false },
+        });
+        if (!existing) return res.status(404).json({ error: 'Image not found' });
+
+        const updated = await prisma.mediaAsset.update({
+          where: { fileId: existing.fileId },
+          data,
+        });
         res.json({ media: toMediaDTO(updated) });
       } catch (err: any) {
         res.status(500).json({ error: err?.message || 'Failed to update media metadata' });
@@ -282,19 +453,17 @@ export function createMediaRouter(isDbConnected: () => boolean) {
     }
   );
 
-  // Stream / retrieve image binary from MongoDB Atlas
-  // Public storefront website assets (CATALOG_PRODUCT, HERO_BANNER, CATEGORY_BANNER, etc.) are readable publicly;
-  // private customer/order reference images enforce strict authentication, RBAC, and branch/customer ownership.
+  // Stream / retrieve image binary from Hostinger persistent filesystem
   router.get(
     '/:fileId',
     async (req: AuthenticatedRequest, res: Response) => {
       if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
       try {
-        const result = await getMediaBinaryFromMongo(String(req.params.fileId));
+        const result = await getMediaBinaryFromStorage(String(req.params.fileId));
         if (!result) return res.status(404).json({ error: 'Image not found' });
 
-        const { meta, buffer, stream } = result;
-        if (!PUBLIC_MEDIA_CATEGORIES.includes(meta.category)) {
+        const { meta, buffer } = result;
+        if (!PUBLIC_MEDIA_CATEGORIES.has(meta.category)) {
           const token = extractToken(req);
           const payload = token ? verifyAuthToken(token) : null;
           if (!payload) {
@@ -324,19 +493,10 @@ export function createMediaRouter(isDbConnected: () => boolean) {
         }
 
         res.setHeader('Content-Type', meta.mimeType);
-        res.setHeader('Content-Length', String(meta.fileSize));
+        res.setHeader('Content-Length', String(buffer.length));
         res.setHeader('ETag', `"${meta.checksum}"`);
-        res.setHeader('Cache-Control', meta.category === 'CATALOG_PRODUCT' ? 'public, max-age=86400' : 'private, max-age=3600');
+        res.setHeader('Cache-Control', PUBLIC_MEDIA_CATEGORIES.has(meta.category) ? 'public, max-age=86400' : 'private, max-age=3600');
         res.setHeader('X-Content-Type-Options', 'nosniff');
-
-        if (stream) {
-          stream.on('error', () => {
-            if (!res.headersSent) res.status(500).end();
-          });
-          stream.pipe(res);
-          return;
-        }
-
         res.send(buffer);
       } catch (err: any) {
         res.status(500).json({ error: err?.message || 'Failed to retrieve image' });
@@ -344,7 +504,7 @@ export function createMediaRouter(isDbConnected: () => boolean) {
     }
   );
 
-  // Delete an image from MongoDB Atlas and unlink from order
+  // Delete an image (protects historical order/product/category/collection references with HTTP 409)
   router.delete(
     '/:fileId',
     requireAuth,
@@ -354,35 +514,53 @@ export function createMediaRouter(isDbConnected: () => boolean) {
       if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
       try {
         const fileId = String(req.params.fileId);
-        const doc = await MediaAssetModel.findOne({ fileId }).lean();
+        const doc = await prisma.mediaAsset.findUnique({ where: { fileId } });
         if (!doc) return res.status(404).json({ error: 'Image not found' });
 
         if (!canAccessBranch(req.user!, doc.branchId)) {
           return res.status(403).json({ error: 'Forbidden: Branch access denied' });
         }
 
-        if (doc.orderId) {
-          const existingOrder = await OrderModel.findOne({ id: doc.orderId });
+        const detachFromOrder = String(req.query.detachOrder || '') === 'true';
+        if (detachFromOrder && doc.legacyOrderId) {
+          const existingOrder = await prisma.order.findUnique({
+            where: { id: doc.legacyOrderId },
+            include: { garmentSpecs: true },
+          });
           if (existingOrder) {
-            const currentRefs: any[] = Array.isArray((existingOrder as any).referenceImages)
-              ? (existingOrder as any).referenceImages
+            const currentRefs: any[] = Array.isArray(existingOrder.referenceImagesJson)
+              ? (existingOrder.referenceImagesJson as any[])
               : [];
-            (existingOrder as any).referenceImages = currentRefs.filter(
-              (r) => r.id !== fileId && r.mediaId !== fileId
-            );
-            if (Array.isArray(existingOrder.garmentSpecs)) {
-              existingOrder.garmentSpecs = existingOrder.garmentSpecs.map((spec: any) => ({
-                ...spec,
-                referenceImages: Array.isArray(spec.referenceImages)
-                  ? spec.referenceImages.filter((r: any) => r.id !== fileId && r.mediaId !== fileId)
-                  : [],
-              }));
-            }
-            await existingOrder.save();
+            await prisma.$transaction(async (tx) => {
+              await tx.order.update({
+                where: { id: existingOrder.id },
+                data: {
+                  referenceImagesJson: currentRefs.filter((r) => r.id !== fileId && r.mediaId !== fileId),
+                },
+              });
+              await tx.orderReferenceMedia.deleteMany({
+                where: { orderId: existingOrder.id, mediaId: fileId },
+              });
+              for (const spec of existingOrder.garmentSpecs) {
+                const sRefs = Array.isArray(spec.referenceImagesJson) ? (spec.referenceImagesJson as any[]) : [];
+                await tx.orderGarmentSpec.update({
+                  where: { id: spec.id },
+                  data: {
+                    referenceImagesJson: sRefs.filter((r: any) => r.id !== fileId && r.mediaId !== fileId),
+                  },
+                });
+              }
+            });
           }
         }
 
-        await deleteMediaFromMongo(fileId);
+        const resDel = await deleteMediaFromStorage(fileId);
+        if (resDel.conflictRefs && resDel.conflictRefs.length > 0) {
+          return res.status(409).json({
+            error: 'Cannot delete referenced media asset used by historical orders or storefront entities.',
+            references: resDel.conflictRefs,
+          });
+        }
         res.json({ deleted: true, fileId });
       } catch (err: any) {
         res.status(500).json({ error: err?.message || 'Failed to delete image' });
@@ -397,29 +575,26 @@ export function createLegacyMediaFallbackHandler(isDbConnected: () => boolean) {
   return async (req: Request, res: Response, next: () => void) => {
     if (!isDbConnected()) return next();
     try {
+      const prisma = getPrisma();
       const lookupPath = decodeURIComponent(req.path || '');
-      const doc = await MediaAssetModel.findOne({
-        title: lookupPath,
-        category: 'CATALOG_PRODUCT',
-        isDeleted: false,
-      })
-        .select('fileId')
-        .lean();
+      const doc = await prisma.mediaAsset.findFirst({
+        where: {
+          title: lookupPath,
+          category: 'CATALOG_PRODUCT',
+          isDeleted: false,
+        },
+        select: { fileId: true },
+      });
       if (!doc?.fileId) return next();
 
-      const result = await getMediaBinaryFromMongo(doc.fileId);
+      const result = await getMediaBinaryFromStorage(doc.fileId);
       if (!result) return next();
 
       res.setHeader('Content-Type', result.meta.mimeType);
-      res.setHeader('Content-Length', String(result.meta.fileSize));
+      res.setHeader('Content-Length', String(result.buffer.length));
       res.setHeader('ETag', `"${result.meta.checksum}"`);
       res.setHeader('Cache-Control', 'public, max-age=86400');
       res.setHeader('X-Content-Type-Options', 'nosniff');
-
-      if (result.stream) {
-        result.stream.pipe(res);
-        return;
-      }
       res.send(result.buffer);
     } catch {
       next();

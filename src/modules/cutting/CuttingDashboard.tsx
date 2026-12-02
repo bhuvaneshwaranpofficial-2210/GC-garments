@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useOrder } from '../../context/OrderContext';
 import { Order, CuttingStatus } from '../../types/order';
 import { CuttingOrderDetailPage } from './CuttingOrderDetailPage';
@@ -44,7 +44,28 @@ type DateRangeFilter = 'ALL_DATES' | 'TODAY' | 'YESTERDAY' | 'THIS_WEEK' | 'THIS
 type SortField = 'dueDate' | 'priority' | 'orderDate';
 
 export const CuttingDashboard: React.FC = () => {
-  const { savedOrders, checkDbHealth, markOrderCuttingNoted, deleteOrder } = useOrder();
+  const {
+    savedOrders,
+    checkDbHealth,
+    refreshOrders,
+    fetchOrderById,
+    isSyncing,
+    markOrderCuttingNoted,
+    deleteOrder,
+  } = useOrder();
+
+  useEffect(() => {
+    refreshOrders(true);
+  }, [refreshOrders]);
+
+  const handleOpenOrderDetail = (ord: Order) => {
+    setSelectedOrder(ord);
+    fetchOrderById(ord.id).then((fresh) => {
+      if (fresh) {
+        setSelectedOrder((prev) => (prev && prev.id === fresh.id ? fresh : prev));
+      }
+    });
+  };
 
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<FilterTab>('UNNOTED');
@@ -371,12 +392,16 @@ export const CuttingDashboard: React.FC = () => {
 
           <div className="flex items-center gap-3">
             <button
-              onClick={() => checkDbHealth()}
-              className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-sm font-bold flex items-center gap-2 transition-all cursor-pointer border border-white/15"
-              title="Refresh queue from database"
+              onClick={() => {
+                checkDbHealth();
+                refreshOrders(false);
+              }}
+              disabled={isSyncing}
+              className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-sm font-bold flex items-center gap-2 transition-all cursor-pointer border border-white/15 disabled:opacity-60"
+              title="Refresh queue from MongoDB Atlas"
             >
-              <RefreshCw className="w-4 h-4" />
-              <span>Refresh Records</span>
+              <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
+              <span>{isSyncing ? 'Syncing...' : 'Refresh Records'}</span>
             </button>
           </div>
         </div>
@@ -954,7 +979,7 @@ export const CuttingDashboard: React.FC = () => {
                               )}
                               <button
                                 type="button"
-                                onClick={() => setSelectedOrder(order)}
+                                onClick={() => handleOpenOrderDetail(order)}
                                 className="h-9 px-3.5 rounded-xl bg-[#70416F] hover:bg-[#40233F] text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs transition-all cursor-pointer whitespace-nowrap"
                               >
                                 <span>Open Order &amp; Printouts</span>
@@ -1033,7 +1058,7 @@ export const CuttingDashboard: React.FC = () => {
                         )}
                         <button
                           type="button"
-                          onClick={() => setSelectedOrder(order)}
+                          onClick={() => handleOpenOrderDetail(order)}
                           className="flex-2 min-h-[40px] rounded-xl bg-[#70416F] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow"
                         >
                           <Scissors className="w-4 h-4" />

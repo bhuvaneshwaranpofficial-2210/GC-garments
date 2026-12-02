@@ -1,10 +1,4 @@
-import {
-  TailoringGarmentModel,
-  TailoringFabricModel,
-  TailoringDesignModel,
-  TailoringWorkModel,
-  TailoringSettingsModel,
-} from '../models/TailoringCatalogue.js';
+import { getPrisma } from '../prisma';
 
 export interface TailoringQuoteInput {
   garmentId: string;
@@ -31,9 +25,12 @@ export interface TailoringQuoteResult {
 export async function calculateTailoringQuotation(
   input: TailoringQuoteInput
 ): Promise<TailoringQuoteResult> {
-  const garment = await TailoringGarmentModel.findOne({
-    garmentId: input.garmentId,
-    isActive: true,
+  const prisma = getPrisma();
+  const garment = await prisma.tailoringGarment.findFirst({
+    where: {
+      garmentId: input.garmentId,
+      isActive: true,
+    },
   });
   if (!garment) {
     throw new Error('Selected garment is unavailable.');
@@ -41,9 +38,11 @@ export async function calculateTailoringQuotation(
 
   let fabricCharge = 0;
   if (!input.customerProvidedFabric && input.fabricId) {
-    const fabric = await TailoringFabricModel.findOne({
-      fabricId: input.fabricId,
-      isActive: true,
+    const fabric = await prisma.tailoringFabric.findFirst({
+      where: {
+        fabricId: input.fabricId,
+        isActive: true,
+      },
     });
     if (!fabric) {
       throw new Error('Selected fabric is unavailable.');
@@ -53,9 +52,11 @@ export async function calculateTailoringQuotation(
 
   let designCharges = 0;
   if (Array.isArray(input.designIds) && input.designIds.length > 0) {
-    const designs = await TailoringDesignModel.find({
-      designId: { $in: input.designIds },
-      isActive: true,
+    const designs = await prisma.tailoringDesign.findMany({
+      where: {
+        designId: { in: input.designIds },
+        isActive: true,
+      },
     });
     for (const d of designs) {
       designCharges += Number(d.additionalPrice || 0);
@@ -64,16 +65,18 @@ export async function calculateTailoringQuotation(
 
   let additionalWorkCharges = 0;
   if (Array.isArray(input.workIds) && input.workIds.length > 0) {
-    const works = await TailoringWorkModel.find({
-      workId: { $in: input.workIds },
-      isActive: true,
+    const works = await prisma.tailoringWork.findMany({
+      where: {
+        workId: { in: input.workIds },
+        isActive: true,
+      },
     });
     for (const w of works) {
       additionalWorkCharges += Number(w.price || 0);
     }
   }
 
-  const settings = await TailoringSettingsModel.findOne({ key: 'GLOBAL' });
+  const settings = await prisma.tailoringSettings.findUnique({ where: { key: 'GLOBAL' } });
   const advancePercentage = settings ? Number(settings.advancePercentage) : 50;
   const deliveryCharge = settings ? Number(settings.deliveryCharge) : 0;
 

@@ -555,6 +555,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
     conversionRecords: {
       ...conversionRecords,
       __WORKSHEET__: worksheetBoxValues,
+      [activeWorksheetKey]: worksheetBoxValues,
     },
   };
 

@@ -2,15 +2,16 @@ import express, { Request, Response } from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import dotenv from 'dotenv';
-import mongoose from 'mongoose';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { OrderModel } from './models/Order';
-import { CustomerModel } from './models/Customer';
-import { UserModel } from './models/User';
-import { BranchModel } from './models/Branch';
+import { getPrisma } from './prisma';
+import { connectToDatabase, disconnectFromDatabase, isDatabaseConnected } from './db';
+import { seedCoreRbacAndDefaults } from '../prisma/seed';
+import { toMediaDTO } from './services/mediaStorageService';
 import {
   AuthenticatedRequest,
+  AuthPayload,
+  ROLE_PERMISSIONS,
   assertProductionAuthSafety,
   canAccessBranch,
   hashPassword,
@@ -28,7 +29,22 @@ import {
 } from './services/seoService';
 import { syncProductionJobsForOrder } from './services/productionJobService';
 import { validateAndPrepareOrderMutation } from './services/orderMutationService';
-import { SAMPLE_ORDERS } from '../src/data/sampleData';
+import {
+  listCustomers,
+  findCustomerById,
+  upsertCustomerRecord,
+  deleteOrArchiveCustomer,
+  generateNextCustomerId,
+} from './repositories/customerRepository';
+import {
+  ORDER_INCLUDE,
+  toOrderDTO,
+  findOrderById,
+  findOrderByIdempotencyKey,
+  allocateNextBillNumber,
+  upsertOrderRecord,
+  deleteOrderRecord,
+} from './repositories/orderRepository';
 
 dotenv.config();
 assertProductionAuthSafety();
@@ -36,13 +52,11 @@ assertProductionAuthSafety();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-import { uri, connectToMongoDB, disconnectFromMongoDB } from './db';
-
 export const app = express();
 app.disable('x-powered-by');
 const PORT = Number(process.env.PORT) || 5000;
 
-// Stage 03 F-10: Production Security Headers (CSP starts in Report-Only to prevent breaking Checkout/Print/Studio)
+// Stage 03 F-10: Production Security Headers
 app.use((req: Request, res: Response, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -79,7 +93,6 @@ const ALLOWED_ORIGINS = (
   .map((o) => o.trim())
   .filter(Boolean);
 
-// Middlewares
 app.use(
   cors({
     origin: (origin, callback) => {
@@ -92,98 +105,120 @@ app.use(
   })
 );
 app.use(cookieParser());
-app.use(express.json({ limit: '25mb' })); // Support base64 image uploads
+app.use(express.json({ limit: '25mb' }));
 
-let isDbConnected = false;
-let dbHost = '';
-let dbName = '';
-
-export function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+let externalTestDbReadyOverride: boolean | null = null;
+export function setTestDatabaseReadyOverride(val: boolean | null) {
+  externalTestDbReadyOverride = val;
 }
 
-app.use('/api/media', createMediaRouter(() => isDbConnected));
-app.use('/api', createErpRouter(() => isDbConnected));
-app.get(/^\/(assets\/fashion|images)\/.+/, createLegacyMediaFallbackHandler(() => isDbConnected));
+function isDatabaseReady(): boolean {
+  if (externalTestDbReadyOverride !== null) return externalTestDbReadyOverride;
+  return isDatabaseConnected();
+}
 
-// MongoDB Connection
-async function initMongo() {
-  if (uri.includes('<db_password>')) {
+function getEffectiveDbName(): string {
+  try {
+    const raw = process.env.DATABASE_URL || '';
+    if (raw) {
+      const parsed = new URL(raw);
+      const name = parsed.pathname.replace(/^\//, '');
+      if (name) return name;
+    }
+  } catch {
+    // ignore parse errors
+  }
+  return 'u728224207_City_garments';
+}
+
+function getSanitizedDeploymentId(): string {
+  const raw =
+    process.env.DEPLOYMENT_ID ||
+    process.env.HOSTINGER_SITE_ID ||
+    process.env.NODE_ENV ||
+    'local';
+  return String(raw).replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 32) || 'production';
+}
+
+function getAllowedBranchIds(user: AuthPayload): string[] | null {
+  if (ROLE_PERMISSIONS[user.role]?.allBranches) {
+    return null;
+  }
+  return Array.isArray(user.branchIds) && user.branchIds.length > 0 ? user.branchIds : ['BR-001'];
+}
+
+async function allocateNextOrderBillNumber(dateRef = new Date()): Promise<string> {
+  const dd = String(dateRef.getDate()).padStart(2, '0');
+  const mm = String(dateRef.getMonth() + 1).padStart(2, '0');
+  const yy = String(dateRef.getFullYear()).slice(-2);
+  const datePrefix = `${dd}${mm}${yy}`;
+  return allocateNextBillNumber(datePrefix);
+}
+
+// Private API no-store cache headers
+app.use('/api', (req: Request, res: Response, next) => {
+  const isImmutableMediaGet =
+    req.method === 'GET' && /^\/media\/[^/]+$/.test(req.path) && !req.path.endsWith('/library');
+  if (!isImmutableMediaGet) {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Expires', '0');
+    res.setHeader('Surrogate-Control', 'no-store');
+  }
+  next();
+});
+
+app.use('/api/media', createMediaRouter(() => isDatabaseReady()));
+app.use('/api', createErpRouter(() => isDatabaseReady()));
+app.get(/^\/(assets\/fashion|images)\/.+/, createLegacyMediaFallbackHandler(() => isDatabaseReady()));
+
+// Initialize Prisma MariaDB/MySQL connection
+async function initDatabase() {
+  if (!process.env.DATABASE_URL) {
     console.warn('================================================================');
-    console.warn('! NOTE: MongoDB Atlas URI contains placeholder <db_password>');
-    console.warn('! Please add your password to .env: DB_PASSWORD=your_password');
-    console.warn('! Until connected, Giriraj Garments ERP will run with LocalStorage');
+    console.warn('! NOTE: DATABASE_URL is not set in environment.');
+    console.warn('! Server will respond with 503 for DB-backed routes until configured.');
     console.warn('================================================================');
     return;
   }
 
   try {
-    const maskedUri = uri.replace(/:([^:@]{3,})@/, ':****@');
-    console.log(`Connecting to MongoDB Atlas at: ${maskedUri}...`);
-    
-    // Also test native MongoClient
-    await connectToMongoDB().catch(e => console.warn('MongoClient initial check warning:', e.message));
+    await connectToDatabase();
+    await seedCoreRbacAndDefaults();
 
-    await mongoose.connect(uri, {
-      serverSelectionTimeoutMS: 5000,
-    });
-    isDbConnected = true;
-    dbHost = mongoose.connection.host;
-    dbName = mongoose.connection.name;
-    console.log(`✓ Mongoose Connected to MongoDB Atlas (${dbHost}/${dbName})`);
-
-    // Cleanup legacy placeholder orders A001-A210 if any exist from earlier import
-    const purgedPlaceholders = await OrderModel.deleteMany({ id: /^[A-Z]\d{3,4}$/i });
-    if (purgedPlaceholders.deletedCount > 0) {
-      console.log(`✓ Removed ${purgedPlaceholders.deletedCount} legacy duplicate placeholder orders (A001–A210) from MongoDB OrderModel.`);
-    }
-
-    // Customer master records are managed directly in MongoDB Atlas (reconcile via scripts/importInitialCustomersToMongo.ts)
-
-    // Seed default Main Studio Branch if empty
-    const branchCount = await BranchModel.countDocuments();
-    if (branchCount === 0) {
-      await BranchModel.create({
-        branchId: 'BR-001',
-        name: 'Giriraj City Garments — Main Studio',
-        address: 'Primary Workshop & Front Desk',
-        managerName: 'Store Admin',
-        status: 'ACTIVE',
-      });
-    }
-
-    // Seed default Super Admin if no users exist
-    const userCount = await UserModel.countDocuments();
+    const prisma = getPrisma();
+    const userCount = await prisma.staffUser.count();
     if (userCount === 0) {
       const defaultPass = process.env.ADMIN_PASSWORD || 'Giriraj@Admin2025';
       const passwordHash = await hashPassword(defaultPass);
-      await UserModel.create({
-        userId: 'USR-ADMIN-01',
-        username: 'admin',
-        fullName: 'Giriraj Super Admin',
-        passwordHash,
-        role: 'SUPER_ADMIN',
-        branchIds: ['BR-001'],
-        isActive: true,
+      await prisma.staffUser.create({
+        data: {
+          userId: 'USR-ADMIN-01',
+          username: 'admin',
+          fullName: 'Giriraj Super Admin',
+          passwordHash,
+          roleCode: 'SUPER_ADMIN',
+          isActive: true,
+          branchAccess: {
+            create: [{ branchId: 'BR-001' }],
+          },
+        },
       });
       console.log('✓ Default Super Admin seeded (username: admin)');
     }
   } catch (error: any) {
-    isDbConnected = false;
-    console.warn(`! MongoDB Connection Warning: ${error.message}`);
-    console.warn('! The server will continue running with LocalStorage fallback.');
+    console.warn(`! MariaDB/MySQL Connection Warning: ${error.message}`);
   }
 }
 
 if (process.env.NODE_ENV !== 'test') {
-  initMongo();
+  initDatabase();
 }
 
 // ==========================================
 // REST API ENDPOINTS
 // ==========================================
 
-// Public Health Check (minimal, zero infrastructure or credential disclosure)
 app.get('/api/health', (_req: Request, res: Response) => {
   res.json({
     status: 'ok',
@@ -191,129 +226,377 @@ app.get('/api/health', (_req: Request, res: Response) => {
   });
 });
 
-// Authenticated Admin-Only Diagnostics (redacted: no URI, username, password, or shard hostnames)
 app.get(
-  '/api/health/diagnostics',
+  '/api/health/status',
   requireAuth,
   requireStaff,
-  requirePermission('admin'),
   (_req: AuthenticatedRequest, res: Response) => {
+    const connected = isDatabaseReady();
     res.json({
-      status: 'ok',
+      status: connected ? 'ok' : 'degraded',
       timestamp: new Date().toISOString(),
+      environment: process.env.NODE_ENV || 'development',
+      deploymentId: getSanitizedDeploymentId(),
       database: {
-        connected: isDbConnected && mongoose.connection.readyState === 1,
-        readyState: mongoose.connection.readyState,
-        name: dbName || 'giriraj_garments',
+        connected,
+        engine: 'mariadb-prisma',
+        readyState: connected ? 1 : 0,
+        name: getEffectiveDbName(),
       },
     });
   }
 );
 
-// GET all orders
-app.get('/api/orders', requireAuth, requireStaff, requirePermission('read'), async (req: Request, res: Response) => {
-  if (!isDbConnected) {
-    return res.status(503).json({ error: 'Database disconnected. Using client fallback.' });
+app.get(
+  '/api/health/diagnostics',
+  requireAuth,
+  requireStaff,
+  requirePermission('admin'),
+  async (_req: AuthenticatedRequest, res: Response) => {
+    const connected = isDatabaseReady();
+    let counts: Record<string, number> | undefined;
+    if (connected) {
+      const prisma = getPrisma();
+      const [orders, customers, users] = await Promise.all([
+        prisma.order.count().catch(() => 0),
+        prisma.customer.count().catch(() => 0),
+        prisma.staffUser.count().catch(() => 0),
+      ]);
+      counts = { orders, customers, users };
+    }
+    res.json({
+      status: connected ? 'ok' : 'degraded',
+      timestamp: new Date().toISOString(),
+      environment: process.env.NODE_ENV || 'development',
+      deploymentId: getSanitizedDeploymentId(),
+      database: {
+        connected,
+        engine: 'mariadb-prisma',
+        readyState: connected ? 1 : 0,
+        name: getEffectiveDbName(),
+      },
+      ...(counts ? { counts } : {}),
+    });
+  }
+);
+
+app.get(
+  '/api/orders/next-number',
+  requireAuth,
+  requireStaff,
+  requirePermission('read'),
+  async (_req: AuthenticatedRequest, res: Response) => {
+    if (!isDatabaseReady()) {
+      return res.status(503).json({ error: 'Database disconnected' });
+    }
+    try {
+      const nextOrderId = await allocateNextOrderBillNumber();
+      res.json({ orderId: nextOrderId, billNumber: nextOrderId });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  }
+);
+
+app.post(
+  '/api/orders/reconcile',
+  requireAuth,
+  requireStaff,
+  requirePermission('read'),
+  async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDatabaseReady()) {
+      return res.status(503).json({ error: 'Database disconnected' });
+    }
+    try {
+      const prisma = getPrisma();
+      const rawIds = Array.isArray(req.body?.orderIds) ? req.body.orderIds : [];
+      const orderIds = Array.from(
+        new Set(rawIds.map((v: any) => String(v || '').trim()).filter(Boolean))
+      ).slice(0, 500) as string[];
+
+      if (orderIds.length === 0) {
+        return res.json({ existingIds: [], missingIds: [], existingCount: 0, missingCount: 0 });
+      }
+
+      const allowedBranches = getAllowedBranchIds(req.user!);
+      const where: any = { id: { in: orderIds } };
+      if (allowedBranches) where.branchId = { in: allowedBranches };
+
+      const found = await prisma.order.findMany({
+        where,
+        select: { id: true, updatedAt: true, status: true },
+      });
+
+      const existingSet = new Set(found.map((o) => String(o.id)));
+      const existingIds = orderIds.filter((id) => existingSet.has(id));
+      const missingIds = orderIds.filter((id) => !existingSet.has(id));
+
+      res.json({
+        existingIds,
+        missingIds,
+        existingCount: existingIds.length,
+        missingCount: missingIds.length,
+        serverRecords: found.map((o) => ({
+          id: o.id,
+          status: o.status,
+          updatedAt: o.updatedAt,
+        })),
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  }
+);
+
+app.get('/api/orders', requireAuth, requireStaff, requirePermission('read'), async (req: AuthenticatedRequest, res: Response) => {
+  if (!isDatabaseReady()) {
+    return res.status(503).json({ error: 'Database disconnected. Cannot retrieve authoritative orders.' });
   }
 
   try {
-    const { q, status } = req.query;
-    const filter: any = {};
+    const prisma = getPrisma();
+    const { q, status, branchId, orderSource, fromDate, toDate } = req.query;
+    const where: any = {};
+    const allowedBranches = getAllowedBranchIds(req.user!);
+    if (allowedBranches) {
+      where.branchId = { in: allowedBranches };
+    }
+
+    if (branchId && typeof branchId === 'string' && branchId.trim() && branchId !== 'ALL') {
+      const requestedBranch = branchId.trim();
+      if (!canAccessBranch(req.user!, requestedBranch)) {
+        return res.status(403).json({ error: 'Forbidden: Branch access denied' });
+      }
+      where.branchId = requestedBranch;
+    }
 
     if (status && status !== 'ALL') {
-      filter.status = status;
+      where.status = String(status);
+    }
+
+    if (orderSource && (orderSource === 'ONLINE' || orderSource === 'OFFLINE')) {
+      where.orderSource = orderSource;
+    }
+
+    if (fromDate && typeof fromDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fromDate)) {
+      where.orderDateStr = { ...(where.orderDateStr || {}), gte: fromDate };
+    }
+    if (toDate && typeof toDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(toDate)) {
+      where.orderDateStr = { ...(where.orderDateStr || {}), lte: toDate };
     }
 
     if (q && typeof q === 'string' && q.trim()) {
-      const regex = new RegExp(escapeRegex(q.trim()), 'i');
-      filter.$or = [
-        { id: regex },
-        { serialNumber: regex },
-        { 'customer.customerName': regex },
-        { 'customer.primaryPhone': regex },
-        { 'customer.customerId': regex },
+      const search = q.trim();
+      where.OR = [
+        { id: { contains: search } },
+        { serialNumber: { contains: search } },
+        { billNumber: { contains: search } },
+        { customerNameSnap: { contains: search } },
+        { customerPhoneSnap: { contains: search } },
+        { rawCustomerId: { contains: search } },
+        { oldRNo: { contains: search } },
       ];
     }
 
     if (req.query.page) {
       const page = Math.max(1, parseInt(String(req.query.page), 10) || 1);
       const limit = Math.min(100, Math.max(1, parseInt(String(req.query.limit || '25'), 10) || 25));
-      const [data, total] = await Promise.all([
-        OrderModel.find(filter).sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
-        OrderModel.countDocuments(filter),
+      const [rows, total] = await Promise.all([
+        prisma.order.findMany({
+          where,
+          include: ORDER_INCLUDE,
+          orderBy: { updatedAt: 'desc' },
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+        prisma.order.count({ where }),
       ]);
-      return res.json({ data, page, limit, total, totalPages: Math.ceil(total / limit) });
+      return res.json({ data: rows.map(toOrderDTO), page, limit, total, totalPages: Math.ceil(total / limit) });
     }
 
-    const orders = await OrderModel.find({
-      ...filter,
-      id: { $not: /^[A-Z]\d{3,4}$/i },
-    })
-      .sort({ updatedAt: -1 })
-      .lean();
-    res.json(orders);
+    const rows = await prisma.order.findMany({
+      where,
+      include: ORDER_INCLUDE,
+      orderBy: { updatedAt: 'desc' },
+    });
+    res.json(rows.map(toOrderDTO));
   } catch (error: any) {
     console.error('Error fetching orders:', error);
     res.status(500).json({ error: error.message });
   }
 });
 
-// GET single order by ID
-app.get('/api/orders/:id', requireAuth, requireStaff, requirePermission('read'), async (req: Request, res: Response) => {
-  if (!isDbConnected) {
+app.get('/api/orders/:id', requireAuth, requireStaff, requirePermission('read'), async (req: AuthenticatedRequest, res: Response) => {
+  if (!isDatabaseReady()) {
     return res.status(503).json({ error: 'Database disconnected' });
   }
 
   try {
-    const order = await OrderModel.findOne({ id: req.params.id }).lean();
+    const prisma = getPrisma();
+    const order = await findOrderById(String(req.params.id));
     if (!order) {
       return res.status(404).json({ error: 'Order not found' });
     }
+    const orderBranch = order.branchId || 'BR-001';
+    if (!canAccessBranch(req.user!, orderBranch)) {
+      return res.status(403).json({ error: 'Forbidden: Order belongs to another branch' });
+    }
+
+    const mediaDocs = await prisma.mediaAsset.findMany({
+      where: { legacyOrderId: order.id, isDeleted: false },
+      orderBy: { uploadedAt: 'asc' },
+    });
+    if (mediaDocs.length > 0) {
+      const existingRefs: any[] = Array.isArray(order.referenceImages) ? [...order.referenceImages] : [];
+      const seenIds = new Set(existingRefs.map((r) => r.mediaId || r.id || r.url));
+      for (const doc of mediaDocs) {
+        const dto = toMediaDTO(doc);
+        if (!seenIds.has(dto.fileId) && !seenIds.has(dto.url)) {
+          existingRefs.push({
+            id: dto.fileId,
+            mediaId: dto.fileId,
+            url: dto.url,
+            title: dto.title,
+            notes: dto.notes,
+            garmentItemId: dto.garmentItemId,
+            garmentType: dto.garmentType,
+            originalFilename: dto.originalFilename,
+            mimeType: dto.mimeType,
+            fileSize: dto.fileSize,
+            checksum: dto.checksum,
+            uploadedAt: dto.uploadedAt,
+            uploadedBy: dto.uploadedBy,
+          });
+        }
+      }
+      order.referenceImages = existingRefs;
+    }
+
     res.json(order);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
 });
 
-// POST create or upsert order (for Drafts and Confirmations)
-app.post('/api/orders', requireAuth, requireStaff, requirePermission('create'), async (req: Request, res: Response) => {
-  if (!isDbConnected) {
-    return res.status(503).json({ error: 'Database disconnected' });
+app.post('/api/orders', requireAuth, requireStaff, requirePermission('create'), async (req: AuthenticatedRequest, res: Response) => {
+  if (!isDatabaseReady()) {
+    return res.status(503).json({ error: 'Database disconnected. Order could not be saved.' });
   }
 
   try {
-    const orderData = req.body;
-    const existing = orderData?.id ? await OrderModel.findOne({ id: orderData.id }).lean() : null;
-    const actor = (req as any).user?.username || 'STAFF';
+    const prisma = getPrisma();
+    const orderData = { ...(req.body || {}) };
+    const reqIdempotencyKey = String(
+      orderData.idempotencyKey || req.headers['idempotency-key'] || ''
+    ).trim();
+
+    if (reqIdempotencyKey) {
+      const dupByKey = await findOrderByIdempotencyKey(reqIdempotencyKey);
+      if (dupByKey) {
+        if (!canAccessBranch(req.user!, dupByKey.branchId || 'BR-001')) {
+          return res.status(403).json({ error: 'Forbidden: Branch access denied' });
+        }
+        return res.status(200).json({ ...dupByKey, deduplicated: true });
+      }
+    }
+
+    const targetBranchId = String(orderData.branchId || req.user?.branchIds?.[0] || 'BR-001').trim() || 'BR-001';
+    if (!canAccessBranch(req.user!, targetBranchId)) {
+      return res.status(403).json({ error: 'Forbidden: Cannot create order in an unauthorized branch' });
+    }
+    orderData.branchId = targetBranchId;
+    if (reqIdempotencyKey) {
+      orderData.idempotencyKey = reqIdempotencyKey;
+    }
+
+    if (!orderData.id || !String(orderData.id).trim()) {
+      const nextId = await allocateNextOrderBillNumber();
+      orderData.id = nextId;
+      if (orderData.customer && typeof orderData.customer === 'object') {
+        orderData.customer = { ...orderData.customer, billNumber: nextId };
+      }
+    }
+
+    let existing = await findOrderById(String(orderData.id));
+    let reassignedFromId: string | undefined;
+
+    if (existing) {
+      if (!canAccessBranch(req.user!, existing.branchId || 'BR-001')) {
+        return res.status(403).json({ error: 'Forbidden: Order belongs to another branch' });
+      }
+      const existingCustId = String(existing.customer?.customerId || '').trim().toUpperCase();
+      const incomingCustId = String(orderData.customer?.customerId || '').trim().toUpperCase();
+      const isDifferentCustomer = Boolean(existingCustId && incomingCustId && existingCustId !== incomingCustId);
+      const isExplicitNew = Boolean(orderData.isNewOrder);
+
+      if (isDifferentCustomer || (isExplicitNew && existing.idempotencyKey && reqIdempotencyKey && existing.idempotencyKey !== reqIdempotencyKey)) {
+        if (orderData.strictUniqueId) {
+          return res.status(409).json({ error: `Order ID #${orderData.id} already exists for another order.` });
+        }
+        reassignedFromId = String(orderData.id);
+        const allocatedId = await allocateNextOrderBillNumber();
+        orderData.id = allocatedId;
+        if (orderData.customer && typeof orderData.customer === 'object') {
+          orderData.customer = { ...orderData.customer, billNumber: allocatedId };
+        }
+        existing = null;
+      }
+    }
+
+    delete orderData.isNewOrder;
+    delete orderData.strictUniqueId;
+
+    const actor = req.user?.username || 'STAFF';
     const check = validateAndPrepareOrderMutation(orderData, existing as any, actor);
     if (!check.valid || !check.sanitizedOrder) {
       return res.status(400).json({ error: check.error || 'Invalid order payload' });
     }
 
-    const updated = await OrderModel.findOneAndUpdate(
-      { id: check.sanitizedOrder.id },
-      { ...check.sanitizedOrder, updatedAt: new Date() },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
+    const updated = await upsertOrderRecord({
+      ...check.sanitizedOrder,
+      branchId: targetBranchId,
+    });
 
-    const isDraft = updated.status === 'Draft' || (updated as any).orderStatus === 'DRAFT';
+    if (!updated) {
+      return res.status(500).json({ error: 'Database write acknowledgement failed for order' });
+    }
+
+    if (reassignedFromId && reassignedFromId !== updated.id) {
+      const incomingRefIds = Array.isArray(orderData.referenceImages)
+        ? orderData.referenceImages
+            .map((r: any) => String(r?.mediaId || r?.id || '').trim())
+            .filter(Boolean)
+        : [];
+      if (incomingRefIds.length > 0) {
+        await prisma.mediaAsset.updateMany({
+          where: {
+            legacyOrderId: reassignedFromId,
+            fileId: { in: incomingRefIds },
+          },
+          data: { legacyOrderId: updated.id },
+        }).catch(() => {});
+      }
+    }
+
+    const isDraft = updated.status === 'Draft' || updated.orderStatus === 'DRAFT';
     let productionJobs: any[] = [];
     if (!isDraft) {
       productionJobs = await syncProductionJobsForOrder({
         orderId: updated.id,
-        customerId: (updated as any).customerId || check.sanitizedOrder.customerId || '',
-        customerName: (updated as any).customerName || check.sanitizedOrder.customerName || '',
-        dueDate: (updated as any).dueDate || check.sanitizedOrder.dueDate || '',
-        priority: (updated as any).priority || check.sanitizedOrder.priority || 'Normal',
-        measurements: updated.measurements || check.sanitizedOrder.measurements || {},
-        garmentQuantities: updated.garmentQuantities || check.sanitizedOrder.garmentQuantities || [],
-        conversionRecords: updated.conversionRecords || check.sanitizedOrder.conversionRecords || {},
-        bottomWearRecords: updated.bottomWearRecords || check.sanitizedOrder.bottomWearRecords || [],
+        customerId: updated.customer?.customerId || '',
+        customerName: updated.customer?.customerName || '',
+        dueDate: updated.billing?.dueDate || '',
+        priority: updated.billing?.priority || 'Normal',
+        measurements: updated.measurements || {},
+        garmentQuantities: updated.garmentQuantities || [],
+        conversionRecords: updated.conversionRecords || {},
+        bottomWearRecords: updated.bottomWearRecords || [],
       });
     }
 
-    res.status(201).json({
-      ...updated.toObject(),
+    res.status(existing ? 200 : 201).json({
+      ...updated,
+      ...(reassignedFromId ? { reassignedFromId } : {}),
       productionJobs,
     });
   } catch (error: any) {
@@ -322,149 +605,165 @@ app.post('/api/orders', requireAuth, requireStaff, requirePermission('create'), 
   }
 });
 
-// PUT update order
-app.put('/api/orders/:id', requireAuth, requireStaff, requirePermission('update'), async (req: Request, res: Response) => {
-  if (!isDbConnected) {
-    return res.status(503).json({ error: 'Database disconnected' });
+app.put('/api/orders/:id', requireAuth, requireStaff, requirePermission('update'), async (req: AuthenticatedRequest, res: Response) => {
+  if (!isDatabaseReady()) {
+    return res.status(503).json({ error: 'Database disconnected. Order update failed.' });
   }
 
   try {
-    const existing = await OrderModel.findOne({ id: req.params.id }).lean();
+    const existing = await findOrderById(String(req.params.id));
     if (!existing) {
       return res.status(404).json({ error: 'Order not found' });
     }
-    const actor = (req as any).user?.username || 'STAFF';
+    const existingBranch = existing.branchId || 'BR-001';
+    if (!canAccessBranch(req.user!, existingBranch)) {
+      return res.status(403).json({ error: 'Forbidden: Order belongs to another branch' });
+    }
+
+    const actor = req.user?.username || 'STAFF';
     const check = validateAndPrepareOrderMutation({ ...req.body, id: req.params.id }, existing as any, actor);
     if (!check.valid || !check.sanitizedOrder) {
       return res.status(400).json({ error: check.error || 'Invalid order update' });
     }
 
-    const updated = await OrderModel.findOneAndUpdate(
-      { id: req.params.id },
-      { ...check.sanitizedOrder, updatedAt: new Date() },
-      { new: true }
-    );
+    const targetBranch =
+      check.sanitizedOrder.branchId && canAccessBranch(req.user!, check.sanitizedOrder.branchId)
+        ? check.sanitizedOrder.branchId
+        : existingBranch;
+
+    const updated = await upsertOrderRecord({
+      ...check.sanitizedOrder,
+      branchId: targetBranch,
+    });
+    if (!updated) {
+      return res.status(404).json({ error: 'Order not found' });
+    }
     res.json(updated);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
 });
 
-// DELETE order
-app.delete('/api/orders/:id', requireAuth, requireStaff, requirePermission('deleteArchive'), async (req: Request, res: Response) => {
-  if (!isDbConnected) {
+app.delete('/api/orders/:id', requireAuth, requireStaff, requirePermission('deleteArchive'), async (req: AuthenticatedRequest, res: Response) => {
+  if (!isDatabaseReady()) {
     return res.status(503).json({ error: 'Database disconnected' });
   }
 
   try {
-    const deleted = await OrderModel.findOneAndDelete({ id: req.params.id });
-    if (!deleted) {
+    const existing = await findOrderById(String(req.params.id));
+    if (!existing) {
       return res.status(404).json({ error: 'Order not found' });
     }
-    res.json({ message: `Order #${req.params.id} successfully deleted from MongoDB`, id: req.params.id });
+    if (!canAccessBranch(req.user!, existing.branchId || 'BR-001')) {
+      return res.status(403).json({ error: 'Forbidden: Order belongs to another branch' });
+    }
+    await deleteOrderRecord(String(req.params.id));
+    res.json({ message: `Order #${req.params.id} successfully deleted`, id: req.params.id });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
 });
 
-// Customer search endpoint
-app.get('/api/customers/search', requireAuth, requireStaff, requirePermission('read'), async (req: Request, res: Response) => {
-  if (!isDbConnected) {
+app.get('/api/customers/search', requireAuth, requireStaff, requirePermission('read'), async (req: AuthenticatedRequest, res: Response) => {
+  if (!isDatabaseReady()) {
     return res.status(503).json({ error: 'Database disconnected' });
   }
 
   try {
-    const query = req.query.q as string;
-    if (!query || !query.trim()) {
-      const recent = await OrderModel.find().sort({ updatedAt: -1 }).limit(10).lean();
-      return res.json(recent);
+    const prisma = getPrisma();
+    const query = String(req.query.q || '').trim();
+    const allowedBranches = getAllowedBranchIds(req.user!);
+    const where: any = {};
+    if (allowedBranches) where.branchId = { in: allowedBranches };
+
+    if (!query) {
+      const recent = await prisma.order.findMany({
+        where,
+        include: ORDER_INCLUDE,
+        orderBy: { updatedAt: 'desc' },
+        take: 10,
+      });
+      return res.json(recent.map(toOrderDTO));
     }
 
-    const regex = new RegExp(escapeRegex(query.trim()), 'i');
-    const matches = await OrderModel.find({
-      $or: [
-        { 'customer.customerName': regex },
-        { 'customer.primaryPhone': regex },
-        { 'customer.secondaryPhone': regex },
-        { 'customer.additionalPhones': regex },
-        { 'customer.customerId': regex },
-        { id: regex },
-        { serialNumber: regex }
-      ]
-    }).sort({ updatedAt: -1 }).limit(30).lean();
-
-    res.json(matches);
+    where.OR = [
+      { customerNameSnap: { contains: query } },
+      { customerPhoneSnap: { contains: query } },
+      { rawCustomerId: { contains: query } },
+      { oldRNo: { contains: query } },
+      { id: { contains: query } },
+    ];
+    const matches = await prisma.order.findMany({
+      where,
+      include: ORDER_INCLUDE,
+      orderBy: { updatedAt: 'desc' },
+      take: 100,
+    });
+    res.json(matches.map(toOrderDTO));
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
 });
 
 // ==========================================
-// DEDICATED CUSTOMER MASTER ENDPOINTS
+// DEDICATED CUSTOMER MASTER CRUD ENDPOINTS
 // ==========================================
 
-// GET all registered customers (with optional search ?q= and ?includeArchived=true)
 app.get('/api/customers', requireAuth, requireStaff, requirePermission('read'), async (req: Request, res: Response) => {
-  if (!isDbConnected) {
+  if (!isDatabaseReady()) {
     return res.status(503).json({ error: 'Database disconnected' });
   }
   try {
     const q = (req.query.q as string || '').trim();
     const includeArchived = req.query.includeArchived === 'true';
-    const filter: any = includeArchived ? {} : { isArchived: { $ne: true } };
-
-    if (q) {
-      const regex = new RegExp(escapeRegex(q), 'i');
-      filter.$or = [
-        { customerName: regex },
-        { primaryPhone: regex },
-        { secondaryPhone: regex },
-        { additionalPhones: regex },
-        { customerId: regex },
-        { oldRNo: regex },
-        { fullAddress: regex },
-      ];
-    }
 
     if (req.query.page) {
       const page = Math.max(1, parseInt(String(req.query.page), 10) || 1);
       const limit = Math.min(100, Math.max(1, parseInt(String(req.query.limit || '25'), 10) || 25));
-      const [data, total] = await Promise.all([
-        CustomerModel.find(filter).sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
-        CustomerModel.countDocuments(filter),
-      ]);
-      return res.json({ data, page, limit, total, totalPages: Math.ceil(total / limit) });
+      const { customers, total } = await listCustomers({
+        q,
+        includeArchived,
+        limit,
+        offset: (page - 1) * limit,
+      });
+      return res.json({ data: customers, page, limit, total, totalPages: Math.ceil(total / limit) });
     }
 
-    const customers = await CustomerModel.find(filter).sort({ updatedAt: -1 }).lean();
+    const { customers } = await listCustomers({ q, includeArchived, limit: 5000 });
     res.json(customers);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
 });
 
-// GET single customer profile + all associated orders
 app.get('/api/customers/:customerId', requireAuth, requireStaff, requirePermission('read'), async (req: Request, res: Response) => {
-  if (!isDbConnected) {
+  if (!isDatabaseReady()) {
     return res.status(503).json({ error: 'Database disconnected' });
   }
   try {
-    const customer = await CustomerModel.findOne({ customerId: req.params.customerId }).lean();
+    const prisma = getPrisma();
+    const customer = await findCustomerById(String(req.params.customerId));
     if (!customer) {
       return res.status(404).json({ error: 'Customer not found' });
     }
-    const orders = await OrderModel.find({ 'customer.customerId': req.params.customerId })
-      .sort({ createdAt: -1 })
-      .lean();
-    res.json({ customer, orders });
+    const orderRows = await prisma.order.findMany({
+      where: {
+        OR: [
+          { customerId: String(req.params.customerId) },
+          { rawCustomerId: String(req.params.customerId) },
+        ],
+      },
+      include: ORDER_INCLUDE,
+      orderBy: { createdAt: 'desc' },
+    });
+    res.json({ customer, orders: orderRows.map(toOrderDTO) });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
 });
 
-// POST register a new customer (with strict 5-phone & R.NO duplicate validation and initial-based R.NO generation)
 app.post('/api/customers', requireAuth, requireStaff, requirePermission('create'), async (req: Request, res: Response) => {
-  if (!isDbConnected) {
+  if (!isDatabaseReady()) {
     return res.status(503).json({ error: 'Database disconnected' });
   }
   try {
@@ -502,98 +801,57 @@ app.post('/api/customers', requireAuth, requireStaff, requirePermission('create'
 
     let customerId = (data.customerId || '').trim();
     if (!customerId) {
-      const letterMatch = String(data.customerName).trim().match(/[A-Za-z]/);
-      const initial = letterMatch ? letterMatch[0].toUpperCase() : 'A';
-      const idRegex = new RegExp(`^${initial}(\\d+)$`, 'i');
-      const sameInitialCustomers = await CustomerModel.find({ customerId: idRegex }).select('customerId').lean();
-      let maxNum = 0;
-      for (const c of sameInitialCustomers) {
-        const m = String(c.customerId || '').match(idRegex);
-        if (m) {
-          const n = parseInt(m[1], 10);
-          if (n > maxNum) maxNum = n;
-        }
-      }
-      customerId = `${initial}${String(maxNum + 1).padStart(3, '0')}`;
-      let nextN = maxNum + 1;
-      while (await CustomerModel.exists({ customerId })) {
-        nextN++;
-        customerId = `${initial}${String(nextN).padStart(3, '0')}`;
-      }
+      customerId = await generateNextCustomerId(String(data.customerName));
     } else {
-      const dupId = await CustomerModel.findOne({
-        customerId: new RegExp(`^${escapeRegex(customerId)}$`, 'i'),
-      }).lean();
-      if (dupId) {
+      const dup = await findCustomerById(customerId);
+      if (dup) {
         return res.status(409).json({
-          error: `Customer ID ${customerId} is already assigned to ${dupId.customerName}.`,
-          existingCustomer: dupId,
+          error: `Customer ID ${customerId} is already assigned to ${dup.customerName}.`,
+          existingCustomer: dup,
         });
       }
     }
 
-    const newCustomer = new CustomerModel({
-      ...data,
+    const saved = await upsertCustomerRecord(
       customerId,
-      isArchived: false,
-      history: [{ action: 'CREATED', timestamp: new Date(), note: 'Registered in Customer Details' }],
-    });
-    const saved = await newCustomer.save();
+      { ...data, historyNote: 'Registered in Customer Details' },
+      true
+    );
     res.status(201).json(saved);
   } catch (error: any) {
-    res.status(400).json({ error: error.message });
+    res.status(error?.status || 400).json({ error: error.message });
   }
 });
 
-// PUT update an existing customer (strictly UPDATE, never CREATE, customerId immutable)
 app.put('/api/customers/:customerId', requireAuth, requireStaff, requirePermission('update'), async (req: Request, res: Response) => {
-  if (!isDbConnected) {
+  if (!isDatabaseReady()) {
     return res.status(503).json({ error: 'Database disconnected' });
   }
   try {
-    const targetId = req.params.customerId;
-    const { customerId: _ignoredId, _id: _ignoredMongoId, history: _ignoredHistory, ...updateFields } = req.body;
-
-    const updated = await CustomerModel.findOneAndUpdate(
-      { customerId: targetId },
-      {
-        $set: { ...updateFields, updatedAt: new Date() },
-        $push: {
-          history: {
-            action: 'UPDATED',
-            timestamp: new Date(),
-            note: 'Customer profile updated',
-          },
-        },
-      },
-      { new: true }
-    );
-
-    if (!updated) {
-      return res.status(404).json({ error: 'Customer not found' });
+    const prisma = getPrisma();
+    const targetId = String(req.params.customerId);
+    const existing = await findCustomerById(targetId);
+    if (!existing) {
+      return res.status(404).json({ error: `Customer ${targetId} not found.` });
     }
 
-    await OrderModel.updateMany(
-      { 'customer.customerId': targetId },
-      {
-        $set: {
-          'customer.customerName': updated.customerName,
-          'customer.relationshipType': updated.relationshipType,
-          'customer.husbandName': updated.husbandName,
-          'customer.fatherName': updated.fatherName,
-          'customer.primaryPhone': updated.primaryPhone,
-          'customer.secondaryPhone': updated.secondaryPhone,
-          'customer.additionalPhones': updated.additionalPhones,
-          'customer.doorNo': updated.doorNo,
-          'customer.street': updated.street,
-          'customer.areaLocation': updated.areaLocation,
-          'customer.city': updated.city,
-          'customer.state': updated.state,
-          'customer.pinCode': updated.pinCode,
-          'customer.fullAddress': updated.fullAddress,
-        },
-      }
+    const { customerId: _ignoredId, _id: _ignoredMongoId, history: _ignoredHistory, ...updateFields } = req.body;
+    const updated = await upsertCustomerRecord(
+      targetId,
+      { ...updateFields, historyNote: 'Customer profile updated' },
+      false
     );
+
+    if (updated) {
+      await prisma.order.updateMany({
+        where: { OR: [{ customerId: targetId }, { rawCustomerId: targetId }] },
+        data: {
+          customerNameSnap: updated.customerName,
+          customerPhoneSnap: updated.primaryPhone,
+          customerAddressSnap: updated.fullAddress,
+        },
+      });
+    }
 
     res.json(updated);
   } catch (error: any) {
@@ -601,42 +859,24 @@ app.put('/api/customers/:customerId', requireAuth, requireStaff, requirePermissi
   }
 });
 
-// DELETE or safely archive a customer
 app.delete('/api/customers/:customerId', requireAuth, requireStaff, requirePermission('deleteArchive'), async (req: Request, res: Response) => {
-  if (!isDbConnected) {
+  if (!isDatabaseReady()) {
     return res.status(503).json({ error: 'Database disconnected' });
   }
   try {
-    const targetId = req.params.customerId;
-    const orderCount = await OrderModel.countDocuments({ 'customer.customerId': targetId });
-    if (orderCount > 0) {
-      const archived = await CustomerModel.findOneAndUpdate(
-        { customerId: targetId },
-        {
-          $set: { isArchived: true, updatedAt: new Date() },
-          $push: {
-            history: {
-              action: 'ARCHIVED',
-              timestamp: new Date(),
-              note: `Safely archived (${orderCount} linked orders preserved)`,
-            },
-          },
-        },
-        { new: true }
-      );
-      if (!archived) {
-        return res.status(404).json({ error: 'Customer not found' });
-      }
+    const targetId = String(req.params.customerId);
+    const existing = await findCustomerById(targetId);
+    if (!existing) {
+      return res.status(404).json({ error: 'Customer not found' });
+    }
+    const result = await deleteOrArchiveCustomer(targetId);
+    if (result.archived) {
+      const refreshed = await findCustomerById(targetId);
       return res.json({
         archived: true,
-        message: `Customer ${targetId} has ${orderCount} linked orders and was safely archived instead of deleted.`,
-        customer: archived,
+        message: `Customer ${targetId} has linked orders and was safely archived instead of deleted.`,
+        customer: refreshed,
       });
-    }
-
-    const deleted = await CustomerModel.findOneAndDelete({ customerId: targetId });
-    if (!deleted) {
-      return res.status(404).json({ error: 'Customer not found' });
     }
     res.json({ archived: false, message: `Customer ${targetId} deleted.`, customerId: targetId });
   } catch (error: any) {
@@ -644,9 +884,8 @@ app.delete('/api/customers/:customerId', requireAuth, requireStaff, requirePermi
   }
 });
 
-// Batch Sync endpoint (uploads LocalStorage orders to MongoDB)
-app.post('/api/sync', requireAuth, requireStaff, requirePermission('create'), async (req: Request, res: Response) => {
-  if (!isDbConnected) {
+app.post('/api/sync', requireAuth, requireStaff, requirePermission('create'), async (req: AuthenticatedRequest, res: Response) => {
+  if (!isDatabaseReady()) {
     return res.status(503).json({ error: 'Database disconnected' });
   }
 
@@ -656,19 +895,57 @@ app.post('/api/sync', requireAuth, requireStaff, requirePermission('create'), as
       return res.status(400).json({ error: 'No orders provided for sync' });
     }
 
-    let upsertedCount = 0;
-    for (const ord of orders) {
-      if (ord.id) {
-        await OrderModel.findOneAndUpdate(
-          { id: ord.id },
-          { ...ord, updatedAt: new Date() },
-          { upsert: true }
-        );
-        upsertedCount++;
+    const importedIds: string[] = [];
+    const skippedIds: string[] = [];
+    const failed: { id: string; error: string }[] = [];
+    const actor = req.user?.username || 'STAFF';
+
+    for (const rawOrd of orders) {
+      const ordId = String(rawOrd?.id || '').trim();
+      if (!ordId || /^[A-Z]\d{3,4}$/i.test(ordId)) continue;
+
+      const targetBranch = String(rawOrd.branchId || req.user?.branchIds?.[0] || 'BR-001').trim() || 'BR-001';
+      if (!canAccessBranch(req.user!, targetBranch)) {
+        failed.push({ id: ordId, error: 'Forbidden: Branch access denied' });
+        continue;
+      }
+
+      const alreadyExists = await findOrderById(ordId);
+      if (alreadyExists) {
+        skippedIds.push(ordId);
+        continue;
+      }
+
+      const check = validateAndPrepareOrderMutation(
+        { ...rawOrd, id: ordId, branchId: targetBranch },
+        null,
+        actor
+      );
+      if (!check.valid || !check.sanitizedOrder) {
+        failed.push({ id: ordId, error: check.error || 'Invalid order payload' });
+        continue;
+      }
+
+      try {
+        await upsertOrderRecord({
+          ...check.sanitizedOrder,
+          branchId: targetBranch,
+        });
+        importedIds.push(ordId);
+      } catch (insertErr: any) {
+        failed.push({ id: ordId, error: insertErr?.message || 'Insert failed' });
       }
     }
 
-    res.json({ message: `Successfully synced ${upsertedCount} orders to MongoDB`, count: upsertedCount });
+    res.json({
+      message: `Recovered ${importedIds.length} unsynced order(s) (${skippedIds.length} already persisted, skipped)`,
+      count: importedIds.length,
+      imported: importedIds.length,
+      skippedExisting: skippedIds.length,
+      importedIds,
+      skippedIds,
+      failed,
+    });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -677,50 +954,70 @@ app.post('/api/sync', requireAuth, requireStaff, requirePermission('create'), as
 // ==========================================
 // TAILOR MANAGEMENT ENDPOINTS
 // ==========================================
-import { TailorModel } from './models/Tailor';
 
-// GET all tailors
-app.get('/api/tailors', requireAuth, requireStaff, requirePermission('read'), async (req: Request, res: Response) => {
-  if (!isDbConnected) {
+app.get('/api/tailors', requireAuth, requireStaff, requirePermission('read'), async (_req: Request, res: Response) => {
+  if (!isDatabaseReady()) {
     return res.status(503).json({ error: 'Database disconnected' });
   }
   try {
-    const tailors = await TailorModel.find().sort({ createdAt: 1 }).lean();
-    res.json(tailors);
+    const prisma = getPrisma();
+    const tailors = await prisma.tailor.findMany({ orderBy: { createdAt: 'asc' } });
+    res.json(tailors.map((t) => ({ ...t, defaultPieceRate: Number(t.defaultPieceRate) })));
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
 });
 
-// POST create or upsert tailor
 app.post('/api/tailors', requireAuth, requireStaff, requirePermission('production'), async (req: Request, res: Response) => {
-  if (!isDbConnected) {
+  if (!isDatabaseReady()) {
     return res.status(503).json({ error: 'Database disconnected' });
   }
   try {
+    const prisma = getPrisma();
     const tailor = req.body;
-    const upserted = await TailorModel.findOneAndUpdate(
-      { id: tailor.id },
-      { ...tailor, updatedAt: new Date() },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
-    );
-    res.status(201).json(upserted);
+    const upserted = await prisma.tailor.upsert({
+      where: { id: tailor.id },
+      update: {
+        name: tailor.name,
+        phone: tailor.phone || '',
+        specialization: tailor.specialization || '',
+        experienceYears: Number(tailor.experienceYears ?? 5),
+        defaultPieceRate: Number(tailor.defaultPieceRate ?? 250),
+        availability: tailor.availability || 'Available',
+        active: tailor.active !== false,
+        branchId: tailor.branchId || 'BR-001',
+        notes: tailor.notes || '',
+      },
+      create: {
+        id: tailor.id,
+        name: tailor.name,
+        phone: tailor.phone || '',
+        specialization: tailor.specialization || '',
+        experienceYears: Number(tailor.experienceYears ?? 5),
+        defaultPieceRate: Number(tailor.defaultPieceRate ?? 250),
+        availability: tailor.availability || 'Available',
+        active: tailor.active !== false,
+        branchId: tailor.branchId || 'BR-001',
+        notes: tailor.notes || '',
+      },
+    });
+    res.status(201).json({ ...upserted, defaultPieceRate: Number(upserted.defaultPieceRate) });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
 });
 
-// PUT update tailor (protected: auth + staff + production permission + branch isolation + whitelisted fields)
 app.put(
   '/api/tailors/:id',
   requireAuth,
   requireStaff,
   requirePermission('production'),
   async (req: AuthenticatedRequest, res: Response) => {
-    if (!isDbConnected) {
+    if (!isDatabaseReady()) {
       return res.status(503).json({ error: 'Database disconnected' });
     }
     try {
+      const prisma = getPrisma();
       const tailorId = String(req.params.id || '').trim();
       if (!tailorId || tailorId.length > 64 || !/^[a-zA-Z0-9_-]+$/.test(tailorId)) {
         return res.status(400).json({ error: 'Invalid tailor ID' });
@@ -729,12 +1026,12 @@ app.put(
         return res.status(400).json({ error: 'Invalid tailor payload' });
       }
 
-      const existing = await TailorModel.findOne({ id: tailorId }).lean();
+      const existing = await prisma.tailor.findUnique({ where: { id: tailorId } });
       if (!existing) {
         return res.status(404).json({ error: 'Tailor not found' });
       }
 
-      const currentBranchId = (existing as any).branchId || 'BR-001';
+      const currentBranchId = existing.branchId || 'BR-001';
       if (!canAccessBranch(req.user, currentBranchId)) {
         return res.status(403).json({ error: 'Forbidden: Branch access denied' });
       }
@@ -804,76 +1101,73 @@ app.put(
         return res.status(400).json({ error: 'No valid updatable fields provided' });
       }
 
-      const updated = await TailorModel.findOneAndUpdate(
-        { id: tailorId },
-        { $set: { ...updatePayload, updatedAt: new Date() } },
-        { new: true }
-      );
-      if (!updated) return res.status(404).json({ error: 'Tailor not found' });
-      res.json(updated);
+      const updated = await prisma.tailor.update({
+        where: { id: tailorId },
+        data: updatePayload,
+      });
+      res.json({ ...updated, defaultPieceRate: Number(updated.defaultPieceRate) });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   }
 );
 
-// DELETE tailor (protected: auth + staff + deleteArchive permission + branch isolation + safe archive if linked orders exist)
 app.delete(
   '/api/tailors/:id',
   requireAuth,
   requireStaff,
   requirePermission('deleteArchive'),
   async (req: AuthenticatedRequest, res: Response) => {
-    if (!isDbConnected) {
+    if (!isDatabaseReady()) {
       return res.status(503).json({ error: 'Database disconnected' });
     }
     try {
+      const prisma = getPrisma();
       const tailorId = String(req.params.id || '').trim();
       if (!tailorId || tailorId.length > 64 || !/^[a-zA-Z0-9_-]+$/.test(tailorId)) {
         return res.status(400).json({ error: 'Invalid tailor ID' });
       }
 
-      const existing = await TailorModel.findOne({ id: tailorId }).lean();
+      const existing = await prisma.tailor.findUnique({ where: { id: tailorId } });
       if (!existing) {
         return res.status(404).json({ error: 'Tailor not found' });
       }
 
-      const currentBranchId = (existing as any).branchId || 'BR-001';
+      const currentBranchId = existing.branchId || 'BR-001';
       if (!canAccessBranch(req.user, currentBranchId)) {
         return res.status(403).json({ error: 'Forbidden: Branch access denied' });
       }
 
-      // Preserve historical production/order references: soft-deactivate if linked orders exist
-      const linkedOrders = await OrderModel.countDocuments({
-        $or: [
-          { 'stitching.tailorId': tailorId },
-          { 'stitching.assignedTailorId': tailorId },
-          { 'stitching.tailorName': existing.name },
-        ],
+      const linkedOrders = await prisma.productionJob.count({
+        where: {
+          OR: [
+            { assignedEmployee: existing.name },
+            { assignedEmployee: tailorId },
+          ],
+        },
       });
 
       if (linkedOrders > 0) {
-        const archived = await TailorModel.findOneAndUpdate(
-          { id: tailorId },
-          { $set: { active: false, availability: 'On Leave', updatedAt: new Date() } },
-          { new: true }
-        );
+        const archived = await prisma.tailor.update({
+          where: { id: tailorId },
+          data: { active: false, availability: 'On Leave' },
+        });
         return res.json({
           archived: true,
-          message: `Tailor #${tailorId} has ${linkedOrders} linked orders and was safely deactivated to preserve production history.`,
-          tailor: archived,
+          message: `Tailor #${tailorId} has ${linkedOrders} linked production jobs and was safely deactivated.`,
+          tailor: { ...archived, defaultPieceRate: Number(archived.defaultPieceRate) },
         });
       }
 
-      await TailorModel.findOneAndDelete({ id: tailorId });
-      res.json({ archived: false, message: `Tailor #${tailorId} removed from MongoDB` });
+      await prisma.tailor.delete({ where: { id: tailorId } });
+      res.json({ archived: false, message: `Tailor #${tailorId} removed` });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   }
 );
 
-// Canonical domain & legacy public URL 301 permanent redirects (single-hop, no redirect chains)
+// Canonical domain & legacy public URL 301 permanent redirects
 app.use((req: Request, res: Response, next) => {
   if (req.method === 'GET' && !req.path.startsWith('/api')) {
     const target = getPermanentRedirectTarget(req);
@@ -884,9 +1178,8 @@ app.use((req: Request, res: Response, next) => {
   next();
 });
 
-// Dynamic Sitemap & Robots.txt
 app.get('/sitemap.xml', async (_req: Request, res: Response) => {
-  const xml = await generateDynamicSitemapXml(isDbConnected);
+  const xml = await generateDynamicSitemapXml(isDatabaseReady());
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=3600');
   res.send(xml);
@@ -898,26 +1191,32 @@ app.get('/robots.txt', (_req: Request, res: Response) => {
   res.send(generateRobotsTxt());
 });
 
-// Serve static frontend files from Vite build in production
 const distPath = path.resolve(__dirname, '../dist');
 app.use(express.static(distPath, { index: false }));
 
-// Fallback to index.html with server-side route SEO injection & real HTTP 404 for unknown routes
 app.use(async (req: Request, res: Response, next) => {
   if (req.method === 'GET' && !req.path.startsWith('/api')) {
-    await serveSpaWithSeo(req, res, distPath, isDbConnected);
+    await serveSpaWithSeo(req, res, distPath, isDatabaseReady());
     return;
   }
   next();
 });
 
-// Start Server
 if (process.env.NODE_ENV !== 'test') {
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`====================================================`);
-    console.log(`GIRIRAJ GARMENTS ERP BACKEND SERVER`);
+    console.log(`GIRIRAJ GARMENTS ERP BACKEND SERVER (PRISMA + MARIADB)`);
     console.log(`Listening on http://0.0.0.0:${PORT}`);
     console.log(`API Health: http://localhost:${PORT}/api/health`);
     console.log(`====================================================`);
   });
+
+  const shutdown = async () => {
+    server.close(async () => {
+      await disconnectFromDatabase();
+      process.exit(0);
+    });
+  };
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
 }

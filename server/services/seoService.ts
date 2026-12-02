@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import fs from 'fs';
 import path from 'path';
-import { CatalogProductModel } from '../models/CatalogProduct';
+import { getPrisma } from '../prisma';
 import { GCG_FAQ_ITEMS } from '../../src/data/faqItems';
 
 export const CANONICAL_ORIGIN = 'https://girirajcitygarments.com';
@@ -397,14 +397,32 @@ export async function resolveServerRouteSeo(
     let bodySectionsHtml = meta.sectionsHtml;
     if (lower === '/shop' && isDbConnected) {
       try {
-        const products = await CatalogProductModel.find({
-          publicationStatus: 'PUBLISHED',
-          isActive: { $ne: false },
-        })
-          .select('productId sku name category price availability mainImage images description')
-          .sort({ updatedAt: -1 })
-          .limit(12)
-          .lean();
+        const prisma = getPrisma();
+        const rows = await prisma.catalogProduct.findMany({
+          where: {
+            publicationStatus: 'PUBLISHED',
+            isActive: true,
+          },
+          select: {
+            productId: true,
+            sku: true,
+            name: true,
+            categoryName: true,
+            price: true,
+            availability: true,
+            mainImage: true,
+            imagesJson: true,
+            description: true,
+          },
+          orderBy: { updatedAt: 'desc' },
+          take: 12,
+        });
+        const products = rows.map((p) => ({
+          ...p,
+          category: p.categoryName,
+          price: Number(p.price),
+          images: Array.isArray(p.imagesJson) ? p.imagesJson : [],
+        }));
         bodySectionsHtml = renderPublicProductCardsHtml(products);
       } catch {
         bodySectionsHtml = renderPublicProductCardsHtml([]);
@@ -442,15 +460,33 @@ export async function resolveServerRouteSeo(
       let products: any[] = [];
       if (isDbConnected) {
         try {
-          products = await CatalogProductModel.find({
-            category: col.category,
-            publicationStatus: 'PUBLISHED',
-            isActive: { $ne: false },
-          })
-            .select('productId sku name category price availability mainImage images description')
-            .sort({ updatedAt: -1 })
-            .limit(12)
-            .lean();
+          const prisma = getPrisma();
+          const rows = await prisma.catalogProduct.findMany({
+            where: {
+              categoryName: col.category,
+              publicationStatus: 'PUBLISHED',
+              isActive: true,
+            },
+            select: {
+              productId: true,
+              sku: true,
+              name: true,
+              categoryName: true,
+              price: true,
+              availability: true,
+              mainImage: true,
+              imagesJson: true,
+              description: true,
+            },
+            orderBy: { updatedAt: 'desc' },
+            take: 12,
+          });
+          products = rows.map((p) => ({
+            ...p,
+            category: p.categoryName,
+            price: Number(p.price),
+            images: Array.isArray(p.imagesJson) ? p.imagesJson : [],
+          }));
         } catch {
           products = [];
         }
@@ -476,13 +512,25 @@ export async function resolveServerRouteSeo(
   if (lower.startsWith('/products/')) {
     const slugOrId = decodeURIComponent(clean.slice('/products/'.length));
     if (isDbConnected && slugOrId) {
-      const product = await CatalogProductModel.findOne({
-        $or: [{ productId: slugOrId }, { sku: slugOrId }],
-        publicationStatus: 'PUBLISHED',
-        isActive: { $ne: false },
-      })
-        .select('-costPrice')
-        .lean();
+      const prisma = getPrisma();
+      const row = await prisma.catalogProduct.findFirst({
+        where: {
+          OR: [{ productId: slugOrId }, { sku: slugOrId }],
+          publicationStatus: 'PUBLISHED',
+          isActive: true,
+        },
+        include: { variants: true, gallery: { orderBy: { sortOrder: 'asc' } } },
+      });
+      const product = row
+        ? {
+            ...row,
+            category: row.categoryName,
+            price: Number(row.price),
+            mrp: row.mrp ? Number(row.mrp) : undefined,
+            images: Array.isArray(row.imagesJson) ? row.imagesJson : [],
+            imageGallery: row.gallery,
+          }
+        : null;
 
       if (!product) {
         return {
@@ -674,14 +722,16 @@ export async function generateDynamicSitemapXml(isDbConnected: boolean): Promise
 
   if (isDbConnected) {
     try {
-      const products = await CatalogProductModel.find({
-        publicationStatus: 'PUBLISHED',
-        isActive: { $ne: false },
-      })
-        .select('productId slug updatedAt')
-        .lean();
-      for (const p of products as any[]) {
-        const slug = p.slug || p.productId;
+      const prisma = getPrisma();
+      const products = await prisma.catalogProduct.findMany({
+        where: {
+          publicationStatus: 'PUBLISHED',
+          isActive: true,
+        },
+        select: { productId: true, updatedAt: true },
+      });
+      for (const p of products) {
+        const slug = p.productId;
         if (!slug) continue;
         const lastmod = p.updatedAt ? new Date(p.updatedAt).toISOString().split('T')[0] : today;
         pushEntry(`${CANONICAL_ORIGIN}/products/${encodeURIComponent(slug)}`, lastmod, 'weekly', '0.8');

@@ -59,8 +59,11 @@ function esc(v?: string | number | null): string {
     .replace(/"/g, '&quot;');
 }
 
-export function extractConversionSheetRecord(order: any): Record<string, string> {
+export function extractConversionSheetRecord(order: any, mode?: 'BLOUSE' | 'KURTHI'): Record<string, string> {
   const convMap = order?.conversionRecords || {};
+  if (mode === 'KURTHI' && convMap.__WORKSHEET_KURTHI__ && typeof convMap.__WORKSHEET_KURTHI__ === 'object') {
+    return convMap.__WORKSHEET_KURTHI__;
+  }
   if (convMap.__WORKSHEET__ && typeof convMap.__WORKSHEET__ === 'object') {
     return convMap.__WORKSHEET__;
   }
@@ -87,7 +90,7 @@ export function buildGarmentConversionHTML(
     : 'GIRIRAJ CITY GARMENTS — BLOUSE CONVERSION SHEET';
   const c = order?.customer || {};
   const m = order?.measurements || {};
-  const sheet = extractConversionSheetRecord(order);
+  const sheet = extractConversionSheetRecord(order, options?.mode);
   const customerName = order?.customerName || c.customerName || c.name || 'Walk-in';
   const rNo = order?.customerId || c.customerId || c.rNo || 'N/A';
   const billNo = c.billNumber || order?.id || '';
@@ -143,9 +146,21 @@ export function buildGarmentConversionHTML(
     .map((d) => renderLeftRow(d.code, d.label, getActualVal(d.code, d.key, d.orderField, d.legacyKeys)))
     .join('');
 
-  const sqBox = (val?: string, labelAbove?: string, width = '46px', height = '42px') => `
+  const sqBox = (
+    val?: string,
+    labelAbove?: string,
+    width = '46px',
+    height = '42px',
+    preserveLabelSpace = false
+  ) => `
     <div style="display:flex;flex-direction:column;align-items:center;gap:2px;">
-      ${labelAbove ? `<span style="font-size:8.5pt;font-weight:900;color:#111;line-height:1;">${esc(labelAbove)}</span>` : ''}
+      ${
+        labelAbove
+          ? `<span style="font-size:8.5pt;font-weight:900;color:#111;line-height:1;">${esc(labelAbove)}</span>`
+          : preserveLabelSpace
+            ? `<span style="font-size:8.5pt;font-weight:900;line-height:1;visibility:hidden;">&nbsp;</span>`
+            : ''
+      }
       <div style="width:${width};height:${height};border:1.6px solid #111;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fff;padding:2px;text-align:center;">
         <span style="font-size:10.5pt;font-weight:900;color:#111;line-height:1.1;">${esc(val || '')}</span>
       </div>
@@ -245,9 +260,9 @@ export function buildGarmentConversionHTML(
               <div style="display:flex;flex-direction:column;align-items:center;margin-top:2px;">
                 <div style="display:flex;border:1.6px solid #111;background:#fff;">
                   ${[
-                    { label: 'S1', val: sheet.kurthi_sl_1 },
-                    { label: 'S2', val: sheet.kurthi_sl_2 },
-                    { label: 'S3', val: sheet.kurthi_sl_3 },
+                    { label: 'S1', val: sheet.kurthi_top_s1 || sheet.kurthi_sl_1 || getActualVal('SL1', 'S1', undefined, ['SL1']) },
+                    { label: 'S2', val: sheet.kurthi_top_s2 || sheet.kurthi_sl_2 || getActualVal('SL2', 'S2', undefined, ['SL2']) },
+                    { label: 'S3', val: sheet.kurthi_top_s3 || sheet.kurthi_sl_3 || getActualVal('SL3', 'S3', undefined, ['SL3']) },
                   ].map((c, i) => `
                     <div style="width:52px;height:36px;${i < 2 ? 'border-right:1.4px solid #111;' : ''}display:flex;align-items:center;justify-content:center;font-size:9pt;font-weight:900;">
                       ${!c.val ? `<span style="font-size:11pt;font-weight:900;color:rgba(17,17,17,0.2);">${c.label}</span>` : esc(c.val)}
@@ -255,8 +270,8 @@ export function buildGarmentConversionHTML(
                 </div>
                 <div style="display:flex;border-left:1.6px solid #111;border-right:1.6px solid #111;border-bottom:1.6px solid #111;background:#fff;">
                   ${[
-                    { label: 'S4', val: sheet.kurthi_sl_4 },
-                    { label: 'S5', val: sheet.kurthi_sl_5 },
+                    { label: 'S4', val: sheet.kurthi_top_s4 || sheet.kurthi_sl_4 || getActualVal('SL4', 'S4', undefined, ['SL4']) },
+                    { label: 'S5', val: sheet.kurthi_top_s5 || sheet.kurthi_sl_5 || getActualVal('SL5', 'S5', undefined, ['SL5']) },
                   ].map((c, i) => `
                     <div style="width:52px;height:36px;${i === 0 ? 'border-right:1.4px solid #111;' : ''}display:flex;align-items:center;justify-content:center;font-size:9pt;font-weight:900;">
                       ${!c.val ? `<span style="font-size:11pt;font-weight:900;color:rgba(17,17,17,0.2);">${c.label}</span>` : esc(c.val)}
@@ -338,21 +353,21 @@ export function buildGarmentConversionHTML(
             </div>
 
             <div style="display:flex;align-items:center;justify-content:center;">
-              <div style="display:grid;grid-template-columns:repeat(2, 1fr);gap:12px;">
+              <div style="display:grid;grid-template-columns:repeat(2, 1fr);gap:12px;align-items:end;">
                 ${sqBox(
                   sheet.kurthi_front_neck || getActualVal('22', 'frontNeckHeight', 'frontNeckDepth', ['frontNeckDepth', 'frontNeckHeight', '20', '21', '22']),
                   'FN',
                   '64px',
                   '44px'
                 )}
-                ${sqBox(sheet.kurthi_neck_right1, '', '64px', '44px')}
+                ${sqBox(sheet.kurthi_neck_right1, undefined, '64px', '44px', true)}
                 ${sqBox(
                   sheet.kurthi_back_neck || getActualVal('23', 'backNeckHeight', 'backNeckDepth', ['backNeckDepth', 'backNeckHeight', '21', '22', '23']),
                   'BN',
                   '64px',
                   '44px'
                 )}
-                ${sqBox(sheet.kurthi_neck_right2, '', '64px', '44px')}
+                ${sqBox(sheet.kurthi_neck_right2, undefined, '64px', '44px', true)}
               </div>
             </div>
           </div>
@@ -603,7 +618,7 @@ export function buildStitchingConversionSlip4x6HTML(
 
   const c = order?.customer || {};
   const m = order?.measurements || {};
-  const sheet = extractConversionSheetRecord(order);
+  const sheet = extractConversionSheetRecord(order, options?.theme);
   const customerName = order?.customerName || c.customerName || c.name || 'Walk-in';
   const rNo = order?.customerId || c.customerId || c.rNo || '—';
   const orderNo = order?.id || c.billNumber || '—';

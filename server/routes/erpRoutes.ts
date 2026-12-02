@@ -1,35 +1,13 @@
 import { Router, Request, Response } from 'express';
 import multer from 'multer';
-import { UserModel } from '../models/User';
-import { saveBinaryImageToMongo, MAX_MEDIA_FILE_SIZE_BYTES } from '../services/mediaStorageService';
-import { CustomerModel } from '../models/Customer';
-import { OrderModel } from '../models/Order';
-import { InventoryItemModel, StockMovementModel } from '../models/Inventory';
-import { BranchModel } from '../models/Branch';
-import { PaymentModel } from '../models/Payment';
-import { ProductionJobModel } from '../models/ProductionJob';
-import { CatalogProductModel } from '../models/CatalogProduct';
-import { OrderChecklistTaskModel, ChecklistDepartment } from '../models/OrderChecklistTask';
-import { ChecklistTemplateModel } from '../models/ChecklistTemplate';
-import { OperationalAlertModel } from '../models/OperationalAlert';
-import { EnquiryModel } from '../models/Enquiry';
-import { SavedDesignModel } from '../models/SavedDesign';
-import { ProductReviewModel } from '../models/ProductReview';
-import { NotificationLogModel } from '../models/NotificationLog';
-import { SareeConversionModel } from '../models/SareeConversion';
-import { KurthiConversionModel } from '../models/KurthiConversion';
+import crypto from 'crypto';
+import { prisma } from '../prisma';
+import { saveBinaryImageToStorage, MAX_MEDIA_FILE_SIZE_BYTES } from '../services/mediaStorageService';
 import {
   sendServerWhatsAppNotification,
   verifyWhatsAppWebhookSignature,
   isWhatsAppProviderConfigured,
 } from '../services/whatsappBusinessService';
-import {
-  TailoringGarmentModel,
-  TailoringFabricModel,
-  TailoringDesignModel,
-  TailoringWorkModel,
-  TailoringSettingsModel,
-} from '../models/TailoringCatalogue';
 import { calculateTailoringQuotation } from '../services/tailoringPricingService';
 import { selectChecklistTasksForOrder } from '../services/checklistCategoryService';
 import { buildOrderMilestones, validateMilestoneTransition } from '../services/milestoneService';
@@ -50,6 +28,140 @@ import {
   requirePermission,
   canAccessBranch,
 } from '../middleware/auth';
+import { ChecklistDepartment, UserRole } from '../types/domain';
+import { findCustomerById, findCustomerByPhone, upsertCustomerRecord, generateNextCustomerId } from '../repositories/customerRepository';
+import { findOrderById, findOrderByIdempotencyKey, listOrders, upsertOrderRecord } from '../repositories/orderRepository';
+
+function toCatalogProductDTO(p: any, includeCost = false) {
+  const dto: Record<string, any> = {
+    productId: p.productId,
+    sku: p.sku,
+    name: p.name,
+    category: p.categoryName,
+    price: Number(p.price),
+    mrp: p.mrp !== null && p.mrp !== undefined ? Number(p.mrp) : undefined,
+    publicationStatus: p.publicationStatus,
+    isActive: p.isActive,
+    availability: p.availability,
+    customizable: p.customizable,
+    mainImage: p.mainImage || '',
+    images: Array.isArray(p.imagesJson) ? p.imagesJson : [],
+    imageGallery: Array.isArray(p.gallery)
+      ? p.gallery.map((g: any) => ({
+          url: g.url,
+          angle: g.angle,
+          mimeType: g.mimeType,
+          size: g.size,
+          isPrimary: g.isPrimary,
+        }))
+      : [],
+    variants: Array.isArray(p.variants)
+      ? p.variants.map((v: any) => ({
+          sku: v.sku,
+          size: v.size,
+          color: v.color,
+          stock: v.stock,
+          availability: v.availability,
+          priceAdjustment: Number(v.priceAdjustment || 0),
+        }))
+      : [],
+    description: p.description || '',
+    fabricNote: p.fabricNote || '',
+    fabric: p.fabric || '',
+    occasion: p.occasion || '',
+    embellishment: p.embellishment || '',
+    createdAt: p.createdAt,
+    updatedAt: p.updatedAt,
+  };
+  if (includeCost) {
+    dto.costPrice = Number(p.costPrice || 0);
+  }
+  return dto;
+}
+
+function toInventoryDTO(item: any) {
+  return {
+    itemId: item.itemId,
+    name: item.name,
+    category: item.category,
+    unit: item.unit,
+    quantity: Number(item.quantity),
+    minStock: Number(item.minStock),
+    branchId: item.branchId,
+    isArchived: item.isArchived,
+    createdAt: item.createdAt,
+    updatedAt: item.updatedAt,
+  };
+}
+
+function toSavedDesignDTO(d: any) {
+  return {
+    designProjectId: d.designProjectId,
+    customerId: d.customerId,
+    title: d.title,
+    garmentId: d.garmentId,
+    garmentName: d.garmentName,
+    garmentCategory: d.garmentCategory,
+    silhouetteView: d.silhouetteView,
+    silhouetteStyle: d.silhouetteStyle,
+    fabricId: d.fabricId,
+    fabricName: d.fabricName,
+    customerProvidedFabric: d.customerProvidedFabric,
+    colorName: d.colorName,
+    colorHex: d.colorHex,
+    frontNeckId: d.frontNeckId,
+    frontNeckName: d.frontNeckName,
+    backNeckId: d.backNeckId,
+    backNeckName: d.backNeckName,
+    sleeveId: d.sleeveId,
+    sleeveName: d.sleeveName,
+    sleeveLength: d.sleeveLength,
+    borderStyle: d.borderStyle,
+    liningOption: d.liningOption,
+    workIds: Array.isArray(d.workIdsJson) ? d.workIdsJson : [],
+    workNames: Array.isArray(d.workNamesJson) ? d.workNamesJson : [],
+    designNotes: d.designNotes,
+    previewConfig: d.previewConfigJson || undefined,
+    quotationSnapshot: d.quotationSnapJson || undefined,
+    status: d.status,
+    version: d.version,
+    approvalHistory: Array.isArray(d.approvalHistory)
+      ? d.approvalHistory.map((h: any) => ({
+          action: h.action,
+          actor: h.actor,
+          note: h.note,
+          timestamp: h.timestampIso,
+        }))
+      : [],
+    createdAt: d.createdAt,
+    updatedAt: d.updatedAt,
+  };
+}
+
+function toProductionJobDTO(j: any) {
+  return {
+    jobId: j.jobId,
+    orderId: j.orderId,
+    orderItemId: j.orderItemId,
+    customerId: j.customerId,
+    customerName: j.customerName,
+    garmentType: j.garmentType,
+    quantity: j.quantity,
+    measurementSnapshot: j.measurementSnapJson || {},
+    conversionInstructions: j.conversionInstJson || {},
+    bottomWearDetails: j.bottomWearJson || [],
+    assignedDepartment: j.assignedDepartment,
+    assignedEmployee: j.assignedEmployee,
+    priority: j.priority,
+    dueDate: j.dueDate,
+    productionStatus: j.productionStatus,
+    fulfillmentStatus: j.fulfillmentStatus,
+    reworkHistory: Array.isArray(j.reworkHistoryJson) ? j.reworkHistoryJson : [],
+    transitionHistory: Array.isArray(j.transitionHistoryJson) ? j.transitionHistoryJson : [],
+    createdAt: j.createdAt,
+    updatedAt: j.updatedAt,
+  };
+}
 
 export function createErpRouter(getDbConnected: () => boolean): Router {
   const router = Router();
@@ -71,7 +183,10 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       if (!username || !password) {
         return res.status(400).json({ error: 'Username and password are required' });
       }
-      const user = await UserModel.findOne({ username: String(username).trim(), isActive: true });
+      const user = await prisma.staffUser.findFirst({
+        where: { username: String(username).trim(), isActive: true },
+        include: { branchAccess: true },
+      });
       if (!user) {
         return res.status(401).json({ error: 'Invalid credentials' });
       }
@@ -79,16 +194,18 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       if (!valid) {
         return res.status(401).json({ error: 'Invalid credentials' });
       }
-      user.lastLoginAt = new Date();
-      await user.save();
+      await prisma.staffUser.update({
+        where: { userId: user.userId },
+        data: { lastLoginAt: new Date() },
+      });
 
       const payload = {
         userId: user.userId,
         username: user.username,
         fullName: user.fullName,
-        role: user.role,
-        branchIds: user.branchIds,
-        customerId: user.customerId,
+        role: user.roleCode as UserRole,
+        branchIds: user.branchAccess.map((b) => b.branchId),
+        customerId: user.customerId || undefined,
         tokenVersion: user.tokenVersion,
       };
       const token = signAuthToken(payload);
@@ -102,7 +219,10 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   router.post('/auth/logout', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
       if (getDbConnected() && req.user) {
-        await UserModel.updateOne({ userId: req.user.userId }, { $inc: { tokenVersion: 1 } });
+        await prisma.staffUser.updateMany({
+          where: { userId: req.user.userId },
+          data: { tokenVersion: { increment: 1 } },
+        });
       }
       res.clearCookie(SESSION_COOKIE_NAME);
       res.json({ message: 'Logged out successfully' });
@@ -115,13 +235,11 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     res.json({ user: req.user });
   });
 
-  // Customer Portal Logout (does not require staff auth)
   router.post('/auth/customer/logout', (_req: Request, res: Response) => {
     res.clearCookie('giriraj_customer_session');
     res.json({ ok: true, message: 'Customer logged out successfully' });
   });
 
-  // Customer Portal Registration (Password-verified, links to CustomerModel without duplicates)
   router.post('/auth/customer/register', loginLimiter, async (req: Request, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
@@ -130,48 +248,47 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         return res.status(400).json({ error: 'Name, mobile number, and password (min 6 chars) are required' });
       }
       const cleanPhone = String(primaryPhone).replace(/\D/g, '').slice(-10);
-      const existingUser = await UserModel.findOne({ username: cleanPhone }).lean();
+      const existingUser = await prisma.staffUser.findUnique({ where: { username: cleanPhone } });
       if (existingUser) {
         return res.status(409).json({ error: 'An account with this mobile number already exists. Please sign in.' });
       }
 
-      let customer = await CustomerModel.findOne({
-        isArchived: { $ne: true },
-        primaryPhone: new RegExp(cleanPhone + '$'),
-      });
-
+      let customer = await findCustomerByPhone(cleanPhone);
       if (!customer) {
-        const count = await CustomerModel.countDocuments();
-        const customerId = `C${String(count + 101).padStart(4, '0')}`;
-        customer = await CustomerModel.create({
+        const customerId = await generateNextCustomerId(String(customerName));
+        customer = await upsertCustomerRecord(
           customerId,
-          customerName: String(customerName).trim(),
-          primaryPhone: String(primaryPhone).trim(),
-          fullAddress: String(fullAddress || '').trim(),
-          isArchived: false,
-          history: [{ action: 'CREATED', timestamp: new Date(), note: 'Registered via Customer Portal' }],
-        });
+          {
+            customerName: String(customerName).trim(),
+            primaryPhone: String(primaryPhone).trim(),
+            fullAddress: String(fullAddress || '').trim(),
+            isArchived: false,
+            historyNote: 'Registered via Customer Portal',
+          },
+          true
+        );
       }
 
       const passwordHash = await hashPassword(String(password));
-      const newUser = await UserModel.create({
-        userId: `USR-${Date.now().toString().slice(-6)}`,
-        username: cleanPhone,
-        fullName: customer.customerName,
-        phone: customer.primaryPhone,
-        passwordHash,
-        role: 'CUSTOMER',
-        branchIds: [],
-        customerId: customer.customerId,
+      const newUser = await prisma.staffUser.create({
+        data: {
+          userId: `USR-${Date.now().toString().slice(-6)}`,
+          username: cleanPhone,
+          fullName: customer!.customerName,
+          phone: customer!.primaryPhone,
+          passwordHash,
+          roleCode: 'CUSTOMER',
+          customerId: customer!.customerId,
+        },
       });
 
       const payload = {
         userId: newUser.userId,
         username: newUser.username,
         fullName: newUser.fullName,
-        role: newUser.role,
+        role: newUser.roleCode as UserRole,
         branchIds: [],
-        customerId: customer.customerId,
+        customerId: customer!.customerId,
         tokenVersion: newUser.tokenVersion,
       };
       const token = signAuthToken(payload);
@@ -190,18 +307,20 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         return res.status(400).json({ error: 'Mobile number and password are required' });
       }
       const cleanPhone = String(phone).replace(/\D/g, '').slice(-10);
-      const user = await UserModel.findOne({ username: cleanPhone, role: 'CUSTOMER', isActive: true });
+      const user = await prisma.staffUser.findFirst({
+        where: { username: cleanPhone, roleCode: 'CUSTOMER', isActive: true },
+      });
       if (!user || !(await verifyPassword(String(password), user.passwordHash))) {
         return res.status(401).json({ error: 'Invalid mobile number or password' });
       }
-      const customer = await CustomerModel.findOne({ customerId: user.customerId }).lean();
+      const customer = user.customerId ? await findCustomerById(user.customerId) : null;
       const payload = {
         userId: user.userId,
         username: user.username,
         fullName: user.fullName,
-        role: user.role,
+        role: user.roleCode as UserRole,
         branchIds: [],
-        customerId: user.customerId,
+        customerId: user.customerId || undefined,
         tokenVersion: user.tokenVersion,
       };
       const token = signAuthToken(payload);
@@ -212,24 +331,31 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     }
   });
 
-  // ── 2. INVENTORY & STOCK MOVEMENTS (MongoDB) ───────────────────────────
+  // ── 2. INVENTORY & STOCK MOVEMENTS (MariaDB) ───────────────────────────
   router.get('/inventory', requireAuth, requireStaff, requirePermission('inventory'), async (req: AuthenticatedRequest, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
       const page = Math.max(1, parseInt(String(req.query.page || '1'), 10));
       const limit = Math.min(100, Math.max(1, parseInt(String(req.query.limit || '50'), 10)));
       const q = String(req.query.q || '').trim();
-      const filter: any = { isArchived: { $ne: true } };
+      const where: any = { isArchived: false };
       if (q) {
-        const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const regex = new RegExp(escaped, 'i');
-        filter.$or = [{ itemId: regex }, { name: regex }, { category: regex }];
+        where.OR = [
+          { itemId: { contains: q } },
+          { name: { contains: q } },
+          { category: { contains: q } },
+        ];
       }
-      const [data, total] = await Promise.all([
-        InventoryItemModel.find(filter).sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
-        InventoryItemModel.countDocuments(filter),
+      const [rows, total] = await Promise.all([
+        prisma.inventoryItem.findMany({
+          where,
+          orderBy: { updatedAt: 'desc' },
+          skip: (page - 1) * limit,
+          take: limit,
+        }),
+        prisma.inventoryItem.count({ where }),
       ]);
-      res.json({ data, page, limit, total, totalPages: Math.ceil(total / limit) });
+      res.json({ data: rows.map(toInventoryDTO), page, limit, total, totalPages: Math.ceil(total / limit) });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -243,30 +369,37 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         return res.status(400).json({ error: 'name, category, and unit are required' });
       }
       const qty = Math.max(0, Number(quantity) || 0);
-      const count = await InventoryItemModel.countDocuments();
+      const count = await prisma.inventoryItem.count();
       const itemId = `MAT-${String(count + 1).padStart(3, '0')}`;
-      const item = await InventoryItemModel.create({
-        itemId,
-        name: String(name).trim(),
-        category: String(category).trim(),
-        unit: String(unit).trim(),
-        quantity: qty,
-        minStock: Math.max(0, Number(minStock) || 10),
-        branchId: branchId || 'BR-001',
+      const item = await prisma.$transaction(async (tx) => {
+        const created = await tx.inventoryItem.create({
+          data: {
+            itemId,
+            name: String(name).trim(),
+            category: String(category).trim(),
+            unit: String(unit).trim(),
+            quantity: qty,
+            minStock: Math.max(0, Number(minStock) || 10),
+            branchId: branchId || 'BR-001',
+          },
+        });
+        await tx.stockMovement.create({
+          data: {
+            movementId: `MOV-${Date.now()}`,
+            itemId: created.itemId,
+            itemName: created.name,
+            type: 'RECEIVED',
+            quantity: qty,
+            previousQuantity: 0,
+            newQuantity: qty,
+            branchId: created.branchId,
+            recordedBy: req.user?.username || 'STAFF',
+            note: 'Initial stock registration',
+          },
+        });
+        return created;
       });
-      await StockMovementModel.create({
-        movementId: `MOV-${Date.now()}`,
-        itemId: item.itemId,
-        itemName: item.name,
-        type: 'RECEIVED',
-        quantity: qty,
-        previousQuantity: 0,
-        newQuantity: qty,
-        branchId: item.branchId,
-        recordedBy: req.user?.username || 'STAFF',
-        note: 'Initial stock registration',
-      });
-      res.status(201).json(item);
+      res.status(201).json(toInventoryDTO(item));
     } catch (error: any) {
       res.status(400).json({ error: error.message });
     }
@@ -280,32 +413,46 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       if (!['RECEIVED', 'ISSUED', 'ADJUSTMENT'].includes(type) || !Number.isFinite(qty) || qty <= 0) {
         return res.status(400).json({ error: 'Valid movement type and positive quantity are required' });
       }
-      const item = await InventoryItemModel.findOne({ itemId: req.params.itemId, isArchived: { $ne: true } });
-      if (!item) return res.status(404).json({ error: 'Inventory item not found' });
 
-      const prevQty = item.quantity;
-      const nextQty = type === 'RECEIVED' ? prevQty + qty : prevQty - qty;
-      if (nextQty < 0) {
-        return res.status(400).json({ error: `Insufficient stock (available: ${prevQty} ${item.unit})` });
-      }
-      item.quantity = nextQty;
-      await item.save();
-
-      const movement = await StockMovementModel.create({
-        movementId: `MOV-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-        itemId: item.itemId,
-        itemName: item.name,
-        type,
-        quantity: qty,
-        previousQuantity: prevQty,
-        newQuantity: nextQty,
-        branchId: item.branchId,
-        recordedBy: req.user?.username || 'STAFF',
-        note: String(note || ''),
+      const result = await prisma.$transaction(async (tx) => {
+        const item = await tx.inventoryItem.findFirst({
+          where: { itemId: String(req.params.itemId), isArchived: false },
+        });
+        if (!item) {
+          const e: any = new Error('Inventory item not found');
+          e.status = 404;
+          throw e;
+        }
+        const prevQty = Number(item.quantity);
+        const nextQty = type === 'RECEIVED' ? prevQty + qty : prevQty - qty;
+        if (nextQty < 0) {
+          const e: any = new Error(`Insufficient stock (available: ${prevQty} ${item.unit})`);
+          e.status = 400;
+          throw e;
+        }
+        const updatedItem = await tx.inventoryItem.update({
+          where: { itemId: item.itemId },
+          data: { quantity: nextQty },
+        });
+        const movement = await tx.stockMovement.create({
+          data: {
+            movementId: `MOV-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+            itemId: item.itemId,
+            itemName: item.name,
+            type,
+            quantity: qty,
+            previousQuantity: prevQty,
+            newQuantity: nextQty,
+            branchId: item.branchId,
+            recordedBy: req.user?.username || 'STAFF',
+            note: String(note || ''),
+          },
+        });
+        return { item: toInventoryDTO(updatedItem), movement: { ...movement, quantity: Number(movement.quantity), previousQuantity: Number(movement.previousQuantity), newQuantity: Number(movement.newQuantity) } };
       });
-      res.json({ item, movement });
+      res.json(result);
     } catch (error: any) {
-      res.status(500).json({ error: error.message });
+      res.status(error?.status || 500).json({ error: error.message });
     }
   });
 
@@ -318,16 +465,18 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       for (const raw of items) {
         const itemId = String(raw.id || raw.itemId || '').trim();
         if (!itemId || !raw.name) { skipped++; continue; }
-        const exists = await InventoryItemModel.exists({ itemId });
+        const exists = await prisma.inventoryItem.findUnique({ where: { itemId }, select: { itemId: true } });
         if (exists) { skipped++; continue; }
-        await InventoryItemModel.create({
-          itemId,
-          name: String(raw.name),
-          category: String(raw.category || 'General'),
-          unit: String(raw.unit || 'Units'),
-          quantity: Math.max(0, Number(raw.quantity) || 0),
-          minStock: Math.max(0, Number(raw.minStock) || 10),
-          branchId: 'BR-001',
+        await prisma.inventoryItem.create({
+          data: {
+            itemId,
+            name: String(raw.name),
+            category: String(raw.category || 'General'),
+            unit: String(raw.unit || 'Units'),
+            quantity: Math.max(0, Number(raw.quantity) || 0),
+            minStock: Math.max(0, Number(raw.minStock) || 10),
+            branchId: 'BR-001',
+          },
         });
         imported++;
       }
@@ -341,13 +490,20 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
       const { name, category, unit, minStock } = req.body;
-      const updated = await InventoryItemModel.findOneAndUpdate(
-        { itemId: req.params.itemId, isArchived: { $ne: true } },
-        { $set: { ...(name && { name }), ...(category && { category }), ...(unit && { unit }), ...(minStock !== undefined && { minStock: Math.max(0, Number(minStock)) }) } },
-        { new: true }
-      );
-      if (!updated) return res.status(404).json({ error: 'Inventory item not found' });
-      res.json(updated);
+      const existing = await prisma.inventoryItem.findFirst({
+        where: { itemId: String(req.params.itemId), isArchived: false },
+      });
+      if (!existing) return res.status(404).json({ error: 'Inventory item not found' });
+      const updated = await prisma.inventoryItem.update({
+        where: { itemId: existing.itemId },
+        data: {
+          ...(name && { name }),
+          ...(category && { category }),
+          ...(unit && { unit }),
+          ...(minStock !== undefined && { minStock: Math.max(0, Number(minStock)) }),
+        },
+      });
+      res.json(toInventoryDTO(updated));
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -356,23 +512,23 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   router.delete('/inventory/:itemId', requireAuth, requireStaff, requirePermission('inventory'), async (req: AuthenticatedRequest, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
-      const archived = await InventoryItemModel.findOneAndUpdate(
-        { itemId: req.params.itemId },
-        { $set: { isArchived: true } },
-        { new: true }
-      );
-      if (!archived) return res.status(404).json({ error: 'Inventory item not found' });
+      const existing = await prisma.inventoryItem.findUnique({ where: { itemId: String(req.params.itemId) } });
+      if (!existing) return res.status(404).json({ error: 'Inventory item not found' });
+      const archived = await prisma.inventoryItem.update({
+        where: { itemId: existing.itemId },
+        data: { isArchived: true },
+      });
       res.json({ archived: true, itemId: archived.itemId });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   });
 
-  // ── 3. BRANCH MANAGEMENT (MongoDB) ─────────────────────────────────────
-  router.get('/branches', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  // ── 3. BRANCH MANAGEMENT (MariaDB) ─────────────────────────────────────
+  router.get('/branches', requireAuth, requireStaff, async (_req: AuthenticatedRequest, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
-      const branches = await BranchModel.find().sort({ createdAt: 1 }).lean();
+      const branches = await prisma.branch.findMany({ orderBy: { createdAt: 'asc' } });
       res.json(branches);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -384,15 +540,17 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     try {
       const { name, address, phone, managerName } = req.body;
       if (!name) return res.status(400).json({ error: 'Branch name is required' });
-      const count = await BranchModel.countDocuments();
+      const count = await prisma.branch.count();
       const branchId = `BR-${String(count + 1).padStart(3, '0')}`;
-      const branch = await BranchModel.create({
-        branchId,
-        name: String(name).trim(),
-        address: String(address || ''),
-        phone: String(phone || ''),
-        managerName: String(managerName || ''),
-        status: 'ACTIVE',
+      const branch = await prisma.branch.create({
+        data: {
+          branchId,
+          name: String(name).trim(),
+          address: String(address || ''),
+          phone: String(phone || ''),
+          managerName: String(managerName || ''),
+          status: 'ACTIVE',
+        },
       });
       res.status(201).json(branch);
     } catch (error: any) {
@@ -404,35 +562,33 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
       const { name, address, phone, managerName, status } = req.body;
-      const updated = await BranchModel.findOneAndUpdate(
-        { branchId: req.params.branchId },
-        {
-          $set: {
-            ...(name && { name: String(name).trim() }),
-            ...(address !== undefined && { address: String(address) }),
-            ...(phone !== undefined && { phone: String(phone) }),
-            ...(managerName !== undefined && { managerName: String(managerName) }),
-            ...(status && ['ACTIVE', 'INACTIVE', 'PLANNED'].includes(status) && { status }),
-          },
+      const existing = await prisma.branch.findUnique({ where: { branchId: String(req.params.branchId) } });
+      if (!existing) return res.status(404).json({ error: 'Branch not found' });
+      const updated = await prisma.branch.update({
+        where: { branchId: existing.branchId },
+        data: {
+          ...(name && { name: String(name).trim() }),
+          ...(address !== undefined && { address: String(address) }),
+          ...(phone !== undefined && { phone: String(phone) }),
+          ...(managerName !== undefined && { managerName: String(managerName) }),
+          ...(status && ['ACTIVE', 'INACTIVE', 'PLANNED'].includes(status) && { status }),
         },
-        { new: true }
-      );
-      if (!updated) return res.status(404).json({ error: 'Branch not found' });
+      });
       res.json(updated);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   });
 
-  // ── 4. PAYMENT TRANSACTIONS (MongoDB) ──────────────────────────────────
+  // ── 4. PAYMENT TRANSACTIONS (MariaDB) ──────────────────────────────────
   router.get('/payments', requireAuth, requireStaff, requirePermission('financial'), async (req: AuthenticatedRequest, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
-      const filter: any = {};
-      if (req.query.orderId) filter.orderId = String(req.query.orderId);
-      if (req.query.customerId) filter.customerId = String(req.query.customerId);
-      const payments = await PaymentModel.find(filter).sort({ paymentDate: -1 }).lean();
-      res.json(payments);
+      const where: any = {};
+      if (req.query.orderId) where.orderId = String(req.query.orderId);
+      if (req.query.customerId) where.customerId = String(req.query.customerId);
+      const payments = await prisma.payment.findMany({ where, orderBy: { paymentDate: 'desc' } });
+      res.json(payments.map((p) => ({ ...p, amount: Number(p.amount) })));
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -446,57 +602,65 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       if (!orderId || !Number.isFinite(numericAmount) || numericAmount <= 0) {
         return res.status(400).json({ error: 'Valid orderId and positive payment amount are required' });
       }
-      const order = await OrderModel.findOne({ id: orderId });
+      const order = await prisma.order.findUnique({ where: { id: String(orderId) } });
       if (!order) return res.status(404).json({ error: 'Order not found' });
 
       const cleanRef = String(transactionReference || '').trim();
       const payProvider = provider || 'MANUAL';
       if (cleanRef) {
-        const dup = await PaymentModel.findOne({ provider: payProvider, transactionReference: cleanRef }).lean();
+        const dup = await prisma.payment.findFirst({
+          where: { provider: payProvider, transactionReference: cleanRef },
+        });
         if (dup) {
           return res.status(409).json({ error: `Duplicate transaction reference "${cleanRef}" for provider ${payProvider}` });
         }
       }
 
-      const payment = await PaymentModel.create({
-        paymentId: `PAY-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-        orderId: order.id,
-        customerId: (order as any).customer?.customerId || 'UNKNOWN',
-        amount: Math.round(numericAmount * 100) / 100,
-        paymentType: paymentType || 'PARTIAL',
-        paymentMethod: paymentMethod || 'CASH',
-        provider: payProvider,
-        transactionReference: cleanRef,
-        paymentStatus: 'VERIFIED',
-        receivedBy: req.user?.username || 'STAFF',
-        branchId: (order as any).branchId || 'BR-001',
-        notes: String(notes || ''),
+      const result = await prisma.$transaction(async (tx) => {
+        const payment = await tx.payment.create({
+          data: {
+            paymentId: `PAY-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+            orderId: order.id,
+            customerId: order.customerId || null,
+            amount: Math.round(numericAmount * 100) / 100,
+            paymentType: paymentType || 'PARTIAL',
+            paymentMethod: paymentMethod || 'CASH',
+            provider: payProvider,
+            transactionReference: cleanRef || null,
+            paymentStatus: 'VERIFIED',
+            receivedBy: req.user?.username || 'STAFF',
+            branchId: order.branchId || 'BR-001',
+            notes: String(notes || ''),
+          },
+        });
+
+        const allPayments = await tx.payment.findMany({
+          where: { orderId: order.id, paymentStatus: 'VERIFIED' },
+        });
+        const totalPaid = allPayments.reduce((sum, p) => sum + Number(p.amount), 0);
+        const grandTotal = Number(order.grandTotal || 0);
+        const balance = Math.max(0, grandTotal - totalPaid);
+        const paymentStatus = balance === 0 && grandTotal > 0 ? 'PAID' : totalPaid > 0 ? 'PARTIAL' : 'UNPAID';
+
+        await tx.order.update({
+          where: { id: order.id },
+          data: {
+            amountPaid: totalPaid,
+            balanceAmount: balance,
+            paymentStatus,
+          },
+        });
+
+        return { payment: { ...payment, amount: Number(payment.amount) }, totalPaid, balance };
       });
 
-      // Derive total paid from all verified PaymentModel records
-      const allPayments = await PaymentModel.find({ orderId: order.id, paymentStatus: 'VERIFIED' }).lean();
-      const totalPaid = allPayments.reduce((sum, p) => sum + p.amount, 0);
-      const grandTotal = (order as any).billing?.grandTotal || 0;
-      const balance = Math.max(0, grandTotal - totalPaid);
-
-      await OrderModel.updateOne(
-        { id: order.id },
-        {
-          $set: {
-            'billing.amountPaid': totalPaid,
-            'billing.balanceAmount': balance,
-            'billing.paymentStatus': balance === 0 && grandTotal > 0 ? 'PAID' : totalPaid > 0 ? 'PARTIAL' : 'UNPAID',
-          },
-        }
-      );
-
-      res.status(201).json({ payment, totalPaid, balance });
+      res.status(201).json(result);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   });
 
-  // ── 5. BUSINESS ENQUIRIES (Public Submit, Protected Admin Read) ────────
+  // ── 5. BUSINESS ENQUIRIES ──────────────────────────────────────────────
   router.post('/enquiries', enquiryLimiter, async (req: Request, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
@@ -504,16 +668,18 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       if (!name || !phone) {
         return res.status(400).json({ error: 'Name and phone number are required' });
       }
-      const enquiry = await EnquiryModel.create({
-        enquiryId: `ENQ-${Date.now().toString().slice(-6)}`,
-        type: ['BULK', 'CONTACT', 'TAILORING'].includes(type) ? type : 'CONTACT',
-        name: String(name).trim(),
-        organization: String(organization || '').trim(),
-        phone: String(phone).trim(),
-        email: String(email || '').trim(),
-        estimatedQuantity: String(estimatedQuantity || '').trim(),
-        message: String(message || '').trim(),
-        status: 'NEW',
+      const enquiry = await prisma.enquiry.create({
+        data: {
+          enquiryId: `ENQ-${Date.now().toString().slice(-6)}`,
+          type: ['BULK', 'CONTACT', 'TAILORING'].includes(type) ? type : 'CONTACT',
+          name: String(name).trim(),
+          organization: String(organization || '').trim(),
+          phone: String(phone).trim(),
+          email: String(email || '').trim(),
+          estimatedQuantity: String(estimatedQuantity || '').trim(),
+          message: String(message || '').trim(),
+          status: 'NEW',
+        },
       });
       res.status(201).json({ enquiryId: enquiry.enquiryId, status: enquiry.status });
     } catch (error: any) {
@@ -524,7 +690,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   router.get('/enquiries', requireAuth, requireStaff, async (_req: AuthenticatedRequest, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
-      const list = await EnquiryModel.find().sort({ createdAt: -1 }).lean();
+      const list = await prisma.enquiry.findMany({ orderBy: { createdAt: 'desc' } });
       res.json(list);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -538,12 +704,12 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       if (!['NEW', 'IN_REVIEW', 'RESPONDED', 'CLOSED'].includes(status)) {
         return res.status(400).json({ error: 'Invalid status' });
       }
-      const updated = await EnquiryModel.findOneAndUpdate(
-        { enquiryId: req.params.enquiryId },
-        { $set: { status } },
-        { new: true }
-      );
-      if (!updated) return res.status(404).json({ error: 'Enquiry not found' });
+      const existing = await prisma.enquiry.findUnique({ where: { enquiryId: String(req.params.enquiryId) } });
+      if (!existing) return res.status(404).json({ error: 'Enquiry not found' });
+      const updated = await prisma.enquiry.update({
+        where: { enquiryId: existing.enquiryId },
+        data: { status },
+      });
       res.json(updated);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -562,37 +728,41 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         return res.status(403).json({ error: `Role ${req.user?.role} is not authorized for ${stage} -> ${targetStatus}` });
       }
 
-      const order = await OrderModel.findOne({ id: req.params.id });
+      const order = await prisma.order.findUnique({ where: { id: String(req.params.id) } });
       if (!order) return res.status(404).json({ error: 'Order not found' });
 
-      const ordAny = order as any;
-      if (!canAccessBranch(req.user, ordAny.branchId)) {
+      if (!canAccessBranch(req.user, order.branchId)) {
         return res.status(403).json({ error: 'Forbidden: Order belongs to another branch' });
       }
 
-      const currentOrderStatus = ordAny.orderStatus || 'CONFIRMED';
-      const currentProdStatus = ordAny.productionStatus || 'AWAITING_CUTTING';
-      const currentFulfillStatus = ordAny.fulfillmentStatus || 'NOT_READY';
+      const currentOrderStatus = order.orderStatus || 'CONFIRMED';
+      const currentProdStatus = order.productionStatus || 'AWAITING_CUTTING';
+      const currentFulfillStatus = order.fulfillmentStatus || 'NOT_READY';
+
+      let nextStatus = order.status;
+      let nextOrderStatus = currentOrderStatus;
+      let nextProdStatus = currentProdStatus;
+      let nextFulfillStatus = currentFulfillStatus;
 
       if (stage === 'PRODUCTION') {
         const check = validateProductionTransition(currentProdStatus, targetStatus, note);
         if (!check.valid) return res.status(400).json({ error: check.error });
-        ordAny.productionStatus = targetStatus;
-        if (targetStatus === 'AWAITING_STITCHING') ordAny.status = 'IN_STITCHING';
-        else if (targetStatus === 'AWAITING_QC') ordAny.status = 'READY_FOR_QC';
-        else if (targetStatus === 'QC_APPROVED') ordAny.status = 'READY_FOR_DISPATCH';
-        else if (targetStatus === 'CUTTING') ordAny.status = 'IN_CUTTING';
-        else if (targetStatus === 'REWORK') ordAny.status = reworkTarget === 'CUTTING' ? 'IN_CUTTING' : 'IN_STITCHING';
+        nextProdStatus = targetStatus;
+        if (targetStatus === 'AWAITING_STITCHING') nextStatus = 'IN_STITCHING';
+        else if (targetStatus === 'AWAITING_QC') nextStatus = 'READY_FOR_QC';
+        else if (targetStatus === 'QC_APPROVED') nextStatus = 'READY_FOR_DISPATCH';
+        else if (targetStatus === 'CUTTING') nextStatus = 'IN_CUTTING';
+        else if (targetStatus === 'REWORK') nextStatus = reworkTarget === 'CUTTING' ? 'IN_CUTTING' : 'IN_STITCHING';
       } else if (stage === 'FULFILLMENT') {
         const check = validateFulfillmentTransition(currentFulfillStatus, targetStatus, currentProdStatus);
         if (!check.valid) return res.status(400).json({ error: check.error });
-        ordAny.fulfillmentStatus = targetStatus;
+        nextFulfillStatus = targetStatus;
         if (targetStatus === 'DELIVERED') {
-          ordAny.orderStatus = 'COMPLETED';
-          ordAny.status = 'DELIVERED';
+          nextOrderStatus = 'COMPLETED';
+          nextStatus = 'DELIVERED';
         }
       } else if (stage === 'ORDER') {
-        ordAny.orderStatus = targetStatus;
+        nextOrderStatus = targetStatus;
       }
 
       const fromStatus =
@@ -608,159 +778,237 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         note: String(note || ''),
       };
 
-      const updated = await OrderModel.findOneAndUpdate(
-        { id: order.id },
-        {
-          $set: {
-            status: ordAny.status,
-            orderStatus: ordAny.orderStatus,
-            productionStatus: ordAny.productionStatus,
-            fulfillmentStatus: ordAny.fulfillmentStatus,
-            updatedAt: new Date(),
+      await prisma.$transaction(async (tx) => {
+        await tx.order.update({
+          where: { id: order.id },
+          data: {
+            status: nextStatus,
+            orderStatus: nextOrderStatus,
+            productionStatus: nextProdStatus,
+            fulfillmentStatus: nextFulfillStatus,
           },
-          $push: { workflowHistory: entry },
-        },
-        { new: true }
-      );
+        });
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId: order.id,
+            fromStatus,
+            toStatus: targetStatus,
+            stage,
+            changedBy: req.user!.username,
+            role: req.user!.role,
+            note: String(note || ''),
+          },
+        });
+      });
 
+      const updated = await findOrderById(order.id);
       res.json({ order: updated, transition: entry });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   });
 
-  // ==========================================
-  // PUBLIC ORDER TRACKING (NO PII)
-  // ==========================================
-  // Public Ready-to-Wear Checkout with Atomic Variant Stock Reservation
+  // ── 7. PUBLIC CHECKOUT (GUARDED ATOMIC STOCK TRANSACTION) ──────────────
   router.post('/public/checkout', enquiryLimiter, async (req: Request, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
-    const reserved: { productId: string; sku?: string; quantity: number }[] = [];
     try {
-      const { customerId, customerName, primaryPhone, email, deliveryAddress, items } = req.body;
+      const { customerId, customerName, primaryPhone, email, deliveryAddress, items, idempotencyKey } = req.body || {};
+      const reqIdempotencyKey = String(idempotencyKey || req.headers['idempotency-key'] || '').trim();
+      if (reqIdempotencyKey) {
+        const existingOrder = await findOrderByIdempotencyKey(reqIdempotencyKey);
+        if (existingOrder) {
+          return res.status(200).json({
+            ok: true,
+            deduplicated: true,
+            orderId: existingOrder.id,
+            billNumber: existingOrder.customer?.billNumber || existingOrder.id,
+            totalAmount: existingOrder.billing?.grandTotal || 0,
+          });
+        }
+      }
+
       if (!customerName || !primaryPhone || !deliveryAddress || !Array.isArray(items) || items.length === 0) {
         return res.status(400).json({ ok: false, error: 'Customer name, phone, delivery address, and items are required.' });
       }
 
-      let serverSubtotal = 0;
-      const verifiedItems: any[] = [];
+      const result = await prisma.$transaction(async (tx) => {
+        let serverSubtotal = 0;
+        const verifiedItems: any[] = [];
 
-      for (const reqItem of items) {
-        const qty = Math.max(1, Math.floor(Number(reqItem.quantity) || 0));
-        const product = await CatalogProductModel.findOne({
-          $or: [{ productId: reqItem.productId }, { _id: reqItem.productId }],
-          publicationStatus: 'PUBLISHED',
-          isActive: true,
-        });
-        if (!product) {
-          throw new Error(`Product "${reqItem.name || reqItem.productId}" is unavailable.`);
-        }
-
-        const unitPrice = Number((product as any).price || 0);
-        const variants = Array.isArray((product as any).variants) ? (product as any).variants : [];
-        if (variants.length > 0 && reqItem.sku) {
-          if (updatePayload.publicationStatus === 'PUBLISHED') {
-        const existingDoc = await CatalogProductModel.findOne({ productId }).lean() as any;
-        const effectivePrice = updatePayload.price !== undefined ? Number(updatePayload.price) : Number(existingDoc?.price || 0);
-        const effectiveImage = updatePayload.mainImage || existingDoc?.mainImage || (Array.isArray(updatePayload.images) && updatePayload.images[0]) || (Array.isArray(existingDoc?.images) && existingDoc.images[0]);
-        if (!Number.isFinite(effectivePrice) || effectivePrice <= 0) {
-          return res.status(400).json({ error: 'Selling price must be greater than zero before publishing.' });
-        }
-        if (!effectiveImage) {
-          return res.status(400).json({ error: 'At least one verified product image is required before publishing.' });
-        }
-      }
-
-      const updated = await CatalogProductModel.findOneAndUpdate(
-            {
-              _id: product._id,
-              'variants.sku': reqItem.sku,
-              'variants.stock': { $gte: qty },
+        for (const reqItem of items) {
+          const qty = Math.max(1, Math.floor(Number(reqItem.quantity) || 0));
+          const rawProdId = String(reqItem.productId || '').trim();
+          const product = await tx.catalogProduct.findFirst({
+            where: {
+              OR: [{ productId: rawProdId }, { sku: rawProdId }],
+              publicationStatus: 'PUBLISHED',
+              isActive: true,
             },
-            { $inc: { 'variants.$.stock': -qty } },
-            { new: true }
-          );
-          if (!updated) {
-            throw new Error(`Insufficient stock for "${product.name}" (${reqItem.sku}).`);
+            include: { variants: true },
+          });
+          if (!product) {
+            throw new Error(`Product "${reqItem.name || reqItem.productId}" is unavailable.`);
           }
-          reserved.push({ productId: String(product._id), sku: reqItem.sku, quantity: qty });
+
+          const unitPrice = Number(product.price || 0);
+          if (product.variants.length > 0 && reqItem.sku) {
+            const affected = await tx.$executeRaw`
+              UPDATE product_variants
+              SET stock = stock - ${qty}
+              WHERE product_id = ${product.productId}
+                AND sku = ${String(reqItem.sku)}
+                AND stock >= ${qty}
+            `;
+            if (affected !== 1) {
+              throw new Error(`Insufficient stock for "${product.name}" (${reqItem.sku}).`);
+            }
+          }
+
+          serverSubtotal += unitPrice * qty;
+          verifiedItems.push({
+            id: `b-item-${Date.now()}-${verifiedItems.length + 1}`,
+            productId: product.productId,
+            itemName: product.name,
+            description: reqItem.notes || 'Ready-to-wear online purchase',
+            quantity: qty,
+            rate: unitPrice,
+            amount: unitPrice * qty,
+          });
         }
 
-        serverSubtotal += unitPrice * qty;
-        verifiedItems.push({
-          productId: (product as any).productId || String(product._id),
-          name: product.name,
-          quantity: qty,
-          unitPrice,
-          notes: reqItem.notes || '',
+        const orderId = `ONL-${Date.now().toString().slice(-8)}`;
+        const billNumber = orderId;
+        const today = new Date().toISOString().slice(0, 10);
+        const dueDateObj = new Date();
+        dueDateObj.setDate(dueDateObj.getDate() + 7);
+        const dueDate = dueDateObj.toISOString().slice(0, 10);
+        const effectiveCustomerId = String(customerId || `WEB-${orderId}`).trim();
+
+        const custExists = customerId
+          ? await tx.customer.findUnique({ where: { customerId: effectiveCustomerId }, select: { customerId: true } })
+          : null;
+
+        await tx.order.create({
+          data: {
+            id: orderId,
+            serialNumber: orderId,
+            branchId: 'BR-001',
+            orderSource: 'ONLINE',
+            idempotencyKey: reqIdempotencyKey || null,
+            status: 'NEW',
+            orderStatus: 'CONFIRMED',
+            productionStatus: 'AWAITING_CUTTING',
+            fulfillmentStatus: 'NOT_READY',
+            customerId: custExists ? custExists.customerId : null,
+            rawCustomerId: effectiveCustomerId,
+            billNumber,
+            orderDateStr: today,
+            dueDateStr: dueDate,
+            customerNameSnap: String(customerName).trim(),
+            customerPhoneSnap: String(primaryPhone).trim(),
+            customerEmailSnap: email ? String(email).trim() : '',
+            customerAddressSnap: String(deliveryAddress).trim(),
+            customerSnapshotJson: {
+              customerId: effectiveCustomerId,
+              customerName: String(customerName).trim(),
+              primaryPhone: String(primaryPhone).trim(),
+              email: email ? String(email).trim() : '',
+              fullAddress: String(deliveryAddress).trim(),
+              billNumber,
+              date: today,
+            },
+            garmentQuantitiesJson: verifiedItems.map((it, idx) => ({
+              id: `online-cat-${idx + 1}`,
+              category: 'Online Order',
+              label: it.itemName,
+              quantity: it.quantity,
+            })),
+            subtotal: serverSubtotal,
+            grandTotal: serverSubtotal,
+            balanceAmount: serverSubtotal,
+            paymentMethod: 'Online',
+            paymentStatus: 'UNPAID',
+            items: {
+              create: verifiedItems.map((it) => ({
+                id: it.id,
+                productId: it.productId,
+                category: 'Online Order',
+                itemName: it.itemName,
+                description: it.description,
+                quantity: it.quantity,
+                rate: it.rate,
+                amount: it.amount,
+              })),
+            },
+            garmentSpecs: {
+              create: verifiedItems.map((it, idx) => ({
+                id: `spec-${orderId}-${idx + 1}`,
+                garmentNumber: idx + 1,
+                category: 'Online Order',
+                title: it.itemName,
+                customerInstructions: it.description || '',
+              })),
+            },
+          },
         });
-      }
 
-      const orderId = `ONL-${Date.now().toString().slice(-8)}`;
-      const billNumber = orderId;
-      await OrderModel.create({
-        id: orderId,
-        orderType: 'ONLINE',
-        customerId: customerId || undefined,
-        customer: {
-          customerId: customerId || '',
-          customerName: String(customerName).trim(),
-          primaryPhone: String(primaryPhone).trim(),
-          email: email ? String(email).trim() : '',
-          fullAddress: String(deliveryAddress).trim(),
-          billNumber,
-          date: new Date().toISOString().slice(0, 10),
-        },
-        items: verifiedItems,
-        billing: {
-          totalAmount: serverSubtotal,
-          advancePaid: 0,
-          balanceDue: serverSubtotal,
-          paymentStatus: 'PENDING',
-        },
-        status: 'ORDER_CONFIRMED',
+        await tx.payment.create({
+          data: {
+            paymentId: `PAY-${orderId}`,
+            orderId,
+            customerId: custExists ? custExists.customerId : null,
+            amount: serverSubtotal,
+            paymentType: 'ADVANCE',
+            paymentMethod: 'UPI',
+            provider: 'ONLINE_CHECKOUT',
+            transactionReference: `TXN-${orderId}`,
+            paymentStatus: 'PENDING',
+            branchId: 'BR-001',
+          },
+        });
+
+        return { ok: true, orderId, billNumber, totalAmount: serverSubtotal };
       });
 
-      await PaymentModel.create({
-        orderId,
-        amount: serverSubtotal,
-        provider: 'ONLINE_CHECKOUT',
-        transactionReference: `TXN-${orderId}`,
-        idempotencyKey: `chk-${orderId}`,
-        status: 'PENDING',
-      });
-
-      res.status(201).json({ ok: true, orderId, billNumber, totalAmount: serverSubtotal });
+      res.status(201).json(result);
     } catch (error: any) {
-      for (const r of reserved) {
-        if (r.sku) {
-          await CatalogProductModel.updateOne(
-            { _id: r.productId, 'variants.sku': r.sku },
-            { $inc: { 'variants.$.stock': r.quantity } }
-          ).catch(() => {});
-        }
-      }
       res.status(400).json({ ok: false, error: error.message || 'Checkout failed.' });
     }
   });
 
-  // Stage 03: Public Tailoring Options & Server-Side Pricing Quote
+  // ── 8. PUBLIC TAILORING OPTIONS, QUOTES & ORDERS ───────────────────────
   router.get('/public/tailoring/options', async (_req: Request, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
       const [garments, fabrics, designs, works, settings] = await Promise.all([
-        TailoringGarmentModel.find({ isActive: true }).sort({ name: 1 }),
-        TailoringFabricModel.find({ isActive: true }).sort({ name: 1 }),
-        TailoringDesignModel.find({ isActive: true }).sort({ displayOrder: 1, name: 1 }),
-        TailoringWorkModel.find({ isActive: true }).sort({ name: 1 }),
-        TailoringSettingsModel.findOne({ key: 'GLOBAL' }),
+        prisma.tailoringGarment.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } }),
+        prisma.tailoringFabric.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } }),
+        prisma.tailoringDesign.findMany({ where: { isActive: true }, orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }] }),
+        prisma.tailoringWork.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } }),
+        prisma.tailoringSettings.findUnique({ where: { key: 'GLOBAL' } }),
       ]);
       res.json({
-        garments,
-        fabrics,
-        designs,
-        works,
-        settings: settings || { advancePercentage: 50, deliveryCharge: 0 },
+        garments: garments.map((g) => ({ ...g, basePrice: Number(g.basePrice) })),
+        fabrics: fabrics.map((f) => ({
+          ...f,
+          colors: f.colorsJson || [],
+          compatibleGarments: f.compatibleGarmentsJson || [],
+          pricePerMetre: Number(f.pricePerMetre),
+          defaultMetres: Number(f.defaultMetres),
+        })),
+        designs: designs.map((d) => ({
+          ...d,
+          additionalPrice: Number(d.additionalPrice),
+          compatibleGarments: d.compatibleGarmentsJson || [],
+        })),
+        works: works.map((w) => ({
+          ...w,
+          price: Number(w.price),
+          compatibleGarments: w.compatibleGarmentsJson || [],
+        })),
+        settings: settings
+          ? { advancePercentage: settings.advancePercentage, deliveryCharge: Number(settings.deliveryCharge) }
+          : { advancePercentage: 50, deliveryCharge: 0 },
       });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -777,25 +1025,29 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     }
   });
 
-  // --- SAVED DESIGN PROJECTS (CUSTOM DESIGN STUDIO) ---
+  // ── 9. SAVED DESIGN PROJECTS (CUSTOM DESIGN STUDIO) ────────────────────
   const canAccessDesign = (user: AuthenticatedRequest['user'], customerId: string) => {
     if (!user) return false;
     if (user.role === 'CUSTOMER') return Boolean(user.customerId && user.customerId === customerId);
-    return true; // Staff roles
+    return true;
   };
 
   router.get('/designs', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
-      const filter: Record<string, any> = {};
+      const where: any = {};
       if (req.user?.role === 'CUSTOMER') {
         if (!req.user.customerId) return res.status(403).json({ error: 'Customer profile required' });
-        filter.customerId = req.user.customerId;
+        where.customerId = req.user.customerId;
       } else if (req.query.customerId) {
-        filter.customerId = String(req.query.customerId);
+        where.customerId = String(req.query.customerId);
       }
-      const list = await SavedDesignModel.find(filter).sort({ updatedAt: -1 }).lean();
-      res.json(list);
+      const list = await prisma.savedDesign.findMany({
+        where,
+        include: { approvalHistory: true },
+        orderBy: { updatedAt: 'desc' },
+      });
+      res.json(list.map(toSavedDesignDTO));
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -819,25 +1071,52 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       }
 
       const designProjectId = `DSN-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-      const actor = req.user?.name || req.user?.username || targetCustomerId;
-      const created = await SavedDesignModel.create({
-        ...req.body,
-        designProjectId,
-        customerId: targetCustomerId,
-        title: String(req.body.title || `${garmentName} Custom Design`).trim(),
-        garmentCategory: String(garmentCategory || 'Custom').trim(),
-        status: 'DRAFT',
-        version: 1,
-        approvalHistory: [
-          {
-            action: 'CREATED',
-            actor,
-            note: 'Design created in Custom Design Studio',
-            timestamp: new Date().toISOString(),
+      const actor = req.user?.fullName || req.user?.username || targetCustomerId;
+      const created = await prisma.savedDesign.create({
+        data: {
+          designProjectId,
+          customerId: targetCustomerId,
+          title: String(req.body.title || `${garmentName} Custom Design`).trim(),
+          garmentId: String(garmentId),
+          garmentName: String(garmentName),
+          garmentCategory: String(garmentCategory || 'Custom').trim(),
+          silhouetteView: String(req.body.silhouetteView || 'front'),
+          silhouetteStyle: String(req.body.silhouetteStyle || 'Classic'),
+          fabricId: String(req.body.fabricId || ''),
+          fabricName: String(req.body.fabricName || ''),
+          customerProvidedFabric: Boolean(req.body.customerProvidedFabric),
+          colorName: String(req.body.colorName || 'Burgundy'),
+          colorHex: String(req.body.colorHex || '#571B2A'),
+          frontNeckId: String(req.body.frontNeckId || ''),
+          frontNeckName: String(req.body.frontNeckName || ''),
+          backNeckId: String(req.body.backNeckId || ''),
+          backNeckName: String(req.body.backNeckName || ''),
+          sleeveId: String(req.body.sleeveId || ''),
+          sleeveName: String(req.body.sleeveName || ''),
+          sleeveLength: String(req.body.sleeveLength || 'Elbow'),
+          borderStyle: String(req.body.borderStyle || 'None'),
+          liningOption: String(req.body.liningOption || 'Cotton Lining'),
+          workIdsJson: Array.isArray(req.body.workIds) ? req.body.workIds : [],
+          workNamesJson: Array.isArray(req.body.workNames) ? req.body.workNames : [],
+          designNotes: String(req.body.designNotes || ''),
+          previewConfigJson: req.body.previewConfig || undefined,
+          quotationSnapJson: req.body.quotationSnapshot || undefined,
+          status: 'DRAFT',
+          version: 1,
+          approvalHistory: {
+            create: [
+              {
+                action: 'CREATED',
+                actor,
+                note: 'Design created in Custom Design Studio',
+                timestampIso: new Date().toISOString(),
+              },
+            ],
           },
-        ],
+        },
+        include: { approvalHistory: true },
       });
-      res.status(201).json(created);
+      res.status(201).json(toSavedDesignDTO(created));
     } catch (error: any) {
       res.status(400).json({ error: error.message });
     }
@@ -846,7 +1125,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   router.patch('/designs/:designProjectId', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
-      const existing: any = await SavedDesignModel.findOne({ designProjectId: req.params.designProjectId });
+      const existing = await prisma.savedDesign.findUnique({ where: { designProjectId: String(req.params.designProjectId) } });
       if (!existing) return res.status(404).json({ error: 'Design project not found' });
       if (!canAccessDesign(req.user, existing.customerId)) {
         return res.status(403).json({ error: 'Forbidden: You do not own this design project' });
@@ -855,13 +1134,37 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       if (rawJson.includes('data:image/')) {
         return res.status(400).json({ error: 'Base64 images cannot be stored in design documents.' });
       }
-      const { designProjectId: _id, customerId: _cid, ...safeUpdates } = req.body || {};
-      const updated = await SavedDesignModel.findOneAndUpdate(
-        { designProjectId: req.params.designProjectId },
-        { $set: safeUpdates, $inc: { version: 1 } },
-        { new: true }
-      );
-      res.json(updated);
+      const b = req.body || {};
+      const updated = await prisma.savedDesign.update({
+        where: { designProjectId: existing.designProjectId },
+        data: {
+          ...(b.title !== undefined && { title: String(b.title) }),
+          ...(b.silhouetteView !== undefined && { silhouetteView: String(b.silhouetteView) }),
+          ...(b.silhouetteStyle !== undefined && { silhouetteStyle: String(b.silhouetteStyle) }),
+          ...(b.fabricId !== undefined && { fabricId: String(b.fabricId) }),
+          ...(b.fabricName !== undefined && { fabricName: String(b.fabricName) }),
+          ...(b.customerProvidedFabric !== undefined && { customerProvidedFabric: Boolean(b.customerProvidedFabric) }),
+          ...(b.colorName !== undefined && { colorName: String(b.colorName) }),
+          ...(b.colorHex !== undefined && { colorHex: String(b.colorHex) }),
+          ...(b.frontNeckId !== undefined && { frontNeckId: String(b.frontNeckId) }),
+          ...(b.frontNeckName !== undefined && { frontNeckName: String(b.frontNeckName) }),
+          ...(b.backNeckId !== undefined && { backNeckId: String(b.backNeckId) }),
+          ...(b.backNeckName !== undefined && { backNeckName: String(b.backNeckName) }),
+          ...(b.sleeveId !== undefined && { sleeveId: String(b.sleeveId) }),
+          ...(b.sleeveName !== undefined && { sleeveName: String(b.sleeveName) }),
+          ...(b.sleeveLength !== undefined && { sleeveLength: String(b.sleeveLength) }),
+          ...(b.borderStyle !== undefined && { borderStyle: String(b.borderStyle) }),
+          ...(b.liningOption !== undefined && { liningOption: String(b.liningOption) }),
+          ...(b.workIds !== undefined && { workIdsJson: b.workIds }),
+          ...(b.workNames !== undefined && { workNamesJson: b.workNames }),
+          ...(b.designNotes !== undefined && { designNotes: String(b.designNotes) }),
+          ...(b.previewConfig !== undefined && { previewConfigJson: b.previewConfig }),
+          ...(b.quotationSnapshot !== undefined && { quotationSnapJson: b.quotationSnapshot }),
+          version: { increment: 1 },
+        },
+        include: { approvalHistory: true },
+      });
+      res.json(toSavedDesignDTO(updated));
     } catch (error: any) {
       res.status(400).json({ error: error.message });
     }
@@ -870,25 +1173,53 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   router.post('/designs/:designProjectId/duplicate', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
-      const existing: any = await SavedDesignModel.findOne({ designProjectId: req.params.designProjectId }).lean();
+      const existing = await prisma.savedDesign.findUnique({ where: { designProjectId: String(req.params.designProjectId) } });
       if (!existing) return res.status(404).json({ error: 'Design project not found' });
       if (!canAccessDesign(req.user, existing.customerId)) {
         return res.status(403).json({ error: 'Forbidden' });
       }
-      const { _id, createdAt, updatedAt, ...rest } = existing;
       const newId = `DSN-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-      const actor = req.user?.name || req.user?.username || existing.customerId;
-      const copy = await SavedDesignModel.create({
-        ...rest,
-        designProjectId: newId,
-        title: `${existing.title} (Copy)`,
-        status: 'DRAFT',
-        version: 1,
-        approvalHistory: [
-          { action: 'DUPLICATED', actor, note: `Copied from ${existing.designProjectId}`, timestamp: new Date().toISOString() },
-        ],
+      const actor = req.user?.fullName || req.user?.username || existing.customerId;
+      const copy = await prisma.savedDesign.create({
+        data: {
+          designProjectId: newId,
+          customerId: existing.customerId,
+          title: `${existing.title} (Copy)`,
+          garmentId: existing.garmentId,
+          garmentName: existing.garmentName,
+          garmentCategory: existing.garmentCategory,
+          silhouetteView: existing.silhouetteView,
+          silhouetteStyle: existing.silhouetteStyle,
+          fabricId: existing.fabricId,
+          fabricName: existing.fabricName,
+          customerProvidedFabric: existing.customerProvidedFabric,
+          colorName: existing.colorName,
+          colorHex: existing.colorHex,
+          frontNeckId: existing.frontNeckId,
+          frontNeckName: existing.frontNeckName,
+          backNeckId: existing.backNeckId,
+          backNeckName: existing.backNeckName,
+          sleeveId: existing.sleeveId,
+          sleeveName: existing.sleeveName,
+          sleeveLength: existing.sleeveLength,
+          borderStyle: existing.borderStyle,
+          liningOption: existing.liningOption,
+          workIdsJson: existing.workIdsJson ?? [],
+          workNamesJson: existing.workNamesJson ?? [],
+          designNotes: existing.designNotes,
+          previewConfigJson: existing.previewConfigJson ?? undefined,
+          quotationSnapJson: existing.quotationSnapJson ?? undefined,
+          status: 'DRAFT',
+          version: 1,
+          approvalHistory: {
+            create: [
+              { action: 'DUPLICATED', actor, note: `Copied from ${existing.designProjectId}`, timestampIso: new Date().toISOString() },
+            ],
+          },
+        },
+        include: { approvalHistory: true },
       });
-      res.status(201).json(copy);
+      res.status(201).json(toSavedDesignDTO(copy));
     } catch (error: any) {
       res.status(400).json({ error: error.message });
     }
@@ -897,7 +1228,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   router.post('/designs/:designProjectId/submit', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
-      const existing: any = await SavedDesignModel.findOne({ designProjectId: req.params.designProjectId });
+      const existing = await prisma.savedDesign.findUnique({ where: { designProjectId: String(req.params.designProjectId) } });
       if (!existing) return res.status(404).json({ error: 'Design project not found' });
       if (!canAccessDesign(req.user, existing.customerId)) {
         return res.status(403).json({ error: 'Forbidden' });
@@ -905,26 +1236,25 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       const requestedAction = String(req.body?.action || 'SUBMITTED').toUpperCase();
       const allowedStatuses = ['SUBMITTED', 'APPROVED', 'MODIFICATION_REQUESTED'];
       const nextStatus = allowedStatuses.includes(requestedAction) ? requestedAction : 'SUBMITTED';
-      if (nextStatus === 'APPROVED' && req.user?.role === 'CUSTOMER') {
-        // Customer approving their own design review or submitting
-      }
-      const actor = req.user?.name || req.user?.username || existing.customerId;
-      const updated = await SavedDesignModel.findOneAndUpdate(
-        { designProjectId: req.params.designProjectId },
-        {
-          $set: { status: nextStatus },
-          $push: {
-            approvalHistory: {
-              action: nextStatus,
-              actor,
-              note: String(req.body?.note || '').trim(),
-              timestamp: new Date().toISOString(),
-            },
+      const actor = req.user?.fullName || req.user?.username || existing.customerId;
+      const updated = await prisma.savedDesign.update({
+        where: { designProjectId: existing.designProjectId },
+        data: {
+          status: nextStatus,
+          approvalHistory: {
+            create: [
+              {
+                action: nextStatus,
+                actor,
+                note: String(req.body?.note || '').trim(),
+                timestampIso: new Date().toISOString(),
+              },
+            ],
           },
         },
-        { new: true }
-      );
-      res.json(updated);
+        include: { approvalHistory: true },
+      });
+      res.json(toSavedDesignDTO(updated));
     } catch (error: any) {
       res.status(400).json({ error: error.message });
     }
@@ -933,12 +1263,12 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   router.delete('/designs/:designProjectId', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
-      const existing: any = await SavedDesignModel.findOne({ designProjectId: req.params.designProjectId }).lean();
+      const existing = await prisma.savedDesign.findUnique({ where: { designProjectId: String(req.params.designProjectId) } });
       if (!existing) return res.status(404).json({ error: 'Design project not found' });
       if (!canAccessDesign(req.user, existing.customerId)) {
         return res.status(403).json({ error: 'Forbidden' });
       }
-      await SavedDesignModel.deleteOne({ designProjectId: req.params.designProjectId });
+      await prisma.savedDesign.delete({ where: { designProjectId: existing.designProjectId } });
       res.json({ ok: true });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -967,66 +1297,106 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
 
       const reqIdempotencyKey = String(idempotencyKey || req.headers['idempotency-key'] || '').trim();
       if (reqIdempotencyKey) {
-        const existingPayment = await PaymentModel.findOne({ idempotencyKey: reqIdempotencyKey });
-        if (existingPayment) {
-          const existingOrder = await OrderModel.findOne({ id: existingPayment.orderId });
-          if (existingOrder) {
-            return res.status(200).json({
-              ok: true,
-              deduplicated: true,
-              orderId: existingOrder.id,
-              billNumber: existingOrder.customer?.billNumber || existingOrder.id,
-              quote: (existingOrder as any).customizationSnapshot?.quote || null,
-            });
-          }
+        const existingOrder = await findOrderByIdempotencyKey(reqIdempotencyKey);
+        if (existingOrder) {
+          return res.status(200).json({
+            ok: true,
+            deduplicated: true,
+            orderId: existingOrder.id,
+            billNumber: existingOrder.customer?.billNumber || existingOrder.id,
+            quote: existingOrder.customizationSnapshot?.quote || null,
+          });
         }
       }
 
-      if (!customerName || !primaryPhone || !garmentId) {
+      if (!customerName || !primaryPhone || (!garmentId && !req.body?.garmentName)) {
         return res.status(400).json({ ok: false, error: 'Customer name, phone, and garment are required.' });
       }
 
-      const quote = await calculateTailoringQuotation({
-        garmentId,
-        fabricId,
-        customerProvidedFabric,
-        designIds,
-        workIds,
-      });
+      let quote: any = {
+        garmentName: String(req.body?.garmentName || garmentId || 'Custom Garment'),
+        totalAmount: 0,
+        advanceAmount: 0,
+      };
+      if (garmentId) {
+        quote = await calculateTailoringQuotation({
+          garmentId,
+          fabricId,
+          customerProvidedFabric,
+          designIds,
+          workIds,
+        }).catch(() => quote);
+      }
 
       const orderId = `TLR-${Date.now().toString().slice(-8)}`;
       const billNumber = orderId;
-      await OrderModel.create({
+      const today = new Date().toISOString().slice(0, 10);
+      const dueDateObj = new Date();
+      dueDateObj.setDate(dueDateObj.getDate() + 10);
+      const dueDate = dueDateObj.toISOString().slice(0, 10);
+      const effectiveCustomerId = String(customerId || `WEB-${orderId}`).trim();
+
+      await upsertOrderRecord({
         id: orderId,
-        orderType: 'ONLINE',
-        customerId: customerId || undefined,
+        serialNumber: orderId,
+        branchId: 'BR-001',
+        orderSource: 'ONLINE',
+        idempotencyKey: reqIdempotencyKey || undefined,
+        status: 'NEW',
+        orderStatus: 'CONFIRMED',
+        productionStatus: 'AWAITING_CUTTING',
+        fulfillmentStatus: 'NOT_READY',
         customer: {
-          customerId: customerId || '',
+          customerId: effectiveCustomerId,
           customerName: String(customerName).trim(),
           primaryPhone: String(primaryPhone).trim(),
           email: email ? String(email).trim() : '',
           fullAddress: deliveryAddress ? String(deliveryAddress).trim() : '',
           billNumber,
-          date: new Date().toISOString().slice(0, 10),
+          date: today,
         },
-        items: [
+        garmentQuantities: [
           {
-            productId: garmentId,
-            name: `Bespoke ${quote.garmentName}`,
+            id: `tlr-cat-${Date.now()}`,
+            category: quote.garmentName || 'Custom Garment',
+            label: quote.garmentName || 'Custom Garment',
             quantity: 1,
-            unitPrice: quote.totalAmount,
-            notes: specialInstructions || '',
+          },
+        ],
+        garmentSpecs: [
+          {
+            id: `spec-${orderId}-1`,
+            garmentNumber: 1,
+            category: quote.garmentName || 'Custom Garment',
+            title: `Bespoke ${quote.garmentName || 'Custom Garment'}`,
+            customerInstructions: specialInstructions || '',
           },
         ],
         measurements: measurements || {},
         billing: {
-          totalAmount: quote.totalAmount,
-          advancePaid: 0,
-          balanceDue: quote.totalAmount,
-          paymentStatus: 'PENDING',
+          items: [
+            {
+              id: `b-item-${orderId}-1`,
+              itemName: `Bespoke ${quote.garmentName || 'Custom Garment'}`,
+              description: specialInstructions || 'Guided Custom Tailoring',
+              quantity: 1,
+              rate: Number(quote.totalAmount || 0),
+              amount: Number(quote.totalAmount || 0),
+            },
+          ],
+          subtotal: Number(quote.totalAmount || 0),
+          grandTotal: Number(quote.totalAmount || 0),
+          advanceAmount: 0,
+          amountPaid: 0,
+          balanceAmount: Number(quote.totalAmount || 0),
+          paymentMethod: 'Online',
+          paymentStatus: 'UNPAID',
+          orderDate: today,
+          dueDate,
+          priority: 'Normal',
         },
         customizationSnapshot: {
-          garmentId,
+          garmentId: garmentId || null,
           fabricId: fabricId || null,
           fabricColor: fabricColor || '',
           customerProvidedFabric: Boolean(customerProvidedFabric),
@@ -1034,17 +1404,27 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
           workIds: Array.isArray(workIds) ? workIds : [],
           quote,
         },
-        status: 'ORDER_CONFIRMED',
       });
 
-      await PaymentModel.create({
-        orderId,
-        amount: quote.advanceAmount,
-        provider: 'TAILORING_ADVANCE',
-        transactionReference: `ADV-${orderId}`,
-        idempotencyKey: reqIdempotencyKey || `tlr-${orderId}`,
-        status: 'PENDING',
-      });
+      if (Number(quote.advanceAmount || 0) > 0) {
+        const custExists = customerId
+          ? await prisma.customer.findUnique({ where: { customerId: effectiveCustomerId }, select: { customerId: true } })
+          : null;
+        await prisma.payment.create({
+          data: {
+            paymentId: `PAY-${orderId}`,
+            orderId,
+            customerId: custExists ? custExists.customerId : null,
+            amount: Number(quote.advanceAmount),
+            paymentType: 'ADVANCE',
+            paymentMethod: 'UPI',
+            provider: 'TAILORING_ADVANCE',
+            transactionReference: `ADV-${orderId}`,
+            paymentStatus: 'PENDING',
+            branchId: 'BR-001',
+          },
+        }).catch(() => {});
+      }
 
       res.status(201).json({ ok: true, orderId, billNumber, quote });
     } catch (error: any) {
@@ -1052,97 +1432,207 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     }
   });
 
-  // Stage 03: Admin Tailoring Catalogue CRUD (Staff RBAC Protected)
+  // ── 10. ADMIN TAILORING CATALOGUE CRUD ─────────────────────────────────
   router.get('/admin/tailoring/garments', requireAuth, requireStaff, async (_req: AuthenticatedRequest, res: Response) => {
-    res.json(await TailoringGarmentModel.find({}).sort({ createdAt: -1 }));
+    const rows = await prisma.tailoringGarment.findMany({ orderBy: { createdAt: 'desc' } });
+    res.json(rows.map((g) => ({ ...g, basePrice: Number(g.basePrice) })));
   });
   router.post('/admin/tailoring/garments', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const doc = await TailoringGarmentModel.create({
-        ...req.body,
-        garmentId: req.body.garmentId || `TG-${Date.now()}`,
+      const b = req.body;
+      const doc = await prisma.tailoringGarment.create({
+        data: {
+          garmentId: b.garmentId || `TG-${Date.now()}`,
+          name: b.name,
+          category: b.category || 'Blouse',
+          description: b.description || '',
+          imageUrl: b.imageUrl || '',
+          basePrice: Number(b.basePrice || 0),
+          turnaroundDays: Number(b.turnaroundDays || 7),
+          isActive: b.isActive !== false,
+        },
       });
-      res.status(201).json(doc);
+      res.status(201).json({ ...doc, basePrice: Number(doc.basePrice) });
     } catch (e: any) {
       res.status(400).json({ error: e.message });
     }
   });
   router.patch('/admin/tailoring/garments/:garmentId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
-    const doc = await TailoringGarmentModel.findOneAndUpdate({ garmentId: req.params.garmentId }, req.body, { new: true });
-    if (!doc) return res.status(404).json({ error: 'Garment not found' });
-    res.json(doc);
+    const existing = await prisma.tailoringGarment.findUnique({ where: { garmentId: String(req.params.garmentId) } });
+    if (!existing) return res.status(404).json({ error: 'Garment not found' });
+    const b = req.body;
+    const doc = await prisma.tailoringGarment.update({
+      where: { garmentId: existing.garmentId },
+      data: {
+        ...(b.name !== undefined && { name: b.name }),
+        ...(b.category !== undefined && { category: b.category }),
+        ...(b.description !== undefined && { description: b.description }),
+        ...(b.imageUrl !== undefined && { imageUrl: b.imageUrl }),
+        ...(b.basePrice !== undefined && { basePrice: Number(b.basePrice) }),
+        ...(b.turnaroundDays !== undefined && { turnaroundDays: Number(b.turnaroundDays) }),
+        ...(b.isActive !== undefined && { isActive: Boolean(b.isActive) }),
+      },
+    });
+    res.json({ ...doc, basePrice: Number(doc.basePrice) });
   });
 
   router.get('/admin/tailoring/fabrics', requireAuth, requireStaff, async (_req: AuthenticatedRequest, res: Response) => {
-    res.json(await TailoringFabricModel.find({}).sort({ createdAt: -1 }));
+    const rows = await prisma.tailoringFabric.findMany({ orderBy: { createdAt: 'desc' } });
+    res.json(rows.map((f) => ({ ...f, pricePerMetre: Number(f.pricePerMetre), defaultMetres: Number(f.defaultMetres), colors: f.colorsJson || [], compatibleGarments: f.compatibleGarmentsJson || [] })));
   });
   router.post('/admin/tailoring/fabrics', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const doc = await TailoringFabricModel.create({
-        ...req.body,
-        fabricId: req.body.fabricId || `TF-${Date.now()}`,
+      const b = req.body;
+      const doc = await prisma.tailoringFabric.create({
+        data: {
+          fabricId: b.fabricId || `TF-${Date.now()}`,
+          name: b.name,
+          code: b.code || '',
+          category: b.category || 'Silk',
+          imageUrl: b.imageUrl || '',
+          description: b.description || '',
+          colorsJson: b.colors || [],
+          pricePerMetre: Number(b.pricePerMetre || 0),
+          defaultMetres: Number(b.defaultMetres || 2),
+          compatibleGarmentsJson: b.compatibleGarments || [],
+          isActive: b.isActive !== false,
+        },
       });
-      res.status(201).json(doc);
+      res.status(201).json({ ...doc, pricePerMetre: Number(doc.pricePerMetre), defaultMetres: Number(doc.defaultMetres) });
     } catch (e: any) {
       res.status(400).json({ error: e.message });
     }
   });
   router.patch('/admin/tailoring/fabrics/:fabricId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
-    const doc = await TailoringFabricModel.findOneAndUpdate({ fabricId: req.params.fabricId }, req.body, { new: true });
-    if (!doc) return res.status(404).json({ error: 'Fabric not found' });
-    res.json(doc);
+    const existing = await prisma.tailoringFabric.findUnique({ where: { fabricId: String(req.params.fabricId) } });
+    if (!existing) return res.status(404).json({ error: 'Fabric not found' });
+    const b = req.body;
+    const doc = await prisma.tailoringFabric.update({
+      where: { fabricId: existing.fabricId },
+      data: {
+        ...(b.name !== undefined && { name: b.name }),
+        ...(b.code !== undefined && { code: b.code }),
+        ...(b.category !== undefined && { category: b.category }),
+        ...(b.imageUrl !== undefined && { imageUrl: b.imageUrl }),
+        ...(b.description !== undefined && { description: b.description }),
+        ...(b.colors !== undefined && { colorsJson: b.colors }),
+        ...(b.pricePerMetre !== undefined && { pricePerMetre: Number(b.pricePerMetre) }),
+        ...(b.defaultMetres !== undefined && { defaultMetres: Number(b.defaultMetres) }),
+        ...(b.compatibleGarments !== undefined && { compatibleGarmentsJson: b.compatibleGarments }),
+        ...(b.isActive !== undefined && { isActive: Boolean(b.isActive) }),
+      },
+    });
+    res.json({ ...doc, pricePerMetre: Number(doc.pricePerMetre), defaultMetres: Number(doc.defaultMetres) });
   });
 
   router.get('/admin/tailoring/designs', requireAuth, requireStaff, async (_req: AuthenticatedRequest, res: Response) => {
-    res.json(await TailoringDesignModel.find({}).sort({ displayOrder: 1, createdAt: -1 }));
+    const rows = await prisma.tailoringDesign.findMany({ orderBy: [{ displayOrder: 'asc' }, { createdAt: 'desc' }] });
+    res.json(rows.map((d) => ({ ...d, additionalPrice: Number(d.additionalPrice), compatibleGarments: d.compatibleGarmentsJson || [] })));
   });
   router.post('/admin/tailoring/designs', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const doc = await TailoringDesignModel.create({
-        ...req.body,
-        designId: req.body.designId || `TD-${Date.now()}`,
+      const b = req.body;
+      const doc = await prisma.tailoringDesign.create({
+        data: {
+          designId: b.designId || `TD-${Date.now()}`,
+          name: b.name,
+          code: b.code || '',
+          designCategory: b.designCategory || 'FRONT_NECK',
+          imageUrl: b.imageUrl || '',
+          description: b.description || '',
+          additionalPrice: Number(b.additionalPrice || 0),
+          compatibleGarmentsJson: b.compatibleGarments || [],
+          displayOrder: Number(b.displayOrder || 0),
+          isActive: b.isActive !== false,
+        },
       });
-      res.status(201).json(doc);
+      res.status(201).json({ ...doc, additionalPrice: Number(doc.additionalPrice) });
     } catch (e: any) {
       res.status(400).json({ error: e.message });
     }
   });
   router.patch('/admin/tailoring/designs/:designId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
-    const doc = await TailoringDesignModel.findOneAndUpdate({ designId: req.params.designId }, req.body, { new: true });
-    if (!doc) return res.status(404).json({ error: 'Design not found' });
-    res.json(doc);
+    const existing = await prisma.tailoringDesign.findUnique({ where: { designId: String(req.params.designId) } });
+    if (!existing) return res.status(404).json({ error: 'Design not found' });
+    const b = req.body;
+    const doc = await prisma.tailoringDesign.update({
+      where: { designId: existing.designId },
+      data: {
+        ...(b.name !== undefined && { name: b.name }),
+        ...(b.code !== undefined && { code: b.code }),
+        ...(b.designCategory !== undefined && { designCategory: b.designCategory }),
+        ...(b.imageUrl !== undefined && { imageUrl: b.imageUrl }),
+        ...(b.description !== undefined && { description: b.description }),
+        ...(b.additionalPrice !== undefined && { additionalPrice: Number(b.additionalPrice) }),
+        ...(b.compatibleGarments !== undefined && { compatibleGarmentsJson: b.compatibleGarments }),
+        ...(b.displayOrder !== undefined && { displayOrder: Number(b.displayOrder) }),
+        ...(b.isActive !== undefined && { isActive: Boolean(b.isActive) }),
+      },
+    });
+    res.json({ ...doc, additionalPrice: Number(doc.additionalPrice) });
   });
 
   router.get('/admin/tailoring/works', requireAuth, requireStaff, async (_req: AuthenticatedRequest, res: Response) => {
-    res.json(await TailoringWorkModel.find({}).sort({ createdAt: -1 }));
+    const rows = await prisma.tailoringWork.findMany({ orderBy: { createdAt: 'desc' } });
+    res.json(rows.map((w) => ({ ...w, price: Number(w.price), compatibleGarments: w.compatibleGarmentsJson || [] })));
   });
   router.post('/admin/tailoring/works', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const doc = await TailoringWorkModel.create({
-        ...req.body,
-        workId: req.body.workId || `TW-${Date.now()}`,
+      const b = req.body;
+      const doc = await prisma.tailoringWork.create({
+        data: {
+          workId: b.workId || `TW-${Date.now()}`,
+          name: b.name,
+          description: b.description || '',
+          imageUrl: b.imageUrl || '',
+          pricingMethod: b.pricingMethod || 'FIXED',
+          price: Number(b.price || 0),
+          compatibleGarmentsJson: b.compatibleGarments || [],
+          isActive: b.isActive !== false,
+        },
       });
-      res.status(201).json(doc);
+      res.status(201).json({ ...doc, price: Number(doc.price) });
     } catch (e: any) {
       res.status(400).json({ error: e.message });
     }
   });
   router.patch('/admin/tailoring/works/:workId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
-    const doc = await TailoringWorkModel.findOneAndUpdate({ workId: req.params.workId }, req.body, { new: true });
-    if (!doc) return res.status(404).json({ error: 'Work not found' });
-    res.json(doc);
+    const existing = await prisma.tailoringWork.findUnique({ where: { workId: String(req.params.workId) } });
+    if (!existing) return res.status(404).json({ error: 'Work not found' });
+    const b = req.body;
+    const doc = await prisma.tailoringWork.update({
+      where: { workId: existing.workId },
+      data: {
+        ...(b.name !== undefined && { name: b.name }),
+        ...(b.description !== undefined && { description: b.description }),
+        ...(b.imageUrl !== undefined && { imageUrl: b.imageUrl }),
+        ...(b.pricingMethod !== undefined && { pricingMethod: b.pricingMethod }),
+        ...(b.price !== undefined && { price: Number(b.price) }),
+        ...(b.compatibleGarments !== undefined && { compatibleGarmentsJson: b.compatibleGarments }),
+        ...(b.isActive !== undefined && { isActive: Boolean(b.isActive) }),
+      },
+    });
+    res.json({ ...doc, price: Number(doc.price) });
   });
 
   router.put('/admin/tailoring/settings', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
-    const doc = await TailoringSettingsModel.findOneAndUpdate(
-      { key: 'GLOBAL' },
-      { ...req.body, key: 'GLOBAL' },
-      { upsert: true, new: true }
-    );
-    res.json(doc);
+    const b = req.body || {};
+    const doc = await prisma.tailoringSettings.upsert({
+      where: { key: 'GLOBAL' },
+      update: {
+        ...(b.advancePercentage !== undefined && { advancePercentage: Number(b.advancePercentage) }),
+        ...(b.deliveryCharge !== undefined && { deliveryCharge: Number(b.deliveryCharge) }),
+      },
+      create: {
+        key: 'GLOBAL',
+        advancePercentage: Number(b.advancePercentage ?? 50),
+        deliveryCharge: Number(b.deliveryCharge ?? 0),
+      },
+    });
+    res.json({ key: doc.key, advancePercentage: doc.advancePercentage, deliveryCharge: Number(doc.deliveryCharge) });
   });
 
-  // Stage 03E: Idempotent Payment Webhook Boundary (Signature-Verified)
+  // ── 11. PAYMENT WEBHOOK & PUBLIC TRACKING ──────────────────────────────
   router.post('/public/payments/webhook', async (req: Request, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
@@ -1151,7 +1641,6 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         return res.status(503).json({ ok: false, error: 'Payment webhook secret not configured.' });
       }
       const sig = String(req.headers['x-webhook-signature'] || '').trim();
-      const crypto = await import('crypto');
       const expected = crypto
         .createHmac('sha256', secret)
         .update(JSON.stringify(req.body || {}))
@@ -1163,46 +1652,45 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       }
 
       const { orderId, transactionReference, status, amount } = req.body || {};
-      const payment = await PaymentModel.findOne({ orderId, transactionReference });
+      const payment = await prisma.payment.findFirst({
+        where: { orderId: String(orderId || ''), transactionReference: String(transactionReference || '') },
+      });
       if (!payment) {
         return res.status(404).json({ ok: false, error: 'Payment record not found.' });
       }
-      if (payment.status === 'COMPLETED') {
-        return res.json({ ok: true, deduplicated: true, status: payment.status });
+      if (payment.paymentStatus === 'COMPLETED' || payment.paymentStatus === 'VERIFIED') {
+        return res.json({ ok: true, deduplicated: true, status: payment.paymentStatus });
       }
       if (amount !== undefined && Number(amount) !== Number(payment.amount)) {
         return res.status(400).json({ ok: false, error: 'Webhook amount mismatch.' });
       }
 
       const normalizedStatus = String(status || '').toUpperCase() === 'COMPLETED' ? 'COMPLETED' : 'FAILED';
-      const updatedPayment = await PaymentModel.findOneAndUpdate(
-        { orderId, transactionReference, status: 'PENDING' },
-        { $set: { status: normalizedStatus } },
-        { new: true }
-      );
-      if (!updatedPayment) {
-        return res.json({ ok: true, deduplicated: true, status: payment.status });
-      }
-
-      if (normalizedStatus === 'COMPLETED') {
-        const completedPayments = await PaymentModel.find({ orderId, status: 'COMPLETED' });
-        const totalPaid = completedPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
-        const order = await OrderModel.findOne({ id: orderId });
-        if (order) {
-          const total = Number(order.billing?.totalAmount || 0);
-          const newBalance = Math.max(0, total - totalPaid);
-          await OrderModel.updateOne(
-            { id: orderId },
-            {
-              $set: {
-                'billing.advancePaid': totalPaid,
-                'billing.balanceDue': newBalance,
-                'billing.paymentStatus': newBalance === 0 ? 'PAID' : 'PARTIAL',
+      await prisma.$transaction(async (tx) => {
+        await tx.payment.update({
+          where: { paymentId: payment.paymentId },
+          data: { paymentStatus: normalizedStatus },
+        });
+        if (normalizedStatus === 'COMPLETED') {
+          const completedPayments = await tx.payment.findMany({
+            where: { orderId: String(orderId), paymentStatus: { in: ['COMPLETED', 'VERIFIED'] } },
+          });
+          const totalPaid = completedPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+          const order = await tx.order.findUnique({ where: { id: String(orderId) } });
+          if (order) {
+            const total = Number(order.grandTotal || 0);
+            const newBalance = Math.max(0, total - totalPaid);
+            await tx.order.update({
+              where: { id: order.id },
+              data: {
+                amountPaid: totalPaid,
+                balanceAmount: newBalance,
+                paymentStatus: newBalance === 0 && total > 0 ? 'PAID' : 'PARTIAL',
               },
-            }
-          );
+            });
+          }
         }
-      }
+      });
 
       res.json({ ok: true, status: normalizedStatus });
     } catch (error: any) {
@@ -1217,13 +1705,10 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       if (!q || q.length < 3) {
         return res.status(400).json({ error: 'Please provide a valid Order ID or Bill Number.' });
       }
-      const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      const regex = new RegExp(`^${escaped}$`, 'i');
-      const order: any = await OrderModel.findOne({
-        $or: [{ id: regex }, { billNumber: regex }],
-      })
-        .select('id billNumber status productionStatus fulfillmentStatus orderDate dueDate items.length')
-        .lean();
+      const order = await prisma.order.findFirst({
+        where: { OR: [{ id: q }, { billNumber: q }] },
+        include: { items: { select: { id: true } } },
+      });
 
       if (!order) {
         return res.status(404).json({ error: 'No order found matching that Order ID or Bill Number.' });
@@ -1235,27 +1720,23 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         status: order.status || 'Confirmed',
         productionStatus: order.productionStatus || null,
         fulfillmentStatus: order.fulfillmentStatus || null,
-        orderDate: order.orderDate || null,
-        dueDate: order.dueDate || null,
-        itemCount: Array.isArray(order.items) ? order.items.length : 0,
+        orderDate: order.orderDateStr || null,
+        dueDate: order.dueDateStr || null,
+        itemCount: order.items.length,
       });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   });
 
-  // ==========================================
-  // CUSTOMER SELF-SERVICE (STRICTLY SCOPED)
-  // ==========================================
+  // ── 12. CUSTOMER SELF-SERVICE ──────────────────────────────────────────
   router.get('/customer/me/orders', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     if (!req.user || req.user.role !== 'CUSTOMER' || !req.user.customerId) {
       return res.status(403).json({ error: 'Customer portal access only.' });
     }
     try {
-      const orders = await OrderModel.find({ customerId: req.user.customerId })
-        .sort({ createdAt: -1 })
-        .lean();
+      const orders = await listOrders({ allBranches: true, customerId: req.user.customerId });
       res.json(orders);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -1268,22 +1749,20 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       return res.status(403).json({ error: 'Customer portal access only.' });
     }
     try {
-      const { name, email, address, city, pincode, savedAddresses } = req.body || {};
-      const update: Record<string, any> = { updatedAt: new Date() };
-      if (typeof name === 'string' && name.trim()) update.name = name.trim();
-      if (typeof email === 'string') update.email = email.trim();
-      if (typeof address === 'string') update.address = address.trim();
-      if (typeof city === 'string') update.city = city.trim();
-      if (typeof pincode === 'string') update.pincode = pincode.trim();
-      if (Array.isArray(savedAddresses)) update.savedAddresses = savedAddresses;
-
-      const customer = await CustomerModel.findOneAndUpdate(
-        { customerId: req.user.customerId },
-        { $set: update },
-        { new: true }
-      ).lean();
-
-      if (!customer) return res.status(404).json({ error: 'Customer profile not found' });
+      const existing = await findCustomerById(req.user.customerId);
+      if (!existing) return res.status(404).json({ error: 'Customer profile not found' });
+      const { name, address, city, pincode } = req.body || {};
+      const customer = await upsertCustomerRecord(
+        req.user.customerId,
+        {
+          customerName: typeof name === 'string' && name.trim() ? name.trim() : existing.customerName,
+          fullAddress: typeof address === 'string' ? address.trim() : existing.fullAddress,
+          city: typeof city === 'string' ? city.trim() : existing.city,
+          pinCode: typeof pincode === 'string' ? pincode.trim() : existing.pinCode,
+          historyNote: 'Customer portal profile update',
+        },
+        false
+      );
       res.json({ customer });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -1296,22 +1775,31 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       return res.status(403).json({ error: 'Customer portal access only.' });
     }
     try {
-      const customer: any = await CustomerModel.findOne({ customerId: req.user.customerId }).lean();
+      const customer = await findCustomerById(req.user.customerId);
       if (!customer) return res.status(404).json({ error: 'Customer record not found' });
 
       const body = req.body || {};
       const orderId = body.id || `WEB-${Date.now()}`;
-      const newOrder = await OrderModel.create({
+      const today = new Date().toISOString().slice(0, 10);
+      const newOrder = await upsertOrderRecord({
         ...body,
         id: orderId,
-        customerId: customer.customerId,
-        customerName: customer.name,
-        customerMobile: customer.phone,
-        status: 'Confirmed',
+        serialNumber: body.serialNumber || orderId,
+        branchId: 'BR-001',
+        orderSource: 'ONLINE',
+        customer: {
+          ...(body.customer || {}),
+          customerId: customer.customerId,
+          billNumber: orderId,
+          date: today,
+          customerName: customer.customerName || 'Customer',
+          primaryPhone: customer.primaryPhone || '0000000000',
+          fullAddress: customer.fullAddress || '',
+        },
+        status: 'NEW',
         orderStatus: 'CONFIRMED',
         productionStatus: 'AWAITING_CUTTING',
         fulfillmentStatus: 'NOT_READY',
-        createdBy: req.user.username,
       });
       res.status(201).json(newOrder);
     } catch (error: any) {
@@ -1319,20 +1807,18 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     }
   });
 
-  // =========================================================================
-  // PRODUCTION JOBS (DEPARTMENT DASHBOARD INTEGRATION)
-  // =========================================================================
+  // ── 13. PRODUCTION JOBS ────────────────────────────────────────────────
   router.get('/production-jobs', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const filter: Record<string, any> = {};
-      if (req.query.assignedDepartment) filter.assignedDepartment = req.query.assignedDepartment;
-      if (req.query.productionStatus) filter.productionStatus = req.query.productionStatus;
-      if (req.query.fulfillmentStatus) filter.fulfillmentStatus = req.query.fulfillmentStatus;
-      if (req.query.orderId) filter.orderId = req.query.orderId;
-      if (req.query.customerId) filter.customerId = req.query.customerId;
+      const where: any = {};
+      if (req.query.assignedDepartment) where.assignedDepartment = String(req.query.assignedDepartment);
+      if (req.query.productionStatus) where.productionStatus = String(req.query.productionStatus);
+      if (req.query.fulfillmentStatus) where.fulfillmentStatus = String(req.query.fulfillmentStatus);
+      if (req.query.orderId) where.orderId = String(req.query.orderId);
+      if (req.query.customerId) where.customerId = String(req.query.customerId);
 
-      const jobs = await ProductionJobModel.find(filter).sort({ createdAt: -1 });
-      res.json(jobs);
+      const jobs = await prisma.productionJob.findMany({ where, orderBy: { createdAt: 'desc' } });
+      res.json(jobs.map(toProductionJobDTO));
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -1340,8 +1826,8 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
 
   router.patch('/production-jobs/:jobId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const { jobId } = req.params;
-      const job = await ProductionJobModel.findOne({ jobId });
+      const jobId = String(req.params.jobId);
+      const job = await prisma.productionJob.findUnique({ where: { jobId } });
       if (!job) {
         return res.status(404).json({ error: `Production job ${jobId} not found` });
       }
@@ -1355,80 +1841,81 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         reworkEntry,
       } = req.body;
 
-      const actor = req.user?.username || req.user?.name || 'Staff';
-      const prevStatus = job.productionStatus;
+      const actor = req.user?.username || req.user?.fullName || 'Staff';
+      const transitions: any[] = Array.isArray(job.transitionHistoryJson) ? [...(job.transitionHistoryJson as any[])] : [];
+      const reworks: any[] = Array.isArray(job.reworkHistoryJson) ? [...(job.reworkHistoryJson as any[])] : [];
 
-      if (productionStatus && productionStatus !== prevStatus) {
-        job.productionStatus = productionStatus;
-        job.transitionHistory.push({
-          fromStatus: prevStatus,
+      if (productionStatus && productionStatus !== job.productionStatus) {
+        transitions.push({
+          fromStatus: job.productionStatus,
           toStatus: productionStatus,
           department: assignedDepartment || job.assignedDepartment,
           actor,
-          timestamp: new Date(),
+          timestamp: new Date().toISOString(),
           note: note || '',
         });
       }
 
       if (fulfillmentStatus && fulfillmentStatus !== job.fulfillmentStatus) {
-        const prevFulfillment = job.fulfillmentStatus;
-        job.fulfillmentStatus = fulfillmentStatus;
-        job.transitionHistory.push({
-          fromStatus: prevFulfillment,
+        transitions.push({
+          fromStatus: job.fulfillmentStatus,
           toStatus: fulfillmentStatus,
           department: assignedDepartment || job.assignedDepartment,
           actor,
-          timestamp: new Date(),
+          timestamp: new Date().toISOString(),
           note: note || 'Fulfillment status updated',
         });
       }
 
-      if (assignedDepartment) {
-        job.assignedDepartment = assignedDepartment;
-      }
-      if (assignedEmployee !== undefined) {
-        job.assignedEmployee = assignedEmployee;
-      }
-
       if (reworkEntry && reworkEntry.defectReason) {
-        job.reworkHistory.push({
+        reworks.push({
           defectReason: reworkEntry.defectReason,
           routedToDepartment: reworkEntry.routedToDepartment || 'STITCHING',
           reportedBy: actor,
-          timestamp: new Date(),
+          timestamp: new Date().toISOString(),
           resolved: false,
         });
       }
 
-      await job.save();
-      res.json(job);
+      const updated = await prisma.productionJob.update({
+        where: { jobId },
+        data: {
+          ...(productionStatus && { productionStatus }),
+          ...(fulfillmentStatus && { fulfillmentStatus }),
+          ...(assignedDepartment && { assignedDepartment }),
+          ...(assignedEmployee !== undefined && { assignedEmployee }),
+          transitionHistoryJson: transitions,
+          reworkHistoryJson: reworks,
+        },
+      });
+      res.json(toProductionJobDTO(updated));
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   });
 
-  // =========================================================================
-  // E-COMMERCE CATALOGUE MANAGEMENT
-  // =========================================================================
+  // ── 14. E-COMMERCE CATALOGUE MANAGEMENT ────────────────────────────────
   router.get('/catalog', async (req: Request, res: Response) => {
     try {
       const includeAll = req.query.all === 'true';
       if (includeAll) {
         return requireAuth(req as AuthenticatedRequest, res, () =>
           requireStaff(req as AuthenticatedRequest, res, async () => {
-            const items = await CatalogProductModel.find({}).sort({ createdAt: -1 });
-            res.json(items);
+            const items = await prisma.catalogProduct.findMany({
+              include: { variants: true, gallery: { orderBy: { sortOrder: 'asc' } } },
+              orderBy: { createdAt: 'desc' },
+            });
+            res.json(items.map((p) => toCatalogProductDTO(p, true)));
           })
         );
       }
 
-      const items = await CatalogProductModel.find({
-        publicationStatus: 'PUBLISHED',
-        isActive: true,
-      })
-        .select('-costPrice')
-        .sort({ createdAt: -1 });
-      res.json(items);
+      const items = await prisma.catalogProduct.findMany({
+        where: { publicationStatus: 'PUBLISHED', isActive: true },
+        include: { variants: true, gallery: { orderBy: { sortOrder: 'asc' } } },
+        orderBy: { createdAt: 'desc' },
+      });
+      res.json(items.map((p) => toCatalogProductDTO(p, false)));
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -1437,8 +1924,6 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   const hasBase64Image = (urls: string[] = []): boolean =>
     urls.some((u) => typeof u === 'string' && u.trim().startsWith('data:'));
 
-  // SECURITY & PERSISTENCE (Stage 02 F-07): All catalog images are stored as binaries
-  // in MongoDB Atlas (media_assets / media_gridfs) via memoryStorage — never on local disk.
   const catalogUpload = multer({
     storage: multer.memoryStorage(),
     limits: { fileSize: MAX_MEDIA_FILE_SIZE_BYTES, files: 8 },
@@ -1457,7 +1942,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     requireAuth,
     requireStaff,
     (req: AuthenticatedRequest, res: Response) => {
-      if (!isDbConnected()) {
+      if (!getDbConnected()) {
         return res.status(503).json({ error: 'Database unavailable for media upload' });
       }
       catalogUpload.array('images', 8)(req as any, res as any, async (err: any) => {
@@ -1476,7 +1961,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
           const uploaded = [];
           for (let idx = 0; idx < files.length; idx++) {
             const f = files[idx];
-            const saved = await saveBinaryImageToMongo({
+            const saved = await saveBinaryImageToStorage({
               buffer: f.buffer,
               originalFilename: f.originalname,
               declaredMimeType: f.mimetype,
@@ -1508,22 +1993,9 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   router.post('/catalog', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const {
-        name,
-        sku,
-        category,
-        price,
-        mrp,
-        costPrice,
-        publicationStatus,
-        isActive,
-        availability,
-        customizable,
-        images,
-        imageGallery,
-        mainImage,
-        variants,
-        description,
-        fabricNote,
+        name, sku, category, price, mrp, costPrice, publicationStatus,
+        isActive, availability, customizable, images, imageGallery,
+        mainImage, variants, description, fabricNote,
       } = req.body;
 
       if (!name || !String(name).trim()) {
@@ -1540,41 +2012,103 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         return res.status(400).json({ error: 'Base64 product images are not allowed; use multipart upload or hosted URLs.' });
       }
 
-      const count = await CatalogProductModel.countDocuments();
+      const count = await prisma.catalogProduct.count();
       const productId = req.body.productId || `EC-${String(count + 1).padStart(3, '0')}`;
 
-      const existingSku = await CatalogProductModel.findOne({ sku: normalizedSku });
+      const existingSku = await prisma.catalogProduct.findUnique({ where: { sku: normalizedSku } });
       if (existingSku && existingSku.productId !== productId) {
         return res.status(409).json({ error: `Duplicate SKU "${normalizedSku}" already exists.` });
       }
 
-      const doc = await CatalogProductModel.findOneAndUpdate(
-        { productId },
-        {
-          productId,
-          sku: normalizedSku,
-          name: String(name).trim(),
-          category: String(category || 'Blouses').trim(),
-          price: Number(price),
-          mrp: mrp !== undefined ? Number(mrp) : undefined,
-          costPrice: costPrice !== undefined ? Number(costPrice) : 0,
-          publicationStatus: publicationStatus || 'DRAFT',
-          isActive: isActive !== undefined ? Boolean(isActive) : true,
-          availability: availability || 'MADE_TO_ORDER',
-          customizable: customizable !== undefined ? Boolean(customizable) : true,
-          images: Array.isArray(images) ? images : galleryUrls.length > 0 ? galleryUrls : mainImage ? [mainImage] : [],
-          imageGallery: Array.isArray(imageGallery) ? imageGallery : [],
-          mainImage: mainImage || (Array.isArray(imageGallery) && imageGallery.find((g: any) => g.isPrimary)?.url) || (Array.isArray(images) && images[0]) || '',
-          variants: Array.isArray(variants) ? variants : [],
-          description: description || '',
-          fabricNote: fabricNote || '',
-          ...(req.body.fabric !== undefined ? { fabric: String(req.body.fabric).trim() } : {}),
-          ...(req.body.occasion !== undefined ? { occasion: String(req.body.occasion).trim() } : {}),
-          ...(req.body.embellishment !== undefined ? { embellishment: String(req.body.embellishment).trim() } : {}),
-        },
-        { upsert: true, new: true, setDefaultsOnInsert: true }
-      );
-      res.status(201).json(doc);
+      const finalImages = Array.isArray(images) ? images : galleryUrls.length > 0 ? galleryUrls : mainImage ? [mainImage] : [];
+      const finalMainImage = mainImage || (Array.isArray(imageGallery) && imageGallery.find((g: any) => g.isPrimary)?.url) || finalImages[0] || '';
+
+      const saved = await prisma.$transaction(async (tx) => {
+        await tx.catalogProduct.upsert({
+          where: { productId },
+          update: {
+            sku: normalizedSku,
+            name: String(name).trim(),
+            categoryName: String(category || 'Blouses').trim(),
+            price: Number(price),
+            mrp: mrp !== undefined ? Number(mrp) : null,
+            costPrice: costPrice !== undefined ? Number(costPrice) : 0,
+            publicationStatus: publicationStatus || 'DRAFT',
+            isActive: isActive !== undefined ? Boolean(isActive) : true,
+            availability: availability || 'MADE_TO_ORDER',
+            customizable: customizable !== undefined ? Boolean(customizable) : true,
+            imagesJson: finalImages,
+            mainImage: finalMainImage,
+            description: description || '',
+            fabricNote: fabricNote || '',
+            ...(req.body.fabric !== undefined ? { fabric: String(req.body.fabric).trim() } : {}),
+            ...(req.body.occasion !== undefined ? { occasion: String(req.body.occasion).trim() } : {}),
+            ...(req.body.embellishment !== undefined ? { embellishment: String(req.body.embellishment).trim() } : {}),
+          },
+          create: {
+            productId,
+            sku: normalizedSku,
+            name: String(name).trim(),
+            categoryName: String(category || 'Blouses').trim(),
+            price: Number(price),
+            mrp: mrp !== undefined ? Number(mrp) : null,
+            costPrice: costPrice !== undefined ? Number(costPrice) : 0,
+            publicationStatus: publicationStatus || 'DRAFT',
+            isActive: isActive !== undefined ? Boolean(isActive) : true,
+            availability: availability || 'MADE_TO_ORDER',
+            customizable: customizable !== undefined ? Boolean(customizable) : true,
+            imagesJson: finalImages,
+            mainImage: finalMainImage,
+            description: description || '',
+            fabricNote: fabricNote || '',
+            fabric: String(req.body.fabric || '').trim(),
+            occasion: String(req.body.occasion || '').trim(),
+            embellishment: String(req.body.embellishment || '').trim(),
+          },
+        });
+
+        await tx.productVariant.deleteMany({ where: { productId } });
+        if (Array.isArray(variants)) {
+          for (const v of variants) {
+            await tx.productVariant.create({
+              data: {
+                productId,
+                sku: String(v.sku || `${normalizedSku}-${v.size || 'STD'}`),
+                size: String(v.size || 'Free Size'),
+                color: String(v.color || 'Standard'),
+                stock: Number(v.stock || 0),
+                availability: v.availability || 'IN_STOCK',
+                priceAdjustment: Number(v.priceAdjustment || 0),
+              },
+            });
+          }
+        }
+
+        await tx.productGalleryImage.deleteMany({ where: { productId } });
+        if (Array.isArray(imageGallery)) {
+          for (let idx = 0; idx < imageGallery.length; idx++) {
+            const g = imageGallery[idx];
+            await tx.productGalleryImage.create({
+              data: {
+                productId,
+                url: String(g.url || ''),
+                angle: String(g.angle || 'front').slice(0, 16),
+                mimeType: String(g.mimeType || '').slice(0, 32),
+                size: Number(g.size || 0),
+                isPrimary: Boolean(g.isPrimary),
+                sortOrder: idx,
+              },
+            });
+          }
+        }
+
+        return tx.catalogProduct.findUnique({
+          where: { productId },
+          include: { variants: true, gallery: { orderBy: { sortOrder: 'asc' } } },
+        });
+      });
+
+      res.status(201).json(toCatalogProductDTO(saved, true));
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -1582,30 +2116,37 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
 
   router.patch('/catalog/:productId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const { productId } = req.params;
-      const updatePayload: Record<string, any> = { ...req.body };
+      const productId = String(req.params.productId);
+      const existingDoc = await prisma.catalogProduct.findUnique({
+        where: { productId },
+        include: { variants: true, gallery: true },
+      });
+      if (!existingDoc) {
+        return res.status(404).json({ error: 'Catalog product not found' });
+      }
 
+      const b = req.body || {};
       const allUrls = [
-        ...(Array.isArray(updatePayload.images) ? updatePayload.images : []),
-        updatePayload.mainImage || '',
+        ...(Array.isArray(b.images) ? b.images : []),
+        b.mainImage || '',
       ].filter(Boolean);
       if (hasBase64Image(allUrls)) {
         return res.status(400).json({ error: 'Base64 product images are not allowed.' });
       }
 
-      if (updatePayload.sku) {
-        const normalizedSku = String(updatePayload.sku).trim().toUpperCase();
-        const existingSku = await CatalogProductModel.findOne({ sku: normalizedSku });
+      if (b.sku) {
+        const normalizedSku = String(b.sku).trim().toUpperCase();
+        const existingSku = await prisma.catalogProduct.findUnique({ where: { sku: normalizedSku } });
         if (existingSku && existingSku.productId !== productId) {
           return res.status(409).json({ error: `Duplicate SKU "${normalizedSku}" already exists.` });
         }
-        updatePayload.sku = normalizedSku;
+        b.sku = normalizedSku;
       }
 
-      if (updatePayload.publicationStatus === 'PUBLISHED') {
-        const existingDoc = await CatalogProductModel.findOne({ productId }).lean() as any;
-        const effectivePrice = updatePayload.price !== undefined ? Number(updatePayload.price) : Number(existingDoc?.price || 0);
-        const effectiveImage = updatePayload.mainImage || existingDoc?.mainImage || (Array.isArray(updatePayload.images) && updatePayload.images[0]) || (Array.isArray(existingDoc?.images) && existingDoc.images[0]);
+      if (b.publicationStatus === 'PUBLISHED') {
+        const effectivePrice = b.price !== undefined ? Number(b.price) : Number(existingDoc.price || 0);
+        const existingImgs = Array.isArray(existingDoc.imagesJson) ? (existingDoc.imagesJson as string[]) : [];
+        const effectiveImage = b.mainImage || existingDoc.mainImage || (Array.isArray(b.images) && b.images[0]) || existingImgs[0];
         if (!Number.isFinite(effectivePrice) || effectivePrice <= 0) {
           return res.status(400).json({ error: 'Selling price must be greater than zero before publishing.' });
         }
@@ -1614,15 +2155,72 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         }
       }
 
-      const updated = await CatalogProductModel.findOneAndUpdate(
-        { productId },
-        updatePayload,
-        { new: true }
-      );
-      if (!updated) {
-        return res.status(404).json({ error: 'Catalog product not found' });
-      }
-      res.json(updated);
+      const updated = await prisma.$transaction(async (tx) => {
+        await tx.catalogProduct.update({
+          where: { productId },
+          data: {
+            ...(b.sku !== undefined && { sku: b.sku }),
+            ...(b.name !== undefined && { name: String(b.name).trim() }),
+            ...(b.category !== undefined && { categoryName: String(b.category).trim() }),
+            ...(b.price !== undefined && { price: Number(b.price) }),
+            ...(b.mrp !== undefined && { mrp: b.mrp === null ? null : Number(b.mrp) }),
+            ...(b.costPrice !== undefined && { costPrice: Number(b.costPrice) }),
+            ...(b.publicationStatus !== undefined && { publicationStatus: b.publicationStatus }),
+            ...(b.isActive !== undefined && { isActive: Boolean(b.isActive) }),
+            ...(b.availability !== undefined && { availability: b.availability }),
+            ...(b.customizable !== undefined && { customizable: Boolean(b.customizable) }),
+            ...(b.mainImage !== undefined && { mainImage: String(b.mainImage) }),
+            ...(b.images !== undefined && { imagesJson: b.images }),
+            ...(b.description !== undefined && { description: String(b.description) }),
+            ...(b.fabricNote !== undefined && { fabricNote: String(b.fabricNote) }),
+            ...(b.fabric !== undefined && { fabric: String(b.fabric) }),
+            ...(b.occasion !== undefined && { occasion: String(b.occasion) }),
+            ...(b.embellishment !== undefined && { embellishment: String(b.embellishment) }),
+          },
+        });
+
+        if (Array.isArray(b.variants)) {
+          await tx.productVariant.deleteMany({ where: { productId } });
+          for (const v of b.variants) {
+            await tx.productVariant.create({
+              data: {
+                productId,
+                sku: String(v.sku || `${existingDoc.sku}-${v.size || 'STD'}`),
+                size: String(v.size || 'Free Size'),
+                color: String(v.color || 'Standard'),
+                stock: Number(v.stock || 0),
+                availability: v.availability || 'IN_STOCK',
+                priceAdjustment: Number(v.priceAdjustment || 0),
+              },
+            });
+          }
+        }
+
+        if (Array.isArray(b.imageGallery)) {
+          await tx.productGalleryImage.deleteMany({ where: { productId } });
+          for (let idx = 0; idx < b.imageGallery.length; idx++) {
+            const g = b.imageGallery[idx];
+            await tx.productGalleryImage.create({
+              data: {
+                productId,
+                url: String(g.url || ''),
+                angle: String(g.angle || 'front').slice(0, 16),
+                mimeType: String(g.mimeType || '').slice(0, 32),
+                size: Number(g.size || 0),
+                isPrimary: Boolean(g.isPrimary),
+                sortOrder: idx,
+              },
+            });
+          }
+        }
+
+        return tx.catalogProduct.findUnique({
+          where: { productId },
+          include: { variants: true, gallery: { orderBy: { sortOrder: 'asc' } } },
+        });
+      });
+
+      res.json(toCatalogProductDTO(updated, true));
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -1630,26 +2228,28 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
 
   router.delete('/catalog/:productId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const archived = await CatalogProductModel.findOneAndUpdate(
-        { productId: req.params.productId },
-        { publicationStatus: 'ARCHIVED', isActive: false },
-        { new: true }
-      );
-      if (!archived) {
+      const productId = String(req.params.productId);
+      const existing = await prisma.catalogProduct.findUnique({ where: { productId } });
+      if (!existing) {
         return res.status(404).json({ error: 'Catalog product not found' });
       }
-      res.json(archived);
+      const archived = await prisma.catalogProduct.update({
+        where: { productId },
+        data: { publicationStatus: 'ARCHIVED', isActive: false },
+        include: { variants: true, gallery: true },
+      });
+      res.json(toCatalogProductDTO(archived, true));
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   });
 
-  // --- WORK CHECKLIST & MY WORK TODAY ---
+  // ── 15. WORK CHECKLIST, MILESTONES & WORK TODAY ────────────────────────
   const DEFAULT_ORDER_CHECKLIST: { taskId: string; department: ChecklistDepartment; title: string; mandatory: boolean; orderIndex: number }[] = [
-    { taskId: 'FD-1', department: 'FRONT_DESK', title: 'Customer selected or registered', mandatory: true, orderIndex: 1 },
-    { taskId: 'FD-2', department: 'FRONT_DESK', title: 'Garments and quantities entered', mandatory: true, orderIndex: 2 },
-    { taskId: 'FD-3', department: 'FRONT_DESK', title: 'Measurements completed', mandatory: true, orderIndex: 3 },
-    { taskId: 'FD-4', department: 'FRONT_DESK', title: 'Due date confirmed & submitted', mandatory: true, orderIndex: 4 },
+    { taskId: 'FD-1', department: 'FRONT_DESK' as any, title: 'Customer selected or registered', mandatory: true, orderIndex: 1 },
+    { taskId: 'FD-2', department: 'FRONT_DESK' as any, title: 'Garments and quantities entered', mandatory: true, orderIndex: 2 },
+    { taskId: 'FD-3', department: 'FRONT_DESK' as any, title: 'Measurements completed', mandatory: true, orderIndex: 3 },
+    { taskId: 'FD-4', department: 'FRONT_DESK' as any, title: 'Due date confirmed & submitted', mandatory: true, orderIndex: 4 },
     { taskId: 'CUT-1', department: 'CUTTING', title: 'Order & measurements reviewed', mandatory: true, orderIndex: 5 },
     { taskId: 'CUT-2', department: 'CUTTING', title: 'Manual conversion completed', mandatory: true, orderIndex: 6 },
     { taskId: 'CUT-3', department: 'CUTTING', title: 'Required printouts prepared', mandatory: false, orderIndex: 7 },
@@ -1664,24 +2264,52 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
 
   router.get('/orders/:orderId/checklist', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const { orderId } = req.params;
-      let tasks = await OrderChecklistTaskModel.find({ orderId }).sort({ orderIndex: 1 }).lean();
+      const orderId = String(req.params.orderId);
+      let tasks = await prisma.orderChecklistTask.findMany({
+        where: { orderId },
+        orderBy: { orderIndex: 'asc' },
+      });
       if (tasks.length === 0) {
-        const orderDoc: any = await OrderModel.findOne({ id: orderId }).select('garmentQuantities').lean();
-        const categories: string[] = Array.isArray(orderDoc?.garmentQuantities)
-          ? orderDoc.garmentQuantities.map((g: any) => String(g.category || '')).filter(Boolean)
-          : [];
+        const orderDoc = await prisma.order.findUnique({
+          where: { id: orderId },
+          select: { garmentQuantitiesJson: true },
+        });
+        const gq = Array.isArray(orderDoc?.garmentQuantitiesJson) ? (orderDoc!.garmentQuantitiesJson as any[]) : [];
+        const categories = gq.map((g) => String(g.category || '')).filter(Boolean);
 
-        const activeTemplates = await ChecklistTemplateModel.find({ isActive: true }).lean();
+        const activeTemplates = await prisma.checklistTemplate.findMany({
+          where: { isActive: true },
+          include: { tasks: true },
+        });
+        const formattedTemplates = activeTemplates.map((t) => ({
+          ...t,
+          garmentCategories: Array.isArray(t.garmentCategoriesJson) ? t.garmentCategoriesJson : [],
+        }));
         const { tasks: docs } = selectChecklistTasksForOrder(
           orderId,
           categories,
-          activeTemplates as any[],
+          formattedTemplates as any[],
           DEFAULT_ORDER_CHECKLIST
         );
 
-        await OrderChecklistTaskModel.insertMany(docs, { ordered: false }).catch(() => {});
-        tasks = await OrderChecklistTaskModel.find({ orderId }).sort({ orderIndex: 1 }).lean();
+        await prisma.orderChecklistTask.createMany({
+          data: docs.map((d: any) => ({
+            orderId: d.orderId,
+            taskId: d.taskId,
+            department: d.department,
+            title: d.title,
+            mandatory: Boolean(d.mandatory),
+            orderIndex: Number(d.orderIndex || 0),
+            status: d.status || 'PENDING',
+            templateId: d.templateId || '',
+            templateVersion: Number(d.templateVersion || 1),
+          })),
+          skipDuplicates: true,
+        });
+        tasks = await prisma.orderChecklistTask.findMany({
+          where: { orderId },
+          orderBy: { orderIndex: 'asc' },
+        });
       }
       res.json(tasks);
     } catch (error: any) {
@@ -1689,18 +2317,21 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     }
   });
 
-  // --- INDEPENDENT PRODUCTION MILESTONES (7-STAGE TICK BAR) ---
   router.get('/orders/:orderId/milestones', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const { orderId } = req.params;
-      const orderDoc: any = await OrderModel.findOne({ id: orderId }).select('productionMilestones').lean();
+      const orderId = String(req.params.orderId);
+      const orderDoc = await prisma.order.findUnique({
+        where: { id: orderId },
+        select: { productionMilestonesJson: true },
+      });
       if (!orderDoc) {
         return res.status(404).json({ error: 'Order not found' });
       }
-      const legacyTasks = await OrderChecklistTaskModel.find({ orderId })
-        .select('taskId status completedBy completedAt notes')
-        .lean();
-      const milestones = buildOrderMilestones(orderDoc.productionMilestones || {}, legacyTasks as any[]);
+      const legacyTasks = await prisma.orderChecklistTask.findMany({
+        where: { orderId },
+        select: { taskId: true, status: true, completedBy: true, completedAt: true, notes: true },
+      });
+      const milestones = buildOrderMilestones((orderDoc.productionMilestonesJson as any) || {}, legacyTasks as any[]);
       res.json(milestones);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -1709,21 +2340,26 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
 
   router.patch('/orders/:orderId/milestones/:milestoneId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const { orderId, milestoneId } = req.params;
+      const orderId = String(req.params.orderId);
+      const milestoneId = String(req.params.milestoneId);
       const { status, notes } = req.body as { status?: 'PENDING' | 'COMPLETED'; notes?: string };
       const nextStatus: 'PENDING' | 'COMPLETED' = status === 'PENDING' ? 'PENDING' : 'COMPLETED';
-      const staffName = req.user?.name || req.user?.username || 'Staff';
+      const staffName = req.user?.fullName || req.user?.username || 'Staff';
       const userRole = req.user?.role || '';
 
-      const orderDoc: any = await OrderModel.findOne({ id: orderId }).lean();
+      const orderDoc = await prisma.order.findUnique({ where: { id: orderId } });
       if (!orderDoc) {
         return res.status(404).json({ error: 'Order not found' });
       }
 
-      const legacyTasks = await OrderChecklistTaskModel.find({ orderId })
-        .select('taskId status completedBy completedAt notes')
-        .lean();
-      const currentMilestones = buildOrderMilestones(orderDoc.productionMilestones || {}, legacyTasks as any[]);
+      const legacyTasks = await prisma.orderChecklistTask.findMany({
+        where: { orderId },
+        select: { taskId: true, status: true, completedBy: true, completedAt: true, notes: true },
+      });
+      const existingMap = (orderDoc.productionMilestonesJson && typeof orderDoc.productionMilestonesJson === 'object')
+        ? { ...(orderDoc.productionMilestonesJson as Record<string, any>) }
+        : {};
+      const currentMilestones = buildOrderMilestones(existingMap, legacyTasks as any[]);
 
       const check = validateMilestoneTransition(milestoneId, nextStatus, userRole, currentMilestones);
       if (!check.valid || !check.def) {
@@ -1736,22 +2372,17 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         status: nextStatus,
         completedBy: nextStatus === 'COMPLETED' ? staffName : '',
         completedAt: nextStatus === 'COMPLETED' ? new Date().toISOString() : null,
-        notes: notes !== undefined ? String(notes).trim() : (orderDoc.productionMilestones?.[milestoneId]?.notes || ''),
+        notes: notes !== undefined ? String(notes).trim() : (existingMap[milestoneId]?.notes || ''),
       };
+      existingMap[milestoneId] = milestoneEntry;
 
-      const updateFields: Record<string, any> = {
-        [`productionMilestones.${milestoneId}`]: milestoneEntry,
-      };
-      // Keep OrderModel.status authoritative when advancing milestones
-      if (nextStatus === 'COMPLETED' && check.def.targetOrderStatus) {
-        updateFields.status = check.def.targetOrderStatus;
-      }
-
-      await OrderModel.findOneAndUpdate(
-        { id: orderId },
-        { $set: updateFields },
-        { new: true }
-      );
+      await prisma.order.update({
+        where: { id: orderId },
+        data: {
+          productionMilestonesJson: existingMap,
+          ...(nextStatus === 'COMPLETED' && check.def.targetOrderStatus ? { status: check.def.targetOrderStatus } : {}),
+        },
+      });
 
       res.json({
         ...milestoneEntry,
@@ -1765,37 +2396,38 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
 
   router.patch('/orders/:orderId/checklist/:taskId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const { orderId, taskId } = req.params;
+      const orderId = String(req.params.orderId);
+      const taskId = String(req.params.taskId);
       const { status, notes } = req.body as { status?: 'PENDING' | 'COMPLETED'; notes?: string };
       const nextStatus = status === 'PENDING' ? 'PENDING' : 'COMPLETED';
-      const staffName = req.user?.name || req.user?.username || 'Staff';
+      const staffName = req.user?.fullName || req.user?.username || 'Staff';
 
-      const updated = await OrderChecklistTaskModel.findOneAndUpdate(
-        { orderId, taskId },
-        {
-          $set: {
-            status: nextStatus,
-            completedBy: nextStatus === 'COMPLETED' ? staffName : '',
-            completedAt: nextStatus === 'COMPLETED' ? new Date() : null,
-            ...(notes !== undefined ? { notes } : {}),
-          },
-        },
-        { new: true }
-      );
-      if (!updated) {
+      const existing = await prisma.orderChecklistTask.findUnique({
+        where: { orderId_taskId: { orderId, taskId } },
+      });
+      if (!existing) {
         return res.status(404).json({ error: 'Checklist task not found' });
       }
+
+      const updated = await prisma.orderChecklistTask.update({
+        where: { orderId_taskId: { orderId, taskId } },
+        data: {
+          status: nextStatus,
+          completedBy: nextStatus === 'COMPLETED' ? staffName : '',
+          completedAt: nextStatus === 'COMPLETED' ? new Date() : null,
+          ...(notes !== undefined ? { notes } : {}),
+        },
+      });
+
       if (nextStatus === 'COMPLETED') {
-        const remainingMandatory = await OrderChecklistTaskModel.countDocuments({
-          orderId,
-          mandatory: true,
-          status: 'PENDING',
+        const remainingMandatory = await prisma.orderChecklistTask.count({
+          where: { orderId, mandatory: true, status: 'PENDING' },
         });
         if (remainingMandatory === 0) {
-          await OperationalAlertModel.updateMany(
-            { orderId, isRead: false },
-            { $set: { isRead: true } }
-          ).catch(() => {});
+          await prisma.operationalAlert.updateMany({
+            where: { orderId, isRead: false },
+            data: { isRead: true },
+          }).catch(() => {});
         }
       }
       res.json(updated);
@@ -1809,30 +2441,32 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       const startOfDay = new Date();
       startOfDay.setHours(0, 0, 0, 0);
 
-      const pendingRaw = await OrderChecklistTaskModel.find({ status: 'PENDING' })
-        .sort({ orderIndex: 1, createdAt: -1 })
-        .limit(40)
-        .lean();
+      const pendingRaw = await prisma.orderChecklistTask.findMany({
+        where: { status: 'PENDING' },
+        orderBy: [{ orderIndex: 'asc' }, { createdAt: 'desc' }],
+        take: 40,
+      });
 
-      const completedToday = await OrderChecklistTaskModel.find({
-        status: 'COMPLETED',
-        completedAt: { $gte: startOfDay },
-      })
-        .sort({ completedAt: -1 })
-        .limit(20)
-        .lean();
+      const completedToday = await prisma.orderChecklistTask.findMany({
+        where: { status: 'COMPLETED', completedAt: { gte: startOfDay } },
+        orderBy: { completedAt: 'desc' },
+        take: 20,
+      });
 
       const orderIds = Array.from(new Set(pendingRaw.map((t) => t.orderId)));
-      const orders = await OrderModel.find({ id: { $in: orderIds } })
-        .select('id status customer.customerName billing.dueDate billing.priority')
-        .lean();
-      const orderMap = new Map(orders.map((o: any) => [o.id, o]));
+      const orders = orderIds.length > 0
+        ? await prisma.order.findMany({
+            where: { id: { in: orderIds } },
+            select: { id: true, status: true, customerNameSnap: true, dueDateStr: true, priority: true },
+          })
+        : [];
+      const orderMap = new Map(orders.map((o) => [o.id, o]));
 
       const todayIST = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
-      const pending = pendingRaw.map((t: any) => {
-        const ord: any = orderMap.get(t.orderId);
-        const dueDate = ord?.billing?.dueDate || '';
+      const pending = pendingRaw.map((t) => {
+        const ord = orderMap.get(t.orderId);
+        const dueDate = ord?.dueDateStr || '';
         const orderStatus = ord?.status || '';
         const isOverdue =
           Boolean(dueDate) &&
@@ -1846,10 +2480,10 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
           orderStatus !== 'DELIVERED';
         return {
           ...t,
-          customerName: ord?.customer?.customerName || '',
+          customerName: ord?.customerNameSnap || '',
           dueDate,
           orderStatus,
-          priority: ord?.billing?.priority || 'Normal',
+          priority: ord?.priority || 'Normal',
           isOverdue,
           isDueToday,
         };
@@ -1858,18 +2492,21 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       const overdue = pending.filter((t) => t.isOverdue);
       const dueToday = pending.filter((t) => t.isDueToday);
       const staffRole = req.user?.role || '';
-      const staffName = req.user?.name || req.user?.username || '';
+      const staffName = req.user?.fullName || req.user?.username || '';
       res.json({ pending, completedToday, overdue, dueToday, staffRole, staffName });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   });
 
-  // --- CHECKLIST TEMPLATE ADMINISTRATION ---
+  // ── 16. CHECKLIST TEMPLATES & ALERTS ───────────────────────────────────
   router.get('/checklist-templates', requireAuth, requireStaff, async (_req: AuthenticatedRequest, res: Response) => {
     try {
-      const templates = await ChecklistTemplateModel.find({}).sort({ department: 1, name: 1 }).lean();
-      res.json(templates);
+      const templates = await prisma.checklistTemplate.findMany({
+        include: { tasks: { orderBy: { orderIndex: 'asc' } } },
+        orderBy: [{ department: 'asc' }, { name: 'asc' }],
+      });
+      res.json(templates.map((t) => ({ ...t, garmentCategories: t.garmentCategoriesJson || [] })));
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -1882,23 +2519,28 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         return res.status(400).json({ error: 'Template name and department are required' });
       }
       const templateId = `TPL-${department}-${Date.now().toString(36).toUpperCase()}`;
-      const created = await ChecklistTemplateModel.create({
-        templateId,
-        name: String(name).trim(),
-        department,
-        garmentCategories: Array.isArray(garmentCategories) ? garmentCategories : [],
-        isActive: isActive !== false,
-        version: 1,
-        tasks: Array.isArray(tasks)
-          ? tasks.map((t: any, idx: number) => ({
-              taskId: t.taskId || `${department}-${idx + 1}`,
-              title: String(t.title || '').trim(),
-              mandatory: t.mandatory !== false,
-              orderIndex: Number(t.orderIndex ?? idx + 1),
-            }))
-          : [],
+      const created = await prisma.checklistTemplate.create({
+        data: {
+          templateId,
+          name: String(name).trim(),
+          department,
+          garmentCategoriesJson: Array.isArray(garmentCategories) ? garmentCategories : [],
+          isActive: isActive !== false,
+          version: 1,
+          tasks: {
+            create: Array.isArray(tasks)
+              ? tasks.map((t: any, idx: number) => ({
+                  taskId: t.taskId || `${department}-${idx + 1}`,
+                  title: String(t.title || '').trim(),
+                  mandatory: t.mandatory !== false,
+                  orderIndex: Number(t.orderIndex ?? idx + 1),
+                }))
+              : [],
+          },
+        },
+        include: { tasks: true },
       });
-      res.status(201).json(created);
+      res.status(201).json({ ...created, garmentCategories: created.garmentCategoriesJson });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -1906,27 +2548,40 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
 
   router.patch('/checklist-templates/:templateId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      const templateId = String(req.params.templateId);
+      const existing = await prisma.checklistTemplate.findUnique({ where: { templateId } });
+      if (!existing) return res.status(404).json({ error: 'Template not found' });
+
       const { name, department, garmentCategories, isActive, tasks } = req.body;
-      const update: any = { $inc: { version: 1 } };
-      if (name !== undefined) update.name = String(name).trim();
-      if (department !== undefined) update.department = department;
-      if (garmentCategories !== undefined) update.garmentCategories = garmentCategories;
-      if (isActive !== undefined) update.isActive = Boolean(isActive);
-      if (Array.isArray(tasks)) {
-        update.tasks = tasks.map((t: any, idx: number) => ({
-          taskId: t.taskId || `${department || 'TASK'}-${idx + 1}`,
-          title: String(t.title || '').trim(),
-          mandatory: t.mandatory !== false,
-          orderIndex: Number(t.orderIndex ?? idx + 1),
-        }));
-      }
-      const updated = await ChecklistTemplateModel.findOneAndUpdate(
-        { templateId: req.params.templateId },
-        update,
-        { new: true }
-      );
-      if (!updated) return res.status(404).json({ error: 'Template not found' });
-      res.json(updated);
+      const updated = await prisma.$transaction(async (tx) => {
+        if (Array.isArray(tasks)) {
+          await tx.checklistTemplateTask.deleteMany({ where: { templateId } });
+          for (let idx = 0; idx < tasks.length; idx++) {
+            const t = tasks[idx];
+            await tx.checklistTemplateTask.create({
+              data: {
+                templateId,
+                taskId: t.taskId || `${department || existing.department}-${idx + 1}`,
+                title: String(t.title || '').trim(),
+                mandatory: t.mandatory !== false,
+                orderIndex: Number(t.orderIndex ?? idx + 1),
+              },
+            });
+          }
+        }
+        return tx.checklistTemplate.update({
+          where: { templateId },
+          data: {
+            ...(name !== undefined && { name: String(name).trim() }),
+            ...(department !== undefined && { department }),
+            ...(garmentCategories !== undefined && { garmentCategoriesJson: garmentCategories }),
+            ...(isActive !== undefined && { isActive: Boolean(isActive) }),
+            version: { increment: 1 },
+          },
+          include: { tasks: { orderBy: { orderIndex: 'asc' } } },
+        });
+      });
+      res.json({ ...updated, garmentCategories: updated.garmentCategoriesJson });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -1934,47 +2589,50 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
 
   router.delete('/checklist-templates/:templateId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const deleted = await ChecklistTemplateModel.findOneAndDelete({ templateId: req.params.templateId });
-      if (!deleted) return res.status(404).json({ error: 'Template not found' });
+      const templateId = String(req.params.templateId);
+      const existing = await prisma.checklistTemplate.findUnique({ where: { templateId } });
+      if (!existing) return res.status(404).json({ error: 'Template not found' });
+      await prisma.checklistTemplate.delete({ where: { templateId } });
       res.json({ ok: true });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   });
 
-  // --- AUTOMATED OVERDUE ALERTS ---
   router.get('/alerts', requireAuth, requireStaff, async (_req: AuthenticatedRequest, res: Response) => {
     try {
       const todayIST = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
-      const overdueOrders = await OrderModel.find({
-        'billing.dueDate': { $exists: true, $ne: '', $lt: todayIST },
-        status: { $nin: ['COMPLETED', 'DELIVERED'] },
-      })
-        .select('id status customer.customerName billing.dueDate')
-        .limit(30)
-        .lean();
+      const overdueOrders = await prisma.order.findMany({
+        where: {
+          dueDateStr: { not: '', lt: todayIST },
+          status: { notIn: ['COMPLETED', 'DELIVERED'] },
+        },
+        select: { id: true, status: true, customerNameSnap: true, dueDateStr: true },
+        take: 30,
+      });
 
-      for (const ord of overdueOrders as any[]) {
+      for (const ord of overdueOrders) {
         const alertKey = `OVERDUE-${ord.id}-${todayIST}`;
-        await OperationalAlertModel.updateOne(
-          { alertKey },
-          {
-            $setOnInsert: {
-              alertKey,
-              orderId: ord.id,
-              department: ord.status || 'OPERATIONS',
-              type: 'OVERDUE_ORDER',
-              title: `Overdue Order #${ord.id}`,
-              reason: `${ord.customer?.customerName || 'Customer'} — Due ${ord.billing?.dueDate} (Status: ${ord.status})`,
-              isRead: false,
-            },
+        await prisma.operationalAlert.upsert({
+          where: { alertKey },
+          update: {},
+          create: {
+            alertKey,
+            orderId: ord.id,
+            department: ord.status || 'OPERATIONS',
+            type: 'OVERDUE_ORDER',
+            title: `Overdue Order #${ord.id}`,
+            reason: `${ord.customerNameSnap || 'Customer'} — Due ${ord.dueDateStr} (Status: ${ord.status})`,
+            isRead: false,
           },
-          { upsert: true }
-        );
+        });
       }
 
-      const alerts = await OperationalAlertModel.find({}).sort({ isRead: 1, createdAt: -1 }).limit(25).lean();
-      res.json(alerts);
+      const alerts = await prisma.operationalAlert.findMany({
+        orderBy: [{ isRead: 'asc' }, { createdAt: 'desc' }],
+        take: 25,
+      });
+      res.json(alerts.map((a) => ({ ...a, _id: a.alertKey })));
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -1982,35 +2640,43 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
 
   router.patch('/alerts/:alertId/read', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const updated = await OperationalAlertModel.findByIdAndUpdate(
-        req.params.alertId,
-        { isRead: true },
-        { new: true }
-      );
-      if (!updated) return res.status(404).json({ error: 'Alert not found' });
-      res.json(updated);
+      const alertKey = String(req.params.alertId);
+      const existing = await prisma.operationalAlert.findUnique({ where: { alertKey } });
+      if (!existing) return res.status(404).json({ error: 'Alert not found' });
+      const updated = await prisma.operationalAlert.update({
+        where: { alertKey },
+        data: { isRead: true },
+      });
+      res.json({ ...updated, _id: updated.alertKey });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   });
 
-  // --- PHASE 5: PRODUCT REVIEWS & MODERATION ---
+  // ── 17. PRODUCT REVIEWS & MODERATION ───────────────────────────────────
   router.get('/catalog/:productId/reviews', async (req: Request, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
-      const { productId } = req.params;
-      const reviews = await ProductReviewModel.find({
-        productId,
-        moderationStatus: 'APPROVED',
-      })
-        .select('reviewId productId customerDisplayName rating title comment verifiedPurchase createdAt')
-        .sort({ createdAt: -1 })
-        .lean();
+      const productId = String(req.params.productId);
+      const reviews = await prisma.productReview.findMany({
+        where: { productId, moderationStatus: 'APPROVED' },
+        select: {
+          reviewId: true,
+          productId: true,
+          customerDisplayName: true,
+          rating: true,
+          title: true,
+          comment: true,
+          verifiedPurchase: true,
+          createdAt: true,
+        },
+        orderBy: { createdAt: 'desc' },
+      });
 
       const count = reviews.length;
       const averageRating =
         count > 0
-          ? Math.round((reviews.reduce((s: number, r: any) => s + Number(r.rating || 0), 0) / count) * 10) / 10
+          ? Math.round((reviews.reduce((s, r) => s + Number(r.rating || 0), 0) / count) * 10) / 10
           : 0;
       res.json({ reviews, count, averageRating });
     } catch (error: any) {
@@ -2021,7 +2687,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   router.post('/catalog/:productId/reviews', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
-      const { productId } = req.params;
+      const productId = String(req.params.productId);
       const { rating, title, comment } = req.body || {};
       const customerId = req.user?.customerId || req.user?.username || '';
       if (!customerId) {
@@ -2035,28 +2701,31 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         return res.status(400).json({ error: 'Review comment is required.' });
       }
 
-      const existing = await ProductReviewModel.findOne({ productId, customerId }).lean();
+      const existing = await prisma.productReview.findUnique({
+        where: { productId_customerId: { productId, customerId } },
+      });
       if (existing) {
         return res.status(409).json({ error: 'You have already submitted a review for this product.' });
       }
 
-      const priorOrder = await OrderModel.findOne({
-        'customer.customerId': customerId,
-      })
-        .select('id')
-        .lean();
+      const priorOrder = await prisma.order.findFirst({
+        where: { OR: [{ customerId }, { rawCustomerId: customerId }] },
+        select: { id: true },
+      });
 
       const reviewId = `REV-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
-      const created = await ProductReviewModel.create({
-        reviewId,
-        productId,
-        customerId,
-        customerDisplayName: req.user?.name || 'Verified Customer',
-        rating: numRating,
-        title: String(title || '').trim(),
-        comment: String(comment).trim(),
-        verifiedPurchase: Boolean(priorOrder),
-        moderationStatus: 'PENDING',
+      const created = await prisma.productReview.create({
+        data: {
+          reviewId,
+          productId,
+          customerId,
+          customerDisplayName: req.user?.fullName || 'Verified Customer',
+          rating: numRating,
+          title: String(title || '').trim(),
+          comment: String(comment).trim(),
+          verifiedPurchase: Boolean(priorOrder),
+          moderationStatus: 'PENDING',
+        },
       });
       res.status(201).json(created);
     } catch (error: any) {
@@ -2067,8 +2736,8 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   router.get('/admin/reviews', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
-      const statusFilter = req.query.status ? { moderationStatus: String(req.query.status) } : {};
-      const list = await ProductReviewModel.find(statusFilter).sort({ createdAt: -1 }).lean();
+      const where = req.query.status ? { moderationStatus: String(req.query.status) } : {};
+      const list = await prisma.productReview.findMany({ where, orderBy: { createdAt: 'desc' } });
       res.json(list);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -2082,25 +2751,23 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       if (!['PENDING', 'APPROVED', 'REJECTED'].includes(status)) {
         return res.status(400).json({ error: 'Invalid moderationStatus' });
       }
-      const updated = await ProductReviewModel.findOneAndUpdate(
-        { reviewId: req.params.reviewId },
-        {
-          $set: {
-            moderationStatus: status,
-            moderatedBy: req.user?.username || 'STAFF',
-            moderatedAt: new Date(),
-          },
+      const existing = await prisma.productReview.findUnique({ where: { reviewId: String(req.params.reviewId) } });
+      if (!existing) return res.status(404).json({ error: 'Review not found' });
+      const updated = await prisma.productReview.update({
+        where: { reviewId: existing.reviewId },
+        data: {
+          moderationStatus: status,
+          moderatedBy: req.user?.username || 'STAFF',
+          moderatedAt: new Date(),
         },
-        { new: true }
-      );
-      if (!updated) return res.status(404).json({ error: 'Review not found' });
+      });
       res.json(updated);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
   });
 
-  // --- PHASE 5: SERVER-SIDE WHATSAPP BUSINESS NOTIFICATIONS & WEBHOOKS ---
+  // ── 18. WHATSAPP BUSINESS NOTIFICATIONS & WEBHOOKS ─────────────────────
   router.get('/notifications/whatsapp/status', requireAuth, requireStaff, async (_req: AuthenticatedRequest, res: Response) => {
     res.json({ configured: isWhatsAppProviderConfigured() });
   });
@@ -2130,7 +2797,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   router.get('/notifications/logs', requireAuth, requireStaff, async (_req: AuthenticatedRequest, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
-      const logs = await NotificationLogModel.find({}).sort({ createdAt: -1 }).limit(100).lean();
+      const logs = await prisma.notificationLog.findMany({ orderBy: { createdAt: 'desc' }, take: 100 });
       res.json(logs);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -2164,15 +2831,13 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
             const msgId = st?.id;
             const statusVal = String(st?.status || '').toUpperCase();
             if (msgId && (statusVal === 'DELIVERED' || statusVal === 'FAILED')) {
-              await NotificationLogModel.findOneAndUpdate(
-                { providerMessageId: msgId },
-                {
-                  $set: {
-                    status: statusVal,
-                    ...(statusVal === 'FAILED' ? { lastError: st?.errors?.[0]?.title || 'Delivery failed' } : {}),
-                  },
-                }
-              );
+              await prisma.notificationLog.updateMany({
+                where: { providerMessageId: msgId },
+                data: {
+                  status: statusVal,
+                  ...(statusVal === 'FAILED' ? { lastError: st?.errors?.[0]?.title || 'Delivery failed' } : {}),
+                },
+              });
             }
           }
         }
@@ -2183,21 +2848,27 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     }
   });
 
-  // Dedicated Saree/Blouse & Kurthi Conversion DB Routes
-  const getConversionModel = (type: string) => {
-    if (type === 'saree') return SareeConversionModel;
-    if (type === 'kurthi') return KurthiConversionModel;
+  // ── 19. DEDICATED SAREE/BLOUSE & KURTHI MANUAL CONVERSIONS ─────────────
+  const mapConvType = (rawType: string): 'SAREE' | 'KURTHI' | null => {
+    const t = rawType.toLowerCase();
+    if (t === 'saree') return 'SAREE';
+    if (t === 'kurthi') return 'KURTHI';
     return null;
   };
 
   router.get('/conversions/:type/:orderId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const Model = getConversionModel(String(req.params.type || '').toLowerCase());
-      if (!Model) {
+      const convType = mapConvType(String(req.params.type || ''));
+      if (!convType) {
         return res.status(400).json({ error: 'Invalid conversion type. Expected "saree" or "kurthi".' });
       }
-      const doc = await Model.findOne({ orderId: req.params.orderId }).lean();
-      return res.json({ ok: true, conversion: doc || null });
+      const doc = await prisma.manualConversion.findFirst({
+        where: { orderId: String(req.params.orderId), conversionType: convType },
+      });
+      return res.json({
+        ok: true,
+        conversion: doc ? { ...doc, worksheet: doc.worksheetJson } : null,
+      });
     } catch (error: any) {
       return res.status(500).json({ error: error.message });
     }
@@ -2205,27 +2876,44 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
 
   router.put('/conversions/:type/:orderId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const Model = getConversionModel(String(req.params.type || '').toLowerCase());
-      if (!Model) {
+      const convType = mapConvType(String(req.params.type || ''));
+      if (!convType) {
         return res.status(400).json({ error: 'Invalid conversion type. Expected "saree" or "kurthi".' });
       }
+      const orderId = String(req.params.orderId);
       const { customerId, customerName, billNumber, unit, worksheet } = req.body || {};
-      const updated = await Model.findOneAndUpdate(
-        { orderId: req.params.orderId },
-        {
-          $set: {
-            orderId: req.params.orderId,
-            customerId: customerId || '',
-            customerName: customerName || '',
-            billNumber: billNumber || '',
-            unit: unit === 'cm' ? 'cm' : 'in',
-            worksheet: worksheet && typeof worksheet === 'object' ? worksheet : {},
-            updatedBy: req.user?.username || req.user?.email || '',
+      const updated = await prisma.manualConversion.upsert({
+        where: {
+          orderId_conversionType_garmentKey: {
+            orderId,
+            conversionType: convType,
+            garmentKey: 'DEFAULT',
           },
         },
-        { upsert: true, new: true }
-      ).lean();
-      return res.json({ ok: true, conversion: updated });
+        update: {
+          customerId: customerId || '',
+          customerName: customerName || '',
+          billNumber: billNumber || '',
+          unit: unit === 'cm' ? 'cm' : 'in',
+          worksheetJson: worksheet && typeof worksheet === 'object' ? worksheet : {},
+          updatedBy: req.user?.username || '',
+        },
+        create: {
+          orderId,
+          conversionType: convType,
+          garmentKey: 'DEFAULT',
+          customerId: customerId || '',
+          customerName: customerName || '',
+          billNumber: billNumber || '',
+          unit: unit === 'cm' ? 'cm' : 'in',
+          worksheetJson: worksheet && typeof worksheet === 'object' ? worksheet : {},
+          updatedBy: req.user?.username || '',
+        },
+      });
+      return res.json({
+        ok: true,
+        conversion: { ...updated, worksheet: updated.worksheetJson },
+      });
     } catch (error: any) {
       return res.status(500).json({ error: error.message });
     }

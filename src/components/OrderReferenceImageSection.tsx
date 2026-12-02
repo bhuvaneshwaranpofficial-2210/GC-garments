@@ -39,9 +39,30 @@ function escapePrintHtml(str: unknown): string {
 
 export function printOrderReferenceImages(order: Order, targetImages: OrderReferenceImage[]): void {
   if (!targetImages || targetImages.length === 0) return;
-  const win = window.open('', '_blank', 'width=900,height=1100');
-  if (!win) {
-    window.alert('Please allow pop-ups in your browser to print the reference image.');
+
+  // Print directly via a hidden iframe so no extra browser popup/tab opens
+  const existingFrame = document.getElementById('gcg-ref-print-iframe');
+  if (existingFrame && existingFrame.parentNode) {
+    existingFrame.parentNode.removeChild(existingFrame);
+  }
+
+  const iframe = document.createElement('iframe');
+  iframe.id = 'gcg-ref-print-iframe';
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  iframe.style.opacity = '0';
+  iframe.style.pointerEvents = 'none';
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentDocument || iframe.contentWindow?.document;
+  const win = iframe.contentWindow;
+  if (!doc || !win) {
+    if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
     return;
   }
 
@@ -53,7 +74,7 @@ export function printOrderReferenceImages(order: Order, targetImages: OrderRefer
   const imagesHtml = targetImages
     .map(
       (img, idx) => `
-      <div class="img-block">
+      <div class="img-block${idx > 0 ? ' next-page' : ''}">
         ${
           targetImages.length > 1 || img.garmentType || img.notes
             ? `<div class="img-caption">
@@ -75,8 +96,9 @@ export function printOrderReferenceImages(order: Order, targetImages: OrderRefer
     <style>
       @page { size: A4 portrait; margin: 10mm; }
       * { box-sizing: border-box; }
-      body {
+      html, body {
         margin: 0;
+        padding: 0;
         font-family: 'Segoe UI', Arial, sans-serif;
         color: #111827;
         background: #ffffff;
@@ -84,26 +106,26 @@ export function printOrderReferenceImages(order: Order, targetImages: OrderRefer
       .header-card {
         border: 2px solid #40233F;
         border-radius: 6px;
-        padding: 10px 14px;
-        margin-bottom: 14px;
+        padding: 8px 12px;
+        margin-bottom: 10px;
       }
       .brand-row {
         display: flex;
         justify-content: space-between;
         align-items: center;
         border-bottom: 1px solid #d1d5db;
-        padding-bottom: 6px;
-        margin-bottom: 8px;
+        padding-bottom: 5px;
+        margin-bottom: 6px;
       }
       .brand-title {
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 800;
         letter-spacing: 0.08em;
         color: #40233F;
         text-transform: uppercase;
       }
       .doc-label {
-        font-size: 11px;
+        font-size: 10px;
         font-weight: 700;
         color: #4b5563;
         text-transform: uppercase;
@@ -111,48 +133,50 @@ export function printOrderReferenceImages(order: Order, targetImages: OrderRefer
       .meta-grid {
         display: grid;
         grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 8px;
+        gap: 6px;
       }
       .meta-item {
         background: #f9fafb;
         border: 1px solid #e5e7eb;
         border-radius: 4px;
-        padding: 5px 8px;
+        padding: 4px 7px;
       }
       .meta-label {
-        font-size: 9px;
+        font-size: 8.5px;
         font-weight: 700;
         text-transform: uppercase;
         color: #6b7280;
         letter-spacing: 0.04em;
       }
       .meta-value {
-        font-size: 13px;
+        font-size: 12px;
         font-weight: 800;
         color: #111827;
         margin-top: 2px;
         word-break: break-word;
       }
       .img-block {
-        margin-bottom: 14px;
+        margin: 0;
         text-align: center;
         page-break-inside: avoid;
       }
+      .img-block.next-page {
+        page-break-before: always;
+      }
       .img-caption {
-        font-size: 12px;
+        font-size: 11px;
         color: #374151;
         margin-bottom: 6px;
         text-align: left;
       }
       .img-block img {
         max-width: 100%;
-        max-height: 225mm;
+        max-height: 215mm;
         object-fit: contain;
         border: 1px solid #d1d5db;
         border-radius: 4px;
-      }
-      @media print {
-        .no-print { display: none !important; }
+        display: block;
+        margin: 0 auto;
       }
     </style>
   </head>
@@ -186,35 +210,53 @@ export function printOrderReferenceImages(order: Order, targetImages: OrderRefer
       </div>
     </div>
     ${imagesHtml}
-    <script>
-      (function () {
-        var imgs = Array.prototype.slice.call(document.images || []);
-        var remaining = imgs.length;
-        var printed = false;
-        function triggerPrint() {
-          if (printed) return;
-          printed = true;
-          setTimeout(function () { window.focus(); window.print(); }, 150);
-        }
-        if (remaining === 0) { triggerPrint(); return; }
-        imgs.forEach(function (img) {
-          if (img.complete) {
-            remaining--;
-            if (remaining <= 0) triggerPrint();
-          } else {
-            img.addEventListener('load', function () { remaining--; if (remaining <= 0) triggerPrint(); });
-            img.addEventListener('error', function () { remaining--; if (remaining <= 0) triggerPrint(); });
-          }
-        });
-        setTimeout(triggerPrint, 3500);
-      })();
-    </script>
   </body>
 </html>`;
 
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
+  doc.open();
+  doc.write(html);
+  doc.close();
+
+  const cleanup = () => {
+    setTimeout(() => {
+      if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+    }, 1000);
+  };
+
+  let printed = false;
+  const triggerPrint = () => {
+    if (printed) return;
+    printed = true;
+    win.addEventListener('afterprint', cleanup, { once: true });
+    setTimeout(() => {
+      win.focus();
+      win.print();
+      setTimeout(cleanup, 60000);
+    }, 150);
+  };
+
+  const imgs = Array.from(doc.images || []);
+  let remaining = imgs.length;
+  if (remaining === 0) {
+    triggerPrint();
+  } else {
+    imgs.forEach((img) => {
+      if (img.complete) {
+        remaining -= 1;
+        if (remaining <= 0) triggerPrint();
+      } else {
+        img.addEventListener('load', () => {
+          remaining -= 1;
+          if (remaining <= 0) triggerPrint();
+        });
+        img.addEventListener('error', () => {
+          remaining -= 1;
+          if (remaining <= 0) triggerPrint();
+        });
+      }
+    });
+    setTimeout(triggerPrint, 3500);
+  }
 }
 
 export function getAllOrderReferenceImages(order: Order | null | undefined): OrderReferenceImage[] {

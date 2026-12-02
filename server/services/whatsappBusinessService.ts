@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { NotificationLogModel } from '../models/NotificationLog';
+import { getPrisma } from '../prisma';
 
 export interface SendWhatsAppInput {
   recipientPhone: string;
@@ -40,15 +40,16 @@ export function verifyWhatsAppWebhookSignature(
 }
 
 export async function sendServerWhatsAppNotification(input: SendWhatsAppInput) {
+  const prisma = getPrisma();
   const phone = normalizeIndianWhatsAppPhone(input.recipientPhone);
   if (!phone || phone.length < 10) {
     throw new Error('Valid recipient phone number is required.');
   }
 
   if (input.idempotencyKey) {
-    const existing = await NotificationLogModel.findOne({
-      idempotencyKey: input.idempotencyKey,
-    }).lean();
+    const existing = await prisma.notificationLog.findUnique({
+      where: { idempotencyKey: input.idempotencyKey },
+    });
     if (existing) {
       return { deduplicated: true, log: existing };
     }
@@ -57,20 +58,22 @@ export async function sendServerWhatsAppNotification(input: SendWhatsAppInput) {
   const notificationId = `WA-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
   if (!isWhatsAppProviderConfigured()) {
-    const log = await NotificationLogModel.create({
-      notificationId,
-      channel: 'WHATSAPP',
-      eventType: input.eventType,
-      orderId: input.orderId || '',
-      customerId: input.customerId || '',
-      recipient: phone,
-      templateName: input.templateName || '',
-      messageBody: input.messageBody,
-      idempotencyKey: input.idempotencyKey,
-      status: 'NOT_CONFIGURED',
-      attempts: 1,
-      lastError:
-        'WhatsApp Business API credentials (WHATSAPP_API_TOKEN, WHATSAPP_PHONE_NUMBER_ID) are not configured on the server.',
+    const log = await prisma.notificationLog.create({
+      data: {
+        notificationId,
+        channel: 'WHATSAPP',
+        eventType: input.eventType,
+        orderId: input.orderId || '',
+        customerId: input.customerId || '',
+        recipient: phone,
+        templateName: input.templateName || '',
+        messageBody: input.messageBody,
+        idempotencyKey: input.idempotencyKey || null,
+        status: 'NOT_CONFIGURED',
+        attempts: 1,
+        lastError:
+          'WhatsApp Business API credentials (WHATSAPP_API_TOKEN, WHATSAPP_PHONE_NUMBER_ID) are not configured on the server.',
+      },
     });
     return { deduplicated: false, log };
   }
@@ -104,7 +107,28 @@ export async function sendServerWhatsAppNotification(input: SendWhatsAppInput) {
     });
     const data: any = await resp.json().catch(() => ({}));
     if (!resp.ok) {
-      const log = await NotificationLogModel.create({
+      const log = await prisma.notificationLog.create({
+        data: {
+          notificationId,
+          channel: 'WHATSAPP',
+          eventType: input.eventType,
+          orderId: input.orderId || '',
+          customerId: input.customerId || '',
+          recipient: phone,
+          templateName: input.templateName || '',
+          messageBody: input.messageBody,
+          idempotencyKey: input.idempotencyKey || null,
+          status: 'FAILED',
+          attempts: 1,
+          lastError: data?.error?.message || `HTTP ${resp.status}`,
+        },
+      });
+      return { deduplicated: false, log };
+    }
+
+    const providerMessageId = data?.messages?.[0]?.id || '';
+    const log = await prisma.notificationLog.create({
+      data: {
         notificationId,
         channel: 'WHATSAPP',
         eventType: input.eventType,
@@ -113,44 +137,29 @@ export async function sendServerWhatsAppNotification(input: SendWhatsAppInput) {
         recipient: phone,
         templateName: input.templateName || '',
         messageBody: input.messageBody,
-        idempotencyKey: input.idempotencyKey,
-        status: 'FAILED',
+        idempotencyKey: input.idempotencyKey || null,
+        status: 'SENT', // Never mark DELIVERED until webhook confirms
+        providerMessageId,
         attempts: 1,
-        lastError: data?.error?.message || `HTTP ${resp.status}`,
-      });
-      return { deduplicated: false, log };
-    }
-
-    const providerMessageId = data?.messages?.[0]?.id || '';
-    const log = await NotificationLogModel.create({
-      notificationId,
-      channel: 'WHATSAPP',
-      eventType: input.eventType,
-      orderId: input.orderId || '',
-      customerId: input.customerId || '',
-      recipient: phone,
-      templateName: input.templateName || '',
-      messageBody: input.messageBody,
-      idempotencyKey: input.idempotencyKey,
-      status: 'SENT', // Never mark DELIVERED until webhook confirms
-      providerMessageId,
-      attempts: 1,
+      },
     });
     return { deduplicated: false, log };
   } catch (err: any) {
-    const log = await NotificationLogModel.create({
-      notificationId,
-      channel: 'WHATSAPP',
-      eventType: input.eventType,
-      orderId: input.orderId || '',
-      customerId: input.customerId || '',
-      recipient: phone,
-      templateName: input.templateName || '',
-      messageBody: input.messageBody,
-      idempotencyKey: input.idempotencyKey,
-      status: 'FAILED',
-      attempts: 1,
-      lastError: err.message || 'Network error',
+    const log = await prisma.notificationLog.create({
+      data: {
+        notificationId,
+        channel: 'WHATSAPP',
+        eventType: input.eventType,
+        orderId: input.orderId || '',
+        customerId: input.customerId || '',
+        recipient: phone,
+        templateName: input.templateName || '',
+        messageBody: input.messageBody,
+        idempotencyKey: input.idempotencyKey || null,
+        status: 'FAILED',
+        attempts: 1,
+        lastError: err.message || 'Network error',
+      },
     });
     return { deduplicated: false, log };
   }

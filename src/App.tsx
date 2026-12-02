@@ -70,11 +70,13 @@ const MainLayout: React.FC<{
     whatsAppDefaultTemplate,
     closeWhatsAppModal,
     isSidebarCollapsed,
-    refreshCustomers
+    refreshCustomers,
+    refreshOrders
   } = useOrder();
 
   useEffect(() => {
     refreshCustomers();
+    refreshOrders(true);
   }, [staffUser.userId]);
 
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -384,7 +386,7 @@ export function App() {
   };
 
   return (
-    <OrderProvider>
+    <OrderProvider isStaffAuthenticated={Boolean(staffUser)}>
       {isAdminMode ? (
         !authChecked ? (
           <PageLoader />

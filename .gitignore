@@ -45,6 +45,8 @@ cust_data_2_list.txt
 overall_data/
 overall_data_list.txt
 giriraj_all_pages_screenshots/
+scripts/migration/snapshots/
+.local_private_media/
 *.zip
 .env
 

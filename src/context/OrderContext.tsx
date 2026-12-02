@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import {
   Order,
   CustomerDetails,
@@ -107,6 +107,12 @@ interface OrderContextType {
   showToast: (text: string, type?: 'success' | 'info' | 'warning') => void;
   syncGarmentSpecsFromQuantities: () => void;
   syncToMongoDB: () => Promise<void>;
+  refreshOrders: (silent?: boolean) => Promise<Order[] | null>;
+  fetchOrderById: (orderId: string) => Promise<Order | null>;
+  lastSyncedAt: string | null;
+  lastSaveError: string | null;
+  unsyncedLocalOrders: Order[];
+  recoverLocalOrders: () => Promise<{ imported: number; skippedExisting: number; failed: number }>;
   checkDbHealth: () => Promise<void>;
   updateCuttingStatus: (
     orderId: string,
@@ -310,27 +316,43 @@ function createBlankOrder(existingOrders: Order[] = [], defaultUnit: 'in' | 'cm'
   };
 }
 
-export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  // Saved orders in local storage (filtered to remove fake A001–A210 placeholder records & duplicates)
-  const [savedOrders, setSavedOrders] = useState<Order[]>(() => {
-    try {
-      const stored =
-        localStorage.getItem(STORAGE_KEY) || localStorage.getItem('giriraj_garments_orders_v5');
-      if (stored) {
-        const parsed: Order[] = JSON.parse(stored);
-        const cleaned = cleanOrdersList(parsed);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(cleaned));
-        return cleaned;
-      }
-    } catch (e) {
-      console.error('Error reading saved orders from localStorage', e);
-    }
-    const cleanedSample = cleanOrdersList(SAMPLE_ORDERS);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cleanedSample));
-    } catch {}
-    return cleanedSample;
-  });
+const SAMPLE_ORDER_IDS = new Set([
+  'GG-2025-0842',
+  ...SAMPLE_ORDERS.map((o) => String(o.id || '').trim().toUpperCase()),
+]);
+
+function readLegacyLocalStorageOrders(): Order[] {
+  try {
+    const raw =
+      localStorage.getItem(STORAGE_KEY) || localStorage.getItem('giriraj_garments_orders_v5');
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return cleanOrdersList(parsed).filter(
+      (o) => !SAMPLE_ORDER_IDS.has(String(o.id || '').trim().toUpperCase())
+    );
+  } catch {
+    return [];
+  }
+}
+
+function generateIdempotencyKey(orderId: string): string {
+  const rand = Math.random().toString(36).slice(2, 10);
+  return `ord-${orderId}-${Date.now()}-${rand}`;
+}
+
+export const OrderProvider: React.FC<{
+  children: React.ReactNode;
+  isStaffAuthenticated?: boolean;
+}> = ({ children, isStaffAuthenticated = false }) => {
+  // MongoDB Atlas is the single authoritative source of truth for savedOrders (never initialized from localStorage or SAMPLE_ORDERS)
+  const [savedOrders, setSavedOrders] = useState<Order[]>([]);
+  const [unsyncedLocalOrders, setUnsyncedLocalOrders] = useState<Order[]>([]);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [lastSaveError, setLastSaveError] = useState<string | null>(null);
+  const lastFetchTimeRef = useRef<number>(0);
+  const savedOrdersRef = useRef<Order[]>([]);
+  savedOrdersRef.current = savedOrders;
 
   // Default Workshop Unit for NEW orders (persisted, defaults to 'in')
   const [defaultWorkshopUnit, setDefaultWorkshopUnitState] = useState<'in' | 'cm'>(() => {
@@ -508,54 +530,171 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }, 4000);
   };
 
-  // Check MongoDB health on mount & poll periodically
-  const checkDbHealth = async () => {
+  // Check MongoDB connection via redacted authenticated staff status endpoint (never assumes connected from public /api/health)
+  const checkDbHealth = useCallback(async () => {
     try {
+      if (isStaffAuthenticated) {
+        const staffStatus = await api.checkStaffDbStatus();
+        if (staffStatus && staffStatus.database) {
+          setDbStatus({
+            connected: Boolean(staffStatus.database.connected),
+            host: 'MongoDB Atlas',
+            name: staffStatus.database.name || 'giriraj_garments',
+            readyState: staffStatus.database.readyState,
+            environment: staffStatus.environment,
+            deploymentId: staffStatus.deploymentId,
+          });
+          return;
+        }
+      }
       const health = await api.checkHealth();
       if (health && health.status === 'ok') {
-        const dbConnected = health.database ? health.database.connected : true;
-        setDbStatus(
-          health.database || {
-            connected: true,
-            host: 'MongoDB Atlas',
-            name: 'giriraj_garments',
-          }
-        );
-        if (dbConnected && typeof window !== 'undefined' && window.localStorage.getItem('giriraj_staff_logged_in') === 'true') {
-          // Fetch latest from MongoDB only when staff is authenticated
-          const remoteOrders = await api.getOrders();
-          if (remoteOrders && remoteOrders.length > 0) {
-            setSavedOrders(cleanOrdersList(remoteOrders));
-          }
-        }
+        setDbStatus({
+          connected: health.database ? Boolean(health.database.connected) : true,
+          host: 'MongoDB Atlas',
+          name: health.database?.name || 'giriraj_garments',
+        });
       } else {
         setDbStatus({ connected: false, host: 'Disconnected', name: 'Offline' });
       }
     } catch {
       setDbStatus({ connected: false, host: 'Disconnected', name: 'Offline' });
     }
-  };
+  }, [isStaffAuthenticated]);
 
-  useEffect(() => {
-    checkDbHealth();
-    const interval = setInterval(checkDbHealth, 15000); // Check every 15s
-    return () => clearInterval(interval);
-  }, []);
+  // Authoritative MongoDB Order Fetch + Non-Destructive Local Order Reconciliation
+  const refreshOrders = useCallback(
+    async (silent = true): Promise<Order[] | null> => {
+      if (!isStaffAuthenticated) return null;
+      lastFetchTimeRef.current = Date.now();
+      try {
+        const remoteOrders = await api.getOrders();
+        if (remoteOrders && Array.isArray(remoteOrders)) {
+          const cleaned = cleanOrdersList(remoteOrders);
+          setSavedOrders(cleaned);
+          setLastSyncedAt(new Date().toISOString());
+          setSyncStatus('SYNCED_WITH_DATABASE');
+          setDbStatus((prev) => ({
+            connected: true,
+            host: prev?.host || 'MongoDB Atlas',
+            name: prev?.name || 'giriraj_garments',
+            readyState: 1,
+            environment: prev?.environment,
+            deploymentId: prev?.deploymentId,
+          }));
 
-  // Persist current order and saved orders to LocalStorage
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedOrders));
-    } catch (e) {
-      console.error('Error saving orders list to localStorage', e);
+          // Keep open OrderDetailModal synchronized with freshest DB record
+          setSelectedDetailOrder((prevDetail) => {
+            if (!prevDetail) return prevDetail;
+            const fresh = cleaned.find((o) => o.id === prevDetail.id);
+            return fresh || prevDetail;
+          });
+
+          // Non-destructive reconciliation: detect any legacy device-local orders missing from MongoDB
+          const localLegacy = readLegacyLocalStorageOrders();
+          if (localLegacy.length > 0) {
+            const serverIdSet = new Set(cleaned.map((o) => String(o.id).trim().toUpperCase()));
+            const missingLocal = localLegacy.filter(
+              (o) => !serverIdSet.has(String(o.id).trim().toUpperCase())
+            );
+            setUnsyncedLocalOrders(missingLocal);
+          } else {
+            setUnsyncedLocalOrders([]);
+          }
+
+          return cleaned;
+        }
+        if (!silent) {
+          showToast('Could not fetch latest orders from MongoDB Atlas.', 'warning');
+        }
+        return null;
+      } catch {
+        if (!silent) {
+          showToast('Network error while refreshing orders from MongoDB.', 'warning');
+        }
+        return null;
+      }
+    },
+    [isStaffAuthenticated]
+  );
+
+  // Fetch single full order directly from MongoDB by persistent ID (independent of local array)
+  const fetchOrderById = useCallback(
+    async (orderId: string): Promise<Order | null> => {
+      if (!orderId || !isStaffAuthenticated) return null;
+      const fresh = await api.getOrder(orderId);
+      if (fresh) {
+        setSavedOrders((prev) => {
+          const idx = prev.findIndex((o) => o.id === fresh.id);
+          if (idx >= 0) {
+            const copy = [...prev];
+            copy[idx] = fresh;
+            return copy;
+          }
+          return [fresh, ...prev];
+        });
+        setSelectedDetailOrder((prev) => (prev?.id === fresh.id ? fresh : prev));
+        return fresh;
+      }
+      return null;
+    },
+    [isStaffAuthenticated]
+  );
+
+  const refreshTailors = useCallback(async () => {
+    if (!isStaffAuthenticated) return;
+    const remote = await api.getTailors();
+    if (remote && Array.isArray(remote)) {
+      setTailors(remote);
     }
-  }, [savedOrders]);
+  }, [isStaffAuthenticated]);
 
+  // Hydrate authoritative MongoDB data immediately on staff authentication; clear on logout
+  useEffect(() => {
+    if (!isStaffAuthenticated) {
+      setSavedOrders([]);
+      setUnsyncedLocalOrders([]);
+      setSelectedDetailOrder(null);
+      setSelectedCuttingOrderId(null);
+      checkDbHealth();
+      return;
+    }
+
+    checkDbHealth();
+    refreshOrders(true);
+    refreshTailors();
+
+    // Lightweight periodic cross-device sync (30s) only while tab is visible
+    const pollInterval = setInterval(() => {
+      if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+        checkDbHealth();
+        refreshOrders(true);
+      }
+    }, 30000);
+
+    // Visibility-change & window-focus refetch (throttled to min 5s gap)
+    const triggerVisibilitySync = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (Date.now() - lastFetchTimeRef.current < 5000) return;
+      refreshOrders(true);
+    };
+    window.addEventListener('focus', triggerVisibilitySync);
+    document.addEventListener('visibilitychange', triggerVisibilitySync);
+
+    return () => {
+      clearInterval(pollInterval);
+      window.removeEventListener('focus', triggerVisibilitySync);
+      document.removeEventListener('visibilitychange', triggerVisibilitySync);
+    };
+  }, [isStaffAuthenticated, checkDbHealth, refreshOrders, refreshTailors]);
+
+  // Only persist the temporary in-progress Front Desk form draft to localStorage (so employee never loses unsaved typing on error/refresh).
+  // NEVER write savedOrders back to localStorage as an authoritative ledger.
   useEffect(() => {
     try {
       localStorage.setItem(CURRENT_ORDER_KEY, JSON.stringify({ ...order, currentStep }));
     } catch (e) {
-      console.error('Error saving current order to localStorage', e);
+      console.error('Error saving temporary order draft to localStorage', e);
     }
   }, [order, currentStep]);
 
@@ -633,46 +772,80 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
-  // Save Draft (LocalStorage + MongoDB)
-  const saveDraft = async () => {
+  // Helper: Authoritative MongoDB persistence (never fakes success on DB write failure)
+  const persistOrderToDatabase = async (
+    candidate: Order,
+    mode: 'CREATE_OR_SAVE' | 'UPDATE'
+  ): Promise<Order | null> => {
     setSyncStatus('SAVING');
-    const updatedOrder = recalculateBilling({
-      ...order,
-      updatedAt: new Date().toISOString()
-    });
+    setLastSaveError(null);
 
-    // Update local state immediately
-    setSavedOrders(prev => {
-      const idx = prev.findIndex(o => o.id === updatedOrder.id);
-      if (idx >= 0) {
-        const copy = [...prev];
-        copy[idx] = updatedOrder;
-        return copy;
-      }
-      return [updatedOrder, ...prev];
-    });
-    setOrder(updatedOrder);
-    setSyncStatus('SAVED_LOCALLY');
+    const existingOnServer = savedOrdersRef.current.some((o) => o.id === candidate.id);
+    const idempotencyKey =
+      (candidate as any).idempotencyKey || generateIdempotencyKey(candidate.id);
+    const payload: Order & { idempotencyKey?: string } = {
+      ...candidate,
+      idempotencyKey,
+    };
 
-    // Save to MongoDB if connected
-    if (dbStatus?.connected) {
-      try {
-        const saved = await api.saveOrder(updatedOrder);
-        if (saved) {
-          setSyncStatus('SYNCED_WITH_DATABASE');
-          showToast(`Order #${updatedOrder.id} saved to MongoDB (${dbStatus.name}) & LocalStorage!`, 'success');
-          return;
-        }
-      } catch (err) {
-        console.warn('Could not save to MongoDB, cached locally.', err);
-        setSyncStatus('SYNC_FAILED');
+    let res;
+    if (mode === 'UPDATE') {
+      res = await api.updateOrder(payload.id, payload);
+      if (!res.ok && res.status === 404) {
+        // Order does not exist in DB yet — attempt create (will still enforce RBAC 'create')
+        res = await api.createOrder(payload, { idempotencyKey, isNewOrder: false });
       }
+    } else if (existingOnServer) {
+      res = await api.updateOrder(payload.id, payload);
+      if (!res.ok && res.status === 404) {
+        res = await api.createOrder(payload, { idempotencyKey, isNewOrder: false });
+      }
+    } else {
+      res = await api.createOrder(payload, { idempotencyKey, isNewOrder: true });
     }
 
-    showToast(`Order #${updatedOrder.id} draft saved to LocalStorage!`, 'success');
+    if (!res.ok || !res.order) {
+      const errMsg = res.error || 'Database write failed. Order was NOT saved to MongoDB.';
+      setSyncStatus('SYNC_FAILED');
+      setLastSaveError(errMsg);
+      showToast(`Save failed (${errMsg}). Your form data is preserved — please retry.`, 'warning');
+      return null;
+    }
+
+    const persisted = res.order;
+    setSavedOrders((prev) => {
+      const filtered = prev.filter((o) => o.id !== persisted.id && o.id !== candidate.id);
+      return cleanOrdersList([persisted, ...filtered]);
+    });
+    setSelectedDetailOrder((prev) =>
+      prev && (prev.id === persisted.id || prev.id === candidate.id) ? persisted : prev
+    );
+    setSyncStatus('SYNCED_WITH_DATABASE');
+    setLastSaveError(null);
+    setLastSyncedAt(new Date().toISOString());
+    return persisted;
   };
 
-  // Submit Order from Front Desk -> Appears in Cutting / Admin Panel (Unnoted Orders)
+  // Save Draft (MongoDB Authoritative — preserves form data on failure, never fakes success)
+  const saveDraft = async () => {
+    const updatedOrder = recalculateBilling({
+      ...order,
+      idempotencyKey: (order as any).idempotencyKey || generateIdempotencyKey(order.id),
+      updatedAt: new Date().toISOString(),
+    } as any);
+
+    // Keep temporary unsaved form data in active editor state so employee never loses typing
+    setOrder(updatedOrder);
+
+    const persisted = await persistOrderToDatabase(updatedOrder, 'CREATE_OR_SAVE');
+    if (persisted) {
+      setOrder(persisted);
+      showToast(`Order #${persisted.id} saved to MongoDB Atlas (${dbStatus?.name || 'giriraj_garments'})!`, 'success');
+      refreshOrders(true);
+    }
+  };
+
+  // Submit Order from Front Desk -> MongoDB Atlas first -> Appears across all authorized devices
   const submitOrder = async () => {
     const now = new Date().toISOString();
     const existingCutting = order.cuttingDetails || {
@@ -688,6 +861,7 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
     const submittedOrder = recalculateBilling({
       ...order,
+      idempotencyKey: (order as any).idempotencyKey || generateIdempotencyKey(order.id),
       status: order.status && order.status !== 'NEW' ? order.status : 'NEW',
       cuttingDetails: {
         ...existingCutting,
@@ -707,101 +881,164 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         ...(order.workflowHistory || []),
       ],
       updatedAt: now,
-    });
+    } as any);
 
-    setSavedOrders(prev => {
-      const idx = prev.findIndex(o => o.id === submittedOrder.id);
-      if (idx >= 0) {
-        const copy = [...prev];
-        copy[idx] = submittedOrder;
-        return copy;
-      }
-      return [submittedOrder, ...prev];
-    });
+    // Preserve form fields in active editor temporarily in case DB write fails and needs retry
     setOrder(submittedOrder);
 
-    if (dbStatus?.connected) {
-      try {
-        const saved = await api.saveOrder(submittedOrder);
-        if (saved) {
-          showToast(`Order #${submittedOrder.id} saved & sent to Cutting / Admin Panel!`, 'success');
-          return;
-        }
-      } catch (err) {
-        console.warn('MongoDB save error', err);
-      }
+    const persisted = await persistOrderToDatabase(submittedOrder, 'CREATE_OR_SAVE');
+    if (persisted) {
+      setOrder(persisted);
+      showToast(`✓ Order #${persisted.id} saved in MongoDB & synced to Cutting / Admin Panel!`, 'success');
+      refreshOrders(true);
     }
-
-    showToast(`Order #${submittedOrder.id} saved & sent to Cutting / Admin Panel!`, 'success');
   };
 
-  // Sync all local records to MongoDB
-  const syncToMongoDB = async () => {
-    if (!dbStatus?.connected) {
-      showToast('Cannot sync: MongoDB server is offline or not reachable.', 'warning');
-      return;
+  // Non-destructive controlled recovery of device-local unsynced orders to MongoDB
+  const recoverLocalOrders = async (): Promise<{ imported: number; skippedExisting: number; failed: number }> => {
+    const localLegacy = readLegacyLocalStorageOrders();
+    if (localLegacy.length === 0) {
+      setUnsyncedLocalOrders([]);
+      showToast('No unsynced device-local orders found.', 'info');
+      return { imported: 0, skippedExisting: 0, failed: 0 };
     }
 
     setIsSyncing(true);
     try {
-      const res = await api.syncOrders(savedOrders);
-      if (res) {
-        showToast(`✓ Synced ${res.count} orders to MongoDB database [${dbStatus.name}]`, 'success');
-        const remote = await api.getOrders();
-        if (remote) setSavedOrders(remote);
-      } else {
-        showToast('Sync completed with warnings.', 'info');
+      const res = await api.syncOrders(localLegacy);
+      if (!res) {
+        showToast('Local order recovery failed. Local records were NOT deleted.', 'warning');
+        return { imported: 0, skippedExisting: 0, failed: localLegacy.length };
       }
+
+      await refreshOrders(true);
+
+      // Only clear legacy localStorage cache once EVERY local order is either imported or already verified in MongoDB
+      if (res.failed.length === 0) {
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem('giriraj_garments_orders_v5');
+        } catch {}
+        setUnsyncedLocalOrders([]);
+      } else {
+        const failedSet = new Set(res.failed.map((f) => f.id));
+        setUnsyncedLocalOrders(localLegacy.filter((o) => failedSet.has(o.id)));
+      }
+
+      showToast(
+        `✓ Recovered ${res.imported} local order(s) to MongoDB (${res.skippedExisting} already existed)`,
+        'success'
+      );
+      return {
+        imported: res.imported,
+        skippedExisting: res.skippedExisting,
+        failed: res.failed.length,
+      };
     } catch {
-      showToast('Sync failed. Please check server log.', 'warning');
+      showToast('Recovery failed. Device-local orders remain safely preserved.', 'warning');
+      return { imported: 0, skippedExisting: 0, failed: localLegacy.length };
+    } finally {
+      setIsSyncing(false);
+    }
+  };
+
+  // Sync / Refresh with MongoDB (recovers any unsynced local orders non-destructively and refreshes from Atlas)
+  const syncToMongoDB = async () => {
+    setIsSyncing(true);
+    try {
+      if (unsyncedLocalOrders.length > 0) {
+        await recoverLocalOrders();
+      } else {
+        const refreshed = await refreshOrders(false);
+        if (refreshed) {
+          showToast(`✓ Synced ${refreshed.length} orders from MongoDB Atlas [${dbStatus?.name || 'giriraj_garments'}]`, 'success');
+        }
+      }
     } finally {
       setIsSyncing(false);
     }
   };
 
   const createNewOrder = () => {
-    const newOrd = createBlankOrder(savedOrders, defaultWorkshopUnit);
+    const newOrd = createBlankOrder(savedOrdersRef.current, defaultWorkshopUnit);
+    (newOrd as any).idempotencyKey = generateIdempotencyKey(newOrd.id);
     setOrder(newOrd);
     setCurrentStep(1);
+    setLastSaveError(null);
     try {
       localStorage.removeItem(CURRENT_ORDER_KEY);
     } catch (e) {
       console.error(e);
+    }
+    // Ask server for collision-safe next sequential bill number from MongoDB
+    if (isStaffAuthenticated) {
+      api.getNextOrderNumber().then((next) => {
+        if (!next?.orderId) return;
+        setOrder((prev) => {
+          if (prev.id !== newOrd.id) return prev;
+          return {
+            ...prev,
+            id: next.orderId,
+            customer: { ...prev.customer, billNumber: next.billNumber || next.orderId },
+          };
+        });
+      });
     }
     showToast(`Started new order #${newOrd.id}`, 'info');
   };
 
   const clearOrder = () => {
-    const newOrd = createBlankOrder(savedOrders, defaultWorkshopUnit);
+    const newOrd = createBlankOrder(savedOrdersRef.current, defaultWorkshopUnit);
+    (newOrd as any).idempotencyKey = generateIdempotencyKey(newOrd.id);
     setOrder(newOrd);
     setCurrentStep(1);
+    setLastSaveError(null);
     try {
       localStorage.removeItem(CURRENT_ORDER_KEY);
     } catch (e) {
       console.error(e);
     }
+    if (isStaffAuthenticated) {
+      api.getNextOrderNumber().then((next) => {
+        if (!next?.orderId) return;
+        setOrder((prev) => {
+          if (prev.id !== newOrd.id) return prev;
+          return {
+            ...prev,
+            id: next.orderId,
+            customer: { ...prev.customer, billNumber: next.billNumber || next.orderId },
+          };
+        });
+      });
+    }
     showToast('All form data cleared! Clean slate.', 'info');
   };
 
   const loadOrder = (orderId: string) => {
-    const found = savedOrders.find(o => o.id === orderId);
+    const found = savedOrdersRef.current.find((o) => o.id === orderId);
     if (found) {
       setOrder(JSON.parse(JSON.stringify(found)));
       setCurrentStep(found.currentStep || 1);
       showToast(`Loaded order #${found.id} (${found.customer.customerName})`, 'info');
     }
+    // Always hydrate latest full record directly from MongoDB so another device gets fresh measurements/images/notes
+    fetchOrderById(orderId).then((fresh) => {
+      if (fresh) {
+        setOrder(JSON.parse(JSON.stringify(fresh)));
+        setCurrentStep(fresh.currentStep || 1);
+      }
+    });
   };
 
   const deleteOrder = async (orderId: string) => {
-    setSavedOrders(prev => prev.filter(o => o.id !== orderId));
-    if (dbStatus?.connected) {
-      try {
-        await api.deleteOrder(orderId);
-      } catch (e) {
-        console.error('Delete from MongoDB error', e);
-      }
+    const res = await api.deleteOrder(orderId);
+    if (!res.ok) {
+      showToast(`Could not delete Order #${orderId}: ${res.error || 'Permission or DB error'}`, 'warning');
+      return;
     }
-    showToast(`Order #${orderId} deleted`, 'info');
+    setSavedOrders((prev) => prev.filter((o) => o.id !== orderId));
+    setSelectedDetailOrder((prev) => (prev?.id === orderId ? null : prev));
+    showToast(`Order #${orderId} deleted from MongoDB`, 'info');
   };
 
   const updateCustomer = (fields: Partial<CustomerDetails>) => {
@@ -1239,18 +1476,21 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setMeasurementUnit(nextUnit);
   };
 
-  // Record WhatsApp notification history log
-  const recordNotificationLog = (orderId: string, record: import('../types/order').WhatsAppNotificationRecord) => {
-    setSavedOrders(prev => prev.map(o => {
-      if (o.id === orderId) {
-        const history = o.notificationHistory || [];
-        return {
-          ...o,
-          notificationHistory: [record, ...history]
-        };
-      }
-      return o;
-    }));
+  // Record WhatsApp notification history log (persists to MongoDB)
+  const recordNotificationLog = async (orderId: string, record: import('../types/order').WhatsAppNotificationRecord) => {
+    const existing = savedOrdersRef.current.find((o) => o.id === orderId);
+    if (existing) {
+      const updatedCandidate: Order = {
+        ...existing,
+        notificationHistory: [record, ...(existing.notificationHistory || [])],
+        updatedAt: new Date().toISOString(),
+      };
+      const persisted = await persistOrderToDatabase(updatedCandidate, 'UPDATE');
+      if (!persisted) return;
+      if (order.id === orderId) setOrder(persisted);
+      showToast(`WhatsApp update logged for Order #${orderId}`, 'success');
+      return;
+    }
 
     if (order.id === orderId) {
       setOrder(prev => {
@@ -1261,7 +1501,6 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         };
       });
     }
-
     showToast(`WhatsApp update logged for Order #${orderId}`, 'success');
   };
 
@@ -1521,92 +1760,80 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     holdReason?: string,
     actualQuantityCut?: number
   ) => {
-    let updatedTarget: Order | null = null;
+    const o = savedOrdersRef.current.find((ord) => ord.id === orderId);
+    if (!o) {
+      showToast(`Order #${orderId} not found. Please refresh orders.`, 'warning');
+      return;
+    }
     const now = new Date().toISOString();
+    const existingDetails: CuttingOrderDetails = o.cuttingDetails || {
+      status: 'NEW',
+      materialsCheck: {
+        customerMaterial: 'Received',
+        shopMaterial: 'Received',
+        liningMaterial: 'Received',
+        twoByTwoMaterial: 'Not Required',
+        otherMaterials: 'Not Required',
+      },
+    };
 
-    setSavedOrders(prev => {
-      return prev.map(o => {
-        if (o.id === orderId) {
-          const existingDetails: CuttingOrderDetails = o.cuttingDetails || {
-            status: 'NEW',
-            materialsCheck: {
-              customerMaterial: 'Received',
-              shopMaterial: 'Received',
-              liningMaterial: 'Received',
-              twoByTwoMaterial: 'Not Required',
-              otherMaterials: 'Not Required'
-            }
-          };
+    const newDetails: CuttingOrderDetails = {
+      ...existingDetails,
+      status,
+      isNoted: true,
+      notedAt: existingDetails.notedAt || now,
+      cuttingRemarks: remarks !== undefined ? remarks : existingDetails.cuttingRemarks,
+      holdReason: holdReason !== undefined ? holdReason : existingDetails.holdReason,
+      actualQuantityCut: actualQuantityCut !== undefined ? actualQuantityCut : existingDetails.actualQuantityCut,
+      startedAt: status === 'IN_CUTTING' && !existingDetails.startedAt ? now : existingDetails.startedAt,
+      completedAt: status === 'CUTTING_COMPLETED' ? now : existingDetails.completedAt,
+    };
 
-          const newDetails: CuttingOrderDetails = {
-            ...existingDetails,
-            status,
-            isNoted: true,
-            notedAt: existingDetails.notedAt || now,
-            cuttingRemarks: remarks !== undefined ? remarks : existingDetails.cuttingRemarks,
-            holdReason: holdReason !== undefined ? holdReason : existingDetails.holdReason,
-            actualQuantityCut: actualQuantityCut !== undefined ? actualQuantityCut : existingDetails.actualQuantityCut,
-            startedAt: status === 'IN_CUTTING' && !existingDetails.startedAt ? now : existingDetails.startedAt,
-            completedAt: status === 'CUTTING_COMPLETED' ? now : existingDetails.completedAt
-          };
-
-          // Also update garmentSpecs if completed
-          let updatedGarmentSpecs = o.garmentSpecs;
-          if (status === 'CUTTING_COMPLETED') {
-            updatedGarmentSpecs = o.garmentSpecs.map(g => ({
-              ...g,
-              cuttingStatus: 'Completed',
-              cuttingCompletedAt: now
-            }));
-          } else if (status === 'IN_CUTTING' && existingDetails.status === 'NEW') {
-            updatedGarmentSpecs = o.garmentSpecs.map(g => ({
-              ...g,
-              cuttingStatus: g.cuttingStatus === 'Completed' ? 'Completed' : 'In Progress',
-              cuttingStartedAt: g.cuttingStartedAt || now
-            }));
-          } else if (status === 'ON_HOLD') {
-            updatedGarmentSpecs = o.garmentSpecs.map(g => ({
-              ...g,
-              cuttingStatus: g.cuttingStatus === 'Completed' ? 'Completed' : 'On Hold'
-            }));
-          }
-
-          const historyEntry = {
-            fromStatus: o.status || 'NEW',
-            toStatus: status,
-            stage: 'PRODUCTION' as const,
-            changedBy: 'Cutting / Admin Master',
-            role: 'CUTTING',
-            timestamp: now,
-            note: remarks || `Cutting status changed to ${status}`
-          };
-
-          updatedTarget = {
-            ...o,
-            status: status as any,
-            cuttingDetails: newDetails,
-            garmentSpecs: updatedGarmentSpecs,
-            workflowHistory: [historyEntry, ...(o.workflowHistory || [])],
-            updatedAt: now
-          };
-          return updatedTarget;
-        }
-        return o;
-      });
-    });
-
-    if (order.id === orderId && updatedTarget) {
-      setOrder(updatedTarget);
+    let updatedGarmentSpecs = o.garmentSpecs;
+    if (status === 'CUTTING_COMPLETED') {
+      updatedGarmentSpecs = o.garmentSpecs.map((g) => ({
+        ...g,
+        cuttingStatus: 'Completed',
+        cuttingCompletedAt: now,
+      }));
+    } else if (status === 'IN_CUTTING' && existingDetails.status === 'NEW') {
+      updatedGarmentSpecs = o.garmentSpecs.map((g) => ({
+        ...g,
+        cuttingStatus: g.cuttingStatus === 'Completed' ? 'Completed' : 'In Progress',
+        cuttingStartedAt: g.cuttingStartedAt || now,
+      }));
+    } else if (status === 'ON_HOLD') {
+      updatedGarmentSpecs = o.garmentSpecs.map((g) => ({
+        ...g,
+        cuttingStatus: g.cuttingStatus === 'Completed' ? 'Completed' : 'On Hold',
+      }));
     }
 
-    if (updatedTarget && dbStatus?.connected) {
-      try {
-        await api.saveOrder(updatedTarget);
-      } catch (err) {
-        console.warn('Sync cutting status to MongoDB failed', err);
-      }
-    }
+    const historyEntry = {
+      fromStatus: o.status || 'NEW',
+      toStatus: status,
+      stage: 'PRODUCTION' as const,
+      changedBy: 'Cutting / Admin Master',
+      role: 'CUTTING',
+      timestamp: now,
+      note: remarks || `Cutting status changed to ${status}`,
+    };
 
+    const updatedTarget: Order = {
+      ...o,
+      status: status as any,
+      cuttingDetails: newDetails,
+      garmentSpecs: updatedGarmentSpecs,
+      workflowHistory: [historyEntry, ...(o.workflowHistory || [])],
+      updatedAt: now,
+    };
+
+    const persisted = await persistOrderToDatabase(updatedTarget, 'UPDATE');
+    if (!persisted) return;
+
+    if (order.id === orderId) {
+      setOrder(persisted);
+    }
     showToast(`Order #${orderId} cutting status: ${status.replace(/_/g, ' ')}`, 'success');
   };
 
@@ -1616,81 +1843,72 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     status: 'Pending' | 'In Progress' | 'Completed' | 'On Hold',
     remarks?: string
   ) => {
-    let updatedTarget: Order | null = null;
+    const o = savedOrdersRef.current.find((ord) => ord.id === orderId);
+    if (!o) return;
     const now = new Date().toISOString();
 
-    setSavedOrders(prev => {
-      return prev.map(o => {
-        if (o.id === orderId) {
-          const updatedSpecs = [...o.garmentSpecs];
-          if (updatedSpecs[garmentIndex]) {
-            updatedSpecs[garmentIndex] = {
-              ...updatedSpecs[garmentIndex],
-              cuttingStatus: status,
-              cuttingRemarks: remarks !== undefined ? remarks : updatedSpecs[garmentIndex].cuttingRemarks,
-              cuttingStartedAt: status === 'In Progress' ? (updatedSpecs[garmentIndex].cuttingStartedAt || now) : updatedSpecs[garmentIndex].cuttingStartedAt,
-              cuttingCompletedAt: status === 'Completed' ? now : undefined
-            };
-          }
-
-          const totalItems = updatedSpecs.length;
-          const completedCount = updatedSpecs.filter(g => g.cuttingStatus === 'Completed').length;
-          const inProgressCount = updatedSpecs.filter(g => g.cuttingStatus === 'In Progress').length;
-          const onHoldCount = updatedSpecs.filter(g => g.cuttingStatus === 'On Hold').length;
-
-          let overallStatus: CuttingStatus = o.cuttingDetails?.status || 'NEW';
-          if (completedCount === totalItems && totalItems > 0) {
-            overallStatus = 'CUTTING_COMPLETED';
-          } else if (inProgressCount > 0 || completedCount > 0) {
-            overallStatus = 'IN_CUTTING';
-          } else if (onHoldCount > 0) {
-            overallStatus = 'ON_HOLD';
-          }
-
-          const existingDetails = o.cuttingDetails || {
-            status: overallStatus,
-            materialsCheck: {
-              customerMaterial: 'Received',
-              shopMaterial: 'Received',
-              liningMaterial: 'Received',
-              twoByTwoMaterial: 'Not Required',
-              otherMaterials: 'Not Required'
-            }
-          };
-
-          const newDetails: CuttingOrderDetails = {
-            ...existingDetails,
-            status: overallStatus,
-            isNoted: true,
-            notedAt: existingDetails.notedAt || now,
-            actualQuantityCut: completedCount,
-            startedAt: overallStatus === 'IN_CUTTING' && !existingDetails.startedAt ? now : existingDetails.startedAt,
-            completedAt: overallStatus === 'CUTTING_COMPLETED' ? now : undefined
-          };
-
-          updatedTarget = {
-            ...o,
-            status: overallStatus as any,
-            cuttingDetails: newDetails,
-            garmentSpecs: updatedSpecs,
-            updatedAt: now
-          };
-          return updatedTarget;
-        }
-        return o;
-      });
-    });
-
-    if (order.id === orderId && updatedTarget) {
-      setOrder(updatedTarget);
+    const updatedSpecs = [...o.garmentSpecs];
+    if (updatedSpecs[garmentIndex]) {
+      updatedSpecs[garmentIndex] = {
+        ...updatedSpecs[garmentIndex],
+        cuttingStatus: status,
+        cuttingRemarks: remarks !== undefined ? remarks : updatedSpecs[garmentIndex].cuttingRemarks,
+        cuttingStartedAt:
+          status === 'In Progress'
+            ? updatedSpecs[garmentIndex].cuttingStartedAt || now
+            : updatedSpecs[garmentIndex].cuttingStartedAt,
+        cuttingCompletedAt: status === 'Completed' ? now : undefined,
+      };
     }
 
-    if (updatedTarget && dbStatus?.connected) {
-      try {
-        await api.saveOrder(updatedTarget);
-      } catch (err) {
-        console.warn('Sync garment cutting status to MongoDB failed', err);
-      }
+    const totalItems = updatedSpecs.length;
+    const completedCount = updatedSpecs.filter((g) => g.cuttingStatus === 'Completed').length;
+    const inProgressCount = updatedSpecs.filter((g) => g.cuttingStatus === 'In Progress').length;
+    const onHoldCount = updatedSpecs.filter((g) => g.cuttingStatus === 'On Hold').length;
+
+    let overallStatus: CuttingStatus = o.cuttingDetails?.status || 'NEW';
+    if (completedCount === totalItems && totalItems > 0) {
+      overallStatus = 'CUTTING_COMPLETED';
+    } else if (inProgressCount > 0 || completedCount > 0) {
+      overallStatus = 'IN_CUTTING';
+    } else if (onHoldCount > 0) {
+      overallStatus = 'ON_HOLD';
+    }
+
+    const existingDetails = o.cuttingDetails || {
+      status: overallStatus,
+      materialsCheck: {
+        customerMaterial: 'Received',
+        shopMaterial: 'Received',
+        liningMaterial: 'Received',
+        twoByTwoMaterial: 'Not Required',
+        otherMaterials: 'Not Required',
+      },
+    };
+
+    const newDetails: CuttingOrderDetails = {
+      ...existingDetails,
+      status: overallStatus,
+      isNoted: true,
+      notedAt: existingDetails.notedAt || now,
+      actualQuantityCut: completedCount,
+      startedAt: overallStatus === 'IN_CUTTING' && !existingDetails.startedAt ? now : existingDetails.startedAt,
+      completedAt: overallStatus === 'CUTTING_COMPLETED' ? now : undefined,
+    };
+
+    const updatedTarget: Order = {
+      ...o,
+      status: overallStatus as any,
+      cuttingDetails: newDetails,
+      garmentSpecs: updatedSpecs,
+      updatedAt: now,
+    };
+
+    const persisted = await persistOrderToDatabase(updatedTarget, 'UPDATE');
+    if (!persisted) return;
+
+    if (order.id === orderId) {
+      setOrder(persisted);
     }
   };
 
@@ -1698,41 +1916,27 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     orderId: string,
     materialsCheck: CuttingMaterialCheck
   ) => {
-    let updatedTarget: Order | null = null;
+    const o = savedOrdersRef.current.find((ord) => ord.id === orderId);
+    if (!o) return;
     const now = new Date().toISOString();
+    const existingDetails = o.cuttingDetails || {
+      status: (o.status as CuttingStatus) || 'NEW',
+      materialsCheck,
+    };
+    const updatedTarget: Order = {
+      ...o,
+      cuttingDetails: {
+        ...existingDetails,
+        materialsCheck,
+      },
+      updatedAt: now,
+    };
 
-    setSavedOrders(prev => {
-      return prev.map(o => {
-        if (o.id === orderId) {
-          const existingDetails = o.cuttingDetails || {
-            status: (o.status as CuttingStatus) || 'NEW',
-            materialsCheck
-          };
-          const newDetails: CuttingOrderDetails = {
-            ...existingDetails,
-            materialsCheck
-          };
-          updatedTarget = {
-            ...o,
-            cuttingDetails: newDetails,
-            updatedAt: now
-          };
-          return updatedTarget;
-        }
-        return o;
-      });
-    });
+    const persisted = await persistOrderToDatabase(updatedTarget, 'UPDATE');
+    if (!persisted) return;
 
-    if (order.id === orderId && updatedTarget) {
-      setOrder(updatedTarget);
-    }
-
-    if (updatedTarget && dbStatus?.connected) {
-      try {
-        await api.saveOrder(updatedTarget);
-      } catch (err) {
-        console.warn('Sync material check to MongoDB failed', err);
-      }
+    if (order.id === orderId) {
+      setOrder(persisted);
     }
     showToast(`Material checklist updated for Order #${orderId}`, 'info');
   };
@@ -1741,62 +1945,49 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     orderId: string,
     isNoted: boolean = true
   ) => {
-    let updatedTarget: Order | null = null;
+    const o = savedOrdersRef.current.find((ord) => ord.id === orderId);
+    if (!o) return;
     const now = new Date().toISOString();
+    const existingDetails: CuttingOrderDetails = o.cuttingDetails || {
+      status: (o.status as CuttingStatus) || 'NEW',
+      materialsCheck: {
+        customerMaterial: 'Received',
+        shopMaterial: 'Received',
+        liningMaterial: 'Received',
+        twoByTwoMaterial: 'Not Required',
+        otherMaterials: 'Not Required',
+      },
+    };
+    const nextStatus: CuttingStatus =
+      isNoted && existingDetails.status === 'NEW' ? 'READY_FOR_CUTTING' : existingDetails.status;
+    const newDetails: CuttingOrderDetails = {
+      ...existingDetails,
+      status: nextStatus,
+      isNoted,
+      notedAt: isNoted ? existingDetails.notedAt || now : undefined,
+    };
+    const historyEntry = {
+      fromStatus: o.status || 'NEW',
+      toStatus: nextStatus,
+      stage: 'PRODUCTION' as const,
+      changedBy: 'Cutting / Admin Master',
+      role: 'CUTTING',
+      timestamp: now,
+      note: isNoted ? 'Order noted in Cutting / Admin Panel' : 'Order marked as unnoted',
+    };
+    const updatedTarget: Order = {
+      ...o,
+      status: nextStatus as any,
+      cuttingDetails: newDetails,
+      workflowHistory: [historyEntry, ...(o.workflowHistory || [])],
+      updatedAt: now,
+    };
 
-    setSavedOrders(prev => {
-      return prev.map(o => {
-        if (o.id === orderId) {
-          const existingDetails: CuttingOrderDetails = o.cuttingDetails || {
-            status: (o.status as CuttingStatus) || 'NEW',
-            materialsCheck: {
-              customerMaterial: 'Received',
-              shopMaterial: 'Received',
-              liningMaterial: 'Received',
-              twoByTwoMaterial: 'Not Required',
-              otherMaterials: 'Not Required'
-            }
-          };
-          const nextStatus: CuttingStatus =
-            isNoted && existingDetails.status === 'NEW' ? 'READY_FOR_CUTTING' : existingDetails.status;
-          const newDetails: CuttingOrderDetails = {
-            ...existingDetails,
-            status: nextStatus,
-            isNoted,
-            notedAt: isNoted ? (existingDetails.notedAt || now) : undefined,
-          };
-          const historyEntry = {
-            fromStatus: o.status || 'NEW',
-            toStatus: nextStatus,
-            stage: 'PRODUCTION' as const,
-            changedBy: 'Cutting / Admin Master',
-            role: 'CUTTING',
-            timestamp: now,
-            note: isNoted ? 'Order noted in Cutting / Admin Panel' : 'Order marked as unnoted'
-          };
-          updatedTarget = {
-            ...o,
-            status: nextStatus as any,
-            cuttingDetails: newDetails,
-            workflowHistory: [historyEntry, ...(o.workflowHistory || [])],
-            updatedAt: now
-          };
-          return updatedTarget;
-        }
-        return o;
-      });
-    });
+    const persisted = await persistOrderToDatabase(updatedTarget, 'UPDATE');
+    if (!persisted) return;
 
-    if (order.id === orderId && updatedTarget) {
-      setOrder(updatedTarget);
-    }
-
-    if (updatedTarget && dbStatus?.connected) {
-      try {
-        await api.saveOrder(updatedTarget);
-      } catch (err) {
-        console.warn('Sync noted status to MongoDB failed', err);
-      }
+    if (order.id === orderId) {
+      setOrder(persisted);
     }
     showToast(
       isNoted
@@ -1810,72 +2001,59 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     orderId: string,
     conversionRecords: Record<string, Record<string, string>>
   ) => {
-    let updatedTarget: Order | null = null;
+    const o = savedOrdersRef.current.find((ord) => ord.id === orderId);
+    if (!o) return;
     const now = new Date().toISOString();
+    const existingDetails: CuttingOrderDetails = o.cuttingDetails || {
+      status: (o.status as CuttingStatus) || 'NEW',
+      materialsCheck: {
+        customerMaterial: 'Received',
+        shopMaterial: 'Received',
+        liningMaterial: 'Received',
+        twoByTwoMaterial: 'Not Required',
+        otherMaterials: 'Not Required',
+      },
+    };
+    const updatedTarget: Order = {
+      ...o,
+      conversionRecords,
+      cuttingDetails: {
+        ...existingDetails,
+        isNoted: true,
+        notedAt: existingDetails.notedAt || now,
+      },
+      updatedAt: now,
+    };
 
-    setSavedOrders(prev => {
-      return prev.map(o => {
-        if (o.id === orderId) {
-          const existingDetails: CuttingOrderDetails = o.cuttingDetails || {
-            status: (o.status as CuttingStatus) || 'NEW',
-            materialsCheck: {
-              customerMaterial: 'Received',
-              shopMaterial: 'Received',
-              liningMaterial: 'Received',
-              twoByTwoMaterial: 'Not Required',
-              otherMaterials: 'Not Required'
-            }
-          };
-          const newDetails: CuttingOrderDetails = {
-            ...existingDetails,
-            isNoted: true,
-            notedAt: existingDetails.notedAt || now
-          };
-          updatedTarget = {
-            ...o,
-            conversionRecords,
-            cuttingDetails: newDetails,
-            updatedAt: now
-          };
-          return updatedTarget;
-        }
-        return o;
+    const persisted = await persistOrderToDatabase(updatedTarget, 'UPDATE');
+    if (!persisted) return;
+
+    if (order.id === orderId) {
+      setOrder(persisted);
+    }
+
+    const commonMeta = {
+      customerId: persisted.customer?.customerId || '',
+      customerName: persisted.customer?.customerName || '',
+      billNumber: persisted.customer?.billNumber || '',
+      unit: persisted.measurements?.unit || 'in',
+    };
+    if (conversionRecords.__WORKSHEET__) {
+      await api.saveConversionRecord('saree', orderId, {
+        ...commonMeta,
+        worksheet: conversionRecords.__WORKSHEET__,
       });
-    });
-
-    if (order.id === orderId && updatedTarget) {
-      setOrder(updatedTarget);
+    }
+    if (conversionRecords.__WORKSHEET_KURTHI__) {
+      await api.saveConversionRecord('kurthi', orderId, {
+        ...commonMeta,
+        worksheet: conversionRecords.__WORKSHEET_KURTHI__,
+      });
     }
 
-    const targetCustId = (updatedTarget as Order | null)?.customer?.customerId || order.customer.customerId;
-
-    if (updatedTarget && dbStatus?.connected) {
-      try {
-        await api.saveOrder(updatedTarget);
-        const commonMeta = {
-          customerId: (updatedTarget as Order).customer?.customerId || '',
-          customerName: (updatedTarget as Order).customer?.customerName || '',
-          billNumber: (updatedTarget as Order).customer?.billNumber || '',
-          unit: (updatedTarget as Order).measurements?.unit || 'in',
-        };
-        if (conversionRecords.__WORKSHEET__) {
-          await api.saveConversionRecord('saree', orderId, {
-            ...commonMeta,
-            worksheet: conversionRecords.__WORKSHEET__,
-          });
-        }
-        if (conversionRecords.__WORKSHEET_KURTHI__) {
-          await api.saveConversionRecord('kurthi', orderId, {
-            ...commonMeta,
-            worksheet: conversionRecords.__WORKSHEET_KURTHI__,
-          });
-        }
-      } catch (err) {
-        console.warn('Sync conversion records to MongoDB failed', err);
-      }
-    }
+    const targetCustId = persisted.customer?.customerId || order.customer.customerId;
     showToast(
-      `✓ Conversion calculations saved for Order #${orderId}${targetCustId ? ` (Customer ${targetCustId})` : ''}`,
+      `✓ Conversion calculations saved to MongoDB for Order #${orderId}${targetCustId ? ` (Customer ${targetCustId})` : ''}`,
       'success'
     );
   };
@@ -1885,36 +2063,40 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // ==========================================
 
   const addTailor = async (tailorData: Omit<TailorProfile, 'id' | 'createdAt'>) => {
-    const nextId = `TLR-${(tailors.length + 1).toString().padStart(3, '0')}`;
+    const nextId = `TLR-${Date.now().toString().slice(-5)}`;
     const newTailor: TailorProfile = {
       ...tailorData,
       id: nextId,
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
     };
-    setTailors(prev => {
-      const updated = [...prev, newTailor];
-      localStorage.setItem(TAILORS_STORAGE_KEY, JSON.stringify(updated));
-      return updated;
-    });
-    showToast(`✓ Master Tailor ${newTailor.name} (${newTailor.specialization}) registered`, 'success');
+    const res = await api.saveTailor(newTailor);
+    if (!res.ok) {
+      showToast(`Could not register tailor in MongoDB: ${res.error || 'Error'}`, 'warning');
+      return;
+    }
+    const persistedTailor = res.tailor || newTailor;
+    setTailors((prev) => [...prev.filter((t) => t.id !== persistedTailor.id), persistedTailor]);
+    showToast(`✓ Master Tailor ${persistedTailor.name} (${persistedTailor.specialization}) registered`, 'success');
   };
 
   const updateTailor = async (id: string, fields: Partial<TailorProfile>) => {
-    setTailors(prev => {
-      const updated = prev.map(t => t.id === id ? { ...t, ...fields } : t);
-      localStorage.setItem(TAILORS_STORAGE_KEY, JSON.stringify(updated));
-      return updated;
-    });
-    showToast('✓ Tailor profile updated', 'info');
+    const res = await api.updateTailorApi(id, fields as any);
+    if (!res.ok) {
+      showToast(`Could not update tailor in MongoDB: ${res.error || 'Error'}`, 'warning');
+      return;
+    }
+    setTailors((prev) => prev.map((t) => (t.id === id ? (res.tailor || { ...t, ...fields }) : t)));
+    showToast('✓ Tailor profile updated in MongoDB', 'info');
   };
 
   const deleteTailor = async (id: string) => {
-    setTailors(prev => {
-      const updated = prev.filter(t => t.id !== id);
-      localStorage.setItem(TAILORS_STORAGE_KEY, JSON.stringify(updated));
-      return updated;
-    });
-    showToast('Tailor profile removed', 'info');
+    const res = await api.deleteTailorApi(id);
+    if (!res.ok) {
+      showToast(`Could not delete tailor in MongoDB: ${res.error || 'Error'}`, 'warning');
+      return;
+    }
+    await refreshTailors();
+    showToast('Tailor profile updated in MongoDB', 'info');
   };
 
   const allocateMultipleGarmentsToTailor = async (
@@ -1922,69 +2104,54 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     garmentIndices: number[],
     allocation: { tailorId: string; pieceRate: number; expectedDate?: string; instructions?: string }
   ) => {
-    const tailor = tailors.find(t => t.id === allocation.tailorId);
-    if (!tailor) return;
+    const tailor = tailors.find((t) => t.id === allocation.tailorId);
+    const o = savedOrdersRef.current.find((ord) => ord.id === orderId);
+    if (!tailor || !o) return;
 
-    let updatedTarget: Order | null = null;
     const now = new Date().toISOString();
-
-    setSavedOrders(prev => {
-      return prev.map(o => {
-        if (o.id === orderId) {
-          const updatedSpecs = [...o.garmentSpecs];
-          garmentIndices.forEach(idx => {
-            if (updatedSpecs[idx]) {
-              updatedSpecs[idx] = {
-                ...updatedSpecs[idx],
-                stitchingDetails: {
-                  tailorId: tailor.id,
-                  tailorName: tailor.name,
-                  specialization: tailor.specialization,
-                  pieceRate: allocation.pieceRate,
-                  status: 'CUT_PIECES_ALLOCATED',
-                  allocatedAt: now,
-                  expectedCompletionDate: allocation.expectedDate,
-                  instructions: allocation.instructions
-                }
-              };
-            }
-          });
-
-          const totalGarments = updatedSpecs.length;
-          const allocatedCount = updatedSpecs.filter(g => g.stitchingDetails?.tailorId).length;
-          const completedCount = updatedSpecs.filter(g => g.stitchingDetails?.status === 'READY_FOR_QC').length;
-
-          updatedTarget = {
-            ...o,
-            status: 'IN_STITCHING',
-            garmentSpecs: updatedSpecs,
-            stitchingDetails: {
-              status: 'CUT_PIECES_ALLOCATED',
-              totalGarments,
-              allocatedGarments: allocatedCount,
-              completedGarments: completedCount,
-              lastUpdatedAt: now
-            },
-            updatedAt: now
-          };
-          return updatedTarget;
-        }
-        return o;
-      });
+    const updatedSpecs = [...o.garmentSpecs];
+    garmentIndices.forEach((idx) => {
+      if (updatedSpecs[idx]) {
+        updatedSpecs[idx] = {
+          ...updatedSpecs[idx],
+          stitchingDetails: {
+            tailorId: tailor.id,
+            tailorName: tailor.name,
+            specialization: tailor.specialization,
+            pieceRate: allocation.pieceRate,
+            status: 'CUT_PIECES_ALLOCATED',
+            allocatedAt: now,
+            expectedCompletionDate: allocation.expectedDate,
+            instructions: allocation.instructions,
+          },
+        };
+      }
     });
 
-    if (order.id === orderId && updatedTarget) {
-      setOrder(updatedTarget);
-    }
+    const totalGarments = updatedSpecs.length;
+    const allocatedCount = updatedSpecs.filter((g) => g.stitchingDetails?.tailorId).length;
+    const completedCount = updatedSpecs.filter((g) => g.stitchingDetails?.status === 'READY_FOR_QC').length;
 
-    if (updatedTarget && dbStatus?.connected) {
-      try {
-        await api.saveOrder(updatedTarget);
-      } catch (err) {
-        console.warn('Sync stitching allocation to MongoDB failed', err);
-      }
-    }
+    const updatedTarget: Order = {
+      ...o,
+      status: 'IN_STITCHING',
+      garmentSpecs: updatedSpecs,
+      stitchingDetails: {
+        status: 'CUT_PIECES_ALLOCATED',
+        totalGarments,
+        allocatedGarments: allocatedCount,
+        completedGarments: completedCount,
+        lastUpdatedAt: now,
+      },
+      updatedAt: now,
+    };
 
+    const persisted = await persistOrderToDatabase(updatedTarget, 'UPDATE');
+    if (!persisted) return;
+
+    if (order.id === orderId) {
+      setOrder(persisted);
+    }
     showToast(`✓ Allocated ${garmentIndices.length} piece(s) to ${tailor.name}`, 'success');
   };
 
@@ -1995,79 +2162,70 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     remarks?: string,
     reworkNotes?: string
   ) => {
-    let updatedTarget: Order | null = null;
-    let targetOrderSnap: Order | null = null;
+    const o = savedOrdersRef.current.find((ord) => ord.id === orderId);
+    if (!o) return;
     const now = new Date().toISOString();
 
-    setSavedOrders(prev => {
-      return prev.map(o => {
-        if (o.id === orderId) {
-          targetOrderSnap = o;
-          const updatedSpecs = [...o.garmentSpecs];
-          if (updatedSpecs[garmentIndex]) {
-            const currentStitching = updatedSpecs[garmentIndex].stitchingDetails || {
-              pieceRate: 250,
-              status: 'WAITING_FOR_STITCHING'
-            };
-
-            const isCompleting = status === 'READY_FOR_QC';
-
-            updatedSpecs[garmentIndex] = {
-              ...updatedSpecs[garmentIndex],
-              stitchingDetails: {
-                ...currentStitching,
-                status,
-                remarks: remarks !== undefined ? remarks : currentStitching.remarks,
-                reworkNotes: reworkNotes !== undefined ? reworkNotes : currentStitching.reworkNotes,
-                startedAt: status === 'STITCHING_IN_PROGRESS' && !currentStitching.startedAt ? now : currentStitching.startedAt,
-                completedAt: isCompleting ? now : currentStitching.completedAt,
-                wageRecorded: isCompleting ? true : currentStitching.wageRecorded
-              }
-            };
-          }
-
-          const totalGarments = updatedSpecs.length;
-          const allocatedCount = updatedSpecs.filter(g => g.stitchingDetails?.tailorId).length;
-          const completedCount = updatedSpecs.filter(g => g.stitchingDetails?.status === 'READY_FOR_QC').length;
-
-          let overallStatus: StitchingStatus = 'CUT_PIECES_ALLOCATED';
-          if (completedCount === totalGarments && totalGarments > 0) {
-            overallStatus = 'READY_FOR_QC';
-          } else if (updatedSpecs.some(g => g.stitchingDetails?.status === 'STITCHING_IN_PROGRESS')) {
-            overallStatus = 'STITCHING_IN_PROGRESS';
-          } else if (updatedSpecs.some(g => g.stitchingDetails?.status === 'OVERLOCK_HEMMING_DONE')) {
-            overallStatus = 'OVERLOCK_HEMMING_DONE';
-          } else if (updatedSpecs.some(g => g.stitchingDetails?.status === 'ON_HOLD')) {
-            overallStatus = 'ON_HOLD';
-          }
-
-          updatedTarget = {
-            ...o,
-            status: overallStatus === 'READY_FOR_QC' ? 'READY_FOR_TRIAL' : 'IN_STITCHING',
-            garmentSpecs: updatedSpecs,
-            stitchingDetails: {
-              status: overallStatus,
-              totalGarments,
-              allocatedGarments: allocatedCount,
-              completedGarments: completedCount,
-              lastUpdatedAt: now
-            },
-            updatedAt: now
-          };
-          return updatedTarget;
-        }
-        return o;
-      });
-    });
-
-    if (order.id === orderId && updatedTarget) {
-      setOrder(updatedTarget);
+    const updatedSpecs = [...o.garmentSpecs];
+    if (updatedSpecs[garmentIndex]) {
+      const currentStitching = updatedSpecs[garmentIndex].stitchingDetails || {
+        pieceRate: 250,
+        status: 'WAITING_FOR_STITCHING',
+      };
+      const isCompleting = status === 'READY_FOR_QC';
+      updatedSpecs[garmentIndex] = {
+        ...updatedSpecs[garmentIndex],
+        stitchingDetails: {
+          ...currentStitching,
+          status,
+          remarks: remarks !== undefined ? remarks : currentStitching.remarks,
+          reworkNotes: reworkNotes !== undefined ? reworkNotes : currentStitching.reworkNotes,
+          startedAt:
+            status === 'STITCHING_IN_PROGRESS' && !currentStitching.startedAt ? now : currentStitching.startedAt,
+          completedAt: isCompleting ? now : currentStitching.completedAt,
+          wageRecorded: isCompleting ? true : currentStitching.wageRecorded,
+        },
+      };
     }
 
-    // Auto-record piece rate earnings if READY_FOR_QC
-    if (status === 'READY_FOR_QC' && targetOrderSnap) {
-      const snap: Order = targetOrderSnap;
-      const spec = snap.garmentSpecs[garmentIndex];
+    const totalGarments = updatedSpecs.length;
+    const allocatedCount = updatedSpecs.filter((g) => g.stitchingDetails?.tailorId).length;
+    const completedCount = updatedSpecs.filter((g) => g.stitchingDetails?.status === 'READY_FOR_QC').length;
+
+    let overallStatus: StitchingStatus = 'CUT_PIECES_ALLOCATED';
+    if (completedCount === totalGarments && totalGarments > 0) {
+      overallStatus = 'READY_FOR_QC';
+    } else if (updatedSpecs.some((g) => g.stitchingDetails?.status === 'STITCHING_IN_PROGRESS')) {
+      overallStatus = 'STITCHING_IN_PROGRESS';
+    } else if (updatedSpecs.some((g) => g.stitchingDetails?.status === 'OVERLOCK_HEMMING_DONE')) {
+      overallStatus = 'OVERLOCK_HEMMING_DONE';
+    } else if (updatedSpecs.some((g) => g.stitchingDetails?.status === 'ON_HOLD')) {
+      overallStatus = 'ON_HOLD';
+    }
+
+    const updatedTarget: Order = {
+      ...o,
+      status: overallStatus === 'READY_FOR_QC' ? 'READY_FOR_TRIAL' : 'IN_STITCHING',
+      garmentSpecs: updatedSpecs,
+      stitchingDetails: {
+        status: overallStatus,
+        totalGarments,
+        allocatedGarments: allocatedCount,
+        completedGarments: completedCount,
+        lastUpdatedAt: now,
+      },
+      updatedAt: now,
+    };
+
+    const persisted = await persistOrderToDatabase(updatedTarget, 'UPDATE');
+    if (!persisted) return;
+
+    if (order.id === orderId) {
+      setOrder(persisted);
+    }
+
+    if (status === 'READY_FOR_QC') {
+      const spec = o.garmentSpecs[garmentIndex];
       const tailorId = spec?.stitchingDetails?.tailorId || 'TLR-001';
       const tailorName = spec?.stitchingDetails?.tailorName || 'Assigned Tailor';
       const pieceRate = spec?.stitchingDetails?.pieceRate || 250;
@@ -2077,30 +2235,24 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         tailorId,
         tailorName,
         orderId,
-        serialNumber: snap.serialNumber,
+        serialNumber: o.serialNumber,
         garmentIndex,
         garmentTitle: spec?.title || `${spec?.category || 'Garment'} 0${garmentIndex + 1}`,
         garmentCategory: spec?.category || 'Custom Garment',
         completedAt: now,
         pieceRate,
-        paymentStatus: 'Pending'
+        paymentStatus: 'Pending',
       };
 
-      setWageEntries(prev => {
-        const exists = prev.some(e => e.orderId === orderId && e.garmentIndex === garmentIndex);
+      setWageEntries((prev) => {
+        const exists = prev.some((e) => e.orderId === orderId && e.garmentIndex === garmentIndex);
         if (exists) return prev;
         const next = [...prev, newWageEntry];
-        localStorage.setItem(WAGES_STORAGE_KEY, JSON.stringify(next));
+        try {
+          localStorage.setItem(WAGES_STORAGE_KEY, JSON.stringify(next));
+        } catch {}
         return next;
       });
-    }
-
-    if (updatedTarget && dbStatus?.connected) {
-      try {
-        await api.saveOrder(updatedTarget);
-      } catch (err) {
-        console.warn('Sync stitching status to MongoDB failed', err);
-      }
     }
 
     showToast(`Piece #${garmentIndex + 1} status: ${status.replace(/_/g, ' ')}`, 'success');
@@ -2170,79 +2322,59 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     qcRecord: QCInspectionRecord,
     orderRemarks?: string
   ) => {
-    let targetOrder: Order | null = null;
+    const o = savedOrdersRef.current.find((ord) => ord.id === orderId);
+    if (!o) return;
     const now = new Date().toISOString();
 
-    setSavedOrders(prev => {
-      return prev.map(o => {
-        if (o.id === orderId) {
-          const updatedSpecs = [...o.garmentSpecs];
-          if (updatedSpecs[garmentIndex]) {
-            updatedSpecs[garmentIndex] = {
-              ...updatedSpecs[garmentIndex],
-              qcDetails: qcRecord
-            };
-          }
-
-          // Check overall QC pass status
-          const total = updatedSpecs.length;
-          const passed = updatedSpecs.filter(g => g.qcDetails?.status === 'PASSED').length;
-          const rework = updatedSpecs.filter(g => g.qcDetails?.status === 'REWORK_REQUIRED').length;
-
-          let newOrderStatus = o.status;
-          let overallQCStatus: 'PENDING' | 'PASSED' | 'REWORK_REQUIRED' = 'PENDING';
-
-          if (passed === total && total > 0) {
-            overallQCStatus = 'PASSED';
-            newOrderStatus = 'READY_FOR_DISPATCH';
-          } else if (rework > 0) {
-            overallQCStatus = 'REWORK_REQUIRED';
-            if (qcRecord.reworkDepartment === 'Cutting') {
-              newOrderStatus = 'IN_CUTTING';
-            } else {
-              newOrderStatus = 'IN_STITCHING';
-            }
-          } else {
-            overallQCStatus = 'PENDING';
-            newOrderStatus = 'IN_QC';
-          }
-
-          const updatedOrder: Order = {
-            ...o,
-            status: newOrderStatus,
-            updatedAt: now,
-            garmentSpecs: updatedSpecs,
-            qcDetails: {
-              status: overallQCStatus,
-              totalGarments: total,
-              passedGarments: passed,
-              reworkGarments: rework,
-              lastInspectedAt: now,
-              inspectorName: qcRecord.inspectorName,
-              qcRemarks: orderRemarks || qcRecord.notes || (rework > 0 ? `Rework requested for ${updatedSpecs[garmentIndex]?.title}` : 'All garments inspected')
-            }
-          };
-          targetOrder = updatedOrder;
-          return updatedOrder;
-        }
-        return o;
-      });
-    });
-
-    if (order.id === orderId && targetOrder) {
-      setOrder(targetOrder);
-    }
-    if (selectedDetailOrder?.id === orderId && targetOrder) {
-      setSelectedDetailOrder(targetOrder);
+    const updatedSpecs = [...o.garmentSpecs];
+    if (updatedSpecs[garmentIndex]) {
+      updatedSpecs[garmentIndex] = {
+        ...updatedSpecs[garmentIndex],
+        qcDetails: qcRecord,
+      };
     }
 
-    if (targetOrder && dbStatus?.connected) {
-      try {
-        await api.saveOrder(targetOrder);
-      } catch (e) {
-        console.error('Failed saving QC status to database', e);
-      }
+    const total = updatedSpecs.length;
+    const passed = updatedSpecs.filter((g) => g.qcDetails?.status === 'PASSED').length;
+    const rework = updatedSpecs.filter((g) => g.qcDetails?.status === 'REWORK_REQUIRED').length;
+
+    let newOrderStatus = o.status;
+    let overallQCStatus: 'PENDING' | 'PASSED' | 'REWORK_REQUIRED' = 'PENDING';
+
+    if (passed === total && total > 0) {
+      overallQCStatus = 'PASSED';
+      newOrderStatus = 'READY_FOR_DISPATCH';
+    } else if (rework > 0) {
+      overallQCStatus = 'REWORK_REQUIRED';
+      newOrderStatus = qcRecord.reworkDepartment === 'Cutting' ? 'IN_CUTTING' : 'IN_STITCHING';
+    } else {
+      overallQCStatus = 'PENDING';
+      newOrderStatus = 'IN_QC';
     }
+
+    const updatedOrder: Order = {
+      ...o,
+      status: newOrderStatus,
+      updatedAt: now,
+      garmentSpecs: updatedSpecs,
+      qcDetails: {
+        status: overallQCStatus,
+        totalGarments: total,
+        passedGarments: passed,
+        reworkGarments: rework,
+        lastInspectedAt: now,
+        inspectorName: qcRecord.inspectorName,
+        qcRemarks:
+          orderRemarks ||
+          qcRecord.notes ||
+          (rework > 0 ? `Rework requested for ${updatedSpecs[garmentIndex]?.title}` : 'All garments inspected'),
+      },
+    };
+
+    const persisted = await persistOrderToDatabase(updatedOrder, 'UPDATE');
+    if (!persisted) return;
+
+    if (order.id === orderId) setOrder(persisted);
 
     if (qcRecord.status === 'PASSED') {
       showToast(`✓ Garment #${garmentIndex + 1} passed Quality Inspection`, 'success');
@@ -2252,52 +2384,34 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const recordDispatch = async (orderId: string, dispatchRecord: DispatchRecord) => {
-    let targetOrder: Order | null = null;
+    const o = savedOrdersRef.current.find((ord) => ord.id === orderId);
+    if (!o) return;
     const now = new Date().toISOString();
 
-    setSavedOrders(prev => {
-      return prev.map(o => {
-        if (o.id === orderId) {
-          const collected = Number(dispatchRecord.collectedBalance) || 0;
-          const finalBalance = Math.max(0, o.billing.balanceAmount - collected);
-          const updatedBilling = {
-            ...o.billing,
-            balanceAmount: finalBalance,
-            amountPaid: o.billing.amountPaid + collected,
-            paymentStatus: finalBalance === 0 ? ('PAID' as const) : o.billing.paymentStatus
-          };
+    const collected = Number(dispatchRecord.collectedBalance) || 0;
+    const finalBalance = Math.max(0, o.billing.balanceAmount - collected);
+    const updatedBilling = {
+      ...o.billing,
+      balanceAmount: finalBalance,
+      amountPaid: o.billing.amountPaid + collected,
+      paymentStatus: finalBalance === 0 ? ('PAID' as const) : o.billing.paymentStatus,
+    };
 
-          const updatedOrder: Order = {
-            ...o,
-            status: dispatchRecord.isDelivered ? 'DELIVERED' : 'READY_FOR_DISPATCH',
-            updatedAt: now,
-            billing: updatedBilling,
-            dispatchDetails: {
-              ...dispatchRecord,
-              dispatchedAt: dispatchRecord.dispatchedAt || now
-            }
-          };
-          targetOrder = updatedOrder;
-          return updatedOrder;
-        }
-        return o;
-      });
-    });
+    const updatedOrder: Order = {
+      ...o,
+      status: dispatchRecord.isDelivered ? 'DELIVERED' : 'READY_FOR_DISPATCH',
+      updatedAt: now,
+      billing: updatedBilling,
+      dispatchDetails: {
+        ...dispatchRecord,
+        dispatchedAt: dispatchRecord.dispatchedAt || now,
+      },
+    };
 
-    if (order.id === orderId && targetOrder) {
-      setOrder(targetOrder);
-    }
-    if (selectedDetailOrder?.id === orderId && targetOrder) {
-      setSelectedDetailOrder(targetOrder);
-    }
+    const persisted = await persistOrderToDatabase(updatedOrder, 'UPDATE');
+    if (!persisted) return;
 
-    if (targetOrder && dbStatus?.connected) {
-      try {
-        await api.saveOrder(targetOrder);
-      } catch (e) {
-        console.error('Failed saving dispatch record to database', e);
-      }
-    }
+    if (order.id === orderId) setOrder(persisted);
 
     showToast(
       dispatchRecord.isDelivered
@@ -2308,34 +2422,18 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const recordCapacityOverride = async (orderId: string, overrideRecord: CapacityOverrideRecord) => {
-    let targetOrder: Order | null = null;
-    setSavedOrders(prev => {
-      return prev.map(o => {
-        if (o.id === orderId) {
-          const updated = {
-            ...o,
-            capacityOverride: overrideRecord,
-            updatedAt: new Date().toISOString()
-          };
-          targetOrder = updated;
-          return updated;
-        }
-        return o;
-      });
-    });
+    const o = savedOrdersRef.current.find((ord) => ord.id === orderId);
+    if (!o) return;
+    const updated: Order = {
+      ...o,
+      capacityOverride: overrideRecord,
+      updatedAt: new Date().toISOString(),
+    };
 
-    if (order.id === orderId && targetOrder) {
-      setOrder(targetOrder);
-    }
+    const persisted = await persistOrderToDatabase(updated, 'UPDATE');
+    if (!persisted) return;
 
-    if (targetOrder && dbStatus?.connected) {
-      try {
-        await api.saveOrder(targetOrder);
-      } catch (e) {
-        console.error('Failed saving capacity override to database', e);
-      }
-    }
-
+    if (order.id === orderId) setOrder(persisted);
     showToast(`✓ Capacity override authorized by ${overrideRecord.authorizedBy}`, 'info');
   };
 
@@ -2346,11 +2444,9 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const loadDemoData = () => {
-    setSavedOrders(SAMPLE_ORDERS);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(SAMPLE_ORDERS));
-    setTailors(INITIAL_TAILORS);
-    localStorage.setItem(TAILORS_STORAGE_KEY, JSON.stringify(INITIAL_TAILORS));
-    showToast('✓ Demonstration orders and master tailors loaded', 'success');
+    refreshOrders(false);
+    refreshTailors();
+    showToast('MongoDB Atlas is the single source of truth — refreshed live records.', 'info');
   };
 
   // ── DEDICATED CUSTOMER MASTER STATE & ACTIONS (MongoDB Atlas Authoritative) ──
@@ -2373,8 +2469,12 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   useEffect(() => {
-    refreshCustomers();
-  }, []);
+    if (isStaffAuthenticated) {
+      refreshCustomers();
+    } else {
+      setCustomers([]);
+    }
+  }, [isStaffAuthenticated]);
 
   const normalizePhoneKey = (ph?: string): string => {
     const digits = String(ph || '').replace(/\D/g, '');
@@ -2461,12 +2561,6 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return candidate;
   };
 
-  const persistCustomersLocal = (list: CustomerRecord[]) => {
-    try {
-      localStorage.setItem('giriraj_garments_customers_v3', JSON.stringify(list));
-    } catch {}
-  };
-
   const registerCustomer = async (data: Partial<CustomerRecord> & { forceCreate?: boolean }) => {
     const name = String(data.customerName || '').trim();
     const primary = String(data.primaryPhone || '').trim();
@@ -2528,19 +2622,14 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
 
     const res = await api.createCustomer(payload);
-    const savedCustomer = res.ok && res.customer ? res.customer : payload;
-
-    // If backend explicitly returned a 409 duplicate error from DB, surface it
-    if (!res.ok && res.existingCustomer) {
+    if (!res.ok || !res.customer) {
+      showToast(res.error || 'Could not register customer in MongoDB.', 'warning');
       return res;
     }
 
-    setCustomers((prev) => {
-      const next = [savedCustomer, ...prev.filter((c) => c.customerId !== savedCustomer.customerId)];
-      persistCustomersLocal(next);
-      return next;
-    });
-    showToast(`✓ Customer ${savedCustomer.customerName} (R.NO: ${savedCustomer.customerId}) registered`, 'success');
+    const savedCustomer = res.customer;
+    setCustomers((prev) => [savedCustomer, ...prev.filter((c) => c.customerId !== savedCustomer.customerId)]);
+    showToast(`✓ Customer ${savedCustomer.customerName} (R.NO: ${savedCustomer.customerId}) registered in MongoDB`, 'success');
     return { ok: true, customer: savedCustomer };
   };
 
@@ -2574,13 +2663,13 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
 
     const res = await api.updateCustomer(customerId, data);
-    const updated = res.ok && res.customer ? res.customer : mergedCandidate;
+    if (!res.ok || !res.customer) {
+      showToast(res.error || `Could not update customer ${customerId} in MongoDB.`, 'warning');
+      return { ok: false, error: res.error || 'Failed to update customer in MongoDB' };
+    }
 
-    setCustomers((prev) => {
-      const next = prev.map((c) => (c.customerId === customerId ? updated : c));
-      persistCustomersLocal(next);
-      return next;
-    });
+    const updated = res.customer;
+    setCustomers((prev) => prev.map((c) => (c.customerId === customerId ? updated : c)));
 
     // Keep active order customer snapshot in sync if linked to this customerId
     setOrder((prev) =>
@@ -2641,11 +2730,11 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const archiveOrDeleteCustomer = async (customerId: string) => {
     const res = await api.deleteOrArchiveCustomer(customerId);
-    setCustomers((prev) => {
-      const next = prev.filter((c) => c.customerId !== customerId);
-      persistCustomersLocal(next);
-      return next;
-    });
+    if (!res.ok) {
+      showToast(res.error || `Failed to archive/delete customer ${customerId}`, 'warning');
+      return { ok: false, error: res.error || 'Failed to delete customer' };
+    }
+    setCustomers((prev) => prev.filter((c) => c.customerId !== customerId));
     showToast(res.message || `Customer ${customerId} removed`, 'info');
     return { ok: true, archived: res.archived, message: res.message || `Customer ${customerId} removed` };
   };
@@ -2750,25 +2839,10 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       setOrder((prev) => applyUpdate(prev));
     }
 
-    let updatedSaved: Order | null = null;
-    setSavedOrders((prev) =>
-      prev.map((o) => {
-        if (o.id !== orderId) return o;
-        updatedSaved = applyUpdate(o);
-        return updatedSaved;
-      })
-    );
-
-    if (selectedDetailOrder?.id === orderId) {
-      setSelectedDetailOrder((prev) => (prev ? applyUpdate(prev) : prev));
-    }
-
-    if (updatedSaved && dbStatus?.connected) {
-      try {
-        await api.saveOrder(updatedSaved);
-      } catch (err) {
-        console.warn('Reference image order sync warning:', err);
-      }
+    const existing = savedOrdersRef.current.find((o) => o.id === orderId);
+    if (existing) {
+      const updatedSaved = applyUpdate(existing);
+      await persistOrderToDatabase(updatedSaved, 'UPDATE');
     }
   };
 
@@ -2831,6 +2905,12 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         showToast,
         syncGarmentSpecsFromQuantities,
         syncToMongoDB,
+        refreshOrders,
+        fetchOrderById,
+        lastSyncedAt,
+        lastSaveError,
+        unsyncedLocalOrders,
+        recoverLocalOrders,
         checkDbHealth,
         updateCuttingStatus,
         updateGarmentCuttingStatus,

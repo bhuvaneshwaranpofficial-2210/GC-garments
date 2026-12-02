@@ -45,7 +45,11 @@ export const OrderStageTickBar: React.FC<OrderStageTickBarProps> = ({
 
   useEffect(() => {
     let active = true;
-    fetch(`/api/orders/${encodeURIComponent(orderId)}/milestones`, { headers: authHeaders() })
+    fetch(`/api/orders/${encodeURIComponent(orderId)}/milestones`, {
+      credentials: 'include',
+      cache: 'no-store',
+      headers: authHeaders(),
+    })
       .then((r) => (r.ok ? r.json() : []))
       .then((rows) => {
         if (!active || !Array.isArray(rows)) return;
@@ -93,6 +97,8 @@ export const OrderStageTickBar: React.FC<OrderStageTickBarProps> = ({
         `/api/orders/${encodeURIComponent(orderId)}/milestones/${encodeURIComponent(stage.milestoneId)}`,
         {
           method: 'PATCH',
+          credentials: 'include',
+          cache: 'no-store',
           headers: authHeaders(),
           body: JSON.stringify({ status: nextStatus, notes }),
         }

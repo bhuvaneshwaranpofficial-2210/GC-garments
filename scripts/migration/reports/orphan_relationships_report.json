@@ -1,0 +1,62 @@
+{
+  "generatedAt": "2026-12-02T16:01:14.294Z",
+  "orphanOrderCustomers": [
+    {
+      "orderId": "GG-2026-0110",
+      "rawCustomerId": "CUST-110",
+      "orderSource": "OFFLINE"
+    },
+    {
+      "orderId": "GG-2026-0104",
+      "rawCustomerId": "CUST-104",
+      "orderSource": "OFFLINE"
+    },
+    {
+      "orderId": "GG-2026-0103",
+      "rawCustomerId": "CUST-103",
+      "orderSource": "OFFLINE"
+    },
+    {
+      "orderId": "GG-2026-0102",
+      "rawCustomerId": "CUST-102",
+      "orderSource": "OFFLINE"
+    },
+    {
+      "orderId": "GG-2026-0106",
+      "rawCustomerId": "CUST-106",
+      "orderSource": "OFFLINE"
+    },
+    {
+      "orderId": "GG-2026-0108",
+      "rawCustomerId": "CUST-108",
+      "orderSource": "OFFLINE"
+    },
+    {
+      "orderId": "GG-2026-0105",
+      "rawCustomerId": "CUST-105",
+      "orderSource": "OFFLINE"
+    },
+    {
+      "orderId": "GG-2026-0109",
+      "rawCustomerId": "CUST-109",
+      "orderSource": "OFFLINE"
+    },
+    {
+      "orderId": "GG-2026-0101",
+      "rawCustomerId": "CUST-101",
+      "orderSource": "OFFLINE"
+    },
+    {
+      "orderId": "GG-2026-0107",
+      "rawCustomerId": "CUST-107",
+      "orderSource": "OFFLINE"
+    },
+    {
+      "orderId": "011226001",
+      "rawCustomerId": "G141",
+      "orderSource": "OFFLINE"
+    }
+  ],
+  "orphanPaymentOrders": [],
+  "orphanMediaOrders": []
+}

@@ -15,7 +15,7 @@ import { printCustomerReceipt } from './print/CustomerReceiptPrint';
 import { getDefaultRateForGarment } from '../data/defaultGarmentRates';
 
 export const OrderSummaryBillingPanel: React.FC = () => {
-  const { order } = useOrder();
+  const { order, refreshOrders } = useOrder();
   const customerId =
     (order as any).customerId ||
     (order.customer as any)?.rNo ||
@@ -203,12 +203,13 @@ export const OrderSummaryBillingPanel: React.FC = () => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
+        cache: 'no-store',
         body: JSON.stringify({
           ...order,
           customerId,
           customerName,
           dueDate,
-          status: 'Confirmed',
+          status: order.status || 'NEW',
           orderStatus: 'CONFIRMED',
         }),
       });
@@ -216,9 +217,10 @@ export const OrderSummaryBillingPanel: React.FC = () => {
         const errData = await res.json().catch(() => ({}));
         throw new Error(errData.error || 'Order confirmation failed');
       }
+      await refreshOrders(true);
       setStatusMsg({
         type: 'success',
-        text: `Order #${order.id} confirmed! Production jobs have been generated and linked.`,
+        text: `Order #${order.id} confirmed in MongoDB! Production jobs have been generated and linked.`,
       });
     } catch (err: any) {
       setStatusMsg({ type: 'error', text: err.message || 'Order confirmation failed' });
