@@ -421,6 +421,7 @@ app.get('/api/customers', requireAuth, requireStaff, requirePermission('read'), 
         { secondaryPhone: regex },
         { additionalPhones: regex },
         { customerId: regex },
+        { oldRNo: regex },
         { fullAddress: regex },
       ];
     }

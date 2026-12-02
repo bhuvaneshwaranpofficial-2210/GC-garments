@@ -8,6 +8,7 @@ export interface CustomerHistoryEntry {
 
 export interface CustomerDocument extends Document {
   customerId: string;
+  oldRNo?: string;
   customerName: string;
   relationshipType: 'W/O' | 'D/O' | 'S/O' | 'None';
   husbandName: string;
@@ -43,6 +44,7 @@ const CustomerHistorySchema = new Schema<CustomerHistoryEntry>(
 const CustomerSchema = new Schema<CustomerDocument>(
   {
     customerId: { type: String, required: true, unique: true, index: true },
+    oldRNo: { type: String, default: '', index: true },
     customerName: { type: String, required: true, index: true },
     relationshipType: { type: String, enum: ['W/O', 'D/O', 'S/O', 'None'], default: 'None' },
     husbandName: { type: String, default: '' },
