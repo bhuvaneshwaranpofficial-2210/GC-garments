@@ -1131,12 +1131,14 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
           </div>
         </div>
 
-        {/* CUSTOMER DESIGN REFERENCE (Visible directly in Cutting / Admin without navigating back) */}
+        {/* CUSTOMER DESIGN REFERENCE (Read-only view + Print with Order Header) */}
         <OrderReferenceImageSection
           order={order}
           onImagesChange={(updater) => updateOrderReferenceImages(order.id, updater)}
           title="CUSTOMER DESIGN REFERENCE"
-          subtitle="Customer reference photos stored in MongoDB Atlas. Click any thumbnail to zoom into neckline, sleeve, or embroidery details."
+          subtitle="Attached customer design reference image(s). Click to zoom or print with order details."
+          readOnly
+          allowPrint
         />
 
         {/* CONVERSION MANAGEMENT — BLOUSE (RED THEME) & KURTHI (BLUE THEME) */}

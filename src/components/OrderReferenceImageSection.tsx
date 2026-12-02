@@ -10,6 +10,7 @@ import {
   Loader2,
   Tag,
   ClipboardPaste,
+  Printer,
 } from 'lucide-react';
 import { Order, OrderReferenceImage } from '../types/order';
 import { api } from '../services/api';
@@ -25,6 +26,195 @@ interface OrderReferenceImageSectionProps {
   title?: string;
   subtitle?: string;
   readOnly?: boolean;
+  allowPrint?: boolean;
+}
+
+function escapePrintHtml(str: unknown): string {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+export function printOrderReferenceImages(order: Order, targetImages: OrderReferenceImage[]): void {
+  if (!targetImages || targetImages.length === 0) return;
+  const win = window.open('', '_blank', 'width=900,height=1100');
+  if (!win) {
+    window.alert('Please allow pop-ups in your browser to print the reference image.');
+    return;
+  }
+
+  const c = (order.customer || {}) as any;
+  const dueDateRaw = order.billing?.dueDate || '';
+  const dueDateFormatted = dueDateRaw ? formatDateDDMMYYYY(dueDateRaw) : '—';
+  const rNoDisplay = c.oldRNo ? `${c.customerId || '—'} (Old: ${c.oldRNo})` : (c.customerId || '—');
+
+  const imagesHtml = targetImages
+    .map(
+      (img, idx) => `
+      <div class="img-block">
+        ${
+          targetImages.length > 1 || img.garmentType || img.notes
+            ? `<div class="img-caption">
+                <strong>${escapePrintHtml(img.garmentType || `Reference Image ${idx + 1}`)}</strong>
+                ${img.notes ? `<span> — ${escapePrintHtml(img.notes)}</span>` : ''}
+              </div>`
+            : ''
+        }
+        <img src="${escapePrintHtml(img.url)}" alt="${escapePrintHtml(img.title || 'Customer Design Reference')}" />
+      </div>`
+    )
+    .join('\n');
+
+  const html = `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Design Reference — ${escapePrintHtml(order.id)} (${escapePrintHtml(c.customerName || 'Customer')})</title>
+    <style>
+      @page { size: A4 portrait; margin: 10mm; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: 'Segoe UI', Arial, sans-serif;
+        color: #111827;
+        background: #ffffff;
+      }
+      .header-card {
+        border: 2px solid #40233F;
+        border-radius: 6px;
+        padding: 10px 14px;
+        margin-bottom: 14px;
+      }
+      .brand-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #d1d5db;
+        padding-bottom: 6px;
+        margin-bottom: 8px;
+      }
+      .brand-title {
+        font-size: 14px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: #40233F;
+        text-transform: uppercase;
+      }
+      .doc-label {
+        font-size: 11px;
+        font-weight: 700;
+        color: #4b5563;
+        text-transform: uppercase;
+      }
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .meta-item {
+        background: #f9fafb;
+        border: 1px solid #e5e7eb;
+        border-radius: 4px;
+        padding: 5px 8px;
+      }
+      .meta-label {
+        font-size: 9px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #6b7280;
+        letter-spacing: 0.04em;
+      }
+      .meta-value {
+        font-size: 13px;
+        font-weight: 800;
+        color: #111827;
+        margin-top: 2px;
+        word-break: break-word;
+      }
+      .img-block {
+        margin-bottom: 14px;
+        text-align: center;
+        page-break-inside: avoid;
+      }
+      .img-caption {
+        font-size: 12px;
+        color: #374151;
+        margin-bottom: 6px;
+        text-align: left;
+      }
+      .img-block img {
+        max-width: 100%;
+        max-height: 225mm;
+        object-fit: contain;
+        border: 1px solid #d1d5db;
+        border-radius: 4px;
+      }
+      @media print {
+        .no-print { display: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header-card">
+      <div class="brand-row">
+        <span class="brand-title">Giriraj City Garments</span>
+        <span class="doc-label">Customer Design Reference</span>
+      </div>
+      <div class="meta-grid">
+        <div class="meta-item">
+          <div class="meta-label">Name</div>
+          <div class="meta-value">${escapePrintHtml(c.customerName || '—')}</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Order No</div>
+          <div class="meta-value">${escapePrintHtml(order.id || '—')}</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">R.No</div>
+          <div class="meta-value">${escapePrintHtml(rNoDisplay)}</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Phone No</div>
+          <div class="meta-value">${escapePrintHtml(c.primaryPhone || '—')}</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Due Date</div>
+          <div class="meta-value">${escapePrintHtml(dueDateFormatted)}</div>
+        </div>
+      </div>
+    </div>
+    ${imagesHtml}
+    <script>
+      (function () {
+        var imgs = Array.prototype.slice.call(document.images || []);
+        var remaining = imgs.length;
+        var printed = false;
+        function triggerPrint() {
+          if (printed) return;
+          printed = true;
+          setTimeout(function () { window.focus(); window.print(); }, 150);
+        }
+        if (remaining === 0) { triggerPrint(); return; }
+        imgs.forEach(function (img) {
+          if (img.complete) {
+            remaining--;
+            if (remaining <= 0) triggerPrint();
+          } else {
+            img.addEventListener('load', function () { remaining--; if (remaining <= 0) triggerPrint(); });
+            img.addEventListener('error', function () { remaining--; if (remaining <= 0) triggerPrint(); });
+          }
+        });
+        setTimeout(triggerPrint, 3500);
+      })();
+    </script>
+  </body>
+</html>`;
+
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
 }
 
 export function getAllOrderReferenceImages(order: Order | null | undefined): OrderReferenceImage[] {
@@ -64,6 +254,7 @@ export const OrderReferenceImageSection: React.FC<OrderReferenceImageSectionProp
   title = 'DESIGN / GARMENT REFERENCE IMAGE',
   subtitle = 'Optional — upload or capture customer reference photos (JPG, PNG, WEBP up to 15 MB). Stored in MongoDB Atlas.',
   readOnly = false,
+  allowPrint = false,
 }) => {
   const uploadInputRef = useRef<HTMLInputElement | null>(null);
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
@@ -256,9 +447,21 @@ export const OrderReferenceImageSection: React.FC<OrderReferenceImageSectionProp
           </div>
         </div>
         {images.length > 0 && (
-          <span className="px-2.5 py-0.5 rounded-full bg-[#F5F1F7] border border-[#E8DFEA] text-[11px] font-black text-[#70416F]">
-            {images.length} Image{images.length === 1 ? '' : 's'} Attached
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="px-2.5 py-0.5 rounded-full bg-[#F5F1F7] border border-[#E8DFEA] text-[11px] font-black text-[#70416F]">
+              {images.length} Image{images.length === 1 ? '' : 's'} Attached
+            </span>
+            {allowPrint && (
+              <button
+                type="button"
+                onClick={() => printOrderReferenceImages(order, images)}
+                className="h-8 px-3 rounded-lg bg-[#70416F] hover:bg-[#40233F] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print Image</span>
+              </button>
+            )}
+          </div>
         )}
       </div>
 
@@ -451,6 +654,18 @@ export const OrderReferenceImageSection: React.FC<OrderReferenceImageSectionProp
                     <Eye className="w-3 h-3" />
                     <span>View</span>
                   </button>
+
+                  {allowPrint && (
+                    <button
+                      type="button"
+                      onClick={() => printOrderReferenceImages(order, [img])}
+                      className="h-7 px-2.5 rounded-md bg-[#70416F] hover:bg-[#40233F] text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                      title="Print Reference Image"
+                    >
+                      <Printer className="w-3 h-3" />
+                      <span>Print</span>
+                    </button>
+                  )}
 
                   {!readOnly && (
                     <>
