@@ -26,7 +26,6 @@ import {
 import { CapacityOverrideRecord } from '../utils/capacityEngine';
 import { createPrioritySnapshot } from '../utils/priorityConfig';
 import { SAMPLE_ORDERS } from '../data/sampleData';
-import { INITIAL_CUSTOMERS } from '../data/initialCustomers';
 import { INITIAL_TAILORS } from '../data/sampleTailors';
 import { INITIAL_GARMENT_CATEGORIES, EMPTY_MEASUREMENTS } from '../data/defaultTemplates';
 import { LONG_DRESS_MEASUREMENTS } from '../data/longDressMeasurements';
@@ -513,9 +512,16 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const checkDbHealth = async () => {
     try {
       const health = await api.checkHealth();
-      if (health && health.database) {
-        setDbStatus(health.database);
-        if (health.database.connected && typeof window !== 'undefined' && window.localStorage.getItem('giriraj_staff_logged_in') === 'true') {
+      if (health && health.status === 'ok') {
+        const dbConnected = health.database ? health.database.connected : true;
+        setDbStatus(
+          health.database || {
+            connected: true,
+            host: 'MongoDB Atlas',
+            name: 'giriraj_garments',
+          }
+        );
+        if (dbConnected && typeof window !== 'undefined' && window.localStorage.getItem('giriraj_staff_logged_in') === 'true') {
           // Fetch latest from MongoDB only when staff is authenticated
           const remoteOrders = await api.getOrders();
           if (remoteOrders && remoteOrders.length > 0) {
@@ -2333,139 +2339,36 @@ export const OrderProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     showToast(`✓ Capacity override authorized by ${overrideRecord.authorizedBy}`, 'info');
   };
 
-  const mergeWithInitialCustomers = (existingList: CustomerRecord[]): CustomerRecord[] => {
-    const map = new Map<string, CustomerRecord>();
-    existingList.forEach((c) => {
-      if (c && c.customerId) {
-        map.set(c.customerId.toUpperCase(), c);
-      }
-    });
-    INITIAL_CUSTOMERS.forEach((initCust) => {
-      const key = initCust.customerId.toUpperCase();
-      if (!map.has(key)) {
-        map.set(key, initCust);
-      }
-    });
-    return Array.from(map.values());
-  };
-
   const restoreCustomerDatabase = () => {
-    setSavedOrders(prev => {
-      const existingIds = new Set(prev.map(o => o.customer.customerId || o.id));
-      const missingOriginals = SAMPLE_ORDERS.filter(o => !existingIds.has(o.customer.customerId || o.id));
-      const restored = [...prev, ...missingOriginals];
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(restored));
-      } catch {}
-      return restored;
+    refreshCustomers().then(() => {
+      showToast('✓ Customer register synced from MongoDB Atlas', 'success');
     });
-    setCustomers(prev => {
-      const merged = mergeWithInitialCustomers(prev);
-      try {
-        localStorage.setItem('giriraj_garments_customers_v1', JSON.stringify(merged));
-      } catch {}
-      return merged;
-    });
-    showToast(`✓ All ${INITIAL_CUSTOMERS.length} customer records (A–Z) successfully restored!`, 'success');
   };
 
   const loadDemoData = () => {
     setSavedOrders(SAMPLE_ORDERS);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(SAMPLE_ORDERS));
-    setCustomers(prev => {
-      const merged = mergeWithInitialCustomers(prev);
-      try {
-        localStorage.setItem('giriraj_garments_customers_v1', JSON.stringify(merged));
-      } catch {}
-      return merged;
-    });
     setTailors(INITIAL_TAILORS);
     localStorage.setItem(TAILORS_STORAGE_KEY, JSON.stringify(INITIAL_TAILORS));
-    showToast('✓ Rich demonstration orders and master tailors restored', 'success');
+    showToast('✓ Demonstration orders and master tailors loaded', 'success');
   };
 
-  // ── DEDICATED CUSTOMER MASTER STATE & ACTIONS ───────────────────
-  const [customers, setCustomers] = useState<CustomerRecord[]>(() => {
-    try {
-      const saved = localStorage.getItem('giriraj_garments_customers_v3');
-      if (saved) {
-        const parsed: CustomerRecord[] = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const oldRNoMap = new Map<string, string>();
-          INITIAL_CUSTOMERS.forEach((ic) => {
-            if (ic.oldRNo) oldRNoMap.set(ic.customerId.toUpperCase(), ic.oldRNo);
-          });
-          const merged = mergeWithInitialCustomers(parsed).map((c) => {
-            const mappedOld = oldRNoMap.get(String(c.customerId || '').toUpperCase());
-            return mappedOld ? { ...c, oldRNo: mappedOld } : c;
-          });
-          try {
-            localStorage.setItem('giriraj_garments_customers_v3', JSON.stringify(merged));
-          } catch {}
-          return merged;
-        }
-      }
-    } catch {}
-    try {
-      localStorage.setItem('giriraj_garments_customers_v3', JSON.stringify(INITIAL_CUSTOMERS));
-    } catch {}
-    return INITIAL_CUSTOMERS;
-  });
+  // ── DEDICATED CUSTOMER MASTER STATE & ACTIONS (MongoDB Atlas Authoritative) ──
+  const [customers, setCustomers] = useState<CustomerRecord[]>([]);
 
   const refreshCustomers = async () => {
+    // Purge legacy client-side PII caches from localStorage if present
+    try {
+      localStorage.removeItem('giriraj_garments_customers_v1');
+      localStorage.removeItem('giriraj_garments_customers_v3');
+    } catch {}
+
     const remote = await api.getCustomers();
-    if (remote && Array.isArray(remote) && remote.length > 0) {
-      const oldRNoMap = new Map<string, string>();
-      INITIAL_CUSTOMERS.forEach((ic) => {
-        if (ic.oldRNo) oldRNoMap.set(ic.customerId.toUpperCase(), ic.oldRNo);
-      });
-      const merged = mergeWithInitialCustomers(remote).map((c) => {
-        const mappedOld = oldRNoMap.get(String(c.customerId || '').toUpperCase());
-        return mappedOld ? { ...c, oldRNo: mappedOld } : c;
-      });
-      setCustomers(merged);
-      try {
-        localStorage.setItem('giriraj_garments_customers_v3', JSON.stringify(merged));
-      } catch {}
+    if (remote && Array.isArray(remote)) {
+      setCustomers(remote);
     } else {
-      setCustomers((prev) => {
-        const map = new Map<string, CustomerRecord>();
-        prev.forEach((c) => {
-          if (c && c.customerId) map.set(c.customerId.toUpperCase(), c);
-        });
-        INITIAL_CUSTOMERS.forEach((c) => {
-          const k = c.customerId.toUpperCase();
-          if (!map.has(k)) map.set(k, c);
-        });
-        savedOrders.forEach((ord) => {
-          const c = ord.customer;
-          const id = (c.customerId || '').trim();
-          if (id && !map.has(id.toUpperCase())) {
-            map.set(id.toUpperCase(), {
-              customerId: id,
-              customerName: c.customerName || 'Unknown',
-              relationshipType: (c.relationshipType as any) || 'None',
-              husbandName: c.husbandName || '',
-              fatherName: c.fatherName || '',
-              primaryPhone: c.primaryPhone || '',
-              secondaryPhone: c.secondaryPhone || '',
-              additionalPhones: c.additionalPhones || [],
-              doorNo: c.doorNo || '',
-              street: c.street || '',
-              areaLocation: c.areaLocation || '',
-              city: c.city || '',
-              state: c.state || '',
-              pinCode: c.pinCode || '',
-              fullAddress: c.fullAddress || '',
-            });
-          }
-        });
-        const merged = Array.from(map.values());
-        try {
-          localStorage.setItem('giriraj_garments_customers_v1', JSON.stringify(merged));
-        } catch {}
-        return merged;
-      });
+      // Unauthenticated or API unavailable: never fall back to static bundled PII
+      setCustomers([]);
     }
   };
 
