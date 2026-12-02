@@ -1,6 +1,6 @@
 import { CustomerRecord } from '../types/order';
-import rawCustomers from './initialCustomers.json';
 
-// Rebuilt Master Customer Register from data.zip (Blouse = B, Chudi = C, duplicates preserved in exact order)
-// Total: 4467
-export const INITIAL_CUSTOMERS: CustomerRecord[] = rawCustomers as CustomerRecord[];
+// SECURITY (Stage 02 F-02): Customer PII must NEVER be bundled into frontend JavaScript.
+// MongoDB Atlas (/api/customers) is the single authoritative source of customer records.
+// For server-side reconciliation/import, use scripts/importInitialCustomersToMongo.ts.
+export const INITIAL_CUSTOMERS: CustomerRecord[] = [];

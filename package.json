@@ -9,7 +9,7 @@
     "server": "tsx server/index.ts",
     "seed": "tsx server/seedDatabase.ts",
     "dev:all": "concurrently \"npm run dev:server\" \"npm run dev\"",
-    "build": "tsc && vite build",
+    "build": "tsc && vite build && node -e \"import('fs').then(f=>{try{f.unlinkSync('dist/sitemap.xml')}catch{}})\"",
     "start": "tsx server/index.ts",
     "preview": "vite preview"
   },

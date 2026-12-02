@@ -9,6 +9,7 @@ export interface ITailorDoc extends Document {
   defaultPieceRate: number;
   availability: 'Available' | 'Busy' | 'On Leave';
   active: boolean;
+  branchId?: string;
   notes?: string;
   createdAt: Date;
   updatedAt: Date;
@@ -24,6 +25,7 @@ const TailorSchema: Schema = new Schema(
     defaultPieceRate: { type: Number, default: 250 },
     availability: { type: String, enum: ['Available', 'Busy', 'On Leave'], default: 'Available' },
     active: { type: Boolean, default: true },
+    branchId: { type: String, default: 'BR-001', index: true },
     notes: { type: String, default: '' },
   },
   {

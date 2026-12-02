@@ -4,7 +4,24 @@ export type MediaCategory =
   | 'ORDER_REFERENCE'
   | 'CATALOG_PRODUCT'
   | 'DESIGN_STUDIO'
-  | 'ATTACHMENT';
+  | 'ATTACHMENT'
+  | 'HERO_BANNER'
+  | 'CATEGORY_BANNER'
+  | 'COLLECTION_COVER'
+  | 'PROMO_BANNER'
+  | 'EDITORIAL'
+  | 'BRAND_ASSET'
+  | 'INVENTORY_REFERENCE';
+
+export const PUBLIC_MEDIA_CATEGORIES: MediaCategory[] = [
+  'CATALOG_PRODUCT',
+  'HERO_BANNER',
+  'CATEGORY_BANNER',
+  'COLLECTION_COVER',
+  'PROMO_BANNER',
+  'EDITORIAL',
+  'BRAND_ASSET',
+];
 
 export interface IMediaAssetDoc extends Document {
   fileId: string;
@@ -24,7 +41,10 @@ export interface IMediaAssetDoc extends Document {
   customerId: string;
   category: MediaCategory;
   title: string;
+  altText: string;
   notes: string;
+  tags: string[];
+  usageRefs: string[];
   width?: number;
   height?: number;
   isDeleted: boolean;
@@ -60,12 +80,27 @@ const MediaAssetSchema = new Schema<IMediaAssetDoc>(
     customerId: { type: String, default: '', index: true },
     category: {
       type: String,
-      enum: ['ORDER_REFERENCE', 'CATALOG_PRODUCT', 'DESIGN_STUDIO', 'ATTACHMENT'],
+      enum: [
+        'ORDER_REFERENCE',
+        'CATALOG_PRODUCT',
+        'DESIGN_STUDIO',
+        'ATTACHMENT',
+        'HERO_BANNER',
+        'CATEGORY_BANNER',
+        'COLLECTION_COVER',
+        'PROMO_BANNER',
+        'EDITORIAL',
+        'BRAND_ASSET',
+        'INVENTORY_REFERENCE',
+      ],
       default: 'ORDER_REFERENCE',
       index: true,
     },
     title: { type: String, default: '' },
+    altText: { type: String, default: '' },
     notes: { type: String, default: '' },
+    tags: { type: [String], default: [] },
+    usageRefs: { type: [String], default: [] },
     width: { type: Number },
     height: { type: Number },
     isDeleted: { type: Boolean, default: false, index: true },
