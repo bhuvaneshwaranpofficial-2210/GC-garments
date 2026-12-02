@@ -18,7 +18,7 @@ export const GCG_FAQ_ITEMS: FaqEntry[] = [
   },
   {
     q: 'Can customers customise blouse and kurthi designs online?',
-    a: 'Yes. Our interactive Design Studio lets you select garment silhouette, fabric, colour, front neck, back neck, sleeve style, sleeve length, border, lining, and embellishments with live front, back, and side previews before handing off to tailoring.',
+    a: 'Yes. During Guided Custom Tailoring, you can select your garment silhouette, neckline, sleeve style, lining, fabric, and fit preferences, and upload reference photos directly to our master cutters and tailors.',
   },
   {
     q: 'How do customers submit measurements?',

@@ -2,9 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <link rel="icon" type="image/png" href="/brand/giriraj-primary-logo.png" />
+    <link rel="apple-touch-icon" href="/brand/giriraj-primary-logo.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Discover thoughtfully designed Indian ethnic wear and personalised tailoring at Giriraj City Garments. Explore collections, customise your designs and experience a fit made for you." />
+    <meta name="description" content="Discover thoughtfully designed Indian ethnic wear and personalised tailoring at Giriraj City Garments. Explore collections, customise your fit and experience bespoke craftsmanship." />
     <link rel="canonical" href="https://girirajcitygarments.com/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Giriraj City Garments" />
@@ -13,7 +14,7 @@
     <meta property="og:description" content="Discover thoughtfully designed Indian ethnic wear and personalised tailoring at Giriraj City Garments. Your Style. Your Fit. Your Comfort. Our Satisfaction." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Giriraj City Garments | Indian Ethnic Wear & Custom Tailoring" />
-    <meta name="twitter:description" content="Thoughtfully crafted Indian ethnic wear, bespoke blouse & kurthi tailoring, and interactive Design Studio." />
+    <meta name="twitter:description" content="Thoughtfully crafted Indian ethnic wear and bespoke blouse & kurthi tailoring at Giriraj City Garments." />
     <title>Giriraj City Garments | Indian Ethnic Wear & Custom Tailoring</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,35 +42,91 @@
         }
       ]
     </script>
+    <style>
+      @keyframes gcgShimmer {
+        0% { background-position: -200% 0; }
+        100% { background-position: 200% 0; }
+      }
+      @keyframes gcgPulseBar {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(250%); }
+      }
+      .gcg-shell-header { background: rgba(255,255,255,0.96); border-bottom: 1px solid #DED5CA; }
+      .gcg-shell-nav a { color: #625C57; text-decoration: none; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 500; }
+      .gcg-shell-nav a:hover { color: #571B2A; }
+      .gcg-shell-hero {
+        background: linear-gradient(135deg, #571B2A 0%, #3E111E 100%);
+        color: #F8F5EF;
+        border: 1px solid rgba(185,154,103,0.35);
+        padding: 44px 36px;
+        position: relative;
+        overflow: hidden;
+      }
+      .gcg-shell-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; list-style: none; padding: 0; margin: 24px 0 0; }
+      .gcg-shell-card { background: #FFFFFF; border: 1px solid #DED5CA; padding: 20px; transition: border-color .2s; }
+      .gcg-shell-card a { color: #571B2A; text-decoration: none; font-weight: 600; display: block; margin-bottom: 6px; }
+      .gcg-shell-skel {
+        height: 180px;
+        background: linear-gradient(90deg, #EFE9DF 25%, #F8F5EF 50%, #EFE9DF 75%);
+        background-size: 200% 100%;
+        animation: gcgShimmer 1.6s infinite linear;
+        border: 1px solid #E3DBD0;
+      }
+      .gcg-shell-bar-track { width: 220px; height: 2px; background: rgba(255,255,255,0.2); overflow: hidden; margin-top: 20px; }
+      .gcg-shell-bar-fill { width: 45%; height: 100%; background: #B99A67; animation: gcgPulseBar 1.4s infinite ease-in-out; }
+    </style>
   </head>
   <body class="bg-[#F8F5EF] text-[#292625] antialiased min-h-screen selection:bg-[#DED5CA] selection:text-[#571B2A]">
     <div id="root">
-      <header style="padding:16px 24px;border-bottom:1px solid #DED5CA;display:flex;justify-content:space-between;align-items:center;font-family:'DM Sans',sans-serif;">
-        <a href="/" style="font-weight:700;color:#571B2A;text-decoration:none;">Giriraj City Garments</a>
-        <nav aria-label="Primary">
-          <a href="/shop">Shop</a> ·
-          <a href="/collections">Collections</a> ·
-          <a href="/custom-tailoring">Custom Tailoring</a> ·
-          <a href="/design-studio">Design Studio</a> ·
-          <a href="/about">Our Story</a> ·
-          <a href="/faq">FAQ</a> ·
-          <a href="/contact">Contact</a>
-        </nav>
+      <div style="background:#3E111E;color:#F8F5EF;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;padding:6px 24px;border-bottom:1px solid rgba(185,154,103,0.3);font-family:'DM Sans',sans-serif;">
+        YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.
+      </div>
+      <header class="gcg-shell-header" style="padding:14px 24px;font-family:'DM Sans',sans-serif;">
+        <div style="max-width:1280px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
+          <a href="/" style="display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#4A101E;">
+            <svg viewBox="0 0 120 120" fill="none" style="width:36px;height:36px;" aria-hidden="true">
+              <path d="M84 36H34C27.3726 36 22 41.3726 22 48V72C22 78.6274 27.3726 84 34 84H86C92.6274 84 98 78.6274 98 72V60H64" stroke="#4A101E" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M72 28V24C72 17.3726 66.6274 12 60 12H52C45.3726 12 40 17.3726 40 24V96C40 102.627 45.3726 108 52 108H60C66.6274 108 72 102.627 72 96V60H54" stroke="#4A101E" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>
+              <strong style="display:block;font-family:'DM Serif Display',serif;font-size:1.25rem;letter-spacing:0.08em;line-height:1;color:#4A101E;">GIRIRAJ</strong>
+              <span style="display:block;font-size:9px;letter-spacing:0.24em;text-transform:uppercase;color:#4A101E;margin-top:2px;">CITY GARMENTS</span>
+            </span>
+          </a>
+          <nav class="gcg-shell-nav" aria-label="Primary" style="display:flex;gap:20px;flex-wrap:wrap;">
+            <a href="/shop">Shop</a>
+            <a href="/collections">Collections</a>
+            <a href="/custom-tailoring">Custom Tailoring</a>
+            <a href="/about">Our Story</a>
+            <a href="/faq">FAQ</a>
+            <a href="/contact">Contact</a>
+          </nav>
+        </div>
       </header>
-      <main style="max-width:1120px;margin:32px auto;padding:0 24px;font-family:'DM Sans',sans-serif;line-height:1.6;">
-        <section>
-          <p style="font-size:0.8rem;letter-spacing:0.16em;text-transform:uppercase;color:#B99A67;font-weight:600;">YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.</p>
-          <h1 style="font-family:'DM Serif Display',serif;font-size:2.2rem;color:#571B2A;">Indian Fashion, Thoughtfully Crafted and Tailored to You.</h1>
-          <p>Discover curated Indian ethnic wear — Gagra Tops, Skirt Tops, Jean Tops, Kurthis, Short Tops, Long Tops, Anarkalis, Frocks, and Sarees — paired with precision custom blouse and garment tailoring at Giriraj City Garments.</p>
+      <main style="max-width:1280px;margin:28px auto;padding:0 24px 48px;font-family:'DM Sans',sans-serif;line-height:1.6;">
+        <section class="gcg-shell-hero">
+          <p style="font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:#B99A67;font-weight:700;margin:0 0 10px;">YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.</p>
+          <h1 style="font-family:'DM Serif Display',serif;font-size:clamp(1.9rem,3.6vw,2.85rem);line-height:1.15;color:#FFFFFF;margin:0 0 14px;max-width:740px;">Indian Fashion, Thoughtfully Crafted and Tailored to You.</h1>
+          <p style="color:#DED5CA;max-width:680px;font-size:0.95rem;margin:0 0 22px;">Discover curated Indian ethnic wear — Gagra Tops, Skirt Tops, Jean Tops, Kurthis, Short Tops, Long Tops, Anarkalis, Frocks, and Sarees — paired with precision custom blouse and garment tailoring at Giriraj City Garments.</p>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <a href="/shop" style="background:#B99A67;color:#292625;padding:10px 22px;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;">Explore Collections</a>
+            <a href="/custom-tailoring" style="border:1px solid rgba(222,213,202,0.65);color:#F8F5EF;padding:10px 22px;font-size:12px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;">Book Custom Tailoring</a>
+          </div>
+          <div class="gcg-shell-bar-track" aria-hidden="true"><div class="gcg-shell-bar-fill"></div></div>
         </section>
-        <section>
-          <h2>Explore Giriraj City Garments</h2>
-          <ul>
-            <li><a href="/shop"><strong>Shop Ready-to-Wear &amp; Ethnic Collections:</strong></a> Curated sarees, kurthis, anarkalis, and fusion sets with detailed fabric and fit guidance.</li>
-            <li><a href="/custom-tailoring"><strong>Guided Custom Tailoring:</strong></a> Step-by-step garment selection, personal measurements, transparent quotations, and milestone tracking.</li>
-            <li><a href="/design-studio"><strong>Interactive Design Studio:</strong></a> Customise silhouettes, necklines, sleeves, borders, linings, and embellishments with live visual previews.</li>
-            <li><a href="/faq"><strong>Tailoring &amp; Ordering FAQ:</strong></a> Answers on custom blouse stitching, measurement submissions, bulk orders, and delivery.</li>
+        <section style="margin-top:32px;">
+          <h2 style="font-family:'DM Serif Display',serif;font-size:1.45rem;color:#571B2A;margin:0;">Explore Giriraj City Garments</h2>
+          <ul class="gcg-shell-grid">
+            <li class="gcg-shell-card"><a href="/shop">Shop Ready-to-Wear &amp; Ethnic Collections</a><span style="font-size:0.85rem;color:#625C57;">Curated sarees, kurthis, anarkalis, and fusion sets with detailed fabric and fit guidance.</span></li>
+            <li class="gcg-shell-card"><a href="/custom-tailoring">Guided Custom Tailoring</a><span style="font-size:0.85rem;color:#625C57;">Step-by-step garment selection, personal measurements, transparent quotations, and milestone tracking.</span></li>
+            <li class="gcg-shell-card"><a href="/faq">Tailoring &amp; Ordering FAQ</a><span style="font-size:0.85rem;color:#625C57;">Answers on custom blouse stitching, measurement submissions, bulk orders, and delivery.</span></li>
           </ul>
+        </section>
+        <section style="margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;" aria-hidden="true">
+          <div class="gcg-shell-skel"></div>
+          <div class="gcg-shell-skel"></div>
+          <div class="gcg-shell-skel"></div>
+          <div class="gcg-shell-skel"></div>
         </section>
       </main>
     </div>
