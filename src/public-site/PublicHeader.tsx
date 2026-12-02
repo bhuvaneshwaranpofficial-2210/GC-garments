@@ -14,16 +14,19 @@ import { BrandLogo } from '../components/BrandLogo';
 export type PublicPage =
   | 'HOME'
   | 'SHOP'
+  | 'COLLECTIONS'
   | 'DESIGN_STUDIO'
   | 'TAILORING'
   | 'TRACKING'
   | 'BULK'
   | 'ABOUT'
   | 'CONTACT'
+  | 'FAQ'
   | 'ACCOUNT'
   | 'CART'
   | 'CHECKOUT'
-  | 'PRODUCT';
+  | 'PRODUCT'
+  | 'NOT_FOUND';
 
 interface PublicHeaderProps {
   activePage: PublicPage;
@@ -56,15 +59,14 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
 
-  const navLinks: { id: PublicPage; label: string; hasMega?: boolean }[] = [
-    { id: 'HOME', label: 'Home' },
-    { id: 'SHOP', label: 'New Arrivals', hasMega: true },
-    { id: 'DESIGN_STUDIO', label: 'Design Studio' },
-    { id: 'TAILORING', label: 'Custom Tailoring' },
-    { id: 'TRACKING', label: 'Track Order' },
-    { id: 'BULK', label: 'Bulk Enquiries' },
-    { id: 'ABOUT', label: 'About Us' },
-    { id: 'CONTACT', label: 'Contact' },
+  const navLinks: { id: PublicPage; href: string; label: string; hasMega?: boolean }[] = [
+    { id: 'HOME', href: '/', label: 'Home' },
+    { id: 'SHOP', href: '/shop', label: 'Shop' },
+    { id: 'COLLECTIONS', href: '/collections', label: 'Collections', hasMega: true },
+    { id: 'TAILORING', href: '/custom-tailoring', label: 'Custom Tailoring' },
+    { id: 'DESIGN_STUDIO', href: '/design-studio', label: 'Design Studio' },
+    { id: 'ABOUT', href: '/about', label: 'Our Story' },
+    { id: 'CONTACT', href: '/contact', label: 'Contact' },
   ];
 
   const handleNav = (page: PublicPage) => {
@@ -79,27 +81,41 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
       className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#DED5CA]"
       onMouseLeave={() => setMegaMenuOpen(false)}
     >
-      {/* Top Utility Bar */}
       <div className="bg-[#3E111E] text-[#F8F5EF] text-[11px] py-1.5 px-4 md:px-8 border-b border-[#B99A67]/30 flex flex-wrap items-center justify-between gap-2">
         <span className="tracking-[0.14em] uppercase font-medium">
-          Giriraj City Garments — Contemporary Indian Women&apos;s Fashion &amp; Bespoke Atelier
+          YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.
         </span>
-        <button
-          type="button"
-          onClick={() => handleNav('CONTACT')}
-          className="hidden sm:inline-flex items-center gap-1.5 text-[#B99A67] hover:text-white transition-colors cursor-pointer"
-        >
-          <Phone className="w-3 h-3" />
-          <span>Need a customised fit? Speak with Giriraj</span>
-        </button>
+        <div className="hidden sm:inline-flex items-center gap-4">
+          <a
+            href="/track-order"
+            onClick={(e) => { e.preventDefault(); handleNav('TRACKING'); }}
+            className="text-[#DED5CA] hover:text-white transition-colors"
+          >
+            Track Order
+          </a>
+          <a
+            href="/faq"
+            onClick={(e) => { e.preventDefault(); handleNav('FAQ'); }}
+            className="text-[#DED5CA] hover:text-white transition-colors"
+          >
+            FAQ
+          </a>
+          <a
+            href="/contact"
+            onClick={(e) => { e.preventDefault(); handleNav('CONTACT'); }}
+            className="inline-flex items-center gap-1.5 text-[#B99A67] hover:text-white transition-colors"
+          >
+            <Phone className="w-3 h-3" />
+            <span>Speak with Giriraj</span>
+          </a>
+        </div>
       </div>
 
       <div className="max-w-[1360px] mx-auto px-5 md:px-8 h-16 flex items-center justify-between gap-4">
-        {/* Brand Logo */}
-        <button
-          type="button"
-          onClick={() => handleNav('HOME')}
-          className="text-left cursor-pointer shrink-0"
+        <a
+          href="/"
+          onClick={(e) => { e.preventDefault(); handleNav('HOME'); }}
+          className="text-left shrink-0"
         >
           <span className="hidden sm:inline-flex">
             <BrandLogo variant="horizontal" />
@@ -107,17 +123,19 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
           <span className="inline-flex sm:hidden">
             <BrandLogo variant="compact" />
           </span>
-        </button>
+        </a>
 
-        {/* Desktop Navigation */}
-        <nav className="hidden lg:flex items-center gap-6">
+        <nav aria-label="Primary Navigation" className="hidden lg:flex items-center gap-6">
           {navLinks.map((link) => (
-            <button
+            <a
               key={link.id}
-              type="button"
+              href={link.href}
               onMouseEnter={() => setMegaMenuOpen(Boolean(link.hasMega))}
-              onClick={() => handleNav(link.id)}
-              className={`text-[12px] uppercase tracking-[0.12em] transition-colors cursor-pointer py-1 inline-flex items-center gap-1 ${
+              onClick={(e) => {
+                e.preventDefault();
+                handleNav(link.id);
+              }}
+              className={`text-[12px] uppercase tracking-[0.12em] transition-colors py-1 inline-flex items-center gap-1 ${
                 activePage === link.id
                   ? 'text-[#571B2A] font-semibold border-b border-[#B99A67]'
                   : 'text-[#625C57] hover:text-[#571B2A] font-medium'
@@ -125,36 +143,35 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
             >
               <span>{link.label}</span>
               {link.hasMega && <ChevronDown className="w-3.5 h-3.5" />}
-            </button>
+            </a>
           ))}
         </nav>
 
-        {/* Right Actions */}
         <div className="flex items-center gap-2 sm:gap-3">
-          <button
-            type="button"
-            onClick={() => handleNav('SHOP')}
-            className="p-2 text-[#625C57] hover:text-[#571B2A] transition-colors cursor-pointer"
+          <a
+            href="/shop"
+            onClick={(e) => { e.preventDefault(); handleNav('SHOP'); }}
+            className="p-2 text-[#625C57] hover:text-[#571B2A] transition-colors"
             aria-label="Search collections"
           >
             <Search className="w-5 h-5" />
-          </button>
+          </a>
 
-          <button
-            type="button"
-            onClick={() => handleNav('ACCOUNT')}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-[13px] font-medium text-[#292625] hover:text-[#571B2A] transition-colors cursor-pointer"
+          <a
+            href="/account"
+            onClick={(e) => { e.preventDefault(); handleNav('ACCOUNT'); }}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 text-[13px] font-medium text-[#292625] hover:text-[#571B2A] transition-colors"
           >
             <User className="w-4 h-4 text-[#571B2A]" />
             <span className="hidden sm:inline">
               {loggedInCustomerName ? loggedInCustomerName.split(' ')[0] : 'Account'}
             </span>
-          </button>
+          </a>
 
-          <button
-            type="button"
-            onClick={() => handleNav('CART')}
-            className="relative p-2 text-[#292625] hover:text-[#571B2A] transition-colors cursor-pointer"
+          <a
+            href="/cart"
+            onClick={(e) => { e.preventDefault(); handleNav('CART'); }}
+            className="relative p-2 text-[#292625] hover:text-[#571B2A] transition-colors"
             aria-label="Shopping Bag"
           >
             <ShoppingBag className="w-5 h-5" />
@@ -163,17 +180,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                 {cartCount}
               </span>
             )}
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenAdmin}
-            className="hidden md:flex items-center gap-1.5 px-3 py-1.5 border border-[#DED5CA] text-xs font-medium text-[#625C57] hover:text-[#571B2A] hover:border-[#571B2A] transition-colors cursor-pointer"
-            title="Open Internal Staff & Admin ERP"
-          >
-            <Shield className="w-3.5 h-3.5" />
-            <span>Staff Portal</span>
-          </button>
+          </a>
 
           <button
             type="button"
@@ -186,7 +193,6 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
         </div>
       </div>
 
-      {/* Desktop Mega-Menu (UI V2 12-Column Editorial Layout) */}
       {megaMenuOpen && (
         <div className="hidden lg:block absolute left-0 right-0 bg-white border-t border-b border-[#DED5CA] shadow-xl py-8 px-8 z-50">
           <div className="max-w-[1360px] mx-auto grid grid-cols-12 gap-8">
@@ -258,7 +264,6 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
         </div>
       )}
 
-      {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="lg:hidden bg-[#FFFFFF] border-t border-[#DED5CA] px-5 py-4 space-y-1">
           {navLinks.map((link) => (

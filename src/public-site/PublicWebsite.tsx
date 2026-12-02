@@ -8,122 +8,135 @@ import { ShopPage, CatalogItem } from './ShopPage';
 import { TailoringPage } from './TailoringPage';
 import { OrderTrackingPage } from './OrderTrackingPage';
 import { CustomerAccountPage } from './CustomerAccountPage';
-import { BulkEnquiryPage, AboutPage, ContactPage, CartPage, CartEntry } from './InfoPages';
+import { BulkEnquiryPage, AboutPage, ContactPage, CartPage, CartEntry, FAQPage, NotFoundPage, GCG_FAQ_ITEMS } from './InfoPages';
 import { CheckoutPage } from './CheckoutPage';
 import { CartDrawer } from './CartDrawer';
 import { ProductDetailPage } from './ProductDetailPage';
 import { DesignStudioPage, DesignStudioConfig } from './DesignStudioPage';
+import {
+  PUBLIC_PAGE_PATHS,
+  PUBLIC_SEO_META,
+  COLLECTION_DEFS,
+  categoryToSlug,
+  parsePublicRoute,
+  applyClientSeo,
+  RouteSeoMeta,
+} from '../utils/seoConfig';
 
 interface PublicWebsiteProps {
   onOpenAdmin: () => void;
 }
 
-const PAGE_PATHS: Record<PublicPage, string> = {
-  HOME: '/',
-  SHOP: '/shop',
-  PRODUCT: '/product',
-  DESIGN_STUDIO: '/design-studio',
-  TAILORING: '/tailoring',
-  TRACKING: '/track',
-  BULK: '/bulk-enquiry',
-  ABOUT: '/about',
-  CONTACT: '/contact',
-  ACCOUNT: '/account',
-  CART: '/cart',
-  CHECKOUT: '/checkout',
-};
-
-const PAGE_TITLES: Record<PublicPage, string> = {
-  HOME: 'Giriraj City Garments — Bespoke Ladies Tailoring & Heritage Atelier',
-  SHOP: 'Collections — Giriraj City Garments',
-  PRODUCT: 'Product Details — Giriraj City Garments',
-  DESIGN_STUDIO: 'Custom Design Studio — Giriraj City Garments',
-  TAILORING: 'Bespoke Tailoring Studio — Giriraj City Garments',
-  TRACKING: 'Track Order — Giriraj City Garments',
-  BULK: 'Bulk Enquiries — Giriraj City Garments',
-  ABOUT: 'About Us — Giriraj City Garments',
-  CONTACT: 'Contact Us — Giriraj City Garments',
-  ACCOUNT: 'Customer Account — Giriraj City Garments',
-  CART: 'Shopping Bag — Giriraj City Garments',
-  CHECKOUT: 'Checkout — Giriraj City Garments',
-};
-
-const PAGE_DESCRIPTIONS: Record<PublicPage, string> = {
-  HOME: 'Contemporary Indian women\'s fashion, ready-to-wear collections, and personalised bespoke tailoring by Giriraj City Garments.',
-  SHOP: 'Explore curated Indian women\'s fashion: Gagra Top, Skirt Top, Jean Top, Kurthi, Short Top, Long Top, Anarkali / Frock, and Sarees.',
-  PRODUCT: 'Detailed craftsmanship, sizing, fabric specifications, and custom-fit tailoring options at Giriraj City Garments.',
-  DESIGN_STUDIO: 'Design your custom garment silhouette, fabric, colour, neck, and sleeve detailing in the Giriraj Design Studio.',
-  TAILORING: 'Guided bespoke tailoring with saved measurement profiles, authoritative quotations, and workshop tracking.',
-  TRACKING: 'Track your Giriraj City Garments tailoring or storefront order in real time.',
-  BULK: 'Submit bulk and institutional tailoring or boutique orders to Giriraj City Garments.',
-  ABOUT: 'Learn about Giriraj City Garments heritage, craftsmanship, and bespoke atelier.',
-  CONTACT: 'Visit or contact Giriraj City Garments for bespoke tailoring and fashion inquiries.',
-  ACCOUNT: 'Manage your Giriraj City Garments profile, saved measurements, and order history.',
-  CART: 'Review your selected garments and proceed to secure checkout.',
-  CHECKOUT: 'Complete your Giriraj City Garments order securely.',
-};
-
-function parseRouteFromLocation(): { page: PublicPage; productId?: string } {
-  if (typeof window === 'undefined') return { page: 'HOME' };
-  const p = window.location.pathname.toLowerCase();
-  if (p.startsWith('/product/')) {
-    return { page: 'PRODUCT', productId: decodeURIComponent(window.location.pathname.slice('/product/'.length)) };
-  }
-  const matched = (Object.keys(PAGE_PATHS) as PublicPage[]).find((k) => PAGE_PATHS[k] === p);
-  return { page: matched || 'HOME' };
-}
-
 export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => {
-  const initialRoute = parseRouteFromLocation();
+  const initialRoute =
+    typeof window !== 'undefined' ? parsePublicRoute(window.location.pathname) : { page: 'HOME' as PublicPage };
   const [activePage, setActivePageState] = useState<PublicPage>(initialRoute.page);
   const [tailoringCategory, setTailoringCategory] = useState<string>('Blouse');
   const [studioDesignConfig, setStudioDesignConfig] = useState<DesignStudioConfig | null>(null);
-  const [selectedShopCategory, setSelectedShopCategory] = useState<string>('ALL');
-  const [trackingOrderId, setTrackingOrderId] = useState<string>('');
+  const [selectedShopCategory, setSelectedShopCategory] = useState<string>(initialRoute.category || 'ALL');
+  const [trackingOrderId, setTrackingOrderId] = useState<string>(initialRoute.orderId || '');
   const [selectedProductId, setSelectedProductId] = useState<string>(initialRoute.productId || '');
 
-  const updateMetaDescription = (page: PublicPage) => {
-    if (typeof document === 'undefined') return;
-    const desc = PAGE_DESCRIPTIONS[page] || PAGE_DESCRIPTIONS.HOME;
-    let meta = document.querySelector('meta[name="description"]');
-    if (!meta) {
-      meta = document.createElement('meta');
-      meta.setAttribute('name', 'description');
-      document.head.appendChild(meta);
+  const buildSeoForState = (page: PublicPage, category?: string, productId?: string): { meta: RouteSeoMeta; extraJsonLd?: Record<string, any> } => {
+    if (page === 'COLLECTIONS' && category && category !== 'ALL') {
+      const slug = categoryToSlug(category);
+      const col = COLLECTION_DEFS.find((c) => c.slug === slug);
+      if (col) {
+        return {
+          meta: {
+            title: `${col.title} | Giriraj City Garments`,
+            description: col.description,
+            canonicalPath: `/collections/${col.slug}`,
+            robots: 'index, follow',
+            breadcrumbs: [
+              { name: 'Home', path: '/' },
+              { name: 'Collections', path: '/collections' },
+              { name: col.title, path: `/collections/${col.slug}` },
+            ],
+          },
+        };
+      }
     }
-    meta.setAttribute('content', desc);
+
+    if (page === 'PRODUCT' && productId) {
+      return {
+        meta: {
+          ...PUBLIC_SEO_META.PRODUCT,
+          canonicalPath: `/products/${encodeURIComponent(productId)}`,
+          breadcrumbs: [
+            { name: 'Home', path: '/' },
+            { name: 'Shop', path: '/shop' },
+            { name: productId, path: `/products/${encodeURIComponent(productId)}` },
+          ],
+        },
+      };
+    }
+
+    if (page === 'FAQ') {
+      return {
+        meta: PUBLIC_SEO_META.FAQ,
+        extraJsonLd: {
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: GCG_FAQ_ITEMS.map((item) => ({
+            '@type': 'Question',
+            name: item.q,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: item.a,
+            },
+          })),
+        },
+      };
+    }
+
+    return { meta: PUBLIC_SEO_META[page] || PUBLIC_SEO_META.HOME };
   };
 
-  const setActivePage = (page: PublicPage, productId?: string) => {
+  const setActivePage = (page: PublicPage, productId?: string, categoryOverride?: string) => {
     setActivePageState(page);
     if (productId) setSelectedProductId(productId);
+    const effectiveCategory = categoryOverride !== undefined ? categoryOverride : selectedShopCategory;
+    if (categoryOverride !== undefined) setSelectedShopCategory(categoryOverride);
+
     if (typeof window !== 'undefined') {
-      const targetUrl = page === 'PRODUCT' && (productId || selectedProductId)
-        ? `/product/${encodeURIComponent(productId || selectedProductId)}`
-        : PAGE_PATHS[page] || '/';
-      if (window.location.pathname !== targetUrl) {
-        window.history.pushState({ page, productId }, '', targetUrl);
+      let targetUrl = PUBLIC_PAGE_PATHS[page] || '/';
+      if (page === 'PRODUCT' && (productId || selectedProductId)) {
+        targetUrl = `/products/${encodeURIComponent(productId || selectedProductId)}`;
+      } else if (page === 'COLLECTIONS' && effectiveCategory && effectiveCategory !== 'ALL') {
+        targetUrl = `/collections/${categoryToSlug(effectiveCategory)}`;
       }
-      document.title = PAGE_TITLES[page] || PAGE_TITLES.HOME;
-      updateMetaDescription(page);
+      if (window.location.pathname !== targetUrl) {
+        window.history.pushState({ page, productId, category: effectiveCategory }, '', targetUrl);
+      }
+      const { meta, extraJsonLd } = buildSeoForState(page, effectiveCategory, productId || selectedProductId);
+      applyClientSeo(meta, extraJsonLd);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSelectShopCategory = (cat: string) => {
-    setSelectedShopCategory(cat || 'ALL');
-    setActivePage('SHOP');
+    const nextCat = cat || 'ALL';
+    if (nextCat === 'ALL') {
+      setActivePage('SHOP', undefined, 'ALL');
+    } else {
+      setActivePage('COLLECTIONS', undefined, nextCat);
+    }
   };
 
   useEffect(() => {
     const onPopState = () => {
-      const next = parseRouteFromLocation();
+      const next = parsePublicRoute(window.location.pathname);
       setActivePageState(next.page);
       if (next.productId) setSelectedProductId(next.productId);
-      document.title = PAGE_TITLES[next.page] || PAGE_TITLES.HOME;
+      setSelectedShopCategory(next.category || 'ALL');
+      if (next.orderId) setTrackingOrderId(next.orderId);
+      const { meta, extraJsonLd } = buildSeoForState(next.page, next.category, next.productId);
+      applyClientSeo(meta, extraJsonLd);
     };
     window.addEventListener('popstate', onPopState);
-    document.title = PAGE_TITLES[activePage] || PAGE_TITLES.HOME;
+    const { meta, extraJsonLd } = buildSeoForState(activePage, selectedShopCategory, selectedProductId);
+    applyClientSeo(meta, extraJsonLd);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
   const [cartDrawerOpen, setCartDrawerOpen] = useState<boolean>(false);
@@ -211,7 +224,7 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
             onOpenProduct={handleOpenProduct}
           />
         )}
-        {activePage === 'SHOP' && (
+        {(activePage === 'SHOP' || activePage === 'COLLECTIONS') && (
           <ShopPage
             initialCategory={selectedShopCategory}
             onAddToCart={handleAddToCart}
@@ -251,6 +264,8 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
         {activePage === 'BULK' && <BulkEnquiryPage />}
         {activePage === 'ABOUT' && <AboutPage />}
         {activePage === 'CONTACT' && <ContactPage />}
+        {activePage === 'FAQ' && <FAQPage onNavigate={setActivePage} />}
+        {activePage === 'NOT_FOUND' && <NotFoundPage onNavigate={setActivePage} />}
         {activePage === 'CART' && (
           <CartPage
             cart={cart}

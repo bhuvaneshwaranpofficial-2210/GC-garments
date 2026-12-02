@@ -27,7 +27,6 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenAd
   return (
     <footer className="bg-[#571B2A] text-[#F8F5EF] pt-16 pb-10 px-5 md:px-8 border-t border-[#3E111E]">
       <div className="max-w-[1360px] mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-10 pb-12 border-b border-[#3E111E]">
-        {/* Brand */}
         <div className="lg:col-span-2 space-y-4">
           <BrandLogo variant="reverse" />
           <p className="text-sm text-[#DED5CA] max-w-sm leading-relaxed">
@@ -64,55 +63,53 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenAd
           </form>
         </div>
 
-        {/* Shop */}
         <div>
           <h4 className="text-xs font-medium uppercase tracking-[0.18em] text-[#B99A67] mb-4">Shop</h4>
           <ul className="space-y-2.5 text-sm text-[#DED5CA]">
-            <li><button onClick={() => nav('SHOP')} className="hover:text-[#FFFFFF] cursor-pointer">New Arrivals</button></li>
-            <li><button onClick={() => nav('SHOP')} className="hover:text-[#FFFFFF] cursor-pointer">Gagra &amp; Skirt Sets</button></li>
-            <li><button onClick={() => nav('SHOP')} className="hover:text-[#FFFFFF] cursor-pointer">Tops &amp; Kurthis</button></li>
-            <li><button onClick={() => nav('SHOP')} className="hover:text-[#FFFFFF] cursor-pointer">Anarkali &amp; Frocks</button></li>
-            <li><button onClick={() => nav('SHOP')} className="hover:text-[#FFFFFF] cursor-pointer">Sarees</button></li>
+            <li><a href="/shop" onClick={(e) => { e.preventDefault(); nav('SHOP'); }} className="hover:text-[#FFFFFF]">Shop All</a></li>
+            <li><a href="/collections" onClick={(e) => { e.preventDefault(); nav('COLLECTIONS'); }} className="hover:text-[#FFFFFF]">Collections</a></li>
+            <li><a href="/collections/kurthi" onClick={(e) => { e.preventDefault(); nav('COLLECTIONS'); }} className="hover:text-[#FFFFFF]">Tops &amp; Kurthis</a></li>
+            <li><a href="/collections/anarkali-frock" onClick={(e) => { e.preventDefault(); nav('COLLECTIONS'); }} className="hover:text-[#FFFFFF]">Anarkali &amp; Frocks</a></li>
+            <li><a href="/collections/saree" onClick={(e) => { e.preventDefault(); nav('COLLECTIONS'); }} className="hover:text-[#FFFFFF]">Sarees</a></li>
           </ul>
         </div>
 
-        {/* About */}
         <div>
           <h4 className="text-xs font-medium uppercase tracking-[0.18em] text-[#B99A67] mb-4">About Giriraj</h4>
           <ul className="space-y-2.5 text-sm text-[#DED5CA]">
-            <li><button onClick={() => nav('ABOUT')} className="hover:text-[#FFFFFF] cursor-pointer">Our Story</button></li>
-            <li><button onClick={() => nav('TAILORING')} className="hover:text-[#FFFFFF] cursor-pointer">Custom Tailoring</button></li>
-            <li><button onClick={() => nav('BULK')} className="hover:text-[#FFFFFF] cursor-pointer">Bulk Enquiries</button></li>
-            <li><button onClick={() => nav('CONTACT')} className="hover:text-[#FFFFFF] cursor-pointer">Store &amp; Contact</button></li>
+            <li><a href="/about" onClick={(e) => { e.preventDefault(); nav('ABOUT'); }} className="hover:text-[#FFFFFF]">Our Story</a></li>
+            <li><a href="/custom-tailoring" onClick={(e) => { e.preventDefault(); nav('TAILORING'); }} className="hover:text-[#FFFFFF]">Custom Tailoring</a></li>
+            <li><a href="/design-studio" onClick={(e) => { e.preventDefault(); nav('DESIGN_STUDIO'); }} className="hover:text-[#FFFFFF]">Design Studio</a></li>
+            <li><a href="/bulk-enquiry" onClick={(e) => { e.preventDefault(); nav('BULK'); }} className="hover:text-[#FFFFFF]">Bulk Enquiries</a></li>
+            <li><a href="/contact" onClick={(e) => { e.preventDefault(); nav('CONTACT'); }} className="hover:text-[#FFFFFF]">Contact Us</a></li>
           </ul>
         </div>
 
-        {/* Customer Service */}
         <div>
           <h4 className="text-xs font-medium uppercase tracking-[0.18em] text-[#B99A67] mb-4">Customer Service</h4>
           <ul className="space-y-2.5 text-sm text-[#DED5CA]">
-            <li><button onClick={() => nav('TRACKING')} className="hover:text-[#FFFFFF] cursor-pointer">Track Order</button></li>
-            <li><button onClick={() => nav('TAILORING')} className="hover:text-[#FFFFFF] cursor-pointer">Measurement Guide</button></li>
-            <li><button onClick={() => nav('ABOUT')} className="hover:text-[#FFFFFF] cursor-pointer">Shipping &amp; Pickup</button></li>
-            <li><button onClick={() => nav('ABOUT')} className="hover:text-[#FFFFFF] cursor-pointer">Returns &amp; Alterations</button></li>
+            <li><a href="/track-order" onClick={(e) => { e.preventDefault(); nav('TRACKING'); }} className="hover:text-[#FFFFFF]">Track Order</a></li>
+            <li><a href="/faq" onClick={(e) => { e.preventDefault(); nav('FAQ'); }} className="hover:text-[#FFFFFF]">FAQ &amp; Tailoring Guide</a></li>
+            <li><a href="/custom-tailoring" onClick={(e) => { e.preventDefault(); nav('TAILORING'); }} className="hover:text-[#FFFFFF]">Measurement Guide</a></li>
+            <li><a href="/about" onClick={(e) => { e.preventDefault(); nav('ABOUT'); }} className="hover:text-[#FFFFFF]">Craftsmanship &amp; Fit</a></li>
           </ul>
         </div>
 
-        {/* Account & Portal */}
         <div>
           <h4 className="text-xs font-medium uppercase tracking-[0.18em] text-[#B99A67] mb-4">Account</h4>
           <ul className="space-y-2.5 text-sm text-[#DED5CA]">
-            <li><button onClick={() => nav('ACCOUNT')} className="hover:text-[#FFFFFF] cursor-pointer">Login / Register</button></li>
-            <li><button onClick={() => nav('ACCOUNT')} className="hover:text-[#FFFFFF] cursor-pointer">My Orders</button></li>
-            <li><button onClick={() => nav('CART')} className="hover:text-[#FFFFFF] cursor-pointer">Shopping Bag</button></li>
+            <li><a href="/account" onClick={(e) => { e.preventDefault(); nav('ACCOUNT'); }} className="hover:text-[#FFFFFF]">Login / Register</a></li>
+            <li><a href="/account/orders" onClick={(e) => { e.preventDefault(); nav('ACCOUNT'); }} className="hover:text-[#FFFFFF]">My Orders</a></li>
+            <li><a href="/cart" onClick={(e) => { e.preventDefault(); nav('CART'); }} className="hover:text-[#FFFFFF]">Shopping Bag</a></li>
             <li className="pt-2">
-              <button
-                onClick={onOpenAdmin}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-3.5 py-1.5 border border-[#B99A67]/60 text-[#F8F5EF] hover:bg-[#3E111E] hover:border-[#B99A67] transition-colors cursor-pointer"
+              <a
+                href="/staff/login"
+                onClick={(e) => { e.preventDefault(); onOpenAdmin(); }}
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-3.5 py-1.5 border border-[#B99A67]/60 text-[#F8F5EF] hover:bg-[#3E111E] hover:border-[#B99A67] transition-colors"
               >
                 <Shield className="w-3.5 h-3.5 text-[#B99A67]" />
-                <span>Staff / Admin ERP</span>
-              </button>
+                <span>Staff Login</span>
+              </a>
             </li>
           </ul>
         </div>
