@@ -1,0 +1,123 @@
+/* GIRIRAJ CITY GARMENTS — MODERN HERITAGE LUXURY DESIGN SYSTEM */
+
+:root {
+  --gcg-burgundy: #571B2A;
+  --gcg-dark-burgundy: #3E111E;
+  --gcg-ivory: #F8F5EF;
+  --gcg-white: #FFFFFF;
+  --gcg-champagne: #B99A67;
+  --gcg-charcoal: #292625;
+  --gcg-warm-gray: #4A4440;
+  --gcg-taupe: #DED5CA;
+  --gcg-border: #E3DBD0;
+
+  --gcg-font-serif: 'DM Serif Display', Georgia, serif;
+  --gcg-font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --gcg-max-width: 1280px;
+  --gcg-transition: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.luxury-root {
+  background-color: var(--gcg-ivory);
+  color: var(--gcg-charcoal);
+  font-family: var(--gcg-font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+.luxury-root h1,
+.luxury-root h2,
+.luxury-root h3,
+.font-luxury-serif {
+  font-family: var(--gcg-font-serif);
+  color: var(--gcg-charcoal);
+  letter-spacing: -0.01em;
+}
+
+.font-luxury-sans {
+  font-family: var(--gcg-font-sans);
+}
+
+.luxury-container {
+  max-width: var(--gcg-max-width);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .luxury-container {
+    padding-left: 2rem;
+    padding-right: 2rem;
+  }
+}
+
+.btn-luxury-primary {
+  background-color: var(--gcg-burgundy);
+  color: var(--gcg-white);
+  font-family: var(--gcg-font-sans);
+  font-weight: 500;
+  font-size: 0.9375rem;
+  padding: 0.75rem 1.75rem;
+  border: 1px solid var(--gcg-burgundy);
+  border-radius: 2px;
+  transition: background-color var(--gcg-transition), border-color var(--gcg-transition);
+  cursor: pointer;
+}
+
+.btn-luxury-primary:hover:not(:disabled) {
+  background-color: var(--gcg-dark-burgundy);
+  border-color: var(--gcg-dark-burgundy);
+}
+
+.btn-luxury-secondary {
+  background-color: transparent;
+  color: var(--gcg-burgundy);
+  font-family: var(--gcg-font-sans);
+  font-weight: 500;
+  font-size: 0.9375rem;
+  padding: 0.75rem 1.75rem;
+  border: 1px solid var(--gcg-burgundy);
+  border-radius: 2px;
+  transition: background-color var(--gcg-transition), color var(--gcg-transition);
+  cursor: pointer;
+}
+
+.btn-luxury-secondary:hover:not(:disabled) {
+  background-color: var(--gcg-burgundy);
+  color: var(--gcg-white);
+}
+
+.input-luxury {
+  background-color: var(--gcg-white);
+  border: 1px solid var(--gcg-border);
+  color: var(--gcg-charcoal);
+  font-family: var(--gcg-font-sans);
+  font-size: 0.9375rem;
+  padding: 0.6875rem 0.875rem;
+  border-radius: 2px;
+  transition: border-color var(--gcg-transition);
+}
+
+.input-luxury:focus {
+  outline: none;
+  border-color: var(--gcg-burgundy);
+}
+
+.card-luxury {
+  background-color: var(--gcg-white);
+  border: 1px solid var(--gcg-border);
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .luxury-root *,
+  .btn-luxury-primary,
+  .btn-luxury-secondary,
+  .input-luxury {
+    transition: none !important;
+    animation: none !important;
+  }
+}

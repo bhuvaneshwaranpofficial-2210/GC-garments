@@ -1,0 +1,50 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Testing & Coverage
+coverage/
+
+# Production Build
+dist/
+build/
+
+# Environment Variables & Secrets
+.env
+.env.local
+.env.*.local
+*.pem
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# Editor & System Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+$RECYCLE.BIN/
+"System Volume Information"/
+
+# Scratch & Archives
+*.zip
+dataset/*.xlsx
+
+cust_data_2/
+cust_data_2_list.txt
+overall_data/
+overall_data_list.txt
+giriraj_all_pages_screenshots/
+*.zip
+.env
+

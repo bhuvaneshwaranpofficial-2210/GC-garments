@@ -1,0 +1,496 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Camera,
+  Upload,
+  Eye,
+  Trash2,
+  RefreshCw,
+  Image as ImageIcon,
+  AlertCircle,
+  Loader2,
+  Tag,
+  ClipboardPaste,
+} from 'lucide-react';
+import { Order, OrderReferenceImage } from '../types/order';
+import { api } from '../services/api';
+import { ImagePreviewModal } from './ImagePreviewModal';
+import { formatDateDDMMYYYY } from '../utils/dateFormat';
+
+const ALLOWED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+const MAX_SIZE_BYTES = 15 * 1024 * 1024; // 15 MB
+
+interface OrderReferenceImageSectionProps {
+  order: Order;
+  onImagesChange: (updater: (prev: OrderReferenceImage[]) => OrderReferenceImage[]) => void;
+  title?: string;
+  subtitle?: string;
+  readOnly?: boolean;
+}
+
+export function getAllOrderReferenceImages(order: Order | null | undefined): OrderReferenceImage[] {
+  if (!order) return [];
+  const map = new Map<string, OrderReferenceImage>();
+
+  if (Array.isArray(order.referenceImages)) {
+    for (const img of order.referenceImages) {
+      if (img && img.url) {
+        map.set(img.id || img.mediaId || img.url, img);
+      }
+    }
+  }
+
+  if (Array.isArray(order.garmentSpecs)) {
+    for (const spec of order.garmentSpecs) {
+      if (Array.isArray(spec.referenceImages)) {
+        for (const img of spec.referenceImages) {
+          if (img && img.url && !map.has(img.id || img.url)) {
+            map.set(img.id || img.url, {
+              ...img,
+              garmentItemId: (img as any).garmentItemId || spec.id,
+              garmentType: (img as any).garmentType || spec.category || spec.title,
+            });
+          }
+        }
+      }
+    }
+  }
+
+  return Array.from(map.values());
+}
+
+export const OrderReferenceImageSection: React.FC<OrderReferenceImageSectionProps> = ({
+  order,
+  onImagesChange,
+  title = 'DESIGN / GARMENT REFERENCE IMAGE',
+  subtitle = 'Optional — upload or capture customer reference photos (JPG, PNG, WEBP up to 15 MB). Stored in MongoDB Atlas.',
+  readOnly = false,
+}) => {
+  const uploadInputRef = useRef<HTMLInputElement | null>(null);
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const replaceInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [selectedGarmentId, setSelectedGarmentId] = useState<string>('');
+  const [notes, setNotes] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [replaceTarget, setReplaceTarget] = useState<OrderReferenceImage | null>(null);
+  const [previewImage, setPreviewImage] = useState<OrderReferenceImage | null>(null);
+
+  const images = getAllOrderReferenceImages(order);
+
+  // Build garment choices from garmentSpecs or active garmentQuantities
+  const garmentOptions: { id: string; label: string }[] = React.useMemo(() => {
+    if (Array.isArray(order.garmentSpecs) && order.garmentSpecs.length > 0) {
+      return order.garmentSpecs.map((s, idx) => ({
+        id: s.id,
+        label: s.title || `${s.category || 'Garment'} ${idx + 1}`,
+      }));
+    }
+    return (order.garmentQuantities || [])
+      .filter((g) => Number(g.quantity) > 0)
+      .map((g) => ({
+        id: g.id,
+        label: g.label || g.category,
+      }));
+  }, [order.garmentSpecs, order.garmentQuantities]);
+
+  const validateImageDimensions = (file: File): Promise<{ width: number; height: number }> =>
+    new Promise((resolve, reject) => {
+      const objectUrl = URL.createObjectURL(file);
+      const img = new window.Image();
+      img.onload = () => {
+        const width = img.naturalWidth;
+        const height = img.naturalHeight;
+        URL.revokeObjectURL(objectUrl);
+        if (width < 10 || height < 10) {
+          reject(new Error('Image dimensions are too small or invalid.'));
+          return;
+        }
+        resolve({ width, height });
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        reject(new Error('Invalid or corrupted image file.'));
+      };
+      img.src = objectUrl;
+    });
+
+  const handleFileSelected = async (
+    file: File | undefined,
+    replaceImg: OrderReferenceImage | null = null
+  ) => {
+    if (!file) return;
+    setErrorMsg(null);
+
+    const mime = (file.type || '').toLowerCase();
+    if (!ALLOWED_TYPES.includes(mime)) {
+      setErrorMsg('Invalid format. Please upload a JPG, JPEG, PNG, or WEBP image.');
+      return;
+    }
+    if (file.size > MAX_SIZE_BYTES) {
+      setErrorMsg('File too large. Maximum allowed image size is 15 MB.');
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const dims = await validateImageDimensions(file);
+      const targetGarmentId = replaceImg?.garmentItemId ?? selectedGarmentId;
+      const matchedOpt = garmentOptions.find((g) => g.id === targetGarmentId);
+      const garmentType = replaceImg?.garmentType || matchedOpt?.label || 'General Design';
+
+      const res = await api.uploadOrderReferenceImage({
+        file,
+        orderId: order.id,
+        garmentItemId: targetGarmentId || undefined,
+        garmentType,
+        customerId: order.customer?.customerId || '',
+        branchId: order.branchId || 'BR-001',
+        title: `${garmentType} Reference`,
+        notes: (replaceImg?.notes ?? notes).trim(),
+        replaceMediaId: replaceImg?.mediaId || replaceImg?.id,
+        width: dims.width,
+        height: dims.height,
+      });
+
+      if (!res.ok || !res.media) {
+        setErrorMsg(res.error || 'Failed to upload image to MongoDB.');
+        return;
+      }
+
+      const newRef: OrderReferenceImage = {
+        id: res.media.fileId,
+        mediaId: res.media.fileId,
+        url: res.media.url,
+        title: res.media.title,
+        notes: res.media.notes || '',
+        garmentItemId: res.media.garmentItemId || targetGarmentId || undefined,
+        garmentType: res.media.garmentType || garmentType,
+        originalFilename: res.media.originalFilename,
+        mimeType: res.media.mimeType,
+        fileSize: res.media.fileSize,
+        checksum: res.media.checksum,
+        uploadedAt: res.media.uploadedAt,
+        uploadedBy: res.media.uploadedBy,
+      };
+
+      onImagesChange((prev) => {
+        const filtered = replaceImg
+          ? prev.filter((item) => item.id !== replaceImg.id && item.mediaId !== replaceImg.id)
+          : prev;
+        return [...filtered, newRef];
+      });
+
+      if (!replaceImg) {
+        setNotes('');
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Could not process selected image.');
+    } finally {
+      setIsUploading(false);
+      setReplaceTarget(null);
+      if (uploadInputRef.current) uploadInputRef.current.value = '';
+      if (cameraInputRef.current) cameraInputRef.current.value = '';
+      if (replaceInputRef.current) replaceInputRef.current.value = '';
+    }
+  };
+
+  const extractClipboardImage = (clipboardData: DataTransfer | null | undefined): File | null => {
+    if (!clipboardData) return null;
+    if (clipboardData.items) {
+      for (let i = 0; i < clipboardData.items.length; i += 1) {
+        const item = clipboardData.items[i];
+        if (item.kind === 'file' && item.type.startsWith('image/')) {
+          const f = item.getAsFile();
+          if (f) return f;
+        }
+      }
+    }
+    if (clipboardData.files && clipboardData.files.length > 0) {
+      const f = clipboardData.files[0];
+      if (f && f.type.startsWith('image/')) return f;
+    }
+    return null;
+  };
+
+  useEffect(() => {
+    if (readOnly) return;
+    const onWindowPaste = (e: ClipboardEvent) => {
+      if (isUploading) return;
+      const file = extractClipboardImage(e.clipboardData);
+      if (file) {
+        e.preventDefault();
+        handleFileSelected(file, null);
+      }
+    };
+    window.addEventListener('paste', onWindowPaste);
+    return () => window.removeEventListener('paste', onWindowPaste);
+  });
+
+  const handleRemoveImage = async (img: OrderReferenceImage) => {
+    setErrorMsg(null);
+    const fileId = img.mediaId || img.id;
+    if (fileId) {
+      const res = await api.deleteOrderReferenceImage(fileId);
+      if (!res.ok) {
+        setErrorMsg(res.error || 'Failed to remove image from database.');
+        return;
+      }
+    }
+    onImagesChange((prev) => prev.filter((item) => item.id !== img.id && item.mediaId !== fileId));
+  };
+
+  return (
+    <div className="bg-white rounded-xl border border-[#E8DFEA] shadow-xs p-4 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-[#70416F]/10 text-[#70416F] flex items-center justify-center">
+            <ImageIcon className="w-4 h-4" />
+          </div>
+          <div>
+            <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-[#70416F]">
+              {title}
+            </h3>
+            <p className="text-[11px] font-medium text-[#77717D]">{subtitle}</p>
+          </div>
+        </div>
+        {images.length > 0 && (
+          <span className="px-2.5 py-0.5 rounded-full bg-[#F5F1F7] border border-[#E8DFEA] text-[11px] font-black text-[#70416F]">
+            {images.length} Image{images.length === 1 ? '' : 's'} Attached
+          </span>
+        )}
+      </div>
+
+      {errorMsg && (
+        <div className="p-2.5 rounded-lg bg-red-50 border border-red-200 text-red-700 text-xs font-bold flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{errorMsg}</span>
+        </div>
+      )}
+
+      {!readOnly && (
+        <div
+          onDragEnter={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!isUploading) setIsDragging(true);
+          }}
+          onDragOver={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!isUploading) setIsDragging(true);
+          }}
+          onDragLeave={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setIsDragging(false);
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setIsDragging(false);
+            if (isUploading) return;
+            const droppedFile = e.dataTransfer?.files?.[0];
+            if (droppedFile) {
+              handleFileSelected(droppedFile, null);
+            }
+          }}
+          onPaste={(e) => {
+            if (isUploading) return;
+            const pastedFile = extractClipboardImage(e.clipboardData);
+            if (pastedFile) {
+              e.preventDefault();
+              handleFileSelected(pastedFile, null);
+            }
+          }}
+          className={`p-3 rounded-xl border-2 transition-colors space-y-2.5 ${
+            isDragging
+              ? 'bg-[#70416F]/10 border-dashed border-[#70416F]'
+              : 'bg-[#F5F1F7]/70 border-dashed border-[#E8DFEA]'
+          }`}
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label className="block text-[10px] font-black uppercase text-[#77717D] mb-1">
+                Associate With Garment
+              </label>
+              <select
+                value={selectedGarmentId}
+                onChange={(e) => setSelectedGarmentId(e.target.value)}
+                className="w-full h-9 px-2.5 rounded-lg border border-[#E8DFEA] bg-white text-xs font-bold text-[#302936] focus:outline-none focus:border-[#70416F]"
+              >
+                <option value="">General Order Reference</option>
+                {garmentOptions.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-black uppercase text-[#77717D] mb-1">
+                Design Notes (Optional)
+              </label>
+              <input
+                type="text"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="e.g., Boat neck, maggam sleeve, deep U back..."
+                className="w-full h-9 px-2.5 rounded-lg border border-[#E8DFEA] bg-white text-xs font-semibold text-[#302936] focus:outline-none focus:border-[#70416F]"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={uploadInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(e) => handleFileSelected(e.target.files?.[0], null)}
+            />
+            <input
+              ref={cameraInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => handleFileSelected(e.target.files?.[0], null)}
+            />
+            <input
+              ref={replaceInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={(e) => handleFileSelected(e.target.files?.[0], replaceTarget)}
+            />
+
+            <button
+              type="button"
+              disabled={isUploading}
+              onClick={() => uploadInputRef.current?.click()}
+              className="h-9 px-3.5 rounded-lg bg-[#70416F] hover:bg-[#40233F] disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
+            >
+              {isUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+              <span>{isUploading ? 'Uploading to MongoDB...' : 'Upload Image'}</span>
+            </button>
+
+            <button
+              type="button"
+              disabled={isUploading}
+              onClick={() => cameraInputRef.current?.click()}
+              className="h-9 px-3.5 rounded-lg bg-white hover:bg-slate-50 disabled:opacity-60 text-[#70416F] border border-[#70416F]/40 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              <span>Capture Photo</span>
+            </button>
+
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#77717D] ml-auto">
+              <ClipboardPaste className="w-3.5 h-3.5 text-[#70416F]" />
+              <span>
+                {isDragging
+                  ? 'Drop image to upload...'
+                  : 'Drag & drop image here or press Ctrl+V to paste'}
+              </span>
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Thumbnails Grid */}
+      {images.length > 0 ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {images.map((img) => (
+            <div
+              key={img.id || img.url}
+              className="rounded-xl border border-[#E8DFEA] bg-[#F5F1F7]/40 overflow-hidden flex flex-col"
+            >
+              <button
+                type="button"
+                onClick={() => setPreviewImage(img)}
+                className="relative h-36 w-full bg-slate-100 overflow-hidden group cursor-pointer"
+                title="View Full Image"
+              >
+                <img
+                  src={img.url}
+                  alt={img.title || 'Customer Reference'}
+                  loading="lazy"
+                  className="w-full h-full object-contain bg-white group-hover:scale-105 transition-transform duration-150"
+                />
+                <span className="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded-md bg-black/65 text-white text-[10px] font-bold flex items-center gap-1">
+                  <Eye className="w-3 h-3" />
+                  Zoom
+                </span>
+              </button>
+
+              <div className="p-2.5 flex-1 flex flex-col justify-between gap-2 bg-white">
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#70416F] truncate">
+                      <Tag className="w-3 h-3 shrink-0" />
+                      {img.garmentType || 'General Design'}
+                    </span>
+                    {img.uploadedAt && (
+                      <span className="text-[10px] font-semibold text-[#77717D] shrink-0">
+                        {formatDateDDMMYYYY(img.uploadedAt)}
+                      </span>
+                    )}
+                  </div>
+                  {img.notes && (
+                    <p className="text-[11px] text-[#302936] font-medium line-clamp-2">{img.notes}</p>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5 pt-1.5 border-t border-[#E8DFEA]">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewImage(img)}
+                    className="flex-1 h-7 px-2 rounded-md bg-[#F5F1F7] hover:bg-[#E8DFEA] text-[#302936] text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    <Eye className="w-3 h-3" />
+                    <span>View</span>
+                  </button>
+
+                  {!readOnly && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={isUploading}
+                        onClick={() => {
+                          setReplaceTarget(img);
+                          replaceInputRef.current?.click();
+                        }}
+                        className="h-7 px-2 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                        title="Replace Image"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        <span>Replace</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={isUploading}
+                        onClick={() => handleRemoveImage(img)}
+                        className="h-7 px-2 rounded-md bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                        title="Remove Image"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="text-center py-4 text-xs font-medium text-[#77717D] bg-slate-50 rounded-lg border border-dashed border-[#E8DFEA]">
+          No customer design reference image uploaded for this order.
+        </div>
+      )}
+
+      <ImagePreviewModal image={previewImage} onClose={() => setPreviewImage(null)} />
+    </div>
+  );
+};

@@ -1,0 +1,26 @@
+:root {
+  --erp-sidebar: #40233F;
+  --erp-brand: #70416F;
+  --erp-secondary-plum: #805A80;
+  --erp-accent: #A78BAF;
+  --erp-bg: #F5F1F7;
+  --erp-selected-bg: #F0E8F2;
+  --erp-light-lilac: #E8DDEC;
+  --erp-surface: #FFFFFF;
+  --erp-text: #302936;
+  --erp-text-muted: #77717D;
+  --erp-border: #E8DFEA;
+
+  --erp-status-completed: #16A36A;
+  --erp-status-completed-bg: #E8F7EF;
+  --erp-status-pending: #E5A329;
+  --erp-status-pending-bg: #FFF5DD;
+  --erp-status-progress: #4389C8;
+  --erp-status-progress-bg: #EAF2FC;
+  --erp-status-delayed: #EA7835;
+  --erp-status-delayed-bg: #FFF0E6;
+  --erp-status-failed: #D94B4B;
+  --erp-status-failed-bg: #FDECEC;
+  --erp-status-info: #299C9C;
+  --erp-status-info-bg: #E6F6F5;
+}
