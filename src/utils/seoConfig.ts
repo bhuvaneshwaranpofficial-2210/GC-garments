@@ -294,6 +294,7 @@ export const ERP_MODULE_PATHS: Record<string, string> = {
   ORDERS: '/erp/orders',
   ONLINE_ORDERS: '/erp/online-orders',
   ECOMMERCE: '/erp/products',
+  WEBSITE_MANAGEMENT: '/erp/website-management',
   INVENTORY: '/erp/inventory',
   CUTTING_DEPT: '/erp/cutting',
   STITCHING_DEPT: '/erp/stitching',
