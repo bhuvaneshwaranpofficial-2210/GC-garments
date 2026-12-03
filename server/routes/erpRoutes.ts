@@ -170,9 +170,10 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
 
   const cookieOptions = {
     httpOnly: true,
+    path: '/',
     sameSite: 'lax' as const,
     secure: process.env.NODE_ENV === 'production',
-    maxAge: 12 * 60 * 60 * 1000,
+    maxAge: 24 * 60 * 60 * 1000,
   };
 
   // ── 1. AUTHENTICATION & CUSTOMER PORTAL AUTH ───────────────────────────

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Search, Upload, Check, Image as ImageIcon, ShieldAlert } from 'lucide-react';
+import { getAuthHeaders } from '../../services/api';
 
 export interface MediaLibraryAsset {
   fileId: string;
@@ -59,7 +60,11 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
       const params = new URLSearchParams();
       if (catFilter && catFilter !== 'ALL') params.set('category', catFilter);
       if (qFilter.trim()) params.set('q', qFilter.trim());
-      const res = await fetch(`/api/admin/media?${params.toString()}`, { credentials: 'include' });
+      const res = await fetch(`/api/admin/media?${params.toString()}`, {
+        credentials: 'include',
+        headers: getAuthHeaders(),
+      });
+      if (res.status === 401) throw new Error('Session expired or missing. Please Sign Out and sign in again.');
       const data = await res.json();
       if (res.ok && Array.isArray(data.media)) {
         setAssets(data.media);
@@ -92,8 +97,10 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
       const res = await fetch('/api/admin/media/upload', {
         method: 'POST',
         credentials: 'include',
+        headers: getAuthHeaders(),
         body: fd,
       });
+      if (res.status === 401) throw new Error('Session expired or missing. Please Sign Out and sign in again.');
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Upload failed');
       if (data.deduplicated) {

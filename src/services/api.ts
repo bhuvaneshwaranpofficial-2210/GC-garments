@@ -1,6 +1,47 @@
 import { Order, CustomerRecord } from '../types/order';
 
 const API_BASE = '/api';
+const STAFF_TOKEN_KEY = 'giriraj_staff_auth_token';
+
+export function getStaffAuthToken(): string | null {
+  try {
+    return sessionStorage.getItem(STAFF_TOKEN_KEY) || localStorage.getItem(STAFF_TOKEN_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStaffAuthToken(token: string | null | undefined) {
+  try {
+    if (token) {
+      sessionStorage.setItem(STAFF_TOKEN_KEY, token);
+      localStorage.setItem(STAFF_TOKEN_KEY, token);
+    } else {
+      sessionStorage.removeItem(STAFF_TOKEN_KEY);
+      localStorage.removeItem(STAFF_TOKEN_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getAuthHeaders(extra?: HeadersInit): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (extra) {
+    if (extra instanceof Headers) {
+      extra.forEach((v, k) => { headers[k] = v; });
+    } else if (Array.isArray(extra)) {
+      extra.forEach(([k, v]) => { headers[k] = v; });
+    } else {
+      Object.assign(headers, extra);
+    }
+  }
+  const token = getStaffAuthToken();
+  if (token && !headers['Authorization'] && !headers['authorization']) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+}
 
 export interface DatabaseStatus {
   connected: boolean;
@@ -69,7 +110,12 @@ export function getLastApiError(): ApiError | null {
 export async function apiRequest<T>(url: string, init?: RequestInit): Promise<T> {
   lastApiError = null;
   try {
-    const res = await fetch(url, { credentials: 'include', cache: 'no-store', ...init });
+    const res = await fetch(url, {
+      credentials: 'include',
+      cache: 'no-store',
+      ...init,
+      headers: getAuthHeaders(init?.headers),
+    });
     if (!res.ok) {
       const body = await res.json().catch(() => ({}));
       const msg = (body as any)?.error || `Request failed with status ${res.status}`;
@@ -388,6 +434,7 @@ export const api = {
     try {
       const res = await fetch(`${API_BASE}/customers/${encodeURIComponent(customerId)}`, {
         credentials: 'include',
+        headers: getAuthHeaders(),
         signal: AbortSignal.timeout(5000),
       });
       if (!res.ok) return null;
@@ -404,7 +451,7 @@ export const api = {
       const res = await fetch(`${API_BASE}/customers`, {
         method: 'POST',
         credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(data),
         signal: AbortSignal.timeout(6000),
       });
@@ -426,7 +473,7 @@ export const api = {
       const res = await fetch(`${API_BASE}/customers/${encodeURIComponent(customerId)}`, {
         method: 'PUT',
         credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify(data),
         signal: AbortSignal.timeout(6000),
       });
@@ -447,6 +494,7 @@ export const api = {
       const res = await fetch(`${API_BASE}/customers/${encodeURIComponent(customerId)}`, {
         method: 'DELETE',
         credentials: 'include',
+        headers: getAuthHeaders(),
         signal: AbortSignal.timeout(5000),
       });
       const json = await res.json();
@@ -474,6 +522,7 @@ export const api = {
       });
       const json = await res.json();
       if (!res.ok) return { ok: false, error: json.error || 'Login failed' };
+      if (json.token) setStaffAuthToken(json.token);
       return { ok: true, user: json.user, token: json.token };
     } catch {
       return { ok: false, error: 'Network error during login' };
@@ -485,10 +534,13 @@ export const api = {
       const res = await fetch(`${API_BASE}/auth/logout`, {
         method: 'POST',
         credentials: 'include',
+        headers: getAuthHeaders(),
         signal: AbortSignal.timeout(4000),
       });
+      setStaffAuthToken(null);
       return res.ok;
     } catch {
+      setStaffAuthToken(null);
       return false;
     }
   },
@@ -497,10 +549,14 @@ export const api = {
     try {
       const res = await fetch(`${API_BASE}/auth/me`, {
         credentials: 'include',
+        headers: getAuthHeaders(),
         cache: 'no-store',
         signal: AbortSignal.timeout(5000),
       });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        if (res.status === 401) setStaffAuthToken(null);
+        return null;
+      }
       const json = await res.json();
       return json.user || null;
     } catch {
@@ -521,7 +577,7 @@ export const api = {
     try {
       const res = await fetch(`${API_BASE}/orders/${encodeURIComponent(orderId)}/transition`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         credentials: 'include',
         body: JSON.stringify(payload),
         signal: AbortSignal.timeout(6000),
@@ -540,6 +596,7 @@ export const api = {
       const params = new URLSearchParams({ q, page: String(page), limit: String(limit) });
       const res = await fetch(`${API_BASE}/inventory?${params.toString()}`, {
         credentials: 'include',
+        headers: getAuthHeaders(),
         signal: AbortSignal.timeout(5000),
       });
       if (!res.ok) return null;

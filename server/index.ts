@@ -55,6 +55,7 @@ const __dirname = path.dirname(__filename);
 
 export const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT) || 5000;
 
 // Stage 03 F-10: Production Security Headers

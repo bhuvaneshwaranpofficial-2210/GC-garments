@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getAuthHeaders } from '../../services/api';
 import {
   Upload,
   Plus,
@@ -80,10 +81,14 @@ export const StorefrontControlPanel: React.FC = () => {
     const res = await fetch('/api/media/upload', {
       method: 'POST',
       credentials: 'include',
+      headers: getAuthHeaders(),
       body: fd,
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
+      if (res.status === 401) {
+        throw new Error('Session expired or missing. Please click Sign Out in the sidebar and sign in again.');
+      }
       throw new Error(data.error || 'Image upload failed');
     }
     return data?.media?.url || null;
@@ -164,12 +169,17 @@ export const StorefrontControlPanel: React.FC = () => {
     try {
       const res = await fetch('/api/admin/storefront-config', {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         credentials: 'include',
         body: JSON.stringify({ config }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Failed to save storefront settings');
+      if (!res.ok) {
+        if (res.status === 401) {
+          throw new Error('Session expired or missing. Please click Sign Out in the sidebar and sign in again.');
+        }
+        throw new Error(data.error || 'Failed to save storefront settings');
+      }
       if (data.config) setConfig(data.config);
       setStatusMsg({ type: 'ok', text: 'Website Hero, Categories & Banners saved live!' });
     } catch (err: any) {

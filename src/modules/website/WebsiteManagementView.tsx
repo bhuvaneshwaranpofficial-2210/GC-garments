@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getAuthHeaders } from '../../services/api';
 import {
   LayoutDashboard,
   Home,
@@ -124,13 +125,14 @@ export const WebsiteManagementView: React.FC = () => {
   const loadAll = async () => {
     setLoading(true);
     try {
+      const authHeaders = getAuthHeaders();
       const [ovRes, scRes, catRes, colRes, medRes, prodRes] = await Promise.all([
-        fetch('/api/admin/cms/overview', { credentials: 'include' }),
-        fetch('/api/admin/site-content', { credentials: 'include' }),
-        fetch('/api/admin/categories', { credentials: 'include' }),
-        fetch('/api/admin/collections', { credentials: 'include' }),
-        fetch('/api/admin/media', { credentials: 'include' }),
-        fetch('/api/catalog?all=true', { credentials: 'include' }),
+        fetch('/api/admin/cms/overview', { credentials: 'include', headers: authHeaders }),
+        fetch('/api/admin/site-content', { credentials: 'include', headers: authHeaders }),
+        fetch('/api/admin/categories', { credentials: 'include', headers: authHeaders }),
+        fetch('/api/admin/collections', { credentials: 'include', headers: authHeaders }),
+        fetch('/api/admin/media', { credentials: 'include', headers: authHeaders }),
+        fetch('/api/catalog?all=true', { credentials: 'include', headers: authHeaders }),
       ]);
       if (ovRes.ok) {
         const ov = await ovRes.json();
@@ -189,7 +191,7 @@ export const WebsiteManagementView: React.FC = () => {
       const payload = Array.isArray(itemsOrObj) ? { items: itemsOrObj } : itemsOrObj;
       const res = await fetch(`/api/admin/site-content/${encodeURIComponent(key)}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
         credentials: 'include',
         body: JSON.stringify({
           section,
@@ -221,7 +223,12 @@ export const WebsiteManagementView: React.FC = () => {
       fd.append('image', file);
       fd.append('category', cat);
       fd.append('title', file.name.replace(/\.[^.]+$/, ''));
-      const res = await fetch('/api/admin/media/upload', { method: 'POST', credentials: 'include', body: fd });
+      const res = await fetch('/api/admin/media/upload', {
+        method: 'POST',
+        credentials: 'include',
+        headers: getAuthHeaders(),
+        body: fd,
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Upload failed');
       setToast({
@@ -242,6 +249,7 @@ export const WebsiteManagementView: React.FC = () => {
       const res = await fetch(`/api/admin/media/${encodeURIComponent(fileId)}`, {
         method: 'DELETE',
         credentials: 'include',
+        headers: getAuthHeaders(),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -760,7 +768,7 @@ export const WebsiteManagementView: React.FC = () => {
                       if (!newCatName.trim()) return;
                       const res = await fetch('/api/admin/categories', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                         credentials: 'include',
                         body: JSON.stringify({ name: newCatName.trim(), subtitle: newCatSub.trim(), displayOrder: categories.length }),
                       });
@@ -798,7 +806,7 @@ export const WebsiteManagementView: React.FC = () => {
                             openPicker('CATEGORY_BANNER', `Change Banner for ${cat.name}`, async (asset) => {
                               const res = await fetch(`/api/admin/categories/${encodeURIComponent(cat.id)}`, {
                                 method: 'PUT',
-                                headers: { 'Content-Type': 'application/json' },
+                                headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                                 credentials: 'include',
                                 body: JSON.stringify({ bannerMediaId: asset.fileId.startsWith('STATIC-') ? null : asset.fileId }),
                               });
@@ -817,7 +825,7 @@ export const WebsiteManagementView: React.FC = () => {
                           onClick={async () => {
                             await fetch(`/api/admin/categories/${encodeURIComponent(cat.id)}`, {
                               method: 'PUT',
-                              headers: { 'Content-Type': 'application/json' },
+                              headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                               credentials: 'include',
                               body: JSON.stringify({ isActive: !cat.isActive }),
                             });
@@ -834,7 +842,7 @@ export const WebsiteManagementView: React.FC = () => {
                             const next = moveItem(categories, idx, -1);
                             await fetch('/api/admin/categories/reorder', {
                               method: 'PUT',
-                              headers: { 'Content-Type': 'application/json' },
+                              headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                               credentials: 'include',
                               body: JSON.stringify({ orderedIds: next.map((c) => c.id) }),
                             });
@@ -866,7 +874,7 @@ export const WebsiteManagementView: React.FC = () => {
                       if (!newColName.trim()) return;
                       const res = await fetch('/api/admin/collections', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                         credentials: 'include',
                         body: JSON.stringify({ name: newColName.trim(), description: newColDesc.trim(), displayOrder: collections.length }),
                       });
@@ -906,7 +914,7 @@ export const WebsiteManagementView: React.FC = () => {
                             }
                             await fetch(`/api/admin/collections/${encodeURIComponent(col.id)}`, {
                               method: 'PUT',
-                              headers: { 'Content-Type': 'application/json' },
+                              headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                               credentials: 'include',
                               body: JSON.stringify({ coverMediaId: asset.fileId }),
                             });
@@ -926,7 +934,7 @@ export const WebsiteManagementView: React.FC = () => {
                             if (!existingIds.includes(pid)) {
                               await fetch(`/api/admin/collections/${encodeURIComponent(col.id)}`, {
                                 method: 'PUT',
-                                headers: { 'Content-Type': 'application/json' },
+                                headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
                                 credentials: 'include',
                                 body: JSON.stringify({ productIds: [...existingIds, pid] }),
                               });

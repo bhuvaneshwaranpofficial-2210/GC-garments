@@ -104,7 +104,7 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 }
 
 export function signAuthToken(payload: AuthPayload): string {
-  return jwt.sign(payload, getJwtSecret(), { expiresIn: '12h' });
+  return jwt.sign(payload, getJwtSecret(), { expiresIn: '24h' });
 }
 
 export function verifyAuthToken(token: string): AuthPayload | null {

@@ -153,14 +153,19 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
   }));
 
   const cmsHeroSlide = Array.isArray(cmsHome?.heroSlides) && cmsHome.heroSlides.length > 0 ? cmsHome.heroSlides[0] : null;
+  const preferStorefrontHero =
+    Boolean(siteCfg?.hero?.imageUrl?.startsWith('/api/media/')) &&
+    (!cmsHeroSlide?.desktopImage || cmsHeroSlide.desktopImage.startsWith('/assets/fashion/'));
   const heroData = cmsHeroSlide
     ? {
-        eyebrow: cmsHeroSlide.eyebrow || siteCfg?.hero?.eyebrow || 'Giriraj City Garments',
-        titleLine1: cmsHeroSlide.heading || siteCfg?.hero?.titleLine1 || 'Elegance in',
-        titleAccent: cmsHeroSlide.titleAccent || siteCfg?.hero?.titleAccent || 'Every Stitch',
-        imageUrl: cmsHeroSlide.desktopImage || siteCfg?.hero?.imageUrl || '/assets/fashion/hero/hero-fashion-group-4k.webp?v=5',
-        primaryCtaLabel: cmsHeroSlide.buttonText || siteCfg?.hero?.primaryCtaLabel || 'Shop the Collection',
-        secondaryCtaLabel: cmsHeroSlide.secondaryButtonText || siteCfg?.hero?.secondaryCtaLabel || 'Bespoke Tailoring',
+        eyebrow: (preferStorefrontHero ? siteCfg?.hero?.eyebrow : cmsHeroSlide.eyebrow) || siteCfg?.hero?.eyebrow || 'Giriraj City Garments',
+        titleLine1: (preferStorefrontHero ? siteCfg?.hero?.titleLine1 : cmsHeroSlide.heading) || siteCfg?.hero?.titleLine1 || 'Elegance in',
+        titleAccent: (preferStorefrontHero ? siteCfg?.hero?.titleAccent : cmsHeroSlide.titleAccent) || siteCfg?.hero?.titleAccent || 'Every Stitch',
+        imageUrl: preferStorefrontHero
+          ? siteCfg.hero.imageUrl
+          : cmsHeroSlide.desktopImage || siteCfg?.hero?.imageUrl || '/assets/fashion/hero/hero-fashion-group-4k.webp?v=5',
+        primaryCtaLabel: (preferStorefrontHero ? siteCfg?.hero?.primaryCtaLabel : cmsHeroSlide.buttonText) || siteCfg?.hero?.primaryCtaLabel || 'Shop the Collection',
+        secondaryCtaLabel: (preferStorefrontHero ? siteCfg?.hero?.secondaryCtaLabel : cmsHeroSlide.secondaryButtonText) || siteCfg?.hero?.secondaryCtaLabel || 'Bespoke Tailoring',
         focalX: cmsHeroSlide.focalX ?? 50,
         focalY: cmsHeroSlide.focalY ?? 15,
       }
@@ -175,13 +180,23 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
         focalY: 15,
       };
 
+  const storefrontCatMap = new Map<string, any>(
+    Array.isArray(siteCfg?.categories)
+      ? siteCfg.categories.map((sc: any) => [String(sc.title || sc.id || '').toLowerCase(), sc])
+      : []
+  );
+
   const activeCategories = Array.isArray(cmsHome?.categories) && cmsHome.categories.length > 0
-    ? cmsHome.categories.map((c: any) => ({
-        title: c.name || c.title,
-        sub: c.subtitle || c.sub || '',
-        image: c.image || '/assets/fashion/categories/cat-kurthi.webp',
-        page: 'SHOP' as PublicPage,
-      }))
+    ? cmsHome.categories.map((c: any) => {
+        const sc = storefrontCatMap.get(String(c.name || c.title || '').toLowerCase());
+        const useStorefrontImg = sc?.image?.startsWith('/api/media/') && (!c.image || String(c.image).startsWith('/assets/fashion/'));
+        return {
+          title: c.name || c.title,
+          sub: c.subtitle || c.sub || '',
+          image: useStorefrontImg ? sc.image : c.image || '/assets/fashion/categories/cat-kurthi.webp',
+          page: 'SHOP' as PublicPage,
+        };
+      })
     : Array.isArray(siteCfg?.categories) && siteCfg.categories.length > 0
       ? siteCfg.categories
           .filter((c: any) => c.enabled !== false)
