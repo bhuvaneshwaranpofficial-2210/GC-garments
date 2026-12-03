@@ -34,6 +34,7 @@ const MODULE_TITLES: Record<AppModule, { title: string; subtitle: string }> = {
   ACCOUNTS: { title: 'Accounts & Payments', subtitle: 'Billing, Collections & Outstanding Balances' },
   BRANCHES: { title: 'Branch Management', subtitle: 'Multi-Branch Operations Directory' },
   ECOMMERCE: { title: 'E-Commerce Management', subtitle: 'Public Storefront Catalogue & Online Enquiries' },
+  WEBSITE_MANAGEMENT: { title: 'Website Management', subtitle: 'CMS, Hero Banners, Categories, Collections & Central Media Studio' },
   ACTIVITY_LOGS: { title: 'Activity Logs', subtitle: 'Customer & Order Audit Timeline' },
   REPORTS: { title: 'Business Reports', subtitle: 'Production & Financial Auditing' },
   SETTINGS: { title: 'Settings', subtitle: 'Workshop Parameters & Database Status' }

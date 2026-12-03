@@ -30,6 +30,7 @@ const InventoryView = lazy(() => import('./modules/inventory/InventoryView').the
 const AccountsView = lazy(() => import('./modules/accounts/AccountsView').then(m => ({ default: m.AccountsView })));
 const BranchManagementView = lazy(() => import('./modules/branches/BranchManagementView').then(m => ({ default: m.BranchManagementView })));
 const EcommerceManagementView = lazy(() => import('./modules/ecommerce/EcommerceManagementView').then(m => ({ default: m.EcommerceManagementView })));
+const WebsiteManagementView = lazy(() => import('./modules/website/WebsiteManagementView').then(m => ({ default: m.WebsiteManagementView })));
 const ActivityLogsView = lazy(() => import('./modules/system/ActivityLogsView').then(m => ({ default: m.ActivityLogsView })));
 const OrdersManagementView = lazy(() => import('./modules/orders/OrdersManagementView').then(m => ({ default: m.OrdersManagementView })));
 const OnlineOrdersManagementView = lazy(() => import('./modules/orders/OnlineOrdersManagementView').then(m => ({ default: m.OnlineOrdersManagementView })));
@@ -236,6 +237,10 @@ const MainLayout: React.FC<{
           ) : activeModule === 'ECOMMERCE' ? (
             <main className="flex-1 w-full min-w-0">
               <EcommerceManagementView />
+            </main>
+          ) : activeModule === 'WEBSITE_MANAGEMENT' ? (
+            <main className="flex-1 w-full min-w-0">
+              <WebsiteManagementView />
             </main>
           ) : activeModule === 'ONLINE_ORDERS' ? (
             <main className="flex-1 w-full min-w-0">

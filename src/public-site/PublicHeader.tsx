@@ -57,6 +57,29 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
+  const [announcementText, setAnnouncementText] = useState('YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.');
+  const [megaCategories, setMegaCategories] = useState(MEGA_MENU_CATEGORIES);
+
+  React.useEffect(() => {
+    fetch('/api/public/homepage')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data) return;
+        if (Array.isArray(data.announcements) && data.announcements[0]?.text) {
+          setAnnouncementText(data.announcements[0].text);
+        }
+        if (Array.isArray(data.categories) && data.categories.length > 0) {
+          setMegaCategories(
+            data.categories.slice(0, 8).map((c: any) => ({
+              name: c.name || c.title,
+              sub: c.subtitle || c.sub || '',
+              img: c.image || '/assets/fashion/categories/cat-kurthi.webp',
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const navLinks: { id: PublicPage; href: string; label: string; hasMega?: boolean }[] = [
     { id: 'HOME', href: '/', label: 'Home' },
@@ -81,7 +104,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
     >
       <div className="bg-[#3E111E] text-[#F8F5EF] text-[11px] py-1.5 px-4 md:px-8 border-b border-[#B99A67]/30 flex flex-wrap items-center justify-between gap-2">
         <span className="tracking-[0.14em] uppercase font-medium">
-          YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.
+          {announcementText}
         </span>
         <div className="hidden sm:inline-flex items-center gap-4">
           <a
@@ -222,7 +245,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
               </div>
             </div>
             <div className="col-span-9 grid grid-cols-4 gap-4">
-              {MEGA_MENU_CATEGORIES.map((cat) => (
+              {megaCategories.map((cat) => (
                 <button
                   key={cat.name}
                   type="button"

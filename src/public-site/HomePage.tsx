@@ -98,9 +98,25 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [products, setProducts] = useState<HomeProduct[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
+  const [siteCfg, setSiteCfg] = useState<any>(null);
+  const [cmsHome, setCmsHome] = useState<any>(null);
 
   useEffect(() => {
     let active = true;
+    fetch('/api/public/homepage')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data) setCmsHome(data);
+      })
+      .catch(() => {});
+
+    fetch('/api/public/storefront-config')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.config) setSiteCfg(data.config);
+      })
+      .catch(() => {});
+
     fetch('/api/catalog')
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => {
@@ -136,24 +152,60 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
     items,
   }));
 
+  const cmsHeroSlide = Array.isArray(cmsHome?.heroSlides) && cmsHome.heroSlides.length > 0 ? cmsHome.heroSlides[0] : null;
+  const heroData = cmsHeroSlide
+    ? {
+        eyebrow: cmsHeroSlide.eyebrow || siteCfg?.hero?.eyebrow || 'Giriraj City Garments',
+        titleLine1: cmsHeroSlide.heading || siteCfg?.hero?.titleLine1 || 'Elegance in',
+        titleAccent: cmsHeroSlide.titleAccent || siteCfg?.hero?.titleAccent || 'Every Stitch',
+        imageUrl: cmsHeroSlide.desktopImage || siteCfg?.hero?.imageUrl || '/assets/fashion/hero/hero-fashion-group-4k.webp?v=5',
+        primaryCtaLabel: cmsHeroSlide.buttonText || siteCfg?.hero?.primaryCtaLabel || 'Shop the Collection',
+        secondaryCtaLabel: cmsHeroSlide.secondaryButtonText || siteCfg?.hero?.secondaryCtaLabel || 'Bespoke Tailoring',
+        focalX: cmsHeroSlide.focalX ?? 50,
+        focalY: cmsHeroSlide.focalY ?? 15,
+      }
+    : siteCfg?.hero || {
+        eyebrow: 'Giriraj City Garments',
+        titleLine1: 'Elegance in',
+        titleAccent: 'Every Stitch',
+        imageUrl: '/assets/fashion/hero/hero-fashion-group-4k.webp?v=5',
+        primaryCtaLabel: 'Shop the Collection',
+        secondaryCtaLabel: 'Bespoke Tailoring',
+        focalX: 50,
+        focalY: 15,
+      };
+
+  const activeCategories = Array.isArray(cmsHome?.categories) && cmsHome.categories.length > 0
+    ? cmsHome.categories.map((c: any) => ({
+        title: c.name || c.title,
+        sub: c.subtitle || c.sub || '',
+        image: c.image || '/assets/fashion/categories/cat-kurthi.webp',
+        page: 'SHOP' as PublicPage,
+      }))
+    : Array.isArray(siteCfg?.categories) && siteCfg.categories.length > 0
+      ? siteCfg.categories
+          .filter((c: any) => c.enabled !== false)
+          .map((c: any) => ({ title: c.title, sub: c.sub, image: c.image, page: 'SHOP' as PublicPage }))
+      : EDITORIAL_CATEGORIES;
+
   return (
     <div className="bg-[#F8F5EF] text-[#292625]">
       {/* 1. EDITORIAL GROUP FASHION HERO */}
       <section className="relative bg-[#3E111E] overflow-hidden border-b border-[#E3DBD0]">
         <div className="relative w-full aspect-[16/9] max-h-[680px] overflow-hidden">
           <img
-            src="/assets/fashion/hero/hero-fashion-group-4k.webp?v=5"
-            alt="Giriraj City Garments — Gagra Top, Skirt Top, Jean Top, Kurthi, Short Top, Long Top, Anarkali & Saree"
+            src={heroData.imageUrl}
+            alt={`${heroData.eyebrow} — ${heroData.titleLine1} ${heroData.titleAccent}`}
             className="w-full h-full object-cover object-top transition-transform duration-[4000ms] ease-out hover:scale-[1.03]"
           />
           <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/80 via-black/35 to-transparent pointer-events-none" />
           <div className="absolute inset-x-0 bottom-0 z-10 max-w-[1440px] mx-auto px-6 sm:px-10 pb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div className="space-y-1.5">
               <p className="text-[11px] uppercase tracking-[0.28em] text-[#B99A67] font-bold">
-                Giriraj City Garments
+                {heroData.eyebrow}
               </p>
               <h1 className="font-luxury-serif text-3xl sm:text-5xl lg:text-[clamp(3.25rem,5.5vw,4.75rem)] leading-[1.06]" style={{ color: '#FFFFFF' }}>
-                Elegance in <span className="text-[#B99A67]">Every Stitch</span>
+                {heroData.titleLine1} <span className="text-[#B99A67]">{heroData.titleAccent}</span>
               </h1>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -162,7 +214,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
                 onClick={() => onNavigate('SHOP')}
                 className="px-6 py-3 bg-[#B99A67] hover:bg-[#a68652] text-[#292625] text-xs font-black uppercase tracking-[0.16em] inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
-                <span>Shop the Collection</span>
+                <span>{heroData.primaryCtaLabel}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
               <button
@@ -170,7 +222,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
                 onClick={() => onNavigate('TAILORING')}
                 className="px-6 py-3 border border-white/70 bg-black/30 hover:bg-black/50 text-white text-xs font-bold uppercase tracking-[0.16em] transition-colors cursor-pointer"
               >
-                Bespoke Tailoring
+                {heroData.secondaryCtaLabel}
               </button>
             </div>
           </div>
@@ -180,7 +232,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
       {/* 2. 8-COLUMN EDITORIAL CATEGORY STRIP */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-20 pb-10">
         <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory sm:grid sm:grid-cols-4 lg:grid-cols-8">
-          {EDITORIAL_CATEGORIES.map((cat) => (
+          {activeCategories.map((cat: any) => (
             <button
               key={cat.title}
               type="button"
@@ -188,7 +240,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
               className="flex-none w-36 snap-start sm:w-auto group relative aspect-[3/4] overflow-hidden border border-[#E3DBD0] bg-[#292625] text-left cursor-pointer shadow-sm hover:-translate-y-1.5 hover:shadow-xl transition-all duration-500"
             >
               <img
-                src={`${cat.image}?v=4`}
+                src={cat.image}
                 alt={cat.title}
                 loading="lazy"
                 className="w-full h-full object-cover object-top group-hover:scale-108 transition-transform duration-700 ease-out"
@@ -290,17 +342,18 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
       )}
 
       {/* 5. BESPOKE STUDIO BANNER */}
+      {siteCfg?.bespokeBanner?.enabled !== false && (
       <section className="py-16 md:py-20 bg-[#571B2A] text-white border-b border-[#3E111E]">
         <div className="max-w-[1280px] mx-auto px-5 md:px-8 text-center space-y-5">
           <div className="inline-flex items-center gap-2 px-3 py-1 border border-white/25 text-[11px] uppercase tracking-[0.22em] text-[#F8F5EF]">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Bespoke Studio</span>
+            <span>{siteCfg?.bespokeBanner?.badge || 'Bespoke Studio'}</span>
           </div>
           <h2 className="font-luxury-serif text-3xl md:text-5xl" style={{ color: '#FFFFFF' }}>
-            Your Style. Your Design. Your Perfect Fit.
+            {siteCfg?.bespokeBanner?.heading || 'Your Style. Your Design. Your Perfect Fit.'}
           </h2>
           <p className="text-sm md:text-base text-[#F8F5EF]/85 max-w-2xl mx-auto leading-relaxed">
-            Create garments that reflect your personality. Choose your preferred style, fabric, measurements, and detailing.
+            {siteCfg?.bespokeBanner?.subheading || 'Create garments that reflect your personality. Choose your preferred style, fabric, measurements, and detailing.'}
           </p>
           <div className="pt-2">
             <button
@@ -308,26 +361,27 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
               onClick={handleStartCustomization}
               className="px-8 py-3.5 bg-white text-[#571B2A] hover:bg-[#F8F5EF] text-xs font-black uppercase tracking-[0.18em] transition-colors cursor-pointer inline-flex items-center gap-2"
             >
-              <span>Create Your Own Look</span>
+              <span>{siteCfg?.bespokeBanner?.ctaLabel || 'Create Your Own Look'}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
         </div>
       </section>
+      )}
 
       {/* 6. BRAND STORY & CRAFTSMANSHIP */}
+      {siteCfg?.heritageSection?.enabled !== false && (
       <section className="py-14 bg-[#F8F5EF] border-b border-[#E3DBD0]">
         <div className="max-w-[1280px] mx-auto px-5 md:px-8 grid grid-cols-1 md:grid-cols-2 gap-10 items-center">
           <div className="space-y-4">
             <p className="text-[11px] uppercase tracking-[0.22em] text-[#B99A67] font-bold">
-              Heritage Atelier
+              {siteCfg?.heritageSection?.eyebrow || 'Heritage Atelier'}
             </p>
             <h2 className="font-luxury-serif text-3xl text-[#292625]">
-              Tailoring Craftsmanship Meets Contemporary Design
+              {siteCfg?.heritageSection?.heading || 'Tailoring Craftsmanship Meets Contemporary Design'}
             </h2>
             <p className="text-sm text-[#625C57] leading-relaxed">
-              Every garment at Giriraj City Garments is cut and finished by experienced master tailors—combining
-              traditional Indian silhouettes, precision measurement records, and modern ready-to-wear styling.
+              {siteCfg?.heritageSection?.body || 'Every garment at Giriraj City Garments is cut and finished by experienced master tailors—combining traditional Indian silhouettes, precision measurement records, and modern ready-to-wear styling.'}
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
               <button
@@ -377,6 +431,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
           </div>
         </div>
       </section>
+      )}
 
       {/* 7. FAQ */}
       <section className="py-14 bg-white">

@@ -183,6 +183,12 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       icon: LayoutGrid
     },
     {
+      id: 'WEBSITE_MANAGEMENT',
+      label: 'Website Management',
+      shortLabel: 'Website CMS',
+      icon: Globe
+    },
+    {
       id: 'ACCOUNTS',
       label: 'Accounts & Payments',
       shortLabel: 'Accounts',
