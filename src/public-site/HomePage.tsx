@@ -223,6 +223,13 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
               src={heroData.imageUrl}
               alt={`${heroData.eyebrow} — ${heroData.titleLine1} ${heroData.titleAccent}`}
               style={{ objectPosition: `${heroData.focalX ?? 50}% ${heroData.focalY ?? 15}%` }}
+              onError={(e) => {
+                const target = e.currentTarget;
+                const fallback = '/assets/fashion/hero/hero-fashion-group-4k.webp?v=5';
+                if (!target.src.includes('hero-fashion-group-4k.webp')) {
+                  target.src = fallback;
+                }
+              }}
               className="w-full h-full object-cover transition-transform duration-[4000ms] ease-out hover:scale-[1.02]"
             />
 
@@ -317,11 +324,18 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
                 onClick={() => (onSelectCategory ? onSelectCategory(cat.title) : onNavigate(cat.page))}
                 className="flex-none w-28 sm:w-auto snap-start group flex flex-col items-center text-center cursor-pointer"
               >
-                <div className="w-24 h-24 sm:w-28 sm:h-28 lg:w-[124px] lg:h-[124px] rounded-full overflow-hidden ring-1 ring-[#EAE6E1] group-hover:ring-2 group-hover:ring-[#B84323] bg-[#FAF8F6] shadow-xs transition-all duration-300">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 lg:w-[88px] lg:h-[88px] rounded-full overflow-hidden ring-1 ring-[#EAE6E1] group-hover:ring-2 group-hover:ring-[#B84323] bg-[#FAF8F6] shadow-xs transition-all duration-300">
                   <img
                     src={cat.image}
                     alt={cat.title}
                     loading="lazy"
+                    onError={(e) => {
+                      const target = e.currentTarget;
+                      const slug = String(cat.title || '').toLowerCase().includes('saree') ? 'cat-saree.webp' : 'cat-kurthi.webp';
+                      if (!target.src.includes(slug)) {
+                        target.src = `/assets/fashion/categories/${slug}`;
+                      }
+                    }}
                     className="w-full h-full object-cover object-top group-hover:scale-108 transition-transform duration-500 ease-out"
                   />
                 </div>
@@ -371,8 +385,8 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
-                  {cat.items.slice(0, 8).map((product) => {
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5">
+                  {cat.items.slice(0, 10).map((product) => {
                     const imgSrc = product.images?.[0] || product.mainImage || '';
                     return (
                       <div
@@ -381,7 +395,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
                         className="group bg-white flex flex-col justify-between cursor-pointer"
                       >
                         <div>
-                          <div className="aspect-[3/4] rounded-xl bg-[#FAF8F6] overflow-hidden border border-[#EAE6E1]/70">
+                          <div className="w-[70%] mx-auto aspect-[3/4] rounded-xl bg-[#FAF8F6] overflow-hidden border border-[#EAE6E1]/70">
                             {imgSrc ? (
                               <img
                                 src={imgSrc}
@@ -402,7 +416,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
                               </div>
                             )}
                           </div>
-                          <div className="pt-3.5 space-y-1">
+                          <div className="w-[70%] mx-auto pt-3 space-y-1">
                             <p className="text-[10px] uppercase tracking-[0.18em] text-[#B84323] font-semibold">
                               {product.category}
                             </p>
