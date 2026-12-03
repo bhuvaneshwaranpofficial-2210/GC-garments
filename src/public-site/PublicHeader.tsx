@@ -125,7 +125,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
     >
       {/* TIER 1: TOP EDITORIAL UTILITY BAR */}
       <div className="bg-[#FAF8F6] border-b border-[#EAE6E1] text-[11px] text-[#6E6A66]">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 h-8 flex items-center justify-between gap-4">
+        <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 h-8 flex items-center justify-between gap-4">
           <div className="hidden md:flex items-center gap-5">
             {topUtilityTabs.map((tab) => (
               <button
@@ -164,7 +164,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
       </div>
 
       {/* TIER 2: MAIN BRAND + SEARCH PILL + CUSTOMER ACTIONS */}
-      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 h-[68px] flex items-center justify-between gap-4 lg:gap-8">
+      <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 h-[68px] flex items-center justify-between gap-4 lg:gap-8">
         <div className="flex items-center gap-4 shrink-0">
           <a
             href="/"
@@ -266,7 +266,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
         aria-label="Category Navigation"
         className="hidden lg:block border-t border-[#EAE6E1] bg-white"
       >
-        <div className="max-w-[1380px] mx-auto px-6 flex items-center justify-center gap-6 xl:gap-7 h-10 text-[12px] tracking-[0.02em]">
+        <div className="max-w-[1480px] mx-auto px-6 flex items-center justify-center gap-6 xl:gap-7 h-10 text-[12px] tracking-[0.02em]">
           <button
             type="button"
             onClick={() => handleCategoryRibbon('ALL')}
@@ -300,7 +300,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
       {/* MEGA MENU */}
       {megaMenuOpen && (
         <div className="hidden lg:block absolute left-0 right-0 bg-white border-t border-b border-[#EAE6E1] shadow-xl py-8 px-8 z-50">
-          <div className="max-w-[1380px] mx-auto grid grid-cols-12 gap-8">
+          <div className="max-w-[1480px] mx-auto grid grid-cols-12 gap-8">
             <div className="col-span-3 space-y-3 border-r border-[#EAE6E1] pr-6">
               <span className="text-[11px] uppercase tracking-[0.2em] text-[#B84323] font-semibold">
                 Curated Edits

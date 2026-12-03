@@ -215,10 +215,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
 
   return (
     <div className="bg-white text-[#181615]">
-      {/* 1. CONTAINED EDITORIAL HERO BANNER (Aza-inspired) */}
-      <section className="bg-white pt-4 sm:pt-6 pb-8">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="relative rounded-2xl overflow-hidden bg-[#1E1A18] shadow-sm border border-[#EAE6E1] aspect-[16/9] sm:aspect-[16/7.5] min-h-[340px] max-h-[540px]">
+      {/* 1. CONTAINED EDITORIAL HERO BANNER (Aza-inspired, full container width) */}
+      <section className="bg-white pt-4 sm:pt-5 pb-8">
+        <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="w-full relative rounded-2xl overflow-hidden bg-[#1E1A18] shadow-sm border border-[#EAE6E1] h-[380px] sm:h-[460px] lg:h-[540px]">
             <img
               src={heroData.imageUrl}
               alt={`${heroData.eyebrow} — ${heroData.titleLine1} ${heroData.titleAccent}`}
@@ -299,7 +299,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
 
       {/* 2. "SHOP BY CATEGORY" CIRCULAR MEDALLION STRIP (Aza-inspired) */}
       <section className="bg-white py-8 sm:py-10 border-b border-[#EAE6E1]">
-        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-8 space-y-1">
             <h2 className="font-luxury-serif font-normal text-3xl sm:text-4xl text-[#181615]">
               Shop By Category
@@ -337,7 +337,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
 
       {/* 3. MINIMALIST TRUST STRIP */}
       <section className="bg-[#FAF8F6] border-b border-[#EAE6E1]">
-        <div className="max-w-[1380px] mx-auto px-5 py-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 text-[12px] font-medium text-[#4A4642]">
+        <div className="max-w-[1480px] mx-auto px-5 py-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 text-[12px] font-medium text-[#4A4642]">
           <div className="flex items-center justify-center sm:justify-start gap-2.5"><Gem className="w-4 h-4 text-[#B84323] shrink-0" /><span>Premium Quality Fabrics</span></div>
           <div className="flex items-center justify-center sm:justify-start gap-2.5"><Scissors className="w-4 h-4 text-[#B84323] shrink-0" /><span>Custom Tailoring Services</span></div>
           <div className="flex items-center justify-center sm:justify-start gap-2.5"><Truck className="w-4 h-4 text-[#B84323] shrink-0" /><span>Fast &amp; Reliable Delivery</span></div>
@@ -349,7 +349,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
       {/* 4. DYNAMIC EDITORIAL CATEGORY SHOWCASES */}
       {!loadingCatalog && dynamicCategories.length > 0 && (
         <section className="py-12 sm:py-16 bg-white border-b border-[#EAE6E1]">
-          <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+          <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
             {dynamicCategories.map((cat) => (
               <div key={cat.name} className="space-y-6">
                 <div className="flex items-end justify-between border-b border-[#EAE6E1] pb-4">
@@ -457,7 +457,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
       {/* 6. BRAND STORY & ATELIER STANDARDS */}
       {siteCfg?.heritageSection?.enabled !== false && (
         <section className="py-16 bg-[#FAF8F6] border-b border-[#EAE6E1]">
-          <div className="max-w-[1380px] mx-auto px-5 md:px-8 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+          <div className="max-w-[1480px] mx-auto px-5 md:px-8 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
             <div className="space-y-4">
               <p className="text-[11px] uppercase tracking-[0.24em] text-[#B84323] font-semibold">
                 {siteCfg?.heritageSection?.eyebrow || 'Heritage Atelier'}
