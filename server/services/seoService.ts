@@ -212,10 +212,13 @@ const STATIC_PUBLIC_ROUTES: Record<
     h1: 'Indian Fashion, Thoughtfully Crafted and Tailored to You.',
     sectionsHtml: [
       '<section><h2>Explore Giriraj City Garments</h2><ul>',
-      '  <li><a href="/shop"><strong>Shop Ready-to-Wear &amp; Ethnic Collections:</strong></a> Curated sarees, kurthis, anarkalis, and fusion sets.</li>',
-      '  <li><a href="/custom-tailoring"><strong>Guided Custom Tailoring:</strong></a> Step-by-step garment selection, personal measurements, and milestone tracking.</li>',
+      '  <li><a href="/shop"><strong>Shop Ready-to-Wear &amp; Ethnic Collections:</strong></a> Curated sarees, kurthis, anarkalis, and fusion sets (starting ₹999).</li>',
+      '  <li><a href="/custom-tailoring"><strong>Guided Custom Tailoring:</strong></a> Step-by-step garment selection, personal measurements, and milestone tracking (stitching from ₹450).</li>',
       '  <li><a href="/faq"><strong>Tailoring &amp; Ordering FAQ:</strong></a> Answers on custom blouse stitching, measurements, and delivery.</li>',
-      '</ul></section>',
+      '</ul>',
+      '<p>Contact Atelier: <a href="tel:+919840000000">+91 98400 00000</a> · <a href="mailto:care@girirajcitygarments.com">care@girirajcitygarments.com</a></p>',
+      '<p><a href="/about">About Us</a> · <a href="/contact">Contact</a> · <a href="/terms">Terms &amp; Conditions</a> · <a href="/privacy-policy">Privacy Policy</a></p>',
+      '</section>',
     ].join('\n'),
   },
   '/shop': {
@@ -328,6 +331,37 @@ const STATIC_PUBLIC_ROUTES: Record<
         `  <article style="margin-bottom:16px;"><h2>${escapeHtml(item.q)}</h2><p>${escapeHtml(item.a)}</p></article>`
     ).join('\n')}\n</section>`,
   },
+  '/terms': {
+    title: 'Terms & Conditions | Giriraj City Garments',
+    description:
+      'Terms and conditions for ready-to-wear purchases, bespoke custom tailoring, measurement records, and order delivery at Giriraj City Garments.',
+    eyebrow: 'LEGAL & POLICIES',
+    h1: 'Terms & Conditions',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Terms & Conditions', path: '/terms' },
+    ],
+    sectionsHtml: [
+      '<section><h2>Custom Tailoring &amp; Order Terms</h2>',
+      '<p>All bespoke garments are crafted using your recorded measurement snapshot at the time of booking. Alterations and delivery timelines are communicated transparently on your order receipt.</p>',
+      '<p>For support, contact <a href="mailto:care@girirajcitygarments.com">care@girirajcitygarments.com</a> or <a href="tel:+919840000000">+91 98400 00000</a>.</p></section>',
+    ].join('\n'),
+  },
+  '/privacy-policy': {
+    title: 'Privacy Policy | Giriraj City Garments',
+    description:
+      'Privacy policy explaining how Giriraj City Garments protects customer contact details, measurement profiles, and order records.',
+    eyebrow: 'LEGAL & POLICIES',
+    h1: 'Privacy Policy',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Privacy Policy', path: '/privacy-policy' },
+    ],
+    sectionsHtml: [
+      '<section><h2>Customer &amp; Measurement Privacy</h2>',
+      '<p>Giriraj City Garments stores customer phone numbers, addresses, and tailoring measurements strictly for order fulfilment, fit consistency, and customer support.</p></section>',
+    ].join('\n'),
+  },
 };
 
 const PRIVATE_NON_INDEXABLE_PREFIXES = [
@@ -393,7 +427,74 @@ export async function resolveServerRouteSeo(
     }
 
     let bodySectionsHtml = meta.sectionsHtml;
-    if (lower === '/shop' && isDbConnected) {
+    if (lower === '/') {
+      jsonLd.push({
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        mainEntity: GCG_FAQ_ITEMS.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.a,
+          },
+        })),
+      });
+
+      let homeProducts: any[] = [];
+      if (isDbConnected) {
+        try {
+          const prisma = getPrisma();
+          const rows = await prisma.catalogProduct.findMany({
+            where: { publicationStatus: 'PUBLISHED', isActive: true },
+            select: {
+              productId: true,
+              sku: true,
+              name: true,
+              categoryName: true,
+              price: true,
+              availability: true,
+              mainImage: true,
+              imagesJson: true,
+            },
+            orderBy: { updatedAt: 'desc' },
+            take: 8,
+          });
+          homeProducts = rows.map((p) => ({
+            ...p,
+            category: p.categoryName,
+            price: Number(p.price),
+            images: Array.isArray(p.imagesJson) ? p.imagesJson : [],
+          }));
+        } catch {
+          homeProducts = [];
+        }
+      }
+      if (homeProducts.length > 0) {
+        bodySectionsHtml = `${meta.sectionsHtml}\n${renderPublicProductCardsHtml(homeProducts)}`;
+        jsonLd.push({
+          '@context': 'https://schema.org',
+          '@type': 'ItemList',
+          name: 'Featured Indian Ethnic Wear',
+          itemListElement: homeProducts.map((p, idx) => ({
+            '@type': 'ListItem',
+            position: idx + 1,
+            item: {
+              '@type': 'Product',
+              name: p.name,
+              category: p.category || 'Ethnic Wear',
+              url: `${CANONICAL_ORIGIN}/products/${encodeURIComponent(p.productId)}`,
+              offers: {
+                '@type': 'Offer',
+                priceCurrency: 'INR',
+                price: String(Number(p.price || 0) > 0 ? Number(p.price) : 999),
+                availability: 'https://schema.org/InStock',
+              },
+            },
+          })),
+        });
+      }
+    } else if (lower === '/shop' && isDbConnected) {
       try {
         const prisma = getPrisma();
         const rows = await prisma.catalogProduct.findMany({
@@ -712,6 +813,8 @@ export async function generateDynamicSitemapXml(isDbConnected: boolean): Promise
   pushEntry(`${CANONICAL_ORIGIN}/contact`, today, 'monthly', '0.7');
   pushEntry(`${CANONICAL_ORIGIN}/bulk-enquiry`, today, 'monthly', '0.6');
   pushEntry(`${CANONICAL_ORIGIN}/faq`, today, 'monthly', '0.7');
+  pushEntry(`${CANONICAL_ORIGIN}/terms`, today, 'monthly', '0.5');
+  pushEntry(`${CANONICAL_ORIGIN}/privacy-policy`, today, 'monthly', '0.5');
 
   for (const slug of Object.keys(COLLECTION_SLUGS)) {
     pushEntry(`${CANONICAL_ORIGIN}/collections/${slug}`, today, 'weekly', '0.8');
@@ -751,9 +854,12 @@ export async function generateDynamicSitemapXml(isDbConnected: boolean): Promise
 export function generateRobotsTxt(): string {
   return [
     'User-agent: *',
+    'Content-Signal: search=yes, ai-train=no',
     'Allow: /',
     'Allow: /assets/',
     'Allow: /api/media/',
+    'Allow: /llms.txt',
+    'Allow: /.well-known/',
     'Disallow: /admin',
     'Disallow: /erp/',
     'Disallow: /staff/',
@@ -764,6 +870,94 @@ export function generateRobotsTxt(): string {
     'Disallow: /track-order',
     '',
     `Sitemap: ${CANONICAL_ORIGIN}/sitemap.xml`,
+    '',
+  ].join('\n');
+}
+
+export function generateLlmsTxt(): string {
+  return [
+    '# Giriraj City Garments',
+    '',
+    '> Indian ethnic wear boutique and bespoke ladies tailoring house specialising in custom blouses, kurthis, sarees, anarkalis, gagra sets, and fusion garments.',
+    '',
+    '## Key Pages',
+    `- [Home](${CANONICAL_ORIGIN}/): Featured ethnic wear collections, custom tailoring overview, and atelier contact.`,
+    `- [Shop Ready-to-Wear](${CANONICAL_ORIGIN}/shop): Full catalog with INR (₹) pricing and custom quote options.`,
+    `- [Collections](${CANONICAL_ORIGIN}/collections): Eight signature silhouettes (Gagra Top, Skirt Top, Jean Top, Kurthi, Short Top, Long Top, Anarkali / Frock, Saree).`,
+    `- [Guided Custom Tailoring](${CANONICAL_ORIGIN}/custom-tailoring): Book custom stitching from ₹450 with saved measurement profiles.`,
+    `- [Our Story](${CANONICAL_ORIGIN}/about): Heritage craftsmanship and quality control checkpoints.`,
+    `- [Contact Atelier](${CANONICAL_ORIGIN}/contact): Tel +91 98400 00000 | Email care@girirajcitygarments.com`,
+    `- [FAQ](${CANONICAL_ORIGIN}/faq): Sizing, measurement snapshots, delivery, and order tracking.`,
+    `- [Terms & Conditions](${CANONICAL_ORIGIN}/terms): Order, alteration, and tailoring terms.`,
+    `- [Privacy Policy](${CANONICAL_ORIGIN}/privacy-policy): Customer and measurement data protection.`,
+    '',
+    '## Machine-Readable Endpoints',
+    `- [MCP Server Card](${CANONICAL_ORIGIN}/.well-known/mcp/server-card.json)`,
+    `- [Public Catalog API](${CANONICAL_ORIGIN}/api/catalog)`,
+    `- [Storefront Config API](${CANONICAL_ORIGIN}/api/public/homepage)`,
+    `- [Sitemap](${CANONICAL_ORIGIN}/sitemap.xml)`,
+    '',
+  ].join('\n');
+}
+
+export function generateMcpServerCard(): Record<string, any> {
+  return {
+    name: 'giriraj-city-garments',
+    version: '1.0.0',
+    title: 'Giriraj City Garments Storefront & Custom Tailoring',
+    description: 'Indian ethnic wear catalog, bespoke ladies custom tailoring, and order tracking for Giriraj City Garments.',
+    endpoint: `${CANONICAL_ORIGIN}/api/public`,
+    documentation: `${CANONICAL_ORIGIN}/llms.txt`,
+    capabilities: {
+      tools: [
+        {
+          name: 'search_garments',
+          description: 'Search published Indian ethnic wear catalog items, categories, and INR prices.',
+        },
+        {
+          name: 'get_tailoring_services',
+          description: 'List custom tailoring categories, measurement options, and starting prices.',
+        },
+        {
+          name: 'track_order',
+          description: 'Look up workshop progress for a tailoring or garment order by order ID or bill number.',
+        },
+      ],
+      resources: true,
+      prompts: false,
+    },
+  };
+}
+
+function renderRouteMarkdown(seo: ServerRouteSeo, reqPath: string): string {
+  const plainBody = seo.ssrRootHtml
+    .replace(/<style[\s\S]*?<\/style>/gi, '')
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<a\s+[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/gi, '[$2]($1)')
+    .replace(/<h1[^>]*>([\s\S]*?)<\/h1>/gi, '\n# $1\n')
+    .replace(/<h2[^>]*>([\s\S]*?)<\/h2>/gi, '\n## $1\n')
+    .replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, '- $1\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+
+  return [
+    `# ${seo.title}`,
+    '',
+    `URL: ${seo.canonicalUrl || `${CANONICAL_ORIGIN}${reqPath}`}`,
+    '',
+    seo.description,
+    '',
+    plainBody,
+    '',
+    '---',
+    `Contact: tel:+919840000000 | mailto:care@girirajcitygarments.com`,
+    `Resources: ${CANONICAL_ORIGIN}/llms.txt | ${CANONICAL_ORIGIN}/.well-known/mcp/server-card.json`,
     '',
   ].join('\n');
 }
@@ -782,6 +976,17 @@ export async function serveSpaWithSeo(
     res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
   } else {
     res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('Vary', 'Accept');
+    res.setHeader(
+      'Link',
+      `</llms.txt>; rel="alternate"; type="text/plain"; title="LLMs.txt", <${seo.canonicalUrl}>; rel="alternate"; type="text/markdown"; title="Markdown", </.well-known/mcp/server-card.json>; rel="service-meta"; type="application/json"`
+    );
+
+    const acceptHeader = String(req.headers.accept || '').toLowerCase();
+    if (acceptHeader.includes('text/markdown')) {
+      res.status(seo.status).type('text/markdown; charset=utf-8').send(renderRouteMarkdown(seo, req.path));
+      return;
+    }
   }
 
   if (!fs.existsSync(indexPath)) {

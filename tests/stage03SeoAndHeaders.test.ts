@@ -97,4 +97,37 @@ describe('Stage 03 Technical SEO, Route Rendering, Structured Data & Security He
       expect(res.headers['content-security-policy-report-only']).toContain("default-src 'self'");
     });
   });
+
+  // ── Agent-Readiness Endpoints & Directives ───────────────────────────────
+  describe('Agent-Readiness (Content-Signal, llms.txt, MCP Server Card, Markdown, Link)', () => {
+    it('includes Content-Signal directive in robots.txt and lastmod in sitemap.xml', async () => {
+      const robotsRes = await request(app).get('/robots.txt');
+      expect(robotsRes.status).toBe(200);
+      expect(robotsRes.text).toContain('Content-Signal: search=yes, ai-train=no');
+
+      const sitemapRes = await request(app).get('/sitemap.xml');
+      expect(sitemapRes.status).toBe(200);
+      expect(sitemapRes.text).toContain('<lastmod>');
+      expect(sitemapRes.text).toContain('https://girirajcitygarments.com/terms');
+    });
+
+    it('serves /llms.txt and /.well-known/mcp/server-card.json with HTTP 200', async () => {
+      const llmsRes = await request(app).get('/llms.txt');
+      expect(llmsRes.status).toBe(200);
+      expect(llmsRes.text).toContain('# Giriraj City Garments');
+
+      const mcpRes = await request(app).get('/.well-known/mcp/server-card.json');
+      expect(mcpRes.status).toBe(200);
+      expect(mcpRes.body?.name).toBe('giriraj-city-garments');
+      expect(mcpRes.body?.capabilities?.tools?.length).toBeGreaterThanOrEqual(3);
+    });
+
+    it('includes tel:, mailto:, /terms, and multi-type JSON-LD on homepage SEO', async () => {
+      const home = await resolveServerRouteSeo('/', false);
+      expect(home.ssrRootHtml).toContain('tel:+919840000000');
+      expect(home.ssrRootHtml).toContain('mailto:care@girirajcitygarments.com');
+      expect(home.ssrRootHtml).toContain('href="/terms"');
+      expect(home.jsonLd?.some((j) => j['@type'] === 'FAQPage')).toBe(true);
+    });
+  });
 });

@@ -137,6 +137,61 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
     window.addEventListener('popstate', onPopState);
     const { meta, extraJsonLd } = buildSeoForState(activePage, selectedShopCategory, selectedProductId);
     applyClientSeo(meta, extraJsonLd);
+
+    // WebMCP tool registration for in-browser AI agents
+    const modelContext = (navigator as any)?.modelContext;
+    if (modelContext && typeof modelContext.registerTool === 'function') {
+      try {
+        modelContext.registerTool({
+          name: 'search_garments',
+          description: 'Search Giriraj City Garments published ethnic wear catalog by keyword or category.',
+          inputSchema: {
+            type: 'object',
+            properties: {
+              query: { type: 'string', description: 'Keyword or garment name' },
+              category: { type: 'string', description: 'Category name e.g. Kurthi, Saree, Anarkali / Frock' },
+            },
+          },
+          execute: async (input: { query?: string; category?: string }) => {
+            const res = await fetch('/api/catalog');
+            const data = await res.json();
+            const list: any[] = Array.isArray(data) ? data : data?.products || [];
+            const q = String(input?.query || '').toLowerCase();
+            const cat = String(input?.category || '').toLowerCase();
+            return list
+              .filter((p) => (!q || String(p.name || '').toLowerCase().includes(q)) && (!cat || String(p.category || '').toLowerCase().includes(cat)))
+              .slice(0, 15)
+              .map((p) => ({ id: p.productId || p.id, name: p.name, category: p.category, priceINR: p.price ?? p.basePrice }));
+          },
+        });
+        modelContext.registerTool({
+          name: 'get_tailoring_services',
+          description: 'Get Giriraj City Garments bespoke tailoring categories and measurement options.',
+          inputSchema: { type: 'object', properties: {} },
+          execute: async () => ({
+            categories: ['Blouse', 'Kurthi', 'Saree', 'Anarkali / Frock', 'Gagra Top', 'Skirt Top', 'Jean Top', 'Short Top', 'Long Top'],
+            startingPriceINR: 450,
+            bookingUrl: 'https://girirajcitygarments.com/custom-tailoring',
+          }),
+        });
+        modelContext.registerTool({
+          name: 'track_order',
+          description: 'Track a Giriraj City Garments tailoring or ready-to-wear order by order ID or bill number.',
+          inputSchema: {
+            type: 'object',
+            properties: { orderId: { type: 'string', description: 'Order ID or bill number' } },
+            required: ['orderId'],
+          },
+          execute: async (input: { orderId: string }) => {
+            const res = await fetch(`/api/public/track?q=${encodeURIComponent(String(input?.orderId || '').trim())}`);
+            return res.ok ? await res.json() : { error: 'Order not found' };
+          },
+        });
+      } catch {
+        // Ignore duplicate registration or unsupported browser contexts
+      }
+    }
+
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
   const [cartDrawerOpen, setCartDrawerOpen] = useState<boolean>(false);

@@ -183,8 +183,15 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
           </span>
         </div>
 
-        {/* CENTERED SEARCH PILL (Aza-inspired) */}
-        <form onSubmit={handleSearchSubmit} className="hidden md:flex flex-1 max-w-xl">
+        {/* CENTERED SEARCH PILL (Aza-inspired + WebMCP form annotation) */}
+        <form
+          onSubmit={handleSearchSubmit}
+          {...({
+            toolname: 'search_garments',
+            tooldescription: 'Search Giriraj City Garments sarees, kurthis, gagra sets, anarkalis, and custom tailoring',
+          } as any)}
+          className="hidden md:flex flex-1 max-w-xl"
+        >
           <div className="relative w-full flex items-center">
             <Search className="w-4 h-4 text-[#6E6A66] absolute left-4 pointer-events-none" />
             <input

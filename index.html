@@ -28,17 +28,56 @@
       [
         {
           "@context": "https://schema.org",
-          "@type": "Organization",
+          "@type": ["Organization", "ClothingStore", "LocalBusiness"],
           "name": "Giriraj City Garments",
           "url": "https://girirajcitygarments.com/",
+          "logo": "https://girirajcitygarments.com/brand/giriraj-primary-logo.png",
           "slogan": "YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.",
-          "description": "Indian ethnic wear boutique and bespoke ladies tailoring house specialising in custom blouses, kurthis, sarees, anarkalis, and fusion garments."
+          "description": "Indian ethnic wear boutique and bespoke ladies tailoring house specialising in custom blouses, kurthis, sarees, anarkalis, and fusion garments.",
+          "telephone": "+91-98400-00000",
+          "email": "care@girirajcitygarments.com",
+          "priceRange": "₹₹",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "Giriraj City Garments Atelier",
+            "addressLocality": "Chennai",
+            "addressRegion": "Tamil Nadu",
+            "postalCode": "600001",
+            "addressCountry": "IN"
+          },
+          "sameAs": [
+            "https://www.instagram.com/girirajcitygarments",
+            "https://www.facebook.com/girirajcitygarments",
+            "https://www.youtube.com/@girirajcitygarments"
+          ]
         },
         {
           "@context": "https://schema.org",
           "@type": "WebSite",
           "name": "Giriraj City Garments",
-          "url": "https://girirajcitygarments.com/"
+          "url": "https://girirajcitygarments.com/",
+          "potentialAction": {
+            "@type": "SearchAction",
+            "target": "https://girirajcitygarments.com/shop?q={search_term_string}",
+            "query-input": "required name=search_term_string"
+          }
+        },
+        {
+          "@context": "https://schema.org",
+          "@type": "Service",
+          "name": "Bespoke Ladies Custom Tailoring",
+          "serviceType": "Custom Garment Tailoring",
+          "provider": {
+            "@type": "Organization",
+            "name": "Giriraj City Garments"
+          },
+          "areaServed": "IN",
+          "offers": {
+            "@type": "Offer",
+            "priceCurrency": "INR",
+            "price": "450",
+            "url": "https://girirajcitygarments.com/custom-tailoring"
+          }
         }
       ]
     </script>

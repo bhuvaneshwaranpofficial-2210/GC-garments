@@ -32,6 +32,11 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenAd
           <p className="text-sm text-[#A8A29E] max-w-sm leading-relaxed">
             Precision ladies tailoring, bespoke blouse &amp; salwar craftsmanship, and curated women&apos;s fashion designed for fit, comfort, and timeless elegance.
           </p>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-[#E6C79C]">
+            <a href="tel:+919840000000" className="hover:text-white transition-colors">+91 98400 00000</a>
+            <span className="text-[#4A4642]">|</span>
+            <a href="mailto:care@girirajcitygarments.com" className="hover:text-white transition-colors">care@girirajcitygarments.com</a>
+          </div>
 
           <form onSubmit={handleSubscribe} className="pt-2 max-w-sm">
             <p className="text-[11px] uppercase tracking-[0.18em] text-[#E6C79C] font-semibold mb-2">
@@ -117,17 +122,17 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenAd
       <div className="max-w-[1380px] mx-auto pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#A8A29E]">
         <p>&copy; {new Date().getFullYear()} Giriraj City Garments. All rights reserved.</p>
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => onNavigate('ABOUT')} className="hover:text-[#E6C79C] transition-colors cursor-pointer">
+          <a href="/privacy-policy" onClick={(e) => { e.preventDefault(); onNavigate('ABOUT'); }} className="hover:text-[#E6C79C] transition-colors">
             Privacy Policy
-          </button>
+          </a>
           <span>&middot;</span>
-          <button type="button" onClick={() => onNavigate('ABOUT')} className="hover:text-[#E6C79C] transition-colors cursor-pointer">
+          <a href="/terms" onClick={(e) => { e.preventDefault(); onNavigate('ABOUT'); }} className="hover:text-[#E6C79C] transition-colors">
             Terms &amp; Conditions
-          </button>
+          </a>
           <span>&middot;</span>
-          <button type="button" onClick={() => onNavigate('ABOUT')} className="hover:text-[#E6C79C] transition-colors cursor-pointer">
-            Refund Policy
-          </button>
+          <a href="/faq" onClick={(e) => { e.preventDefault(); onNavigate('FAQ'); }} className="hover:text-[#E6C79C] transition-colors">
+            Refund &amp; Tailoring Policy
+          </a>
         </div>
       </div>
     </footer>

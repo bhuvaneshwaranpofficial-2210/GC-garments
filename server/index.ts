@@ -26,6 +26,8 @@ import {
   getPermanentRedirectTarget,
   generateDynamicSitemapXml,
   generateRobotsTxt,
+  generateLlmsTxt,
+  generateMcpServerCard,
   serveSpaWithSeo,
 } from './services/seoService';
 import { syncProductionJobsForOrder } from './services/productionJobService';
@@ -1192,6 +1194,18 @@ app.get('/robots.txt', (_req: Request, res: Response) => {
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=3600');
   res.send(generateRobotsTxt());
+});
+
+app.get('/llms.txt', (_req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.send(generateLlmsTxt());
+});
+
+app.get('/.well-known/mcp/server-card.json', (_req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  res.json(generateMcpServerCard());
 });
 
 const distPath = path.resolve(__dirname, '../dist');
