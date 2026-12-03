@@ -603,7 +603,7 @@ export const EcommerceManagementView: React.FC = () => {
       <div className="bg-[#FFFFFF] border border-[#E8DFEA] rounded-xl overflow-hidden">
         <div className="px-6 py-4 border-b border-[#E8DFEA] flex items-center gap-2">
           <Package className="w-4 h-4 text-[#70416F]" />
-          <h2 className="text-lg text-[#302936]">MongoDB Product Catalogue ({products.length})</h2>
+          <h2 className="text-lg text-[#302936]">MySQL Product Catalogue ({products.length})</h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">

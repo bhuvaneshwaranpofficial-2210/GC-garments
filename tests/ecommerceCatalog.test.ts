@@ -1,39 +1,75 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
-import mongoose from 'mongoose';
-import { app } from '../server/index';
-import { CatalogProductModel } from '../server/models/CatalogProduct';
-import { UserModel } from '../server/models/User';
+import { app, setTestDatabaseReadyOverride } from '../server/index';
+import { getPrisma, disconnectPrisma } from '../server/prisma';
 import { hashPassword } from '../server/middleware/auth';
+import { seedCoreRbacAndDefaults } from '../prisma/seed';
 
-describe('E-Commerce Catalogue & Publication Workflow API', () => {
+function assertSafeIsolatedTestDatabaseUrl(rawUrl: string | undefined, nodeEnv = process.env.NODE_ENV): string {
+  if (nodeEnv === 'production' || !rawUrl || rawUrl.includes('u728224207_City_garments?')) {
+    throw new Error('Unsafe database configuration for integration tests');
+  }
+  const parsed = new URL(rawUrl);
+  const dbName = parsed.pathname.replace(/^\//, '');
+  if (!dbName || dbName.toLowerCase() === 'u728224207_city_garments') {
+    throw new Error(`Unsafe database name "${dbName}" for integration tests: production database is forbidden.`);
+  }
+  return rawUrl;
+}
+
+const rawTestDbUrl = process.env.TEST_DATABASE_URL;
+let hasIsolatedTestDb = false;
+try {
+  if (rawTestDbUrl) {
+    assertSafeIsolatedTestDatabaseUrl(rawTestDbUrl);
+    process.env.DATABASE_URL = rawTestDbUrl;
+    hasIsolatedTestDb = true;
+  }
+} catch {
+  hasIsolatedTestDb = false;
+}
+
+describe.skipIf(!hasIsolatedTestDb)('E-Commerce Catalogue & Publication Workflow API (MySQL)', () => {
   let staffCookie: string[] = [];
 
   beforeAll(async () => {
-    if (mongoose.connection.readyState === 1) {
-      await UserModel.findOneAndUpdate(
-        { username: 'test_ecom_admin' },
-        {
-          id: 'USR-ECOM-TEST',
-          username: 'test_ecom_admin',
-          name: 'Ecom Test Admin',
-          passwordHash: hashPassword('TestPass123!'),
-          role: 'ADMIN',
-          isActive: true,
-        },
-        { upsert: true, new: true }
-      );
-      const res = await request(app)
-        .post('/api/auth/login')
-        .send({ username: 'test_ecom_admin', password: 'TestPass123!' });
-      staffCookie = res.headers['set-cookie'] || [];
-    }
-  });
+    setTestDatabaseReadyOverride(true);
+    await seedCoreRbacAndDefaults();
+    const prisma = getPrisma();
+
+    await prisma.catalogProduct.deleteMany({
+      where: { sku: { in: ['TEST-SKU-001', 'TEST-SKU-UNAUTH', 'TEST-SKU-B64'] } },
+    });
+
+    const passwordHash = await hashPassword('TestPass123!');
+    await prisma.staffUser.upsert({
+      where: { username: 'test_ecom_admin' },
+      update: { passwordHash, roleCode: 'SUPER_ADMIN', isActive: true },
+      create: {
+        userId: 'USR-ECOM-TEST',
+        username: 'test_ecom_admin',
+        fullName: 'Ecom Test Admin',
+        passwordHash,
+        roleCode: 'SUPER_ADMIN',
+        isActive: true,
+        branchAccess: { create: [{ branchId: 'BR-001' }] },
+      },
+    });
+
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ username: 'test_ecom_admin', password: 'TestPass123!' });
+    staffCookie = res.headers['set-cookie'] || [];
+  }, 20000);
 
   afterAll(async () => {
-    if (mongoose.connection.readyState === 1) {
-      await CatalogProductModel.deleteMany({ sku: { $regex: /^TEST-SKU-/ } });
-    }
+    const prisma = getPrisma();
+    await prisma.catalogProduct.deleteMany({
+      where: { sku: { in: ['TEST-SKU-001', 'TEST-SKU-UNAUTH', 'TEST-SKU-B64'] } },
+    }).catch(() => {});
+    await prisma.staffUser.deleteMany({ where: { username: 'test_ecom_admin' } }).catch(() => {});
+    setTestDatabaseReadyOverride(null);
+    await disconnectPrisma();
   });
 
   it('blocks unauthorized ERP product creation', async () => {
@@ -44,7 +80,6 @@ describe('E-Commerce Catalogue & Publication Workflow API', () => {
   });
 
   it('rejects base64 product images', async () => {
-    if (mongoose.connection.readyState !== 1) return;
     const res = await request(app)
       .post('/api/catalog')
       .set('Cookie', staffCookie)
@@ -58,9 +93,6 @@ describe('E-Commerce Catalogue & Publication Workflow API', () => {
   });
 
   it('enforces publication workflow, duplicate SKU, and strips costPrice publicly', async () => {
-    if (mongoose.connection.readyState !== 1) return;
-
-    // Create as DRAFT
     const createRes = await request(app)
       .post('/api/catalog')
       .set('Cookie', staffCookie)

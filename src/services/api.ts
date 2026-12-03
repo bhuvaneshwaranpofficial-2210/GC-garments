@@ -116,7 +116,7 @@ export const api = {
     }
   },
 
-  // Allocate collision-safe server-side Order / Bill Number from MongoDB
+  // Allocate collision-safe server-side Order / Bill Number from MySQL
   async getNextOrderNumber(): Promise<{ orderId: string; billNumber: string } | null> {
     try {
       return await apiRequest<{ orderId: string; billNumber: string }>(`${API_BASE}/orders/next-number`, {
@@ -127,7 +127,7 @@ export const api = {
     }
   },
 
-  // Non-destructive reconciliation of device-local order IDs against MongoDB
+  // Non-destructive reconciliation of device-local order IDs against MySQL
   async reconcileLocalOrders(orderIds: string[]): Promise<OrderReconcileResponse | null> {
     try {
       return await apiRequest<OrderReconcileResponse>(`${API_BASE}/orders/reconcile`, {
@@ -141,7 +141,7 @@ export const api = {
     }
   },
 
-  // Fetch all authorized orders from MongoDB (never cached)
+  // Fetch all authorized orders from MySQL (never cached)
   async getOrders(
     query?: string,
     status?: string,
@@ -163,7 +163,7 @@ export const api = {
     }
   },
 
-  // Fetch single authoritative order by ID from MongoDB
+  // Fetch single authoritative order by ID from MySQL
   async getOrder(id: string): Promise<Order | null> {
     try {
       return await apiRequest<Order>(`${API_BASE}/orders/${encodeURIComponent(id)}`, {
@@ -174,7 +174,7 @@ export const api = {
     }
   },
 
-  // Create order in MongoDB with explicit error & idempotency reporting
+  // Create order in MySQL with explicit error & idempotency reporting
   async createOrder(
     order: Order,
     options?: { idempotencyKey?: string; isNewOrder?: boolean }
@@ -199,12 +199,12 @@ export const api = {
       return {
         ok: false,
         status: err?.status || 0,
-        error: err?.message || 'Failed to save order to MongoDB',
+        error: err?.message || 'Failed to save order to MySQL',
       };
     }
   },
 
-  // Update existing order in MongoDB via PUT /api/orders/:id (works for CUTTING, STITCHING, QC, DISPATCH, FRONT_DESK, ADMIN)
+  // Update existing order in MySQL via PUT /api/orders/:id (works for CUTTING, STITCHING, QC, DISPATCH, FRONT_DESK, ADMIN)
   async updateOrder(orderId: string, order: Partial<Order>): Promise<OrderMutationApiResponse> {
     try {
       const res = await apiRequest<Order>(`${API_BASE}/orders/${encodeURIComponent(orderId)}`, {
@@ -218,7 +218,7 @@ export const api = {
       return {
         ok: false,
         status: err?.status || 0,
-        error: err?.message || 'Failed to update order in MongoDB',
+        error: err?.message || 'Failed to update order in MySQL',
       };
     }
   },
@@ -229,7 +229,7 @@ export const api = {
     return res.ok && res.order ? res.order : null;
   },
 
-  // Delete order from MongoDB
+  // Delete order from MySQL
   async deleteOrder(id: string): Promise<{ ok: boolean; error?: string }> {
     try {
       const res = await fetch(`${API_BASE}/orders/${encodeURIComponent(id)}`, {
@@ -248,7 +248,7 @@ export const api = {
     }
   },
 
-  // Tailors MongoDB APIs
+  // Tailors MySQL APIs
   async getTailors(): Promise<any[] | null> {
     try {
       return await apiRequest<any[]>(`${API_BASE}/tailors`, { signal: AbortSignal.timeout(6000) });
@@ -337,7 +337,7 @@ export const api = {
     }
   },
 
-  // Search customers in MongoDB
+  // Search customers in MySQL
   async searchCustomers(query: string): Promise<Order[] | null> {
     try {
       const res = await fetch(`${API_BASE}/customers/search?q=${encodeURIComponent(query)}`, {
@@ -351,7 +351,7 @@ export const api = {
     }
   },
 
-  // Controlled recovery of unsynced local orders to MongoDB (non-destructive)
+  // Controlled recovery of unsynced local orders to MySQL (non-destructive)
   async syncOrders(orders: Order[]): Promise<SyncOrdersResponse | null> {
     try {
       const res = await fetch(`${API_BASE}/sync`, {
@@ -534,7 +534,7 @@ export const api = {
     }
   },
 
-  // ── INVENTORY MONGODB APIs ──────────────────────────────────────
+  // ── INVENTORY MySQL APIs ──────────────────────────────────────
   async getInventory(q = '', page = 1, limit = 50): Promise<any | null> {
     try {
       const params = new URLSearchParams({ q, page: String(page), limit: String(limit) });
@@ -609,7 +609,7 @@ export const api = {
     }
   },
 
-  // ── BRANCH MONGODB APIs ─────────────────────────────────────────
+  // ── BRANCH MySQL APIs ─────────────────────────────────────────
   async getBranches(): Promise<any[] | null> {
     try {
       const res = await fetch(`${API_BASE}/branches`, {
@@ -779,7 +779,7 @@ export const api = {
     }
   },
 
-  // MongoDB Atlas Binary Media APIs (Order Reference Images)
+  // MySQL Binary Media APIs (Order Reference Images)
   async uploadOrderReferenceImage(params: {
     file: File;
     orderId?: string;

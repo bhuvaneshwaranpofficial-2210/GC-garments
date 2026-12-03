@@ -1,5 +1,11 @@
 import { getPrisma } from '../prisma';
-import { normalizePhone10 } from '../../scripts/migration/validateSource';
+
+export function normalizePhone10(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const digits = value.replace(/\D/g, '');
+  if (digits.length >= 10) return digits.slice(-10);
+  return digits.length > 0 ? digits : null;
+}
 
 function mapRelFromSql(v: unknown): 'W/O' | 'D/O' | 'S/O' | 'None' {
   if (v === 'W_O' || v === 'W/O') return 'W/O';
@@ -77,15 +83,50 @@ export async function listCustomers(opts: {
     where.isArchived = false;
   }
   if (q) {
+    const pattern = `%${q}%`;
     const digits = q.replace(/\D/g, '');
-    where.OR = [
-      { customerId: { contains: q } },
-      { oldRNo: { contains: q } },
-      { customerName: { contains: q } },
-      { primaryPhone: { contains: q } },
-      { secondaryPhone: { contains: q } },
-      ...(digits.length >= 4 ? [{ phones: { some: { normalized10: { contains: digits } } } }] : []),
-    ];
+    const digitPattern = `%${digits}%`;
+    const matchedRows = digits.length >= 4
+      ? await prisma.$queryRaw<Array<{ customer_id: string }>>`
+          SELECT DISTINCT c.customer_id
+          FROM customers c
+          LEFT JOIN customer_phones cp ON cp.customer_id = c.customer_id
+          WHERE (${opts.includeArchived ? 1 : 0} = 1 OR c.is_archived = 0)
+            AND (
+              c.customer_id COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+              OR c.old_r_no COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+              OR c.customer_name COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+              OR c.primary_phone COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+              OR c.secondary_phone COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+              OR cp.normalized_10 COLLATE utf8mb4_unicode_ci LIKE ${digitPattern}
+            )
+          ORDER BY c.customer_id ASC
+          LIMIT ${opts.limit ?? 5000} OFFSET ${opts.offset ?? 0}
+        `
+      : await prisma.$queryRaw<Array<{ customer_id: string }>>`
+          SELECT c.customer_id
+          FROM customers c
+          WHERE (${opts.includeArchived ? 1 : 0} = 1 OR c.is_archived = 0)
+            AND (
+              c.customer_id COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+              OR c.old_r_no COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+              OR c.customer_name COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+              OR c.primary_phone COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+              OR c.secondary_phone COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+            )
+          ORDER BY c.customer_id ASC
+          LIMIT ${opts.limit ?? 5000} OFFSET ${opts.offset ?? 0}
+        `;
+    const matchedIds = matchedRows.map((r) => r.customer_id);
+    if (matchedIds.length === 0) {
+      return { customers: [], total: 0 };
+    }
+    const rows = await prisma.customer.findMany({
+      where: { customerId: { in: matchedIds } },
+      include: CUSTOMER_INCLUDE,
+      orderBy: { customerId: 'asc' },
+    });
+    return { customers: rows.map(toCustomerDTO), total: matchedIds.length };
   }
 
   const [rows, total] = await Promise.all([

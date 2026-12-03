@@ -294,7 +294,7 @@ export const OrderReferenceImageSection: React.FC<OrderReferenceImageSectionProp
   order,
   onImagesChange,
   title = 'DESIGN / GARMENT REFERENCE IMAGE',
-  subtitle = 'Optional — upload or capture customer reference photos (JPG, PNG, WEBP up to 15 MB). Stored in MongoDB Atlas.',
+  subtitle = 'Optional — upload or capture customer reference photos (JPG, PNG, WEBP up to 15 MB). Stored in Hostinger Media Vault.',
   readOnly = false,
   allowPrint = false,
 }) => {
@@ -388,7 +388,7 @@ export const OrderReferenceImageSection: React.FC<OrderReferenceImageSectionProp
       });
 
       if (!res.ok || !res.media) {
-        setErrorMsg(res.error || 'Failed to upload image to MongoDB.');
+        setErrorMsg(res.error || 'Failed to upload image to Media Vault.');
         return;
       }
 
@@ -618,7 +618,7 @@ export const OrderReferenceImageSection: React.FC<OrderReferenceImageSectionProp
               className="h-9 px-3.5 rounded-lg bg-[#70416F] hover:bg-[#40233F] disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
               {isUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-              <span>{isUploading ? 'Uploading to MongoDB...' : 'Upload Image'}</span>
+              <span>{isUploading ? 'Uploading...' : 'Upload Image'}</span>
             </button>
 
             <button

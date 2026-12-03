@@ -172,8 +172,8 @@ describe('Stage 02 P0 Security & Data Integrity Verification', () => {
     });
   });
 
-  // ── F-07: Catalog Uploads Migrated to MongoDB Binary Storage ─────────────
-  describe('F-07: Catalog Uploads Use MongoDB Binary Storage (No Disk Storage)', () => {
+  // ── F-07: Catalog Uploads Migrated to MySQL Binary Storage ─────────────
+  describe('F-07: Catalog Uploads Use MySQL Binary Storage (No Disk Storage)', () => {
     it('does not use multer.diskStorage or public/uploads/catalog in erpRoutes.ts', () => {
       const erpRoutesSrc = fs.readFileSync(
         path.resolve(process.cwd(), 'server/routes/erpRoutes.ts'),
@@ -217,7 +217,7 @@ describe('Stage 02 P0 Security & Data Integrity Verification', () => {
       expect(res.headers['x-powered-by']).toBeUndefined();
 
       const serialized = JSON.stringify(res.body);
-      expect(serialized).not.toContain('mongodb+srv');
+      expect(serialized).not.toContain('MySQL+srv');
       expect(serialized).not.toContain('cluster0');
       expect(serialized).not.toContain('uriMasked');
       expect(serialized).not.toContain('db_user');

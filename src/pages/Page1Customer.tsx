@@ -1020,7 +1020,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
 
       </div>
 
-      {/* DESIGN / GARMENT REFERENCE IMAGE (Optional, MongoDB Atlas Binary Storage) */}
+      {/* DESIGN / GARMENT REFERENCE IMAGE (Optional, Hostinger Media Vault Storage) */}
       <OrderReferenceImageSection
         order={order}
         onImagesChange={(updater) => updateOrderReferenceImages(order.id, updater)}

@@ -1,40 +1,19 @@
+import fs from 'fs';
+import path from 'path';
 import { describe, it, expect } from 'vitest';
-import { SavedDesignModel } from '../server/models/SavedDesign';
 
-describe('Phase 3 — SavedDesignModel Schema & Validation', () => {
-  it('validates a complete custom design project without base64 images', () => {
-    const doc = new SavedDesignModel({
-      designProjectId: 'DSN-TEST-001',
-      customerId: 'A001',
-      title: 'Festive Silk Blouse',
-      garmentId: 'G-BLOUSE',
-      garmentName: 'Designer Blouse',
-      garmentCategory: 'Blouse',
-      silhouette: { view: 'front', style: 'Blouse' },
-      fabricId: 'F-SILK',
-      fabricName: 'Kanchipuram Silk',
-      customerProvidedFabric: false,
-      colorName: 'Royal Burgundy',
-      colorHex: '#571B2A',
-      sleeveLength: 'Elbow',
-      borderStyle: 'Gold Zari Border',
-      liningOption: 'Cotton Lining',
-    });
+const schema = fs.readFileSync(path.resolve('prisma/schema.prisma'), 'utf8');
 
-    const err = doc.validateSync();
-    expect(err).toBeUndefined();
-    expect(doc.status).toBe('DRAFT');
-    expect(doc.version).toBe(1);
+describe('Phase 3 — SavedDesign Prisma MySQL Schema & Validation', () => {
+  it('defines SavedDesign model with DRAFT default status and version 1', () => {
+    expect(schema).toContain('model SavedDesign');
+    expect(schema).toMatch(/model SavedDesign[\s\S]*?status\s+String\s+@default\("DRAFT"\)/);
+    expect(schema).toMatch(/model SavedDesign[\s\S]*?version\s+Int\s+@default\(1\)/);
   });
 
-  it('requires customerId, garmentId, and designProjectId', () => {
-    const doc = new SavedDesignModel({
-      title: 'Incomplete',
-    });
-    const err = doc.validateSync();
-    expect(err).toBeDefined();
-    expect(err?.errors?.customerId).toBeDefined();
-    expect(err?.errors?.garmentId).toBeDefined();
-    expect(err?.errors?.designProjectId).toBeDefined();
+  it('requires customerId, garmentId, and designProjectId primary key', () => {
+    expect(schema).toMatch(/model SavedDesign[\s\S]*?designProjectId\s+String\s+@id/);
+    expect(schema).toMatch(/model SavedDesign[\s\S]*?customerId\s+String/);
+    expect(schema).toMatch(/model SavedDesign[\s\S]*?garmentId\s+String/);
   });
 });

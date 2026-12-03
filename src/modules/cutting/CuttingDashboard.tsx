@@ -398,7 +398,7 @@ export const CuttingDashboard: React.FC = () => {
               }}
               disabled={isSyncing}
               className="px-4 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-sm font-bold flex items-center gap-2 transition-all cursor-pointer border border-white/15 disabled:opacity-60"
-              title="Refresh queue from MongoDB Atlas"
+              title="Refresh queue from MySQL"
             >
               <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
               <span>{isSyncing ? 'Syncing...' : 'Refresh Records'}</span>

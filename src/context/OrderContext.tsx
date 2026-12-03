@@ -107,7 +107,7 @@ interface OrderContextType {
   updateBillingMeta: (fields: Partial<BillingDetails>) => void;
   showToast: (text: string, type?: 'success' | 'info' | 'warning') => void;
   syncGarmentSpecsFromQuantities: () => void;
-  syncToMongoDB: () => Promise<void>;
+  syncToDatabase: () => Promise<void>;
   refreshOrders: (silent?: boolean) => Promise<Order[] | null>;
   fetchOrderById: (orderId: string) => Promise<Order | null>;
   lastSyncedAt: string | null;
@@ -346,7 +346,7 @@ export const OrderProvider: React.FC<{
   children: React.ReactNode;
   isStaffAuthenticated?: boolean;
 }> = ({ children, isStaffAuthenticated = false }) => {
-  // MongoDB Atlas is the single authoritative source of truth for savedOrders (never initialized from localStorage or SAMPLE_ORDERS)
+  // MySQL (Hostinger MariaDB) is the single authoritative source of truth for savedOrders (never initialized from localStorage or SAMPLE_ORDERS)
   const [savedOrders, setSavedOrders] = useState<Order[]>([]);
   const [unsyncedLocalOrders, setUnsyncedLocalOrders] = useState<Order[]>([]);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
@@ -531,7 +531,7 @@ export const OrderProvider: React.FC<{
     }, 4000);
   };
 
-  // Check MongoDB connection via redacted authenticated staff status endpoint (never assumes connected from public /api/health)
+  // Check MySQL connection via redacted authenticated staff status endpoint (never assumes connected from public /api/health)
   const checkDbHealth = useCallback(async () => {
     try {
       if (isStaffAuthenticated) {
@@ -539,8 +539,8 @@ export const OrderProvider: React.FC<{
         if (staffStatus && staffStatus.database) {
           setDbStatus({
             connected: Boolean(staffStatus.database.connected),
-            host: 'MongoDB Atlas',
-            name: staffStatus.database.name || 'giriraj_garments',
+            host: 'Hostinger MariaDB / MySQL',
+            name: staffStatus.database.name || 'u728224207_City_garments',
             readyState: staffStatus.database.readyState,
             environment: staffStatus.environment,
             deploymentId: staffStatus.deploymentId,
@@ -552,8 +552,8 @@ export const OrderProvider: React.FC<{
       if (health && health.status === 'ok') {
         setDbStatus({
           connected: health.database ? Boolean(health.database.connected) : true,
-          host: 'MongoDB Atlas',
-          name: health.database?.name || 'giriraj_garments',
+          host: 'Hostinger MariaDB / MySQL',
+          name: health.database?.name || 'u728224207_City_garments',
         });
       } else {
         setDbStatus({ connected: false, host: 'Disconnected', name: 'Offline' });
@@ -563,7 +563,7 @@ export const OrderProvider: React.FC<{
     }
   }, [isStaffAuthenticated]);
 
-  // Authoritative MongoDB Order Fetch + Non-Destructive Local Order Reconciliation
+  // Authoritative MySQL Order Fetch + Non-Destructive Local Order Reconciliation
   const refreshOrders = useCallback(
     async (silent = true): Promise<Order[] | null> => {
       if (!isStaffAuthenticated) return null;
@@ -577,8 +577,8 @@ export const OrderProvider: React.FC<{
           setSyncStatus('SYNCED_WITH_DATABASE');
           setDbStatus((prev) => ({
             connected: true,
-            host: prev?.host || 'MongoDB Atlas',
-            name: prev?.name || 'giriraj_garments',
+            host: prev?.host || 'Hostinger MariaDB / MySQL',
+            name: prev?.name || 'u728224207_City_garments',
             readyState: 1,
             environment: prev?.environment,
             deploymentId: prev?.deploymentId,
@@ -591,7 +591,7 @@ export const OrderProvider: React.FC<{
             return fresh || prevDetail;
           });
 
-          // Non-destructive reconciliation: detect any legacy device-local orders missing from MongoDB
+          // Non-destructive reconciliation: detect any legacy device-local orders missing from MySQL
           const localLegacy = readLegacyLocalStorageOrders();
           if (localLegacy.length > 0) {
             const serverIdSet = new Set(cleaned.map((o) => String(o.id).trim().toUpperCase()));
@@ -606,12 +606,12 @@ export const OrderProvider: React.FC<{
           return cleaned;
         }
         if (!silent) {
-          showToast('Could not fetch latest orders from MongoDB Atlas.', 'warning');
+          showToast('Could not fetch latest orders from MySQL.', 'warning');
         }
         return null;
       } catch {
         if (!silent) {
-          showToast('Network error while refreshing orders from MongoDB.', 'warning');
+          showToast('Network error while refreshing orders from MySQL.', 'warning');
         }
         return null;
       }
@@ -619,7 +619,7 @@ export const OrderProvider: React.FC<{
     [isStaffAuthenticated]
   );
 
-  // Fetch single full order directly from MongoDB by persistent ID (independent of local array)
+  // Fetch single full order directly from MySQL by persistent ID (independent of local array)
   const fetchOrderById = useCallback(
     async (orderId: string): Promise<Order | null> => {
       if (!orderId || !isStaffAuthenticated) return null;
@@ -650,7 +650,7 @@ export const OrderProvider: React.FC<{
     }
   }, [isStaffAuthenticated]);
 
-  // Hydrate authoritative MongoDB data immediately on staff authentication; clear on logout
+  // Hydrate authoritative MySQL data immediately on staff authentication; clear on logout
   useEffect(() => {
     if (!isStaffAuthenticated) {
       setSavedOrders([]);
@@ -773,7 +773,7 @@ export const OrderProvider: React.FC<{
     }
   };
 
-  // Helper: Authoritative MongoDB persistence (never fakes success on DB write failure)
+  // Helper: Authoritative MySQL persistence (never fakes success on DB write failure)
   const persistOrderToDatabase = async (
     candidate: Order,
     mode: 'CREATE_OR_SAVE' | 'UPDATE'
@@ -806,7 +806,7 @@ export const OrderProvider: React.FC<{
     }
 
     if (!res.ok || !res.order) {
-      const errMsg = res.error || 'Database write failed. Order was NOT saved to MongoDB.';
+      const errMsg = res.error || 'Database write failed. Order was NOT saved to MySQL.';
       setSyncStatus('SYNC_FAILED');
       setLastSaveError(errMsg);
       showToast(`Save failed (${errMsg}). Your form data is preserved — please retry.`, 'warning');
@@ -827,7 +827,7 @@ export const OrderProvider: React.FC<{
     return persisted;
   };
 
-  // Save Draft (MongoDB Authoritative — preserves form data on failure, never fakes success)
+  // Save Draft (MySQL Authoritative — preserves form data on failure, never fakes success)
   const saveDraft = async () => {
     const updatedOrder = recalculateBilling({
       ...order,
@@ -841,12 +841,12 @@ export const OrderProvider: React.FC<{
     const persisted = await persistOrderToDatabase(updatedOrder, 'CREATE_OR_SAVE');
     if (persisted) {
       setOrder(persisted);
-      showToast(`Order #${persisted.id} saved to MongoDB Atlas (${dbStatus?.name || 'giriraj_garments'})!`, 'success');
+      showToast(`Order #${persisted.id} saved to MySQL (${dbStatus?.name || 'u728224207_City_garments'})!`, 'success');
       refreshOrders(true);
     }
   };
 
-  // Submit Order from Front Desk -> MongoDB Atlas first -> Appears across all authorized devices
+  // Submit Order from Front Desk -> MySQL first -> Appears across all authorized devices
   const submitOrder = async () => {
     const now = new Date().toISOString();
     const existingCutting = order.cuttingDetails || {
@@ -890,12 +890,12 @@ export const OrderProvider: React.FC<{
     const persisted = await persistOrderToDatabase(submittedOrder, 'CREATE_OR_SAVE');
     if (persisted) {
       setOrder(persisted);
-      showToast(`✓ Order #${persisted.id} saved in MongoDB & synced to Cutting / Admin Panel!`, 'success');
+      showToast(`✓ Order #${persisted.id} saved in MySQL & synced to Cutting / Admin Panel!`, 'success');
       refreshOrders(true);
     }
   };
 
-  // Non-destructive controlled recovery of device-local unsynced orders to MongoDB
+  // Non-destructive controlled recovery of device-local unsynced orders to MySQL
   const recoverLocalOrders = async (): Promise<{ imported: number; skippedExisting: number; failed: number }> => {
     const localLegacy = readLegacyLocalStorageOrders();
     if (localLegacy.length === 0) {
@@ -914,7 +914,7 @@ export const OrderProvider: React.FC<{
 
       await refreshOrders(true);
 
-      // Only clear legacy localStorage cache once EVERY local order is either imported or already verified in MongoDB
+      // Only clear legacy localStorage cache once EVERY local order is either imported or already verified in MySQL
       if (res.failed.length === 0) {
         try {
           localStorage.removeItem(STORAGE_KEY);
@@ -927,7 +927,7 @@ export const OrderProvider: React.FC<{
       }
 
       showToast(
-        `✓ Recovered ${res.imported} local order(s) to MongoDB (${res.skippedExisting} already existed)`,
+        `✓ Recovered ${res.imported} local order(s) to MySQL (${res.skippedExisting} already existed)`,
         'success'
       );
       return {
@@ -943,8 +943,8 @@ export const OrderProvider: React.FC<{
     }
   };
 
-  // Sync / Refresh with MongoDB (recovers any unsynced local orders non-destructively and refreshes from Atlas)
-  const syncToMongoDB = async () => {
+  // Sync / Refresh with MySQL (recovers any unsynced local orders non-destructively and refreshes from MySQL)
+  const syncToDatabase = async () => {
     setIsSyncing(true);
     try {
       if (unsyncedLocalOrders.length > 0) {
@@ -952,7 +952,7 @@ export const OrderProvider: React.FC<{
       } else {
         const refreshed = await refreshOrders(false);
         if (refreshed) {
-          showToast(`✓ Synced ${refreshed.length} orders from MongoDB Atlas [${dbStatus?.name || 'giriraj_garments'}]`, 'success');
+          showToast(`✓ Synced ${refreshed.length} orders from MySQL [${dbStatus?.name || 'u728224207_City_garments'}]`, 'success');
         }
       }
     } finally {
@@ -971,7 +971,7 @@ export const OrderProvider: React.FC<{
     } catch (e) {
       console.error(e);
     }
-    // Ask server for collision-safe next sequential bill number from MongoDB
+    // Ask server for collision-safe next sequential bill number from MySQL
     if (isStaffAuthenticated) {
       api.getNextOrderNumber().then((next) => {
         if (!next?.orderId) return;
@@ -1022,7 +1022,7 @@ export const OrderProvider: React.FC<{
       setCurrentStep(found.currentStep || 1);
       showToast(`Loaded order #${found.id} (${found.customer.customerName})`, 'info');
     }
-    // Always hydrate latest full record directly from MongoDB so another device gets fresh measurements/images/notes
+    // Always hydrate latest full record directly from MySQL so another device gets fresh measurements/images/notes
     fetchOrderById(orderId).then((fresh) => {
       if (fresh) {
         setOrder(JSON.parse(JSON.stringify(fresh)));
@@ -1039,7 +1039,7 @@ export const OrderProvider: React.FC<{
     }
     setSavedOrders((prev) => prev.filter((o) => o.id !== orderId));
     setSelectedDetailOrder((prev) => (prev?.id === orderId ? null : prev));
-    showToast(`Order #${orderId} deleted from MongoDB`, 'info');
+    showToast(`Order #${orderId} deleted from MySQL`, 'info');
   };
 
   const updateCustomer = (fields: Partial<CustomerDetails>) => {
@@ -1477,7 +1477,7 @@ export const OrderProvider: React.FC<{
     setMeasurementUnit(nextUnit);
   };
 
-  // Record WhatsApp notification history log (persists to MongoDB)
+  // Record WhatsApp notification history log (persists to MySQL)
   const recordNotificationLog = async (orderId: string, record: import('../types/order').WhatsAppNotificationRecord) => {
     const existing = savedOrdersRef.current.find((o) => o.id === orderId);
     if (existing) {
@@ -2054,7 +2054,7 @@ export const OrderProvider: React.FC<{
 
     const targetCustId = persisted.customer?.customerId || order.customer.customerId;
     showToast(
-      `✓ Conversion calculations saved to MongoDB for Order #${orderId}${targetCustId ? ` (Customer ${targetCustId})` : ''}`,
+      `✓ Conversion calculations saved to MySQL for Order #${orderId}${targetCustId ? ` (Customer ${targetCustId})` : ''}`,
       'success'
     );
   };
@@ -2072,7 +2072,7 @@ export const OrderProvider: React.FC<{
     };
     const res = await api.saveTailor(newTailor);
     if (!res.ok) {
-      showToast(`Could not register tailor in MongoDB: ${res.error || 'Error'}`, 'warning');
+      showToast(`Could not register tailor in MySQL: ${res.error || 'Error'}`, 'warning');
       return;
     }
     const persistedTailor = res.tailor || newTailor;
@@ -2083,21 +2083,21 @@ export const OrderProvider: React.FC<{
   const updateTailor = async (id: string, fields: Partial<TailorProfile>) => {
     const res = await api.updateTailorApi(id, fields as any);
     if (!res.ok) {
-      showToast(`Could not update tailor in MongoDB: ${res.error || 'Error'}`, 'warning');
+      showToast(`Could not update tailor in MySQL: ${res.error || 'Error'}`, 'warning');
       return;
     }
     setTailors((prev) => prev.map((t) => (t.id === id ? (res.tailor || { ...t, ...fields }) : t)));
-    showToast('✓ Tailor profile updated in MongoDB', 'info');
+    showToast('✓ Tailor profile updated in MySQL', 'info');
   };
 
   const deleteTailor = async (id: string) => {
     const res = await api.deleteTailorApi(id);
     if (!res.ok) {
-      showToast(`Could not delete tailor in MongoDB: ${res.error || 'Error'}`, 'warning');
+      showToast(`Could not delete tailor in MySQL: ${res.error || 'Error'}`, 'warning');
       return;
     }
     await refreshTailors();
-    showToast('Tailor profile updated in MongoDB', 'info');
+    showToast('Tailor profile updated in MySQL', 'info');
   };
 
   const allocateMultipleGarmentsToTailor = async (
@@ -2440,17 +2440,17 @@ export const OrderProvider: React.FC<{
 
   const restoreCustomerDatabase = () => {
     refreshCustomers().then(() => {
-      showToast('✓ Customer register synced from MongoDB Atlas', 'success');
+      showToast('✓ Customer register synced from MySQL', 'success');
     });
   };
 
   const loadDemoData = () => {
     refreshOrders(false);
     refreshTailors();
-    showToast('MongoDB Atlas is the single source of truth — refreshed live records.', 'info');
+    showToast('MySQL is the single source of truth — refreshed live records.', 'info');
   };
 
-  // ── DEDICATED CUSTOMER MASTER STATE & ACTIONS (MongoDB Atlas Authoritative) ──
+  // ── DEDICATED CUSTOMER MASTER STATE & ACTIONS (MySQL Authoritative) ──
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
 
   const refreshCustomers = async () => {
@@ -2624,13 +2624,13 @@ export const OrderProvider: React.FC<{
 
     const res = await api.createCustomer(payload);
     if (!res.ok || !res.customer) {
-      showToast(res.error || 'Could not register customer in MongoDB.', 'warning');
+      showToast(res.error || 'Could not register customer in MySQL.', 'warning');
       return res;
     }
 
     const savedCustomer = res.customer;
     setCustomers((prev) => [savedCustomer, ...prev.filter((c) => c.customerId !== savedCustomer.customerId)]);
-    showToast(`✓ Customer ${savedCustomer.customerName} (R.NO: ${savedCustomer.customerId}) registered in MongoDB`, 'success');
+    showToast(`✓ Customer ${savedCustomer.customerName} (R.NO: ${savedCustomer.customerId}) registered in MySQL`, 'success');
     return { ok: true, customer: savedCustomer };
   };
 
@@ -2665,8 +2665,8 @@ export const OrderProvider: React.FC<{
 
     const res = await api.updateCustomer(customerId, data);
     if (!res.ok || !res.customer) {
-      showToast(res.error || `Could not update customer ${customerId} in MongoDB.`, 'warning');
-      return { ok: false, error: res.error || 'Failed to update customer in MongoDB' };
+      showToast(res.error || `Could not update customer ${customerId} in MySQL.`, 'warning');
+      return { ok: false, error: res.error || 'Failed to update customer in MySQL' };
     }
 
     const updated = res.customer;
@@ -2905,7 +2905,7 @@ export const OrderProvider: React.FC<{
         updateBillingMeta,
         showToast,
         syncGarmentSpecsFromQuantities,
-        syncToMongoDB,
+        syncToDatabase,
         refreshOrders,
         fetchOrderById,
         lastSyncedAt,

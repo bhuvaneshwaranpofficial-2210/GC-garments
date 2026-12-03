@@ -220,7 +220,7 @@ export const OrderSummaryBillingPanel: React.FC = () => {
       await refreshOrders(true);
       setStatusMsg({
         type: 'success',
-        text: `Order #${order.id} confirmed in MongoDB! Production jobs have been generated and linked.`,
+        text: `Order #${order.id} confirmed in MySQL! Production jobs have been generated and linked.`,
       });
     } catch (err: any) {
       setStatusMsg({ type: 'error', text: err.message || 'Order confirmation failed' });

@@ -7,7 +7,6 @@ import {
   ROLE_PERMISSIONS,
   canAccessBranch,
 } from '../server/middleware/auth';
-import { escapeRegex } from '../server/index';
 
 describe('Security & RBAC Unit Tests', () => {
   it('hashes and verifies passwords securely using bcryptjs', async () => {
@@ -59,9 +58,8 @@ describe('Security & RBAC Unit Tests', () => {
     expect(canAccessBranch(owner, 'BR-002')).toBe(true);
   });
 
-  it('escapes regex special characters safely to prevent ReDoS/SyntaxError', () => {
-    const escaped = escapeRegex('+91 (044) [test].*');
-    expect(() => new RegExp(escaped, 'i')).not.toThrow();
-    expect(new RegExp(escaped, 'i').test('+91 (044) [test].*')).toBe(true);
+  it('rejects empty or invalid JWT tokens safely', () => {
+    expect(verifyAuthToken('')).toBeNull();
+    expect(verifyAuthToken('not.a.valid.jwt')).toBeNull();
   });
 });

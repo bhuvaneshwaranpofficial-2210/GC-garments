@@ -127,7 +127,7 @@ export const OrdersManagementView: React.FC = () => {
           <div>
             <h1 className="text-2xl font-black text-[#302936] leading-tight">Orders Master Ledger</h1>
             <p className="text-xs font-semibold text-[#77717D]">
-              Showing {filteredOrders.length} of {savedOrders.length} order{savedOrders.length === 1 ? '' : 's'} from MongoDB Atlas
+              Showing {filteredOrders.length} of {savedOrders.length} order{savedOrders.length === 1 ? '' : 's'} from MySQL
               {lastSyncedAt ? ` · Synced ${new Date(lastSyncedAt).toLocaleTimeString()}` : ''}
             </p>
           </div>
@@ -139,7 +139,7 @@ export const OrdersManagementView: React.FC = () => {
             onClick={handleManualRefresh}
             disabled={isRefreshing}
             className="min-h-[42px] px-3.5 rounded-xl bg-[#F5F1F7] hover:bg-[#E8DFEA] border border-[#E8DFEA] text-[#302936] font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-colors disabled:opacity-60"
-            title="Fetch latest orders from MongoDB Atlas"
+            title="Fetch latest orders from MySQL"
           >
             <RefreshCw className={`w-4 h-4 text-[#70416F] ${isRefreshing ? 'animate-spin' : ''}`} />
             <span>{isRefreshing ? 'Syncing...' : 'Refresh'}</span>
@@ -170,7 +170,7 @@ export const OrdersManagementView: React.FC = () => {
                 {unsyncedLocalOrders.length} Unsynced Device-Local Order{unsyncedLocalOrders.length === 1 ? '' : 's'} Detected
               </h3>
               <p className="text-xs font-medium text-amber-800 mt-0.5">
-                Order ID(s) found in this browser&apos;s local storage but not yet in MongoDB Atlas:{' '}
+                Order ID(s) found in this browser&apos;s local storage but not yet in MySQL:{' '}
                 <strong className="font-mono">{unsyncedLocalOrders.map((o) => o.id).join(', ')}</strong>.
                 Local records are safely preserved until recovered.
               </p>
@@ -183,7 +183,7 @@ export const OrdersManagementView: React.FC = () => {
             className="h-10 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
           >
             <Database className="w-4 h-4" />
-            <span>{isSyncing ? 'Recovering...' : 'Recover to MongoDB'}</span>
+            <span>{isSyncing ? 'Recovering...' : 'Recover to MySQL'}</span>
           </button>
         </div>
       )}

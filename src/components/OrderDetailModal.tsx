@@ -251,7 +251,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 order={order}
                 onImagesChange={(updater) => updateOrderReferenceImages(order.id, updater)}
                 title="CUSTOMER REFERENCE IMAGES"
-                subtitle="Design reference photos stored in MongoDB Atlas. Click any thumbnail for full-size zoom preview."
+                subtitle="Design reference photos stored in MySQL & Hostinger Media Vault. Click any thumbnail for full-size zoom preview."
               />
 
             </div>

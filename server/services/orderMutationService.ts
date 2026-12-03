@@ -60,7 +60,7 @@ export function validateAndPrepareOrderMutation(
   }
 
   const sanitized: Record<string, any> = { ...incoming };
-  // Never allow client payload to overwrite immutable MongoDB _id or orderSource on updates
+  // Never allow client payload to overwrite immutable MySQL _id or orderSource on updates
   delete sanitized._id;
   delete sanitized.__v;
   if (existing && existing.orderSource) {

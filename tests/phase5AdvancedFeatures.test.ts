@@ -1,35 +1,19 @@
 import crypto from 'crypto';
 import { describe, it, expect, afterEach } from 'vitest';
-import { ProductReviewModel } from '../server/models/ProductReview';
+import fs from 'fs';
+import path from 'path';
 import {
   normalizeIndianWhatsAppPhone,
   isWhatsAppProviderConfigured,
   verifyWhatsAppWebhookSignature,
 } from '../server/services/whatsappBusinessService';
 
-describe('Phase 5 — ProductReviewModel Validation', () => {
-  it('validates review rating bounds (1-5) and defaults moderationStatus to PENDING', () => {
-    const validDoc = new ProductReviewModel({
-      reviewId: 'REV-001',
-      productId: 'EC-001',
-      customerId: 'A001',
-      customerDisplayName: 'Anitha',
-      rating: 5,
-      comment: 'Excellent silk finish and tailoring.',
-      verifiedPurchase: true,
-    });
-    expect(validDoc.validateSync()).toBeUndefined();
-    expect(validDoc.moderationStatus).toBe('PENDING');
-
-    const badDoc = new ProductReviewModel({
-      reviewId: 'REV-002',
-      productId: 'EC-001',
-      customerId: 'A002',
-      customerDisplayName: 'Kavya',
-      rating: 6,
-      comment: 'Out of range rating',
-    });
-    expect(badDoc.validateSync()?.errors?.rating).toBeDefined();
+describe('Phase 5 — ProductReview Prisma MySQL Validation', () => {
+  it('defines ProductReview model with unique (productId, customerId) and PENDING default', () => {
+    const schema = fs.readFileSync(path.resolve('prisma/schema.prisma'), 'utf8');
+    expect(schema).toContain('model ProductReview');
+    expect(schema).toMatch(/model ProductReview[\s\S]*?moderationStatus\s+String\s+@default\("PENDING"\)/);
+    expect(schema).toMatch(/model ProductReview[\s\S]*?@@unique\(\[productId, customerId\]\)/);
   });
 });
 

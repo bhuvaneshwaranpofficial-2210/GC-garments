@@ -406,12 +406,12 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 ? 'bg-emerald-950/60 border-emerald-400/50 text-emerald-100'
                 : 'bg-amber-950/70 border-red-400/60 text-amber-200'
             } ${isCollapsed && !isMobileOpen ? 'justify-center px-0' : ''}`}
-            title={isConnected ? `Connected to MongoDB: ${dbStatus?.name}` : 'Storage: LocalStorage fallback'}
+            title={isConnected ? `Connected to MySQL: ${dbStatus?.name}` : 'Storage: Offline'}
           >
             <Database className="w-3.5 h-3.5 flex-shrink-0" />
             {(!isCollapsed || isMobileOpen) && (
               <span className="truncate flex-1">
-                {isConnected ? 'MongoDB Live' : 'Offline Fallback'}
+                {isConnected ? 'MySQL Live' : 'Offline Fallback'}
               </span>
             )}
             <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-red-400'}`} />

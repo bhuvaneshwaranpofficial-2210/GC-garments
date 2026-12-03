@@ -31,7 +31,7 @@ export const BranchManagementView: React.FC = () => {
     if (data && Array.isArray(data)) {
       setBranches(data);
     } else {
-      setError('Unable to load branches from MongoDB (verify staff login & permissions).');
+      setError('Unable to load branches from MySQL (verify staff login & permissions).');
     }
   };
 
@@ -65,7 +65,7 @@ export const BranchManagementView: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold text-[#302936]">Branch Management</h1>
           <p className="text-sm text-[#77717D] mt-0.5">
-            Persistent MongoDB branch directory and multi-branch operations control
+            Persistent MySQL branch directory and multi-branch operations control
           </p>
         </div>
         <div className="flex items-center gap-2">

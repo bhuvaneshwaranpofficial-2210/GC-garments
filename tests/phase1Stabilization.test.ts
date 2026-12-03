@@ -6,7 +6,8 @@ import {
   recalculateBillingTotals,
   validateAndPrepareOrderMutation,
 } from '../server/services/orderMutationService';
-import { PaymentModel } from '../server/models/Payment';
+import fs from 'fs';
+import path from 'path';
 
 describe('Phase 1 — API Error Handling', () => {
   afterEach(() => {
@@ -110,16 +111,10 @@ describe('Phase 1 — Order Mutation Validation & Decimal-Safe Billing', () => {
   });
 });
 
-describe('Phase 1 — Payment Security & Idempotency Indexes', () => {
-  it('defines unique partial index on (provider, transactionReference) and sparse unique index on idempotencyKey', () => {
-    const indexes = PaymentModel.schema.indexes();
-    const hasProviderRefIndex = indexes.some(
-      ([fields, opts]) => fields.provider === 1 && fields.transactionReference === 1 && opts?.unique === true
-    );
-    const hasIdempotencyIndex = indexes.some(
-      ([fields, opts]) => fields.idempotencyKey === 1 && opts?.unique === true && opts?.sparse === true
-    );
-    expect(hasProviderRefIndex).toBe(true);
-    expect(hasIdempotencyIndex).toBe(true);
+describe('Phase 1 — Payment Security & Idempotency Indexes (Prisma MySQL)', () => {
+  it('defines unique index on (provider, transactionReference) and unique index on idempotencyKey', () => {
+    const schema = fs.readFileSync(path.resolve('prisma/schema.prisma'), 'utf8');
+    expect(schema).toMatch(/model Payment[\s\S]*?idempotencyKey\s+String\?\s+@unique/);
+    expect(schema).toMatch(/model Payment[\s\S]*?@@unique\(\[provider, transactionReference\]\)/);
   });
 });

@@ -23,7 +23,7 @@ export const SettingsView: React.FC = () => {
     showToast, 
     dbStatus, 
     checkDbHealth, 
-    syncToMongoDB, 
+    syncToDatabase, 
     isSyncing, 
     savedOrders,
     defaultWorkshopUnit,
@@ -270,19 +270,19 @@ export const SettingsView: React.FC = () => {
             <span className={`text-xs px-2.5 py-1 rounded-full font-black uppercase ${
               dbStatus?.connected ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
             }`}>
-              {dbStatus?.connected ? 'Connected to MongoDB' : 'Offline / Local Storage'}
+              {dbStatus?.connected ? 'Connected to MySQL' : 'Offline / Local Storage'}
             </span>
           </div>
 
           <div className="flex flex-col gap-3 text-sm">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[#F5F1F7] p-4 rounded-xl border border-[#E8DFEA]">
               <div>
-                <span className="text-xs uppercase font-bold text-[#77717D] block">Host & Port</span>
-                <strong className="text-[#302936]">{dbStatus?.host || '127.0.0.1'} : 5000 / 27017</strong>
+                <span className="text-xs uppercase font-bold text-[#77717D] block">Database Engine</span>
+                <strong className="text-[#302936]">{dbStatus?.host || 'Hostinger MariaDB / MySQL'}</strong>
               </div>
               <div>
                 <span className="text-xs uppercase font-bold text-[#77717D] block">Database Name</span>
-                <strong className="text-[#302936]">{dbStatus?.name || 'giriraj_garments'}</strong>
+                <strong className="text-[#302936]">{dbStatus?.name || 'u728224207_City_garments'}</strong>
               </div>
               <div>
                 <span className="text-xs uppercase font-bold text-[#77717D] block">Total Orders Cached</span>
@@ -303,7 +303,7 @@ export const SettingsView: React.FC = () => {
               <button
                 type="button"
                 disabled={!dbStatus?.connected || isSyncing}
-                onClick={() => syncToMongoDB()}
+                onClick={() => syncToDatabase()}
                 className={`px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-white flex items-center gap-2 shadow-sm transition-all ${
                   dbStatus?.connected 
                     ? 'bg-[#70416F] hover:bg-[#0E605A] cursor-pointer' 
@@ -311,7 +311,7 @@ export const SettingsView: React.FC = () => {
                 }`}
               >
                 <Server className="w-4 h-4" />
-                <span>{isSyncing ? 'Syncing to MongoDB...' : 'Sync All Orders to MongoDB'}</span>
+                <span>{isSyncing ? 'Syncing to MySQL...' : 'Sync All Orders to MySQL'}</span>
               </button>
             </div>
           </div>

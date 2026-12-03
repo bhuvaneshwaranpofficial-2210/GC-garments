@@ -35,7 +35,7 @@ export const InventoryView: React.FC = () => {
     if (res && Array.isArray(res.data)) {
       setItems(res.data);
     } else {
-      setError('Unable to load inventory from MongoDB (verify staff login & connection).');
+      setError('Unable to load inventory from MySQL (verify staff login & connection).');
     }
   };
 
@@ -107,7 +107,7 @@ export const InventoryView: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold text-[#302936]">Material Inventory &amp; Stock Control</h1>
           <p className="text-sm text-[#77717D] mt-0.5">
-            MongoDB-backed stock ledger with traceable movements and low-stock alerts
+            MySQL-backed stock ledger with traceable movements and low-stock alerts
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -117,7 +117,7 @@ export const InventoryView: React.FC = () => {
               onClick={handleMigrateLegacy}
               className="px-3.5 py-2 rounded-lg bg-[#F5F1F7] border border-amber-300 text-amber-900 text-xs font-bold cursor-pointer"
             >
-              Import {legacyCount} Legacy Items to MongoDB
+              Import {legacyCount} Legacy Items to MySQL
             </button>
           )}
           <button
@@ -189,7 +189,7 @@ export const InventoryView: React.FC = () => {
         ) : items.length === 0 ? (
           <div className="p-10 text-center text-sm text-[#77717D] flex flex-col items-center gap-2">
             <Package className="w-8 h-8 text-slate-300" />
-            <span>No inventory items found in MongoDB.</span>
+            <span>No inventory items found in MySQL.</span>
           </div>
         ) : (
           <table className="w-full text-left border-collapse">

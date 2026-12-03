@@ -11,6 +11,7 @@
     "postinstall": "prisma generate",
     "dev:all": "concurrently \"npm run dev:server\" \"npm run dev\"",
     "build": "prisma generate && tsc && vite build && node -e \"import('fs').then(f=>{try{f.unlinkSync('dist/sitemap.xml')}catch{}})\"",
+    "test": "vitest run --no-file-parallelism",
     "start": "tsx server/index.ts",
     "preview": "vite preview"
   },
@@ -25,8 +26,6 @@
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
     "lucide-react": "^1.16.0",
-    "mongodb": "^7.9.0",
-    "mongoose": "^9.12.1",
     "multer": "^2.5.0",
     "mysql2": "^3.26.0",
     "react": "^18.3.1",
