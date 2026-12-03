@@ -89,7 +89,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
   const [previewPrintoutType, setPreviewPrintoutType] = useState<'PRINTOUT_1' | 'PRINTOUT_3' | null>(null);
   const [isMeasurementPreviewOpen, setIsMeasurementPreviewOpen] = useState(false);
   const [conversionSectionTab, setConversionSectionTab] = useState<'BLOUSE' | 'KURTHI'>('BLOUSE');
-  const [includeRefInPrint, setIncludeRefInPrint] = useState(true);
+  const [includeRefInPrint, setIncludeRefInPrint] = useState(false);
 
   const linkedCustomer =
     customers.find((c) => c.customerId === order.customer.customerId) || null;
@@ -1101,7 +1101,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                       printGarmentConversionSheet(
                         orderWithCurrentConversions,
                         buildMeasurementPrintPayload().values,
-                        { mode: conversionSectionTab, includeReferenceImages: includeRefInPrint }
+                        { mode: conversionSectionTab, includeReferenceImages: false }
                       )
                     }
                     className={`flex-1 h-9 px-3 rounded-lg text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs ${
@@ -2522,7 +2522,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                       printGarmentConversionSheet(
                         orderWithCurrentConversions,
                         buildMeasurementPrintPayload().values,
-                        { mode: conversionSectionTab, includeReferenceImages: includeRefInPrint }
+                        { mode: conversionSectionTab, includeReferenceImages: false }
                       );
                     }
                   }}
@@ -2559,7 +2559,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                     __html: buildGarmentConversionHTML(
                       orderWithCurrentConversions,
                       buildMeasurementPrintPayload().values,
-                      { mode: conversionSectionTab, includeReferenceImages: includeRefInPrint }
+                      { mode: conversionSectionTab, includeReferenceImages: false }
                     ),
                   }}
                 />
