@@ -32,9 +32,13 @@ import { formatDateDDMMYYYY } from '../utils/dateFormat';
 export function buildBookingFormHTML(
   order?: Order | null,
   resolvedValues?: Record<string, string>,
-  options?: { hideBottomFold?: boolean; includeReferenceImages?: boolean }
+  options?: { hideBottomFold?: boolean; includeReferenceImages?: boolean; mode?: 'BLOUSE' | 'KURTHI' }
 ): string {
   const c = order?.customer;
+  const isKurthi = options?.mode === 'KURTHI' || options?.hideBottomFold === false;
+  const primaryAccent = isKurthi ? '#1D4ED8' : '#dc2626';
+  const borderMain = isKurthi ? '#1D4ED8' : '#000';
+  const softBg = isKurthi ? '#EFF6FF' : '#f8fafc';
 
   const billNo      = c?.billNumber  || order?.id || '';
   const sNo         = order?.serialNumber || '';
@@ -51,7 +55,9 @@ export function buildBookingFormHTML(
   const rNo         = c?.customerId || '';
   const dueDate     = order?.billing?.dueDate ? formatDateDDMMYYYY(order.billing.dueDate, '') : '';
 
-  const ws = order?.conversionRecords?.__WORKSHEET__ || {};
+  const ws = isKurthi
+    ? (order?.conversionRecords?.__WORKSHEET_KURTHI__ || order?.conversionRecords?.__WORKSHEET__ || {})
+    : (order?.conversionRecords?.__WORKSHEET__ || {});
   const convMain = [
     { label: 'FC', val: ws.main_fc || ws.fc_box3 || '' },
     { label: 'FH', val: ws.main_fh || ws.fh_box3 || '' },
@@ -135,7 +141,7 @@ html, body {
   background: #fff;
   font-size: 9.5pt;
   line-height: 1.25;
-  border: 1.5px solid #000;
+  border: 1.5px solid ${borderMain};
   padding: 2mm;
   margin: 0 auto;
 }
@@ -180,7 +186,7 @@ html, body {
 /* ── FOLD 1: HEADER & SHOP BRANDING ──────────────────────── */
 .shop-header {
   text-align: center;
-  border-bottom: 2px solid #000;
+  border-bottom: 2px solid ${borderMain};
   padding-bottom: 1mm;
   margin-bottom: 1mm;
   flex-shrink: 0;
@@ -191,7 +197,7 @@ html, body {
   letter-spacing: 1.3px;
   text-transform: uppercase;
   line-height: 1.1;
-  color: #dc2626 !important; /* Bold vivid red */
+  color: ${primaryAccent} !important;
 }
 .shop-tagline {
   font-size: 8.5pt;
@@ -205,11 +211,11 @@ html, body {
   justify-content: space-between;
   align-items: center;
   padding: 1mm 1.5mm;
-  border-bottom: 1.8px solid #000;
+  border-bottom: 1.8px solid ${borderMain};
   font-size: 10pt;
   font-weight: bold;
   margin-bottom: 1mm;
-  background: #f8fafc;
+  background: ${softBg};
   flex-shrink: 0;
 }
 .due-line {
@@ -225,17 +231,17 @@ html, body {
 
 /* ── CUSTOMER INFO TABLES ────────────────────────────────── */
 table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
-.info-table { border: 1.8px solid #000; }
+.info-table { border: 1.8px solid ${borderMain}; }
 .info-table + .info-table { border-top: none; }
 .info-table td {
-  border: 1px solid #000;
+  border: 1px solid ${borderMain};
   padding: 1.1mm 2mm;
   vertical-align: middle;
 }
-.lbl { font-weight: 800; font-size: 9pt; white-space: nowrap; color: #000; }
+.lbl { font-weight: 800; font-size: 9pt; white-space: nowrap; color: ${isKurthi ? '#1e3a8a' : '#000'}; }
 .val-block { font-size: 9.5pt; font-weight: 700; color: #000; }
 .highlight-red {
-  color: ${options?.hideBottomFold ? '#dc2626' : '#1d4ed8'} !important;
+  color: ${primaryAccent} !important;
   font-weight: 800;
 }
 
@@ -394,13 +400,13 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
   text-transform: uppercase;
   letter-spacing: 0.5px;
   padding: 1mm 2mm;
-  border-bottom: 1.8px solid #000;
+  border-bottom: 1.8px solid ${borderMain};
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 1.2mm;
-  background: #f8fafc;
-  color: #000;
+  background: ${softBg};
+  color: ${isKurthi ? '#1D4ED8' : '#000'};
 }
 .two-col-tailoring {
   display: grid;
@@ -452,20 +458,20 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
 
 /* Expanded Other Instructions for 2nd half of Fold 2: Clean open handwriting canvas (lines removed) */
 .other-instructions-full {
-  border: 1.5px solid #000;
+  border: 1.5px solid ${borderMain};
   padding: 1.5mm 2.5mm;
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: #fff;
+  background: ${isKurthi ? '#EFF6FF' : '#fff'};
 }
 .other-instructions-title {
   font-weight: 900;
   font-size: 10pt;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: #000;
-  border-bottom: 1.2px solid #000;
+  color: ${isKurthi ? '#1D4ED8' : '#000'};
+  border-bottom: 1.2px solid ${borderMain};
   padding-bottom: 1mm;
   margin-bottom: 1.5mm;
 }
@@ -721,11 +727,116 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
 
         </div><!-- end left half -->
 
-        <!-- RIGHT HALF: OTHER INSTRUCTIONS (EXPANDED TO OCCUPY 2ND HALF - CLEAN BLANK CANVAS) -->
+        <!-- RIGHT HALF: OTHER INSTRUCTIONS -->
         <div class="col-stack-right">
           <div class="other-instructions-full">
             <div class="other-instructions-title">OTHER INSTRUCTIONS :</div>
-            <div class="other-instructions-blank" style="padding: 2mm 3mm; display: grid; grid-template-columns: auto 1fr; gap: 3mm; align-items: start;">
+            ${
+              isKurthi
+                ? (() => {
+                    const kBox = (val?: string, lbl?: string, w = '10mm', h = '7mm') => `
+                      <div style="display:flex;flex-direction:column;align-items:center;gap:0.4mm;">
+                        ${lbl ? `<span style="font-size:5.5pt;font-weight:900;color:#1D4ED8;line-height:1;">${lbl}</span>` : ''}
+                        <div style="width:${w};height:${h};border:1.2px solid #1D4ED8;background:#fff;display:flex;align-items:center;justify-content:center;font-size:7pt;font-weight:900;color:#111;padding:0.3mm;text-align:center;line-height:1;">
+                          ${val || ''}
+                        </div>
+                      </div>`;
+                    return `
+            <div style="flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:1mm;padding:0.5mm 0;">
+              <!-- Top Left (2x2 + 5 vertical) & Top Right (GT..FH + 3+2 sleeves + 3x2 extra) -->
+              <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:1.5mm;align-items:start;">
+                <div style="display:flex;flex-direction:column;align-items:center;gap:0.8mm;">
+                  <div style="display:flex;gap:1mm;">${kBox(ws.fc_box1, '', '8.5mm', '5.5mm')}${kBox(ws.fc_box3, '', '8.5mm', '5.5mm')}</div>
+                  <div style="display:flex;gap:1mm;">${kBox(ws.fh_box1, '', '8.5mm', '5.5mm')}${kBox(ws.fh_box3, '', '8.5mm', '5.5mm')}</div>
+                  <div style="display:flex;flex-direction:column;gap:0.6mm;">
+                    ${kBox(ws.mid_box1, '', '8.5mm', '5.2mm')}
+                    ${kBox(ws.mid_box2, '', '8.5mm', '5.2mm')}
+                    ${kBox(ws.mid_box3, '', '8.5mm', '5.2mm')}
+                    ${kBox(ws.mid_box4, '', '8.5mm', '5.2mm')}
+                    ${kBox(ws.mid_box5, '', '8.5mm', '5.2mm')}
+                  </div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;gap:1mm;">
+                  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.8mm;">
+                    ${kBox(ws.kurthi_top_gt, 'GT', '8.5mm', '5.2mm')}
+                    ${kBox(ws.kurthi_top_st, 'ST', '8.5mm', '5.2mm')}
+                    ${kBox(ws.kurthi_top_jt, 'JT', '8.5mm', '5.2mm')}
+                    ${kBox(ws.kurthi_top_kt, 'KT', '8.5mm', '5.2mm')}
+                    ${kBox(ws.kurthi_top_sht, 'SHT', '8.5mm', '5.2mm')}
+                    ${kBox(ws.kurthi_top_lt, 'LT', '8.5mm', '5.2mm')}
+                    ${kBox(ws.kurthi_top_af, 'AF', '8.5mm', '5.2mm')}
+                    ${kBox(ws.kurthi_top_fh, 'FH', '8.5mm', '5.2mm')}
+                  </div>
+                  <div style="display:flex;flex-direction:column;align-items:center;">
+                    <div style="display:flex;border:1.2px solid #1D4ED8;background:#fff;">
+                      ${[ws.kurthi_top_s1, ws.kurthi_top_s2, ws.kurthi_top_s3].map((v, i) => `<div style="width:9mm;height:5.2mm;${i < 2 ? 'border-right:1px solid #1D4ED8;' : ''}display:flex;align-items:center;justify-content:center;font-size:6.5pt;font-weight:900;">${v || ''}</div>`).join('')}
+                    </div>
+                    <div style="display:flex;border-left:1.2px solid #1D4ED8;border-right:1.2px solid #1D4ED8;border-bottom:1.2px solid #1D4ED8;background:#fff;">
+                      ${[ws.kurthi_top_s4, ws.kurthi_top_s5].map((v, i) => `<div style="width:9mm;height:5.2mm;${i === 0 ? 'border-right:1px solid #1D4ED8;' : ''}display:flex;align-items:center;justify-content:center;font-size:6.5pt;font-weight:900;">${v || ''}</div>`).join('')}
+                    </div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:0.8mm;">
+                    ${[ws.kurthi_extra_r1c1, ws.kurthi_extra_r1c2, ws.kurthi_extra_r2c1, ws.kurthi_extra_r2c2, ws.kurthi_extra_r3c1, ws.kurthi_extra_r3c2].map(v => kBox(v, '', '9mm', '5mm')).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <!-- Middle: Tops (Actual Heights) & Sleeves (Actual / Top-Left Box) -->
+              <div style="display:flex;flex-direction:column;align-items:center;gap:0.5mm;border-top:1px solid #bfdbfe;padding-top:0.8mm;">
+                <span style="font-size:6pt;font-weight:900;color:#1D4ED8;">TOPS (ACTUAL HEIGHTS)</span>
+                <div style="display:flex;gap:0.8mm;justify-content:center;">
+                  ${[
+                    { l: 'GT', v: ws.kurthi_conv_gt },
+                    { l: 'ST', v: ws.kurthi_conv_st },
+                    { l: 'JT', v: ws.kurthi_conv_jt },
+                    { l: 'KT', v: ws.kurthi_conv_kt },
+                    { l: 'SHT', v: ws.kurthi_conv_sht },
+                    { l: 'LT', v: ws.kurthi_conv_lt },
+                    { l: 'AF', v: ws.kurthi_conv_af },
+                    { l: 'FH', v: ws.kurthi_conv_fh },
+                  ].map(t => kBox(t.v, t.l, '8.6mm', '5.5mm')).join('')}
+                </div>
+                <span style="font-size:6pt;font-weight:900;color:#1D4ED8;margin-top:0.4mm;">SLEEVES (ACTUAL / TOP-LEFT)</span>
+                <div style="display:flex;gap:1mm;justify-content:center;">
+                  ${[
+                    { l: 'S1', v: ws.kurthi_conv_s1 },
+                    { l: 'S2', v: ws.kurthi_conv_s2 },
+                    { l: 'S3', v: ws.kurthi_conv_s3 },
+                    { l: 'S4', v: ws.kurthi_conv_s4 },
+                    { l: 'S5', v: ws.kurthi_conv_s5 },
+                  ].map(s => kBox(s.v, s.l, '12mm', '5.5mm')).join('')}
+                </div>
+              </div>
+
+              <!-- Bottom: Left (30x, BH, 3+2 manual, top_box) | Right (FN, BN, 2 manual) -->
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:2mm;align-items:center;border-top:1px solid #bfdbfe;padding-top:0.8mm;">
+                <div style="display:flex;flex-direction:column;align-items:center;gap:0.7mm;">
+                  ${kBox(ws.bh_top_box, '', '22mm', '5mm')}
+                  ${kBox(ws.bh_box, '', '22mm', '5.5mm')}
+                  <div style="display:flex;flex-direction:column;align-items:center;">
+                    <div style="display:flex;border:1.2px solid #1D4ED8;background:#fff;">
+                      ${[ws.bh_sub1, ws.bh_sub2, ws.bh_sub3].map((v, i) => `<div style="width:8.5mm;height:5mm;${i < 2 ? 'border-right:1px solid #1D4ED8;' : ''}display:flex;align-items:center;justify-content:center;font-size:6pt;font-weight:900;">${v || ''}</div>`).join('')}
+                    </div>
+                    <div style="display:flex;border-left:1.2px solid #1D4ED8;border-right:1.2px solid #1D4ED8;border-bottom:1.2px solid #1D4ED8;background:#fff;">
+                      ${[ws.bh_sub4, ws.bh_sub5].map((v, i) => `<div style="width:8.5mm;height:5mm;${i === 0 ? 'border-right:1px solid #1D4ED8;' : ''}display:flex;align-items:center;justify-content:center;font-size:6pt;font-weight:900;">${v || ''}</div>`).join('')}
+                    </div>
+                  </div>
+                  ${kBox(ws.bh_top_box, '', '22mm', '5mm')}
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;gap:1.2mm;">
+                  <div style="display:flex;gap:1.5mm;align-items:end;">
+                    ${kBox(ws.kurthi_front_neck || resolvedValues?.frontNeck || '', 'FN', '11mm', '6mm')}
+                    ${kBox(ws.right_note_box, '', '11mm', '6mm')}
+                  </div>
+                  <div style="display:flex;gap:1.5mm;align-items:end;">
+                    ${kBox(ws.kurthi_back_neck || resolvedValues?.backNeck || '', 'BN', '11mm', '6mm')}
+                    ${kBox(ws.neck_entry_box, '', '11mm', '6mm')}
+                  </div>
+                </div>
+              </div>
+            </div>`;
+                  })()
+                : `<div class="other-instructions-blank" style="padding: 2mm 3mm; display: grid; grid-template-columns: auto 1fr; gap: 3mm; align-items: start;">
               <!-- LEFT SIDE: All 10 Converted Measurements -->
               <div style="display: flex; flex-direction: column; gap: 0.6mm;">
                 ${[...convMain, ...convSleeves].map(item => `
@@ -755,7 +866,8 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                   ${ws.right_note_box || ''}
                 </div>
               </div>
-            </div>
+            </div>`
+            }
           </div>
         </div><!-- end right half -->
 
@@ -930,7 +1042,7 @@ ${(() => {
 export function printCustomerBookingForm(
   order?: Order | null,
   resolvedValues?: Record<string, string>,
-  options?: { hideBottomFold?: boolean; includeReferenceImages?: boolean }
+  options?: { hideBottomFold?: boolean; includeReferenceImages?: boolean; mode?: 'BLOUSE' | 'KURTHI' }
 ): void {
   const html = buildBookingFormHTML(order, resolvedValues, options);
   const existingFrame = document.getElementById('giriraj-booking-print-frame') as HTMLIFrameElement | null;

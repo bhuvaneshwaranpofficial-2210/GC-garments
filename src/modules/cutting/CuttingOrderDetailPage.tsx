@@ -970,7 +970,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                       printCustomerBookingForm(
                         orderWithCurrentConversions,
                         buildMeasurementPrintPayload().values,
-                        { hideBottomFold: !isKurthiMode, includeReferenceImages: includeRefInPrint }
+                        { hideBottomFold: !isKurthiMode, includeReferenceImages: includeRefInPrint, mode: conversionSectionTab }
                       )
                     }
                     className={`flex-1 h-9 px-3 rounded-lg text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs ${
@@ -2516,7 +2516,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                       printCustomerBookingForm(
                         orderWithCurrentConversions,
                         buildMeasurementPrintPayload().values,
-                        { hideBottomFold: !isKurthiMode, includeReferenceImages: includeRefInPrint }
+                        { hideBottomFold: !isKurthiMode, includeReferenceImages: includeRefInPrint, mode: conversionSectionTab }
                       );
                     } else {
                       printGarmentConversionSheet(
@@ -2548,7 +2548,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                   srcDoc={buildBookingFormHTML(
                     orderWithCurrentConversions,
                     buildMeasurementPrintPayload().values,
-                    { hideBottomFold: !isKurthiMode, includeReferenceImages: includeRefInPrint }
+                    { hideBottomFold: !isKurthiMode, includeReferenceImages: includeRefInPrint, mode: conversionSectionTab }
                   )}
                   className="w-[210mm] min-h-[297mm] bg-white shadow-lg border border-slate-300"
                 />

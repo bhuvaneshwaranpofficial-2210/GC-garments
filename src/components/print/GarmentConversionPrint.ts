@@ -319,7 +319,7 @@ export function buildGarmentConversionHTML(
                 { label: 'S3', val: sheet.kurthi_conv_s3 },
                 { label: 'S4', val: sheet.kurthi_conv_s4 },
                 { label: 'S5', val: sheet.kurthi_conv_s5 },
-              ].map((sl) => sqBox(sl.val, sl.label, '46px', '36px')).join('')}
+              ].map((sl) => sqBox(sl.val, sl.label, '58px', '36px')).join('')}
             </div>
           </div>
 
