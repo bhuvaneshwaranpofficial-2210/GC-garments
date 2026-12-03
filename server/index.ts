@@ -1195,6 +1195,16 @@ app.get('/robots.txt', (_req: Request, res: Response) => {
 });
 
 const distPath = path.resolve(__dirname, '../dist');
+app.get('/favicon.ico', (_req: Request, res: Response) => {
+  const iconDist = path.join(distPath, 'brand', 'giriraj-primary-logo.png');
+  const iconPub = path.resolve(__dirname, '../public/brand/giriraj-primary-logo.png');
+  const target = fs.existsSync(iconDist) ? iconDist : iconPub;
+  if (fs.existsSync(target)) {
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    return res.sendFile(target);
+  }
+  return res.status(204).end();
+});
 app.use(express.static(distPath, { index: false }));
 
 app.use(async (req: Request, res: Response, next) => {

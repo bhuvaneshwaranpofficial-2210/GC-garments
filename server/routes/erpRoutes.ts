@@ -2964,6 +2964,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   };
 
   router.get('/public/storefront-config', async (_req: Request, res: Response) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
     try {
       if (!getDbConnected()) {
         return res.json({ config: DEFAULT_STOREFRONT_CONFIG });
@@ -3006,6 +3007,8 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
           categories: Array.isArray(incoming.categories) ? incoming.categories : DEFAULT_STOREFRONT_CONFIG.categories,
           trustItems: Array.isArray(incoming.trustItems) ? incoming.trustItems : DEFAULT_STOREFRONT_CONFIG.trustItems,
         };
+        const existingRow = await prisma.siteContent.findUnique({ where: { key: 'STOREFRONT_HOME' } });
+        const prevConfig = existingRow?.dataJson && typeof existingRow.dataJson === 'object' ? (existingRow.dataJson as Record<string, any>) : null;
         await prisma.siteContent.upsert({
           where: { key: 'STOREFRONT_HOME' },
           update: {
@@ -3026,6 +3029,29 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
             updatedBy: req.user?.username || 'STAFF',
           },
         });
+        // Remove old replaced /api/media/* files when a new image is uploaded in Storefront Control Panel
+        try {
+          const prevUrls = new Set<string>();
+          if (prevConfig?.hero?.imageUrl) prevUrls.add(String(prevConfig.hero.imageUrl));
+          if (Array.isArray(prevConfig?.categories)) {
+            prevConfig.categories.forEach((c: any) => { if (c?.image) prevUrls.add(String(c.image)); });
+          }
+          const newUrls = new Set<string>();
+          if (merged?.hero?.imageUrl) newUrls.add(String(merged.hero.imageUrl));
+          if (Array.isArray(merged?.categories)) {
+            merged.categories.forEach((c: any) => { if (c?.image) newUrls.add(String(c.image)); });
+          }
+          for (const oldUrl of prevUrls) {
+            if (!newUrls.has(oldUrl) && oldUrl.startsWith('/api/media/')) {
+              const oldFileId = oldUrl.replace('/api/media/', '').split('?')[0].trim();
+              if (oldFileId) {
+                await prisma.media.deleteMany({ where: { fileId: oldFileId } }).catch(() => {});
+              }
+            }
+          }
+        } catch {
+          // Non-fatal cleanup
+        }
         return res.json({ ok: true, config: merged });
       } catch (err: any) {
         return res.status(500).json({ error: err?.message || 'Failed to save storefront config' });

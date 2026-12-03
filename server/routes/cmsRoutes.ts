@@ -318,6 +318,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
   });
 
   router.get('/public/homepage', async (_req: Request, res: Response) => {
+    res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
     const now = new Date();
     if (!isDbConnected()) {
       return res.json({

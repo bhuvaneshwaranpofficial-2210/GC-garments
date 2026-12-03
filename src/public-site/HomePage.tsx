@@ -101,27 +101,58 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [products, setProducts] = useState<HomeProduct[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
-  const [siteCfg, setSiteCfg] = useState<any>(null);
-  const [cmsHome, setCmsHome] = useState<any>(null);
+  const [siteCfg, setSiteCfg] = useState<any>(() => {
+    try {
+      const raw = localStorage.getItem('gcg_storefront_config_cache');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [cmsHome, setCmsHome] = useState<any>(() => {
+    try {
+      const raw = localStorage.getItem('gcg_public_homepage_cache');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [loadingConfig, setLoadingConfig] = useState<boolean>(() => {
+    try {
+      return !localStorage.getItem('gcg_storefront_config_cache') && !localStorage.getItem('gcg_public_homepage_cache');
+    } catch {
+      return true;
+    }
+  });
   const [heroIndex, setHeroIndex] = useState(0);
 
   useEffect(() => {
     let active = true;
-    fetch('/api/public/homepage')
+    const p1 = fetch('/api/public/homepage', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (active && data) setCmsHome(data);
+        if (active && data) {
+          setCmsHome(data);
+          try { localStorage.setItem('gcg_public_homepage_cache', JSON.stringify(data)); } catch {}
+        }
       })
       .catch(() => {});
 
-    fetch('/api/public/storefront-config')
+    const p2 = fetch('/api/public/storefront-config', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (active && data?.config) setSiteCfg(data.config);
+        if (active && data?.config) {
+          setSiteCfg(data.config);
+          try { localStorage.setItem('gcg_storefront_config_cache', JSON.stringify(data.config)); } catch {}
+        }
       })
       .catch(() => {});
 
-    fetch('/api/catalog')
+    Promise.allSettled([p1, p2]).finally(() => {
+      if (active) setLoadingConfig(false);
+    });
+
+    fetch('/api/catalog', { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => {
         if (!active) return;
@@ -219,6 +250,9 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
       <section className="bg-white pt-4 sm:pt-5 pb-8">
         <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="w-full relative rounded-2xl overflow-hidden bg-[#1E1A18] shadow-sm border border-[#EAE6E1] h-[380px] sm:h-[460px] lg:h-[540px]">
+            {loadingConfig ? (
+              <div className="w-full h-full animate-pulse bg-[#2A2522]" />
+            ) : (
             <img
               src={heroData.imageUrl}
               alt={`${heroData.eyebrow} — ${heroData.titleLine1} ${heroData.titleAccent}`}
@@ -232,6 +266,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
               }}
               className="w-full h-full object-cover transition-transform duration-[4000ms] ease-out hover:scale-[1.02]"
             />
+            )}
 
             {/* Editorial gradient scrim for crisp contrast */}
             <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/25 to-black/50 pointer-events-none" />
@@ -317,7 +352,14 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
           </div>
 
           <div className="flex gap-5 overflow-x-auto pb-3 snap-x snap-mandatory sm:grid sm:grid-cols-4 lg:grid-cols-8 sm:gap-4">
-            {activeCategories.map((cat: any) => (
+            {loadingConfig
+              ? Array.from({ length: 8 }).map((_, idx) => (
+                  <div key={idx} className="flex-none w-28 sm:w-auto flex flex-col items-center">
+                    <div className="w-20 h-20 sm:w-24 sm:h-24 lg:w-[104px] lg:h-[104px] rounded-full bg-[#FAF8F6] animate-pulse ring-1 ring-[#EAE6E1]" />
+                    <div className="mt-3 h-3.5 w-16 bg-[#FAF8F6] animate-pulse rounded" />
+                  </div>
+                ))
+              : activeCategories.map((cat: any) => (
               <button
                 key={cat.title}
                 type="button"
@@ -387,7 +429,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
                   {cat.items.slice(0, cat.items.length >= 10 ? 10 : 5).map((product) => {
-                    const imgSrc = product.images?.[0] || product.mainImage || '';
+                    const imgSrc = product.mainImage || product.images?.[0] || '';
                     return (
                       <div
                         key={product.id}
