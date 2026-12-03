@@ -261,38 +261,70 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
         </div>
       </div>
 
-      {/* TIER 3: CENTERED CATEGORY RIBBON */}
+      {/* TIER 3: CENTERED SERVICES RIBBON */}
       <nav
-        aria-label="Category Navigation"
+        aria-label="Services Navigation"
         className="hidden lg:block border-t border-[#EAE6E1] bg-white"
       >
         <div className="max-w-[1480px] mx-auto px-6 flex items-center justify-center gap-6 xl:gap-8 h-11 text-[14px] tracking-[0.02em]">
           <button
             type="button"
+            onMouseEnter={() => setMegaMenuOpen(true)}
             onClick={() => handleCategoryRibbon('ALL')}
-            className="text-[#B84323] font-semibold hover:opacity-80 transition-opacity cursor-pointer"
+            className="text-[#B84323] font-semibold hover:opacity-80 transition-opacity cursor-pointer whitespace-nowrap"
           >
-            New Arrivals
+            Women Fashion
           </button>
-          {megaCategories.map((cat) => (
-            <button
-              key={cat.name}
-              type="button"
-              onMouseEnter={() => setMegaMenuOpen(true)}
-              onClick={() => handleCategoryRibbon(cat.name)}
-              className="text-[#3A3734] hover:text-[#B84323] font-medium transition-colors cursor-pointer whitespace-nowrap"
-            >
-              {cat.name}
-            </button>
-          ))}
+          <button
+            type="button"
+            onClick={() => handleNav('TAILORING')}
+            className="text-[#3A3734] hover:text-[#B84323] font-medium transition-colors cursor-pointer whitespace-nowrap"
+          >
+            For Your Fit
+          </button>
+          <button
+            type="button"
+            onClick={() => handleNav('TAILORING')}
+            className="text-[#3A3734] hover:text-[#B84323] font-medium transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Custom Tailoring
+          </button>
+          <button
+            type="button"
+            onClick={() => handleNav('TAILORING')}
+            className="text-[#3A3734] hover:text-[#B84323] font-medium transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Saree to Anarkali
+          </button>
+          <button
+            type="button"
+            onClick={() => handleCategoryRibbon('Gagra Top')}
+            className="text-[#3A3734] hover:text-[#B84323] font-medium transition-colors cursor-pointer whitespace-nowrap"
+          >
+            For Brides
+          </button>
+          <button
+            type="button"
+            onClick={() => handleNav('BULK')}
+            className="text-[#3A3734] hover:text-[#B84323] font-medium transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Bulk Orders
+          </button>
           <button
             type="button"
             onMouseEnter={() => setMegaMenuOpen(true)}
             onClick={() => handleNav('COLLECTIONS')}
-            className="inline-flex items-center gap-1 text-[#181615] hover:text-[#B84323] font-semibold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1 text-[#181615] hover:text-[#B84323] font-semibold transition-colors cursor-pointer whitespace-nowrap"
           >
             <span>Collections</span>
             <ChevronDown className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleNav('FAQ')}
+            className="text-[#3A3734] hover:text-[#B84323] font-medium transition-colors cursor-pointer whitespace-nowrap"
+          >
+            Tailoring Guide
           </button>
         </div>
       </nav>
