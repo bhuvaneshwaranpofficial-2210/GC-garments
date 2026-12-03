@@ -584,11 +584,17 @@ export function printGarmentConversionSheet(
   <meta charset="utf-8" />
   <title>Garment Conversion #${order?.id || ''}</title>
   <style>
-    @page { size: A4 portrait; margin: 10mm; }
-    body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    @page { size: A4 portrait; margin: 6mm; }
+    * { box-sizing: border-box; }
+    html, body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .a4-sheet { width: 100%; max-width: 198mm; margin: 0 auto; page-break-inside: avoid; break-inside: avoid; }
+    @media print {
+      html, body { width: 210mm; height: 297mm; overflow: hidden; }
+      .a4-sheet { width: 100%; max-height: 285mm; overflow: hidden; }
+    }
   </style>
 </head>
-<body>${body}</body>
+<body><div class="a4-sheet">${body}</div></body>
 </html>`;
 
   const iframe = document.createElement('iframe');
@@ -746,7 +752,7 @@ export function buildStitchingConversionSlip4x6HTML(
   <title>Stitching Slip A6 — ${esc(orderNo)}</title>
   <style>
     @page {
-      size: A6 portrait;
+      size: 105mm 148mm;
       margin: 0;
     }
     * {
@@ -756,7 +762,8 @@ export function buildStitchingConversionSlip4x6HTML(
       margin: 0;
       padding: 0;
       width: 105mm;
-      height: 148mm;
+      height: 147.5mm;
+      overflow: hidden;
       background: #FFFFFF;
       font-family: Arial, Helvetica, sans-serif;
       color: ${textColor};
@@ -764,15 +771,20 @@ export function buildStitchingConversionSlip4x6HTML(
       print-color-adjust: exact;
     }
     .sheet-a6 {
-      width: 100%;
-      height: 100%;
+      width: 105mm;
+      height: 147.5mm;
       display: flex;
       flex-direction: column;
       background: #FFFFFF;
       overflow: hidden;
+      page-break-inside: avoid;
+      break-inside: avoid;
     }
     .fold-half {
-      height: 74mm;
+      flex: 1 1 50%;
+      height: 50%;
+      min-height: 0;
+      overflow: hidden;
       width: 100%;
       padding: 3mm 4mm;
       display: flex;
@@ -793,8 +805,9 @@ export function buildStitchingConversionSlip4x6HTML(
     }
     @media print {
       html, body {
-        width: 100%;
-        height: 100%;
+        width: 105mm;
+        height: 147.5mm;
+        overflow: hidden;
       }
     }
   </style>
