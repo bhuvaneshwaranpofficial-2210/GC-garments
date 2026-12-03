@@ -395,7 +395,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
                         className="group bg-white flex flex-col justify-between cursor-pointer"
                       >
                         <div>
-                          <div className="w-[70%] mx-auto aspect-[3/4] rounded-xl bg-[#FAF8F6] overflow-hidden border border-[#EAE6E1]/70">
+                          <div className="w-[85%] mx-auto aspect-[3/4] rounded-xl bg-[#FAF8F6] overflow-hidden border border-[#EAE6E1]/70">
                             {imgSrc ? (
                               <img
                                 src={imgSrc}
@@ -416,7 +416,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
                               </div>
                             )}
                           </div>
-                          <div className="w-[70%] mx-auto pt-3 space-y-1">
+                          <div className="w-[85%] mx-auto pt-3 space-y-1">
                             <p className="text-[10px] uppercase tracking-[0.18em] text-[#B84323] font-semibold">
                               {product.category}
                             </p>
