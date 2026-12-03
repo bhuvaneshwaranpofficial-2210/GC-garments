@@ -1,0 +1,265 @@
+import React, { useState, useEffect } from 'react';
+import { X, Search, Upload, Check, Image as ImageIcon, ShieldAlert } from 'lucide-react';
+
+export interface MediaLibraryAsset {
+  fileId: string;
+  fileKey: string;
+  url: string;
+  originalFilename: string;
+  mimeType: string;
+  fileSize: number;
+  checksum: string;
+  category: string;
+  title: string;
+  altText: string;
+  tags?: string[];
+  visibility: 'PUBLIC' | 'PRIVATE';
+  source?: 'DATABASE' | 'STATIC_PUBLIC';
+  uploadedAt?: string;
+  usageRefs?: Array<{ type: string; id: string; label: string }>;
+}
+
+interface MediaPickerModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSelect: (asset: MediaLibraryAsset) => void;
+  defaultCategory?: string;
+  title?: string;
+}
+
+const MEDIA_CATEGORIES = [
+  'ALL',
+  'HERO_BANNER',
+  'CATEGORY_BANNER',
+  'COLLECTION_COVER',
+  'PROMO_BANNER',
+  'EDITORIAL',
+  'CATALOG_PRODUCT',
+  'BRAND_ASSET',
+];
+
+export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
+  isOpen,
+  onClose,
+  onSelect,
+  defaultCategory = 'ALL',
+  title = 'Select Image from Central Media Library',
+}) => {
+  const [assets, setAssets] = useState<MediaLibraryAsset[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState(defaultCategory);
+  const [selected, setSelected] = useState<MediaLibraryAsset | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const loadAssets = async (catFilter = category, qFilter = search) => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (catFilter && catFilter !== 'ALL') params.set('category', catFilter);
+      if (qFilter.trim()) params.set('q', qFilter.trim());
+      const res = await fetch(`/api/admin/media?${params.toString()}`, { credentials: 'include' });
+      const data = await res.json();
+      if (res.ok && Array.isArray(data.media)) {
+        setAssets(data.media);
+      }
+    } catch {
+      setNotice('Failed to load Media Library assets.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      setCategory(defaultCategory);
+      setSelected(null);
+      setNotice(null);
+      loadAssets(defaultCategory, search);
+    }
+  }, [isOpen, defaultCategory]);
+
+  const handleUpload = async (file?: File) => {
+    if (!file) return;
+    setUploading(true);
+    setNotice(null);
+    try {
+      const fd = new FormData();
+      fd.append('image', file);
+      fd.append('category', category !== 'ALL' ? category : defaultCategory !== 'ALL' ? defaultCategory : 'HERO_BANNER');
+      fd.append('title', file.name.replace(/\.[^.]+$/, ''));
+      const res = await fetch('/api/admin/media/upload', {
+        method: 'POST',
+        credentials: 'include',
+        body: fd,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      if (data.deduplicated) {
+        setNotice(`Identical image already exists (${data.media.fileId}). Reused existing asset.`);
+      } else {
+        setNotice(`Uploaded ${data.media.fileId} to persistent storage.`);
+      }
+      await loadAssets(category, search);
+      if (data.media) setSelected(data.media);
+    } catch (err: any) {
+      setNotice(err.message || 'Upload error');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="bg-[#F8F5EF] border border-[#DED5CA] w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl rounded-xl overflow-hidden">
+        <div className="bg-[#571B2A] text-white px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <ImageIcon className="w-5 h-5 text-[#B99A67]" />
+            <h2 className="font-luxury-serif text-lg tracking-wide">{title}</h2>
+          </div>
+          <button type="button" onClick={onClose} className="p-1.5 hover:bg-white/10 rounded cursor-pointer">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="bg-white border-b border-[#DED5CA] px-6 py-3 flex flex-wrap items-center gap-3">
+          <div className="relative flex-1 min-w-[200px]">
+            <Search className="w-4 h-4 text-[#625C57] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                loadAssets(category, e.target.value);
+              }}
+              placeholder="Search by title, alt text, filename, or MED ID..."
+              className="w-full pl-9 pr-3 py-2 text-xs border border-[#DED5CA] rounded-lg"
+            />
+          </div>
+          <select
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value);
+              loadAssets(e.target.value, search);
+            }}
+            className="px-3 py-2 text-xs border border-[#DED5CA] rounded-lg bg-white"
+          >
+            {MEDIA_CATEGORIES.map((c) => (
+              <option key={c} value={c}>{c.replace(/_/g, ' ')}</option>
+            ))}
+          </select>
+          <label className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#571B2A] hover:bg-[#3E111E] text-white text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer">
+            <Upload className="w-3.5 h-3.5" />
+            <span>{uploading ? 'Uploading...' : 'Upload New Image'}</span>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => handleUpload(e.target.files?.[0])}
+              className="hidden"
+            />
+          </label>
+        </div>
+
+        {notice && (
+          <div className="bg-[#FFF9ED] border-b border-[#B99A67]/40 px-6 py-2 text-xs text-[#571B2A] flex items-center gap-2">
+            <ShieldAlert className="w-4 h-4 text-[#B99A67] shrink-0" />
+            <span>{notice}</span>
+          </div>
+        )}
+
+        <div className="flex-1 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+          <div className="lg:col-span-8 overflow-y-auto p-5">
+            {loading ? (
+              <p className="text-sm text-[#625C57]">Loading media assets...</p>
+            ) : assets.length === 0 ? (
+              <p className="text-sm text-[#625C57]">No matching images found. Upload a new image above.</p>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+                {assets.map((asset) => {
+                  const isSel = selected?.fileId === asset.fileId;
+                  return (
+                    <button
+                      key={asset.fileId}
+                      type="button"
+                      onClick={() => setSelected(asset)}
+                      className={`group text-left bg-white border rounded-lg overflow-hidden transition-all cursor-pointer ${
+                        isSel ? 'border-[#571B2A] ring-2 ring-[#571B2A]' : 'border-[#DED5CA] hover:border-[#B99A67]'
+                      }`}
+                    >
+                      <div className="aspect-[4/3] bg-[#EFE9DF] overflow-hidden relative">
+                        <img
+                          src={asset.url}
+                          alt={asset.altText || asset.title || asset.originalFilename}
+                          className="w-full h-full object-cover"
+                        />
+                        {isSel && (
+                          <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#571B2A] text-white flex items-center justify-center">
+                            <Check className="w-3.5 h-3.5" />
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-2 space-y-0.5">
+                        <p className="text-[11px] font-semibold text-[#292625] truncate">
+                          {asset.title || asset.originalFilename}
+                        </p>
+                        <p className="text-[10px] text-[#625C57] uppercase truncate">
+                          {asset.category} · {(asset.fileSize / 1024).toFixed(0)} KB
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          <div className="lg:col-span-4 bg-white border-t lg:border-t-0 lg:border-l border-[#DED5CA] p-5 overflow-y-auto space-y-4">
+            {selected ? (
+              <>
+                <div className="aspect-[4/3] bg-[#F8F5EF] border border-[#DED5CA] rounded-lg overflow-hidden">
+                  <img src={selected.url} alt={selected.title} className="w-full h-full object-contain" />
+                </div>
+                <div className="space-y-1.5 text-xs">
+                  <p className="font-bold text-[#292625]">{selected.title || selected.originalFilename}</p>
+                  <p className="text-[#625C57]">ID: <code className="text-[11px]">{selected.fileId}</code></p>
+                  <p className="text-[#625C57]">URL: <code className="text-[11px] break-all">{selected.url}</code></p>
+                  <p className="text-[#625C57]">Type: {selected.mimeType} · {(selected.fileSize / 1024).toFixed(1)} KB</p>
+                  <p className="text-[#625C57]">Visibility: {selected.visibility}</p>
+                </div>
+                {Array.isArray(selected.usageRefs) && selected.usageRefs.length > 0 && (
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-bold uppercase text-[#571B2A]">Used In</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {selected.usageRefs.map((u, i) => (
+                        <span key={i} className="px-2 py-0.5 bg-[#F8F5EF] border border-[#DED5CA] text-[10px] rounded">
+                          {u.label}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelect(selected);
+                    onClose();
+                  }}
+                  className="w-full py-2.5 bg-[#571B2A] hover:bg-[#3E111E] text-white text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer"
+                >
+                  Select Image
+                </button>
+              </>
+            ) : (
+              <div className="text-center py-12 text-xs text-[#625C57]">
+                Click any image on the left to inspect its metadata, usage references, and select it.
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
