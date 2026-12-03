@@ -261,16 +261,16 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
             {/* Editorial Hero Copy */}
             <div className="absolute inset-x-0 bottom-11 sm:bottom-12 z-10 px-6 sm:px-12 flex flex-col md:flex-row md:items-end justify-between gap-5">
               <div className="space-y-2 max-w-xl">
-                <p className="text-[11px] uppercase tracking-[0.28em] text-[#E6C79C] font-semibold">
+                <p className="text-xs sm:text-sm uppercase tracking-[0.26em] text-[#E6C79C] font-semibold">
                   {heroData.eyebrow}
                 </p>
                 <h1
-                  className="font-luxury-serif font-normal text-4xl sm:text-5xl lg:text-[clamp(3rem,5vw,4.5rem)] leading-[1.02]"
+                  className="font-luxury-serif font-normal text-4xl sm:text-5xl lg:text-[clamp(3.25rem,5.2vw,4.75rem)] leading-[1.03]"
                   style={{ color: '#FFFFFF' }}
                 >
                   {heroData.titleLine1} <span className="italic text-[#E6C79C]">{heroData.titleAccent}</span>
                 </h1>
-                <p className="hidden sm:block text-xs sm:text-sm text-white/85 font-light tracking-wide">
+                <p className="hidden sm:block text-sm sm:text-base text-white/90 font-light tracking-wide">
                   {heroData.subtitle}
                 </p>
               </div>
@@ -279,15 +279,15 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
                 <button
                   type="button"
                   onClick={() => onNavigate('SHOP')}
-                  className="px-6 py-3 rounded-full bg-white hover:bg-[#B84323] text-[#181615] hover:text-white text-[11px] font-bold uppercase tracking-[0.16em] inline-flex items-center gap-2 transition-colors cursor-pointer shadow-sm"
+                  className="px-7 py-3.5 rounded-full bg-white hover:bg-[#B84323] text-[#181615] hover:text-white text-xs sm:text-[13px] font-bold uppercase tracking-[0.14em] inline-flex items-center gap-2 transition-colors cursor-pointer shadow-sm"
                 >
                   <span>{heroData.primaryCtaLabel}</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                  <ArrowRight className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
                   onClick={() => onNavigate('TAILORING')}
-                  className="px-6 py-3 rounded-full border border-white/75 bg-black/25 hover:bg-white hover:text-[#181615] text-white text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors cursor-pointer backdrop-blur-xs"
+                  className="px-7 py-3.5 rounded-full border border-white/80 bg-black/30 hover:bg-white hover:text-[#181615] text-white text-xs sm:text-[13px] font-semibold uppercase tracking-[0.14em] transition-colors cursor-pointer backdrop-blur-xs"
                 >
                   {heroData.secondaryCtaLabel}
                 </button>
@@ -295,8 +295,8 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
             </div>
 
             {/* Bottom Terracotta Editorial Strip (Aza-style) */}
-            <div className="absolute inset-x-0 bottom-0 z-10 bg-[#B84323]/90 backdrop-blur-xs text-white py-1.5 px-4 text-center">
-              <p className="text-[10px] sm:text-[11px] uppercase tracking-[0.22em] font-medium truncate">
+            <div className="absolute inset-x-0 bottom-0 z-10 bg-[#B84323]/95 backdrop-blur-xs text-white py-2 px-4 text-center">
+              <p className="text-[11px] sm:text-xs uppercase tracking-[0.22em] font-medium truncate">
                 GAGRA TOP &nbsp;|&nbsp; SKIRT TOP &nbsp;|&nbsp; KURTHI &nbsp;|&nbsp; ANARKALI &nbsp;|&nbsp; SAREE &nbsp;|&nbsp; BESPOKE TAILORING
               </p>
             </div>
@@ -307,11 +307,11 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
       {/* 2. "SHOP BY CATEGORY" CIRCULAR MEDALLION STRIP (Aza-inspired) */}
       <section className="bg-white py-8 sm:py-10 border-b border-[#EAE6E1]">
         <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-8 space-y-1">
-            <h2 className="font-luxury-serif font-normal text-3xl sm:text-4xl text-[#181615]">
+          <div className="text-center mb-8 space-y-1.5">
+            <h2 className="font-luxury-serif font-normal text-3xl sm:text-[42px] text-[#181615]">
               Shop By Category
             </h2>
-            <p className="text-xs uppercase tracking-[0.22em] text-[#6E6A66]">
+            <p className="text-xs sm:text-sm uppercase tracking-[0.22em] text-[#6E6A66]">
               Eight Signature Silhouettes
             </p>
           </div>
@@ -324,7 +324,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
                 onClick={() => (onSelectCategory ? onSelectCategory(cat.title) : onNavigate(cat.page))}
                 className="flex-none w-28 sm:w-auto snap-start group flex flex-col items-center text-center cursor-pointer"
               >
-                <div className="w-16 h-16 sm:w-20 sm:h-20 lg:w-[88px] lg:h-[88px] rounded-full overflow-hidden ring-1 ring-[#EAE6E1] group-hover:ring-2 group-hover:ring-[#B84323] bg-[#FAF8F6] shadow-xs transition-all duration-300">
+                <div className="w-20 h-20 sm:w-24 sm:h-24 lg:w-[104px] lg:h-[104px] rounded-full overflow-hidden ring-1 ring-[#EAE6E1] group-hover:ring-2 group-hover:ring-[#B84323] bg-[#FAF8F6] shadow-xs transition-all duration-300">
                   <img
                     src={cat.image}
                     alt={cat.title}
@@ -339,10 +339,10 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
                     className="w-full h-full object-cover object-top group-hover:scale-108 transition-transform duration-500 ease-out"
                   />
                 </div>
-                <h3 className="mt-3 text-[13px] font-medium text-[#181615] group-hover:text-[#B84323] transition-colors">
+                <h3 className="mt-3 text-[15px] font-medium text-[#181615] group-hover:text-[#B84323] transition-colors">
                   {cat.title}
                 </h3>
-                <p className="text-[11px] text-[#8E8984] line-clamp-1">{cat.sub}</p>
+                <p className="text-xs text-[#6E6A66] line-clamp-1">{cat.sub}</p>
               </button>
             ))}
           </div>
@@ -351,7 +351,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
 
       {/* 3. MINIMALIST TRUST STRIP */}
       <section className="bg-[#FAF8F6] border-b border-[#EAE6E1]">
-        <div className="max-w-[1480px] mx-auto px-5 py-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 text-[12px] font-medium text-[#4A4642]">
+        <div className="max-w-[1480px] mx-auto px-5 py-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 text-[13px] font-medium text-[#4A4642]">
           <div className="flex items-center justify-center sm:justify-start gap-2.5"><Gem className="w-4 h-4 text-[#B84323] shrink-0" /><span>Premium Quality Fabrics</span></div>
           <div className="flex items-center justify-center sm:justify-start gap-2.5"><Scissors className="w-4 h-4 text-[#B84323] shrink-0" /><span>Custom Tailoring Services</span></div>
           <div className="flex items-center justify-center sm:justify-start gap-2.5"><Truck className="w-4 h-4 text-[#B84323] shrink-0" /><span>Fast &amp; Reliable Delivery</span></div>
@@ -368,25 +368,25 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
               <div key={cat.name} className="space-y-6">
                 <div className="flex items-end justify-between border-b border-[#EAE6E1] pb-4">
                   <div>
-                    <p className="text-[10px] uppercase tracking-[0.24em] text-[#B84323] font-semibold">
+                    <p className="text-xs uppercase tracking-[0.22em] text-[#B84323] font-semibold">
                       Curated Edit
                     </p>
-                    <h2 className="font-luxury-serif font-normal text-3xl md:text-4xl text-[#181615]">
+                    <h2 className="font-luxury-serif font-normal text-3xl md:text-[40px] text-[#181615]">
                       {cat.name}
                     </h2>
                   </div>
                   <button
                     type="button"
                     onClick={() => (onSelectCategory ? onSelectCategory(cat.name) : onNavigate('SHOP'))}
-                    className="px-4 py-1.5 rounded-full border border-[#EAE6E1] hover:border-[#B84323] text-[11px] font-semibold uppercase tracking-wider text-[#181615] hover:text-[#B84323] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="px-5 py-2 rounded-full border border-[#EAE6E1] hover:border-[#B84323] text-xs font-semibold uppercase tracking-wider text-[#181615] hover:text-[#B84323] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <span>View All</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 sm:gap-5">
-                  {cat.items.slice(0, 10).map((product) => {
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+                  {cat.items.slice(0, cat.items.length >= 10 ? 10 : 5).map((product) => {
                     const imgSrc = product.images?.[0] || product.mainImage || '';
                     return (
                       <div
@@ -395,7 +395,7 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
                         className="group bg-white flex flex-col justify-between cursor-pointer"
                       >
                         <div>
-                          <div className="w-[85%] mx-auto aspect-[3/4] rounded-xl bg-[#FAF8F6] overflow-hidden border border-[#EAE6E1]/70">
+                          <div className="w-full aspect-[3/4] rounded-xl bg-[#FAF8F6] overflow-hidden border border-[#EAE6E1]/70">
                             {imgSrc ? (
                               <img
                                 src={imgSrc}
@@ -412,18 +412,18 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
                             ) : (
                               <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-[#FAF8F6]">
                                 <span className="font-luxury-serif text-2xl text-[#B84323]/40">GCG</span>
-                                <span className="text-[10px] uppercase tracking-[0.2em] text-[#6E6A66]">Atelier Piece</span>
+                                <span className="text-xs uppercase tracking-[0.2em] text-[#6E6A66]">Atelier Piece</span>
                               </div>
                             )}
                           </div>
-                          <div className="w-[85%] mx-auto pt-3 space-y-1">
-                            <p className="text-[10px] uppercase tracking-[0.18em] text-[#B84323] font-semibold">
+                          <div className="pt-3 space-y-1">
+                            <p className="text-xs uppercase tracking-[0.16em] text-[#B84323] font-semibold">
                               {product.category}
                             </p>
-                            <h3 className="text-[14px] font-medium text-[#181615] group-hover:text-[#B84323] transition-colors line-clamp-1">
+                            <h3 className="text-[15px] sm:text-base font-medium text-[#181615] group-hover:text-[#B84323] transition-colors line-clamp-1">
                               {product.name}
                             </h3>
-                            <p className="text-[13px] font-semibold text-[#181615] tabular-nums pt-0.5">
+                            <p className="text-[15px] font-semibold text-[#181615] tabular-nums pt-0.5">
                               {Number(product.basePrice || 0) > 0
                                 ? `₹${Number(product.basePrice).toLocaleString('en-IN')}`
                                 : 'Custom Quote'}

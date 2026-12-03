@@ -124,15 +124,15 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
       onMouseLeave={() => setMegaMenuOpen(false)}
     >
       {/* TIER 1: TOP EDITORIAL UTILITY BAR */}
-      <div className="bg-[#FAF8F6] border-b border-[#EAE6E1] text-[11px] text-[#6E6A66]">
-        <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 h-8 flex items-center justify-between gap-4">
+      <div className="bg-[#FAF8F6] border-b border-[#EAE6E1] text-xs text-[#6E6A66]">
+        <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-4">
           <div className="hidden md:flex items-center gap-5">
             {topUtilityTabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => handleNav(tab.id)}
-                className={`uppercase tracking-[0.14em] text-[10px] font-semibold transition-colors cursor-pointer h-8 border-b-2 ${
+                className={`uppercase tracking-[0.14em] text-[11px] font-semibold transition-colors cursor-pointer h-9 border-b-2 ${
                   activePage === tab.id
                     ? 'text-[#181615] border-[#B84323]'
                     : 'text-[#6E6A66] border-transparent hover:text-[#181615]'
@@ -266,7 +266,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
         aria-label="Category Navigation"
         className="hidden lg:block border-t border-[#EAE6E1] bg-white"
       >
-        <div className="max-w-[1480px] mx-auto px-6 flex items-center justify-center gap-6 xl:gap-7 h-10 text-[12px] tracking-[0.02em]">
+        <div className="max-w-[1480px] mx-auto px-6 flex items-center justify-center gap-6 xl:gap-8 h-11 text-[14px] tracking-[0.02em]">
           <button
             type="button"
             onClick={() => handleCategoryRibbon('ALL')}
