@@ -1,0 +1,938 @@
+import { Router, Request, Response } from 'express';
+import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
+import multer from 'multer';
+import {
+  AuthenticatedRequest,
+  requireAuth,
+  requireStaff,
+  requirePermission,
+} from '../middleware/auth';
+import { prisma } from '../prisma';
+import {
+  MAX_MEDIA_FILE_SIZE_BYTES,
+  saveBinaryImageToStorage,
+  deleteMediaFromStorage,
+  toMediaDTO,
+  type MediaCategoryType,
+} from '../services/mediaStorageService';
+
+function requireCmsAdmin(req: AuthenticatedRequest, res: Response, next: () => void) {
+  if (!req.user || (req.user.role !== 'SUPER_ADMIN' && req.user.role !== 'OWNER')) {
+    return res.status(403).json({ error: 'Forbidden: SUPER_ADMIN or OWNER role required for Website Management.' });
+  }
+  next();
+}
+
+function isSafeNavHref(href: string): boolean {
+  const s = String(href || '').trim();
+  if (!s) return false;
+  if (s.startsWith('/') && !s.startsWith('//')) return true;
+  try {
+    const u = new URL(s);
+    return u.protocol === 'https:' && u.hostname.endsWith('girirajcitygarments.com');
+  } catch {
+    return false;
+  }
+}
+
+function isWithinSchedule(item: { status?: string; active?: boolean; startDate?: string; endDate?: string }, now = new Date()): boolean {
+  const status = String(item.status || (item.active === false ? 'ARCHIVED' : 'PUBLISHED')).toUpperCase();
+  if (status === 'DRAFT' || status === 'ARCHIVED' || status === 'UNPUBLISHED') return false;
+  if (item.startDate) {
+    const s = new Date(item.startDate);
+    if (!Number.isNaN(s.getTime()) && now < s) return false;
+  }
+  if (item.endDate) {
+    const e = new Date(item.endDate);
+    if (!Number.isNaN(e.getTime()) && now > e) return false;
+  }
+  return status === 'PUBLISHED' || status === 'SCHEDULED';
+}
+
+export const DEFAULT_HERO_SLIDES = [
+  {
+    id: 'hero-1',
+    name: 'Primary Atelier Hero',
+    desktopImage: '/assets/fashion/hero/hero-fashion-group-4k.webp?v=5',
+    mobileImage: '/assets/fashion/hero/hero-fashion-group-4k.webp?v=5',
+    eyebrow: 'Giriraj City Garments',
+    heading: 'Elegance in',
+    titleAccent: 'Every Stitch',
+    subtitle: 'Bespoke Indian Ethnic Wear & Precision Custom Tailoring',
+    description: 'Discover curated sarees, kurthis, anarkalis, and custom-tailored ensembles crafted to your exact measurements.',
+    buttonText: 'Shop the Collection',
+    buttonLink: '/shop',
+    secondaryButtonText: 'Bespoke Tailoring',
+    secondaryButtonLink: '/custom-tailoring',
+    textAlign: 'left',
+    textPosition: 'bottom',
+    focalX: 50,
+    focalY: 15,
+    overlayOpacity: 55,
+    sortOrder: 0,
+    startDate: '',
+    endDate: '',
+    status: 'PUBLISHED',
+  },
+];
+
+export const DEFAULT_CATEGORIES = [
+  { id: 'cat-gagra-top', name: 'Gagra Top', slug: 'gagra-top', subtitle: 'Festive & Bridal Flair', description: 'Festive and bridal Gagra Top ensembles crafted with precision tailoring.', image: '/assets/fashion/categories/cat-gagra-top.webp?v=4', mobileImage: '/assets/fashion/categories/cat-gagra-top.webp?v=4', thumbnail: '/assets/fashion/categories/cat-gagra-top.webp?v=4', displayOrder: 0, featured: true, isActive: true, seoTitle: 'Gagra Top Collection | Giriraj City Garments', seoDescription: 'Shop festive Gagra Top ensembles.' },
+  { id: 'cat-skirt-top', name: 'Skirt Top', slug: 'skirt-top', subtitle: 'Graceful Flared Sets', description: 'Graceful flared Skirt Top sets designed for celebratory comfort.', image: '/assets/fashion/categories/cat-skirt-top.webp?v=4', mobileImage: '/assets/fashion/categories/cat-skirt-top.webp?v=4', thumbnail: '/assets/fashion/categories/cat-skirt-top.webp?v=4', displayOrder: 1, featured: true, isActive: true, seoTitle: 'Skirt Top Collection | Giriraj City Garments', seoDescription: 'Shop flared Skirt Top sets.' },
+  { id: 'cat-jean-top', name: 'Jean Top', slug: 'jean-top', subtitle: 'Modern Chic Fusion', description: 'Modern chic fusion Jean Tops tailored for everyday versatility.', image: '/assets/fashion/categories/cat-jean-top.webp?v=4', mobileImage: '/assets/fashion/categories/cat-jean-top.webp?v=4', thumbnail: '/assets/fashion/categories/cat-jean-top.webp?v=4', displayOrder: 2, featured: true, isActive: true, seoTitle: 'Jean Top Collection | Giriraj City Garments', seoDescription: 'Shop modern fusion Jean Tops.' },
+  { id: 'cat-kurthi', name: 'Kurthi', slug: 'kurthi', subtitle: 'Everyday Elegance', description: 'Everyday and festive Indian Kurthis with custom-fit tailoring options.', image: '/assets/fashion/categories/cat-kurthi.webp?v=4', mobileImage: '/assets/fashion/categories/cat-kurthi.webp?v=4', thumbnail: '/assets/fashion/categories/cat-kurthi.webp?v=4', displayOrder: 3, featured: true, isActive: true, seoTitle: 'Kurthi Collection | Giriraj City Garments', seoDescription: 'Shop everyday & festive Kurthis.' },
+  { id: 'cat-short-top', name: 'Short Top', slug: 'short-top', subtitle: 'Contemporary Fit', description: 'Contemporary fit Short Tops crafted from breathable fabrics.', image: '/assets/fashion/categories/cat-short-top.webp?v=4', mobileImage: '/assets/fashion/categories/cat-short-top.webp?v=4', thumbnail: '/assets/fashion/categories/cat-short-top.webp?v=4', displayOrder: 4, featured: true, isActive: true, seoTitle: 'Short Top Collection | Giriraj City Garments', seoDescription: 'Shop contemporary Short Tops.' },
+  { id: 'cat-long-top', name: 'Long Top', slug: 'long-top', subtitle: 'Flowing Silhouettes', description: 'Flowing Long Top silhouettes combining heritage craft with comfort.', image: '/assets/fashion/categories/cat-long-top.webp?v=4', mobileImage: '/assets/fashion/categories/cat-long-top.webp?v=4', thumbnail: '/assets/fashion/categories/cat-long-top.webp?v=4', displayOrder: 5, featured: true, isActive: true, seoTitle: 'Long Top Collection | Giriraj City Garments', seoDescription: 'Shop flowing Long Tops.' },
+  { id: 'cat-anarkali', name: 'Anarkali / Frock', slug: 'anarkali-frock', subtitle: 'Royal Floor-Length', description: 'Royal floor-length Anarkalis and Frocks tailored to your measurements.', image: '/assets/fashion/categories/cat-anarkali.webp?v=4', mobileImage: '/assets/fashion/categories/cat-anarkali.webp?v=4', thumbnail: '/assets/fashion/categories/cat-anarkali.webp?v=4', displayOrder: 6, featured: true, isActive: true, seoTitle: 'Anarkali & Frock Collection | Giriraj City Garments', seoDescription: 'Shop royal Anarkalis and Frocks.' },
+  { id: 'cat-saree', name: 'Saree', slug: 'saree', subtitle: 'Classic Silk & Drape', description: 'Classic silk and festive sarees paired with bespoke blouse tailoring.', image: '/assets/fashion/categories/cat-saree.webp?v=4', mobileImage: '/assets/fashion/categories/cat-saree.webp?v=4', thumbnail: '/assets/fashion/categories/cat-saree.webp?v=4', displayOrder: 7, featured: true, isActive: true, seoTitle: 'Saree Collection | Giriraj City Garments', seoDescription: 'Shop classic silk sarees.' },
+];
+
+export const DEFAULT_HOMEPAGE_SECTIONS = [
+  { id: 'sec-hero', type: 'HERO_BANNER', title: 'Hero Banner', subtitle: 'Primary editorial carousel', displayOrder: 0, enabled: true, status: 'PUBLISHED', bgStyle: 'burgundy' },
+  { id: 'sec-categories', type: 'CATEGORY_SHOWCASE', title: 'Signature Categories', subtitle: 'Eight iconic silhouettes', displayOrder: 1, enabled: true, status: 'PUBLISHED', bgStyle: 'ivory' },
+  { id: 'sec-collections', type: 'FEATURED_COLLECTIONS', title: 'Featured Collections', subtitle: 'Curated seasonal & bridal edits', displayOrder: 2, enabled: true, status: 'PUBLISHED', bgStyle: 'white' },
+  { id: 'sec-arrivals', type: 'NEW_ARRIVALS', title: 'New Arrivals', subtitle: 'Fresh from the atelier', displayOrder: 3, enabled: true, status: 'PUBLISHED', bgStyle: 'ivory' },
+  { id: 'sec-trending', type: 'TRENDING_PRODUCTS', title: 'Trending Pieces', subtitle: 'Most requested silhouettes', displayOrder: 4, enabled: false, status: 'DRAFT', bgStyle: 'white' },
+  { id: 'sec-promo', type: 'PROMOTIONAL_BANNER', title: 'Promotional Spotlight', subtitle: 'Seasonal & festive campaigns', displayOrder: 5, enabled: true, status: 'PUBLISHED', bgStyle: 'burgundy' },
+  { id: 'sec-editorial', type: 'EDITORIAL_SHOWCASE', title: 'Atelier Journal & Editorial', subtitle: 'Craft stories & lookbooks', displayOrder: 6, enabled: true, status: 'PUBLISHED', bgStyle: 'ivory' },
+  { id: 'sec-brand-story', type: 'BRAND_STORY', title: 'Heritage Atelier', subtitle: 'Tailoring Craftsmanship Meets Contemporary Design', description: 'Every garment at Giriraj City Garments is cut and finished by experienced master tailors.', ctaText: 'Our Story', ctaLink: '/about', displayOrder: 7, enabled: true, status: 'PUBLISHED', bgStyle: 'ivory' },
+  { id: 'sec-tailoring', type: 'TAILORING_PROMOTION', title: 'Bespoke Tailoring Service', subtitle: 'Your Style. Your Design. Your Perfect Fit.', description: 'Create garments that reflect your personality with saved measurement profiles.', ctaText: 'Book Guided Tailoring', ctaLink: '/custom-tailoring', displayOrder: 8, enabled: true, status: 'PUBLISHED', bgStyle: 'burgundy' },
+  { id: 'sec-testimonials', type: 'TESTIMONIALS', title: 'Client Testimonials', subtitle: 'Trusted by generations of patrons', displayOrder: 9, enabled: false, status: 'DRAFT', bgStyle: 'white' },
+  { id: 'sec-newsletter', type: 'NEWSLETTER', title: 'Atelier List', subtitle: 'Join for private previews & festive launches', displayOrder: 10, enabled: true, status: 'PUBLISHED', bgStyle: 'burgundy' },
+];
+
+export const DEFAULT_ANNOUNCEMENTS = [
+  {
+    id: 'ann-1',
+    text: 'YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.',
+    bgColor: '#3E111E',
+    textColor: '#F8F5EF',
+    link: '/custom-tailoring',
+    startDate: '',
+    endDate: '',
+    priority: 1,
+    active: true,
+  },
+];
+
+export const DEFAULT_NAVIGATION = [
+  { id: 'nav-home', label: 'Home', href: '/', sortOrder: 0, enabled: true },
+  { id: 'nav-shop', label: 'Shop', href: '/shop', sortOrder: 1, enabled: true },
+  { id: 'nav-collections', label: 'Collections', href: '/collections', sortOrder: 2, enabled: true, hasMega: true },
+  { id: 'nav-tailoring', label: 'Custom Tailoring', href: '/custom-tailoring', sortOrder: 3, enabled: true },
+  { id: 'nav-about', label: 'Our Story', href: '/about', sortOrder: 4, enabled: true },
+  { id: 'nav-contact', label: 'Contact', href: '/contact', sortOrder: 5, enabled: true },
+];
+
+const SITE_CONTENT_KEYS = {
+  HERO_SLIDES: 'CMS_HERO_SLIDES',
+  HOMEPAGE_SECTIONS: 'CMS_HOMEPAGE_SECTIONS',
+  PROMO_BANNERS: 'CMS_PROMO_BANNERS',
+  EDITORIALS: 'CMS_EDITORIALS',
+  ANNOUNCEMENTS: 'CMS_ANNOUNCEMENTS',
+  NAVIGATION: 'CMS_NAVIGATION',
+  SEO_PAGES: 'CMS_SEO_PAGES',
+  WEBSITE_SETTINGS: 'CMS_WEBSITE_SETTINGS',
+};
+
+async function readSiteContentArray(key: string, fallback: any[]): Promise<any[]> {
+  try {
+    const row = await prisma.siteContent.findUnique({ where: { key } });
+    if (row && Array.isArray((row.dataJson as any)?.items)) {
+      return (row.dataJson as any).items;
+    }
+    if (row && Array.isArray(row.dataJson)) {
+      return row.dataJson as any[];
+    }
+  } catch {
+    // fallback
+  }
+  return fallback;
+}
+
+async function readSiteContentObject(key: string, fallback: Record<string, any>): Promise<Record<string, any>> {
+  try {
+    const row = await prisma.siteContent.findUnique({ where: { key } });
+    if (row && row.dataJson && typeof row.dataJson === 'object' && !Array.isArray(row.dataJson)) {
+      return { ...fallback, ...(row.dataJson as Record<string, any>) };
+    }
+  } catch {
+    // fallback
+  }
+  return fallback;
+}
+
+function scanStaticPublicFashionAssets(): Array<{
+  fileId: string;
+  fileKey: string;
+  url: string;
+  originalFilename: string;
+  mimeType: string;
+  fileSize: number;
+  checksum: string;
+  category: string;
+  source: 'STATIC_PUBLIC';
+  visibility: 'PUBLIC';
+}> {
+  const results: any[] = [];
+  const root = path.resolve(process.cwd(), 'public', 'assets', 'fashion');
+  if (!fs.existsSync(root)) return results;
+
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+        continue;
+      }
+      if (!/\.(png|jpe?g|webp)$/i.test(entry.name)) continue;
+      const rel = path.relative(path.resolve(process.cwd(), 'public'), full).replace(/\\/g, '/');
+      const buf = fs.readFileSync(full);
+      const sha = crypto.createHash('sha256').update(buf).digest('hex');
+      const ext = path.extname(entry.name).toLowerCase();
+      const mimeType = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+      const cat = rel.includes('/hero/')
+        ? 'HERO_BANNER'
+        : rel.includes('/categories/')
+          ? 'CATEGORY_BANNER'
+          : 'BRAND_ASSET';
+      results.push({
+        fileId: `STATIC-${sha.slice(0, 12).toUpperCase()}`,
+        fileKey: rel,
+        url: `/${rel}`,
+        originalFilename: entry.name,
+        mimeType,
+        fileSize: buf.length,
+        checksum: sha,
+        category: cat,
+        title: entry.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
+        altText: entry.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
+        source: 'STATIC_PUBLIC',
+        visibility: 'PUBLIC',
+        uploadedAt: fs.statSync(full).mtime.toISOString(),
+        usageRefs: [],
+      });
+    }
+  };
+  try {
+    walk(root);
+  } catch {
+    // ignore scan errors
+  }
+  return results;
+}
+
+export function createCmsRouter(isDbConnected: () => boolean) {
+  const router = Router();
+
+  const memoryUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: MAX_MEDIA_FILE_SIZE_BYTES, files: 5 },
+    fileFilter: (_req, file, cb) => {
+      if (['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(file.mimetype.toLowerCase())) {
+        cb(null, true);
+      } else {
+        cb(new Error('Only JPG, JPEG, PNG, and WEBP image files are allowed.'));
+      }
+    },
+  });
+
+  // ── 1. PUBLIC CMS ENDPOINTS ────────────────────────────────────────────────
+  router.get('/public/site-content', async (_req: Request, res: Response) => {
+    if (!isDbConnected()) {
+      return res.json({ contents: [], fallback: true });
+    }
+    try {
+      const rows = await prisma.siteContent.findMany({
+        where: { isPublished: true },
+        orderBy: { updatedAt: 'desc' },
+      });
+      res.json({ contents: rows });
+    } catch {
+      res.json({ contents: [], fallback: true });
+    }
+  });
+
+  router.get('/public/categories', async (_req: Request, res: Response) => {
+    if (!isDbConnected()) {
+      return res.json({ categories: DEFAULT_CATEGORIES });
+    }
+    try {
+      const rows = await prisma.category.findMany({
+        where: { isActive: true },
+        include: { bannerMedia: true },
+        orderBy: { displayOrder: 'asc' },
+      });
+      if (rows.length === 0) {
+        return res.json({ categories: DEFAULT_CATEGORIES });
+      }
+      const categories = rows.map((c) => ({
+        id: c.id,
+        name: c.name,
+        slug: c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+        subtitle: c.subtitle,
+        description: c.description,
+        bannerMediaId: c.bannerMediaId,
+        image: c.bannerMedia ? `/api/media/${c.bannerMedia.fileId}` : (DEFAULT_CATEGORIES.find((d) => d.name.toLowerCase() === c.name.toLowerCase())?.image || '/assets/fashion/categories/cat-kurthi.webp'),
+        displayOrder: c.displayOrder,
+        isActive: c.isActive,
+      }));
+      res.json({ categories });
+    } catch {
+      res.json({ categories: DEFAULT_CATEGORIES });
+    }
+  });
+
+  router.get('/public/collections', async (_req: Request, res: Response) => {
+    if (!isDbConnected()) {
+      return res.json({ collections: [] });
+    }
+    try {
+      const rows = await prisma.collection.findMany({
+        where: { isActive: true },
+        include: {
+          coverMedia: true,
+          products: {
+            where: { publicationStatus: 'PUBLISHED', isActive: true },
+            select: { productId: true, name: true, price: true, mainImage: true, categoryName: true },
+          },
+        },
+        orderBy: { displayOrder: 'asc' },
+      });
+      const collections = rows.map((c) => ({
+        id: c.id,
+        slug: c.slug,
+        name: c.name,
+        description: c.description,
+        coverMediaId: c.coverMediaId,
+        coverImage: c.coverMedia ? `/api/media/${c.coverMedia.fileId}` : '',
+        displayOrder: c.displayOrder,
+        products: c.products.map((p) => ({ ...p, price: Number(p.price) })),
+      }));
+      res.json({ collections });
+    } catch {
+      res.json({ collections: [] });
+    }
+  });
+
+  router.get('/public/homepage', async (_req: Request, res: Response) => {
+    const now = new Date();
+    if (!isDbConnected()) {
+      return res.json({
+        heroSlides: DEFAULT_HERO_SLIDES,
+        sections: DEFAULT_HOMEPAGE_SECTIONS.filter((s) => s.enabled && s.status === 'PUBLISHED'),
+        categories: DEFAULT_CATEGORIES,
+        collections: [],
+        promotions: [],
+        editorials: [],
+        announcements: DEFAULT_ANNOUNCEMENTS,
+        navigation: DEFAULT_NAVIGATION,
+        settings: { siteName: 'Giriraj City Garments' },
+      });
+    }
+    try {
+      const [heroRaw, secRaw, promoRaw, edRaw, annRaw, navRaw, settingsObj, catRows, colRows] = await Promise.all([
+        readSiteContentArray(SITE_CONTENT_KEYS.HERO_SLIDES, DEFAULT_HERO_SLIDES),
+        readSiteContentArray(SITE_CONTENT_KEYS.HOMEPAGE_SECTIONS, DEFAULT_HOMEPAGE_SECTIONS),
+        readSiteContentArray(SITE_CONTENT_KEYS.PROMO_BANNERS, []),
+        readSiteContentArray(SITE_CONTENT_KEYS.EDITORIALS, []),
+        readSiteContentArray(SITE_CONTENT_KEYS.ANNOUNCEMENTS, DEFAULT_ANNOUNCEMENTS),
+        readSiteContentArray(SITE_CONTENT_KEYS.NAVIGATION, DEFAULT_NAVIGATION),
+        readSiteContentObject(SITE_CONTENT_KEYS.WEBSITE_SETTINGS, { siteName: 'Giriraj City Garments' }),
+        prisma.category.findMany({ where: { isActive: true }, include: { bannerMedia: true }, orderBy: { displayOrder: 'asc' } }),
+        prisma.collection.findMany({
+          where: { isActive: true },
+          include: {
+            coverMedia: true,
+            products: { where: { publicationStatus: 'PUBLISHED', isActive: true }, select: { productId: true, name: true, price: true, mainImage: true } },
+          },
+          orderBy: { displayOrder: 'asc' },
+        }),
+      ]);
+
+      const heroSlides = heroRaw.filter((s) => isWithinSchedule(s, now)).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+      const sections = secRaw.filter((s) => s.enabled !== false && isWithinSchedule(s, now)).sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+      const promotions = promoRaw.filter((p) => isWithinSchedule(p, now)).sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+      const editorials = edRaw.filter((e) => isWithinSchedule(e, now)).sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+      const announcements = annRaw.filter((a) => isWithinSchedule({ status: a.active ? 'PUBLISHED' : 'ARCHIVED', startDate: a.startDate, endDate: a.endDate }, now)).sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
+      const navigation = navRaw.filter((n) => n.enabled !== false && isSafeNavHref(n.href)).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+
+      const categories = catRows.length > 0
+        ? catRows.map((c) => ({
+            id: c.id,
+            name: c.name,
+            slug: c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+            subtitle: c.subtitle,
+            description: c.description,
+            image: c.bannerMedia ? `/api/media/${c.bannerMedia.fileId}` : (DEFAULT_CATEGORIES.find((d) => d.name.toLowerCase() === c.name.toLowerCase())?.image || '/assets/fashion/categories/cat-kurthi.webp'),
+            displayOrder: c.displayOrder,
+          }))
+        : DEFAULT_CATEGORIES;
+
+      const collections = colRows.map((c) => ({
+        id: c.id,
+        slug: c.slug,
+        name: c.name,
+        description: c.description,
+        coverImage: c.coverMedia ? `/api/media/${c.coverMedia.fileId}` : '',
+        products: c.products.map((p) => ({ ...p, price: Number(p.price) })),
+      }));
+
+      res.json({
+        heroSlides: heroSlides.length > 0 ? heroSlides : DEFAULT_HERO_SLIDES,
+        sections,
+        categories,
+        collections,
+        promotions,
+        editorials,
+        announcements: announcements.length > 0 ? announcements : DEFAULT_ANNOUNCEMENTS,
+        navigation: navigation.length > 0 ? navigation : DEFAULT_NAVIGATION,
+        settings: settingsObj,
+      });
+    } catch {
+      res.json({
+        heroSlides: DEFAULT_HERO_SLIDES,
+        sections: DEFAULT_HOMEPAGE_SECTIONS.filter((s) => s.enabled && s.status === 'PUBLISHED'),
+        categories: DEFAULT_CATEGORIES,
+        collections: [],
+        promotions: [],
+        editorials: [],
+        announcements: DEFAULT_ANNOUNCEMENTS,
+        navigation: DEFAULT_NAVIGATION,
+        settings: { siteName: 'Giriraj City Garments' },
+      });
+    }
+  });
+
+  // ── 2. ADMIN OVERVIEW & AUDIT ──────────────────────────────────────────────
+  router.get('/admin/cms/overview', requireAuth, requireStaff, requireCmsAdmin, async (_req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const [catCount, colCount, mediaCount, prodCount, heroSlides, promoBanners, editorials, siteContents, recentLogs] = await Promise.all([
+        prisma.category.count({ where: { isActive: true } }),
+        prisma.collection.count({ where: { isActive: true } }),
+        prisma.mediaAsset.count({ where: { isDeleted: false } }),
+        prisma.catalogProduct.count({ where: { publicationStatus: 'PUBLISHED', isActive: true } }),
+        readSiteContentArray(SITE_CONTENT_KEYS.HERO_SLIDES, DEFAULT_HERO_SLIDES),
+        readSiteContentArray(SITE_CONTENT_KEYS.PROMO_BANNERS, []),
+        readSiteContentArray(SITE_CONTENT_KEYS.EDITORIALS, []),
+        prisma.siteContent.findMany({ orderBy: { updatedAt: 'desc' }, take: 15 }),
+        prisma.activityLog.findMany({ where: { entityType: 'WEBSITE_MANAGEMENT' }, orderBy: { createdAt: 'desc' }, take: 20 }),
+      ]);
+
+      const countByStatus = (arr: any[], status: string) => arr.filter((x) => String(x.status || 'PUBLISHED').toUpperCase() === status).length;
+
+      res.json({
+        stats: {
+          websiteStatus: 'ONLINE',
+          publishedHeroBanners: countByStatus(heroSlides, 'PUBLISHED'),
+          activeCategories: catCount || DEFAULT_CATEGORIES.length,
+          activeCollections: colCount,
+          publishedPromotions: countByStatus(promoBanners, 'PUBLISHED'),
+          publishedEditorials: countByStatus(editorials, 'PUBLISHED'),
+          totalMediaAssets: mediaCount,
+          publishedProducts: prodCount,
+          draftContent: countByStatus(heroSlides, 'DRAFT') + countByStatus(promoBanners, 'DRAFT') + countByStatus(editorials, 'DRAFT'),
+          scheduledContent: countByStatus(heroSlides, 'SCHEDULED') + countByStatus(promoBanners, 'SCHEDULED'),
+        },
+        recentSections: siteContents.map((s) => ({
+          key: s.key,
+          section: s.section,
+          title: s.title,
+          isPublished: s.isPublished,
+          updatedBy: s.updatedBy,
+          updatedAt: s.updatedAt,
+        })),
+        recentActivity: recentLogs.map((a) => ({
+          id: String(a.id),
+          action: a.action,
+          entityType: a.entityType,
+          entityId: a.entityId,
+          actorName: a.actorName,
+          actorRole: a.actorRole,
+          detailsJson: a.detailsJson,
+          createdAt: a.createdAt,
+        })),
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'Failed to load CMS overview' });
+    }
+  });
+
+  // ── 3. ADMIN SITE CONTENT (HERO, SECTIONS, PROMOS, EDITORIALS, NAV, SEO) ──
+  router.get('/admin/site-content', requireAuth, requireStaff, requireCmsAdmin, async (_req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const [heroSlides, sections, promotions, editorials, announcements, navigation, seoPages, settings, rawRows] = await Promise.all([
+        readSiteContentArray(SITE_CONTENT_KEYS.HERO_SLIDES, DEFAULT_HERO_SLIDES),
+        readSiteContentArray(SITE_CONTENT_KEYS.HOMEPAGE_SECTIONS, DEFAULT_HOMEPAGE_SECTIONS),
+        readSiteContentArray(SITE_CONTENT_KEYS.PROMO_BANNERS, []),
+        readSiteContentArray(SITE_CONTENT_KEYS.EDITORIALS, []),
+        readSiteContentArray(SITE_CONTENT_KEYS.ANNOUNCEMENTS, DEFAULT_ANNOUNCEMENTS),
+        readSiteContentArray(SITE_CONTENT_KEYS.NAVIGATION, DEFAULT_NAVIGATION),
+        readSiteContentObject(SITE_CONTENT_KEYS.SEO_PAGES, {}),
+        readSiteContentObject(SITE_CONTENT_KEYS.WEBSITE_SETTINGS, { siteName: 'Giriraj City Garments', tagline: 'YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.' }),
+        prisma.siteContent.findMany({ orderBy: { updatedAt: 'desc' } }),
+      ]);
+      res.json({
+        heroSlides,
+        sections,
+        promotions,
+        editorials,
+        announcements,
+        navigation,
+        seoPages,
+        settings,
+        rawRows,
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'Failed to load site content' });
+    }
+  });
+
+  async function saveSiteContentBlock(
+    key: string,
+    section: string,
+    title: string,
+    dataJson: any,
+    isPublished: boolean,
+    username: string,
+    actionLabel: string
+  ) {
+    return prisma.$transaction(async (tx) => {
+      const prev = await tx.siteContent.findUnique({ where: { key } });
+      const saved = await tx.siteContent.upsert({
+        where: { key },
+        update: { section, title: title.slice(0, 200), dataJson, isPublished, updatedBy: username },
+        create: { key, section, title: title.slice(0, 200), dataJson, isPublished, updatedBy: username },
+      });
+      await tx.activityLog.create({
+        data: {
+          actorId: null,
+          actorName: username,
+          actorRole: 'ADMIN',
+          entityType: 'WEBSITE_MANAGEMENT',
+          entityId: key,
+          action: actionLabel,
+          detailsJson: {
+            previousPublished: prev?.isPublished ?? null,
+            newPublished: isPublished,
+            section,
+          },
+        },
+      });
+      return saved;
+    });
+  }
+
+  router.post('/admin/site-content', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const { key, section, title, dataJson, isPublished = true } = req.body || {};
+      if (!key || !section) return res.status(400).json({ error: 'key and section are required' });
+      if (key === SITE_CONTENT_KEYS.NAVIGATION && Array.isArray(dataJson?.items)) {
+        for (const nav of dataJson.items) {
+          if (!isSafeNavHref(nav.href)) {
+            return res.status(400).json({ error: `Unsafe or invalid navigation URL: ${nav.href}` });
+          }
+        }
+      }
+      const saved = await saveSiteContentBlock(
+        String(key),
+        String(section),
+        String(title || key),
+        dataJson ?? {},
+        Boolean(isPublished),
+        req.user?.username || 'ADMIN',
+        isPublished ? 'PUBLISH_SITE_CONTENT' : 'SAVE_DRAFT_SITE_CONTENT'
+      );
+      res.status(201).json({ ok: true, content: saved });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'Failed to save site content' });
+    }
+  });
+
+  router.put('/admin/site-content/:id', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const key = String(req.params.id);
+      const { section = 'CMS', title, dataJson, isPublished = true, action } = req.body || {};
+      if (key === SITE_CONTENT_KEYS.NAVIGATION && Array.isArray(dataJson?.items)) {
+        for (const nav of dataJson.items) {
+          if (!isSafeNavHref(nav.href)) {
+            return res.status(400).json({ error: `Unsafe or invalid navigation URL: ${nav.href}` });
+          }
+        }
+      }
+      const publishedFlag = action === 'SAVE_DRAFT' || action === 'UNPUBLISH' || action === 'ARCHIVE' ? false : Boolean(isPublished);
+      const saved = await saveSiteContentBlock(
+        key,
+        String(section),
+        String(title || key),
+        dataJson ?? {},
+        publishedFlag,
+        req.user?.username || 'ADMIN',
+        String(action || (publishedFlag ? 'PUBLISH_SITE_CONTENT' : 'UPDATE_SITE_CONTENT'))
+      );
+      res.json({ ok: true, content: saved });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'Failed to update site content' });
+    }
+  });
+
+  // ── 4. ADMIN CATEGORY MANAGER (EXTENDS PRISMA Category) ────────────────────
+  router.get('/admin/categories', requireAuth, requireStaff, requireCmsAdmin, async (_req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      let rows = await prisma.category.findMany({
+        include: { bannerMedia: true, _count: { select: { products: true } } },
+        orderBy: { displayOrder: 'asc' },
+      });
+      if (rows.length === 0) {
+        for (const d of DEFAULT_CATEGORIES) {
+          await prisma.category.upsert({
+            where: { id: d.id },
+            update: {},
+            create: {
+              id: d.id,
+              name: d.name,
+              subtitle: d.subtitle,
+              description: d.description,
+              displayOrder: d.displayOrder,
+              isActive: true,
+            },
+          });
+        }
+        rows = await prisma.category.findMany({
+          include: { bannerMedia: true, _count: { select: { products: true } } },
+          orderBy: { displayOrder: 'asc' },
+        });
+      }
+      const categories = rows.map((c) => ({
+        id: c.id,
+        name: c.name,
+        slug: c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+        subtitle: c.subtitle,
+        description: c.description,
+        bannerMediaId: c.bannerMediaId,
+        image: c.bannerMedia ? `/api/media/${c.bannerMedia.fileId}` : (DEFAULT_CATEGORIES.find((d) => d.name.toLowerCase() === c.name.toLowerCase())?.image || ''),
+        displayOrder: c.displayOrder,
+        isActive: c.isActive,
+        productCount: c._count.products,
+      }));
+      res.json({ categories });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'Failed to load categories' });
+    }
+  });
+
+  router.post('/admin/categories', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const { name, subtitle = '', description = '', bannerMediaId = null, displayOrder = 0, isActive = true } = req.body || {};
+      if (!name || !String(name).trim()) return res.status(400).json({ error: 'Category name is required' });
+      const cleanName = String(name).trim();
+      const id = `cat-${cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}-${Date.now().toString(36).slice(-4)}`;
+      const created = await prisma.$transaction(async (tx) => {
+        const cat = await tx.category.create({
+          data: {
+            id,
+            name: cleanName,
+            subtitle: String(subtitle),
+            description: String(description),
+            bannerMediaId: bannerMediaId ? String(bannerMediaId) : null,
+            displayOrder: Number(displayOrder) || 0,
+            isActive: Boolean(isActive),
+          },
+          include: { bannerMedia: true },
+        });
+        await tx.activityLog.create({
+          data: {
+            actorId: req.user?.userId || null,
+            actorName: req.user?.username || 'ADMIN',
+            actorRole: req.user?.role || 'SUPER_ADMIN',
+            entityType: 'WEBSITE_MANAGEMENT',
+            entityId: cat.id,
+            action: 'CREATE_CATEGORY',
+            detailsJson: { name: cat.name },
+          },
+        });
+        return cat;
+      });
+      res.status(201).json({ category: created });
+    } catch (err: any) {
+      res.status(400).json({ error: err?.message || 'Failed to create category' });
+    }
+  });
+
+  router.put('/admin/categories/reorder', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const orderedIds: string[] = Array.isArray(req.body?.orderedIds) ? req.body.orderedIds : [];
+      await prisma.$transaction(
+        orderedIds.map((id, idx) =>
+          prisma.category.update({ where: { id: String(id) }, data: { displayOrder: idx } })
+        )
+      );
+      res.json({ ok: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'Failed to reorder categories' });
+    }
+  });
+
+  router.put('/admin/categories/:id', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const id = String(req.params.id);
+      const { name, subtitle, description, bannerMediaId, displayOrder, isActive } = req.body || {};
+      const updated = await prisma.$transaction(async (tx) => {
+        const cat = await tx.category.update({
+          where: { id },
+          data: {
+            ...(name !== undefined ? { name: String(name).trim() } : {}),
+            ...(subtitle !== undefined ? { subtitle: String(subtitle) } : {}),
+            ...(description !== undefined ? { description: String(description) } : {}),
+            ...(bannerMediaId !== undefined ? { bannerMediaId: bannerMediaId ? String(bannerMediaId) : null } : {}),
+            ...(displayOrder !== undefined ? { displayOrder: Number(displayOrder) } : {}),
+            ...(isActive !== undefined ? { isActive: Boolean(isActive) } : {}),
+          },
+          include: { bannerMedia: true },
+        });
+        await tx.activityLog.create({
+          data: {
+            actorId: req.user?.userId || null,
+            actorName: req.user?.username || 'ADMIN',
+            actorRole: req.user?.role || 'SUPER_ADMIN',
+            entityType: 'WEBSITE_MANAGEMENT',
+            entityId: cat.id,
+            action: isActive === false ? 'ARCHIVE_CATEGORY' : 'UPDATE_CATEGORY',
+            detailsJson: { name: cat.name, isActive: cat.isActive, bannerMediaId: cat.bannerMediaId },
+          },
+        });
+        return cat;
+      });
+      res.json({ category: updated });
+    } catch (err: any) {
+      res.status(400).json({ error: err?.message || 'Failed to update category' });
+    }
+  });
+
+  router.delete('/admin/categories/:id', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const id = String(req.params.id);
+      const cat = await prisma.category.findUnique({ where: { id }, include: { _count: { select: { products: true } } } });
+      if (!cat) return res.status(404).json({ error: 'Category not found' });
+      const linkedByName = await prisma.catalogProduct.count({ where: { categoryName: cat.name } });
+      if (cat._count.products > 0 || linkedByName > 0) {
+        return res.status(409).json({
+          error: `Cannot delete category "${cat.name}" because ${Math.max(cat._count.products, linkedByName)} product(s) reference it. Archive the category instead.`,
+        });
+      }
+      await prisma.category.delete({ where: { id } });
+      res.json({ deleted: true, id });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'Failed to delete category' });
+    }
+  });
+
+  // ── 5. ADMIN COLLECTION MANAGER (EXTENDS PRISMA Collection) ────────────────
+  router.get('/admin/collections', requireAuth, requireStaff, requireCmsAdmin, async (_req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const rows = await prisma.collection.findMany({
+        include: { coverMedia: true, products: { select: { productId: true, name: true, price: true, mainImage: true } } },
+        orderBy: { displayOrder: 'asc' },
+      });
+      res.json({
+        collections: rows.map((c) => ({
+          ...c,
+          coverImage: c.coverMedia ? `/api/media/${c.coverMedia.fileId}` : '',
+          products: c.products.map((p) => ({ ...p, price: Number(p.price) })),
+        })),
+      });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'Failed to load collections' });
+    }
+  });
+
+  router.post('/admin/collections', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const { name, slug, description = '', coverMediaId = null, displayOrder = 0, isActive = true, productIds = [] } = req.body || {};
+      if (!name) return res.status(400).json({ error: 'Collection name is required' });
+      const cleanSlug = String(slug || name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+      const id = `col-${cleanSlug}-${Date.now().toString(36).slice(-4)}`;
+      const created = await prisma.collection.create({
+        data: {
+          id,
+          slug: cleanSlug,
+          name: String(name).trim(),
+          description: String(description),
+          coverMediaId: coverMediaId ? String(coverMediaId) : null,
+          displayOrder: Number(displayOrder) || 0,
+          isActive: Boolean(isActive),
+          ...(Array.isArray(productIds) && productIds.length > 0
+            ? { products: { connect: productIds.map((pid: string) => ({ productId: String(pid) })) } }
+            : {}),
+        },
+        include: { coverMedia: true, products: { select: { productId: true, name: true } } },
+      });
+      res.status(201).json({ collection: created });
+    } catch (err: any) {
+      res.status(400).json({ error: err?.message || 'Failed to create collection' });
+    }
+  });
+
+  router.put('/admin/collections/:id', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const id = String(req.params.id);
+      const { name, slug, description, coverMediaId, displayOrder, isActive, productIds } = req.body || {};
+      const updated = await prisma.collection.update({
+        where: { id },
+        data: {
+          ...(name !== undefined ? { name: String(name).trim() } : {}),
+          ...(slug !== undefined ? { slug: String(slug).toLowerCase().replace(/[^a-z0-9]+/g, '-') } : {}),
+          ...(description !== undefined ? { description: String(description) } : {}),
+          ...(coverMediaId !== undefined ? { coverMediaId: coverMediaId ? String(coverMediaId) : null } : {}),
+          ...(displayOrder !== undefined ? { displayOrder: Number(displayOrder) } : {}),
+          ...(isActive !== undefined ? { isActive: Boolean(isActive) } : {}),
+          ...(Array.isArray(productIds) ? { products: { set: productIds.map((pid: string) => ({ productId: String(pid) })) } } : {}),
+        },
+        include: { coverMedia: true, products: { select: { productId: true, name: true } } },
+      });
+      res.json({ collection: updated });
+    } catch (err: any) {
+      res.status(400).json({ error: err?.message || 'Failed to update collection' });
+    }
+  });
+
+  // ── 6. CENTRAL MEDIA LIBRARY (DB + STATIC DISCOVERY + SHA-256 DEDUP + USAGE) ─
+  router.get('/admin/media', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const q = String(req.query.q || '').trim().toLowerCase();
+      const category = String(req.query.category || '').trim().toUpperCase();
+      const visibility = String(req.query.visibility || '').trim().toUpperCase();
+
+      const docs = await prisma.mediaAsset.findMany({
+        where: { isDeleted: false },
+        include: {
+          orderLinks: { select: { orderId: true } },
+          productLinks: { select: { productId: true } },
+          categoryBanners: { select: { id: true, name: true } },
+          collectionCovers: { select: { id: true, name: true } },
+        },
+        orderBy: { uploadedAt: 'desc' },
+        take: 300,
+      });
+
+      const siteRows = await prisma.siteContent.findMany({ select: { key: true, dataJson: true } });
+      const siteJsonText = siteRows.map((r) => ({ key: r.key, raw: JSON.stringify(r.dataJson || {}) }));
+
+      const dbItems = docs.map((d) => {
+        const dto = toMediaDTO(d);
+        const usage: Array<{ type: string; id: string; label: string }> = [];
+        for (const ol of d.orderLinks) usage.push({ type: 'ORDER', id: ol.orderId, label: `Order #${ol.orderId}` });
+        if (d.legacyOrderId && !d.orderLinks.some((o) => o.orderId === d.legacyOrderId)) {
+          usage.push({ type: 'ORDER', id: d.legacyOrderId, label: `Order #${d.legacyOrderId}` });
+        }
+        for (const pl of d.productLinks) usage.push({ type: 'PRODUCT', id: pl.productId, label: `Product ${pl.productId}` });
+        for (const cb of d.categoryBanners) usage.push({ type: 'CATEGORY', id: cb.id, label: `Category: ${cb.name}` });
+        for (const cc of d.collectionCovers) usage.push({ type: 'COLLECTION', id: cc.id, label: `Collection: ${cc.name}` });
+        for (const sr of siteJsonText) {
+          if (sr.raw.includes(d.fileId)) {
+            usage.push({ type: 'CMS', id: sr.key, label: sr.key.replace('CMS_', '') });
+          }
+        }
+        return { ...dto, source: 'DATABASE', usageRefs: usage };
+      });
+
+      const dbChecksums = new Set(dbItems.map((i) => i.checksum));
+      const staticItems = scanStaticPublicFashionAssets().filter((s) => !dbChecksums.has(s.checksum));
+      let combined = [...dbItems, ...staticItems];
+
+      if (category && category !== 'ALL') {
+        combined = combined.filter((i) => String(i.category).toUpperCase() === category);
+      }
+      if (visibility && visibility !== 'ALL') {
+        combined = combined.filter((i) => String(i.visibility).toUpperCase() === visibility);
+      }
+      if (q) {
+        combined = combined.filter((i) =>
+          [i.fileId, i.title, i.altText, i.originalFilename, ...(i.tags || [])]
+            .filter(Boolean)
+            .some((v) => String(v).toLowerCase().includes(q))
+        );
+      }
+
+      res.json({ media: combined, total: combined.length });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'Failed to load Central Media Library' });
+    }
+  });
+
+  router.post('/admin/media/upload', requireAuth, requireStaff, requireCmsAdmin, (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    memoryUpload.single('image')(req as any, res as any, async (err: any) => {
+      if (err) return res.status(400).json({ error: err.message || 'Upload failed' });
+      const file = (req as any).file as Express.Multer.File | undefined;
+      if (!file?.buffer) return res.status(400).json({ error: 'No image file provided' });
+
+      try {
+        const sha = crypto.createHash('sha256').update(file.buffer).digest('hex');
+        const existing = await prisma.mediaAsset.findFirst({ where: { checksum: sha, isDeleted: false } });
+        if (existing) {
+          return res.status(200).json({ deduplicated: true, media: toMediaDTO(existing) });
+        }
+
+        const category = (String(req.body?.category || 'HERO_BANNER').toUpperCase() || 'HERO_BANNER') as MediaCategoryType;
+        const saved = await saveBinaryImageToStorage({
+          buffer: file.buffer,
+          originalFilename: file.originalname,
+          declaredMimeType: file.mimetype,
+          uploadedBy: req.user?.username || 'ADMIN',
+          branchId: req.user?.branchIds?.[0] || 'BR-001',
+          category,
+          title: String(req.body?.title || file.originalname || '').trim(),
+          altText: String(req.body?.altText || '').trim(),
+          notes: String(req.body?.notes || '').trim(),
+        });
+        res.status(201).json({ deduplicated: false, media: saved });
+      } catch (uploadErr: any) {
+        res.status(400).json({ error: uploadErr?.message || 'Failed to store media asset' });
+      }
+    });
+  });
+
+  router.delete('/admin/media/:fileId', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const fileId = String(req.params.fileId);
+      const siteRows = await prisma.siteContent.findMany({ select: { key: true, dataJson: true } });
+      const cmsRefs = siteRows.filter((r) => JSON.stringify(r.dataJson || {}).includes(fileId)).map((r) => r.key);
+      if (cmsRefs.length > 0) {
+        return res.status(409).json({
+          error: 'Cannot delete media asset referenced by active Website CMS content.',
+          references: cmsRefs,
+        });
+      }
+      const del = await deleteMediaFromStorage(fileId);
+      if (del.conflictRefs && del.conflictRefs.length > 0) {
+        return res.status(409).json({
+          error: 'Cannot delete referenced media asset used by orders, products, categories, or collections.',
+          references: del.conflictRefs,
+        });
+      }
+      if (!del.deleted) return res.status(404).json({ error: 'Media asset not found' });
+      res.json({ deleted: true, fileId });
+    } catch (err: any) {
+      res.status(500).json({ error: err?.message || 'Failed to delete media asset' });
+    }
+  });
+
+  return router;
+}
