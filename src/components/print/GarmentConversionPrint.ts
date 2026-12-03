@@ -292,9 +292,9 @@ export function buildGarmentConversionHTML(
             </div>
           </div>
 
-          <!-- Kurthi Tops (+2) Row -->
+          <!-- Kurthi Tops (Actual Heights) Row -->
           <div style="display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:4px;">
-            <span style="font-size:8.5pt;font-weight:900;color:#1D4ED8;letter-spacing:0.4px;">TOPS (+2)</span>
+            <span style="font-size:8.5pt;font-weight:900;color:#1D4ED8;letter-spacing:0.4px;">TOPS (ACTUAL HEIGHTS)</span>
             <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
               ${[
                 { label: 'GT', val: sheet.kurthi_conv_gt },
@@ -309,9 +309,9 @@ export function buildGarmentConversionHTML(
             </div>
           </div>
 
-          <!-- Kurthi Sleeves (Numerator +2) Row -->
+          <!-- Kurthi Sleeves (Actual / Top-Left Box) Row -->
           <div style="display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:2px;">
-            <span style="font-size:8.5pt;font-weight:900;color:#1D4ED8;letter-spacing:0.4px;">SLEEVES (NUMERATOR +2)</span>
+            <span style="font-size:8.5pt;font-weight:900;color:#1D4ED8;letter-spacing:0.4px;">SLEEVES (ACTUAL / TOP-LEFT)</span>
             <div style="display:flex;gap:8px;justify-content:center;">
               ${[
                 { label: 'S1', val: sheet.kurthi_conv_s1 },
@@ -682,14 +682,14 @@ export function buildStitchingConversionSlip4x6HTML(
 
   const foldContent = `
     <!-- HORIZONTAL DETAILS: ORDER NO | NAME | R.NO | DUE DATE -->
-    <div style="border:1.5px solid ${borderColor};padding:4px 6px;display:flex;align-items:center;justify-content:space-between;gap:6px;background:#FFFFFF;flex-shrink:0;">
+    <div style="border:1.5px solid ${borderColor};padding:4px 6px;display:flex;align-items:center;justify-content:space-between;gap:6px;background:${isKurthi ? '#EFF6FF' : '#FAF5FF'};flex-shrink:0;">
       <div style="flex-shrink:0;">
         <span style="font-size:6.5pt;font-weight:800;color:${textColor};display:block;line-height:1;">ORDER NO</span>
         <span style="font-size:9pt;font-weight:900;color:${textColor};display:block;line-height:1.2;">${esc(orderNo)}</span>
       </div>
-      <div style="border-left:1px solid ${dividerColor};padding-left:6px;flex:1.2;min-width:0;">
+      <div style="border-left:1px solid ${dividerColor};padding-left:6px;flex:1.4;min-width:0;">
         <span style="font-size:6.5pt;font-weight:800;color:${textColor};display:block;line-height:1;">NAME</span>
-        <span style="font-size:9pt;font-weight:900;color:${textColor};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;line-height:1.2;">${esc(customerName)}</span>
+        <span style="font-size:12.5pt;font-weight:900;color:${textColor};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;line-height:1.15;">${esc(customerName)}</span>
       </div>
       <div style="border-left:1px solid ${dividerColor};padding-left:6px;flex-shrink:0;">
         <span style="font-size:6.5pt;font-weight:800;color:${textColor};display:block;line-height:1;">R.NO</span>

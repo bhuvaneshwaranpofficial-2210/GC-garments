@@ -314,29 +314,29 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
         kurthiAutoMap[k] = overrides[k] ? (ws[k] ?? '') : (autoVal || ws[k] || '');
       });
 
-      const addTwo = (raw?: string): string => {
-        const n = parseFloat(String(raw || '').trim());
-        return Number.isFinite(n) ? String(Math.round((n + 2) * 100) / 100) : '';
-      };
-      const addTwoNum = (raw?: string): string => {
+      const extractActualNum = (raw?: string): string => {
         const s = String(raw || '').trim();
-        const numPart = s.includes('/') ? s.split('/', 2)[0].trim() : s;
-        const n = parseFloat(numPart);
-        return Number.isFinite(n) ? String(Math.round((n + 2) * 100) / 100) : '';
+        if (!s) return '';
+        return s.includes('/') ? s.split('/', 2)[0].trim() : s;
       };
 
+      // Heights (GT..FH): use actual value without +2 conversion
       (['gt', 'st', 'jt', 'kt', 'sht', 'lt', 'af', 'fh'] as const).forEach((suffix) => {
-        const src = kurthiAutoMap[`kurthi_top_${suffix}`];
+        const src = String(kurthiAutoMap[`kurthi_top_${suffix}`] || '').trim();
         const convKey = `kurthi_conv_${suffix}`;
-        const autoConv = addTwo(src);
-        kurthiAutoMap[convKey] = overrides[convKey] ? (ws[convKey] ?? '') : (autoConv || ws[convKey] || '');
+        kurthiAutoMap[convKey] = overrides[convKey] ? (ws[convKey] ?? '') : (src || ws[convKey] || '');
       });
 
-      (['s1', 's2', 's3', 's4', 's5'] as const).forEach((suffix) => {
+      // Sleeves (S1..S5): numerator = actual measurement (no +2), denominator = top-left vertical box (mid_box1..mid_box5)
+      (['s1', 's2', 's3', 's4', 's5'] as const).forEach((suffix, i) => {
         const src = kurthiAutoMap[`kurthi_top_${suffix}`];
+        const actualNum = extractActualNum(src);
+        const topLeftDen = String(ws[`mid_box${i + 1}`] || '').trim();
+        const combined = actualNum && topLeftDen
+          ? `${actualNum}/${topLeftDen}`
+          : (actualNum || topLeftDen);
         const convKey = `kurthi_conv_${suffix}`;
-        const autoConv = addTwoNum(src);
-        kurthiAutoMap[convKey] = overrides[convKey] ? (ws[convKey] ?? '') : (autoConv || ws[convKey] || '');
+        kurthiAutoMap[convKey] = overrides[convKey] ? (ws[convKey] ?? '') : (combined || ws[convKey] || '');
       });
     }
 
@@ -680,11 +680,11 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
             <button
               type="button"
               onClick={onBack}
-              className="h-11 px-3.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm flex items-center gap-2 transition-all cursor-pointer border border-white/15"
+              aria-label="Back to Queue"
+              className="h-11 w-11 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-all cursor-pointer border border-white/20 shrink-0"
               title="Return to Cutting Work Queue"
             >
               <ArrowLeft className="w-5 h-5" />
-              <span>Back to Queue</span>
             </button>
 
             <div>
@@ -702,8 +702,11 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                   {currentStatus.replace(/_/g, ' ')}
                 </span>
               </div>
-              <div className="text-xs text-slate-300 font-semibold mt-0.5">
-                Customer: <strong>{order.customer.customerName}</strong> • {order.customer.primaryPhone}
+              <div className="mt-1.5 inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-amber-300/25 border border-amber-200/60 text-amber-50">
+                <span className="text-base sm:text-lg font-black tracking-wide text-white">
+                  {order.customer.customerName}
+                </span>
+                <span className="text-xs font-bold text-amber-100/90">• {order.customer.primaryPhone}</span>
               </div>
             </div>
           </div>
@@ -1723,10 +1726,10 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                     </div>
                   ) : (
                     <div className="w-full flex flex-col items-center gap-4 pt-2">
-                      {/* Row 1: Tops (+2 added to each top measurement) */}
+                      {/* Row 1: Tops (Actual Heights) */}
                       <div className="w-full flex flex-col items-center gap-1.5">
                         <span className="text-[11px] font-black uppercase tracking-wider text-blue-700">
-                          Tops (+2)
+                          Tops (Actual Heights)
                         </span>
                         <div className="flex flex-wrap items-center justify-center gap-2.5">
                           {(
@@ -1748,10 +1751,10 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                         </div>
                       </div>
 
-                      {/* Row 2: Sleeves (Numerator +2 only) */}
+                      {/* Row 2: Sleeves (Actual / Top-Left Box) */}
                       <div className="w-full flex flex-col items-center gap-1.5">
                         <span className="text-[11px] font-black uppercase tracking-wider text-blue-700">
-                          Sleeves (Numerator +2)
+                          Sleeves (Actual / Top-Left Box)
                         </span>
                         <div className="flex flex-wrap items-center justify-center gap-3">
                           {(
