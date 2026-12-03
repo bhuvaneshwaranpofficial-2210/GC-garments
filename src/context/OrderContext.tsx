@@ -46,6 +46,7 @@ export type AppModule =
   | 'ACCOUNTS'
   | 'BRANCHES'
   | 'ECOMMERCE'
+  | 'WEBSITE_MANAGEMENT'
   | 'ACTIVITY_LOGS'
   | 'REPORTS'
   | 'SETTINGS';
