@@ -681,15 +681,21 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
               type="button"
               onClick={onBack}
               aria-label="Back to Queue"
-              className="h-11 w-11 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-all cursor-pointer border border-white/20 shrink-0"
+              className="h-11 w-11 rounded-xl bg-white hover:bg-red-50 text-red-600 flex items-center justify-center transition-all cursor-pointer border border-red-300 shadow-sm shrink-0"
               title="Return to Cutting Work Queue"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-5 h-5 stroke-[2.5]" />
             </button>
 
-            <div>
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-amber-300/25 border border-amber-200/60 text-amber-50">
+                <span className="text-lg sm:text-xl font-black tracking-wide text-white">
+                  {order.customer.customerName}
+                </span>
+                <span className="text-xs font-bold text-amber-100/90">• {order.customer.primaryPhone}</span>
+              </div>
               <div className="flex items-center gap-2.5 flex-wrap">
-                <span className="text-xl sm:text-2xl font-black tracking-tight">{order.id}</span>
+                <span className="text-base sm:text-lg font-black tracking-tight text-white/95">{order.id}</span>
                 <span className="text-xs font-bold bg-white/20 text-white px-2.5 py-0.5 rounded uppercase">
                   {order.serialNumber}
                 </span>
@@ -701,12 +707,6 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                 }`}>
                   {currentStatus.replace(/_/g, ' ')}
                 </span>
-              </div>
-              <div className="mt-1.5 inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-amber-300/25 border border-amber-200/60 text-amber-50">
-                <span className="text-base sm:text-lg font-black tracking-wide text-white">
-                  {order.customer.customerName}
-                </span>
-                <span className="text-xs font-bold text-amber-100/90">• {order.customer.primaryPhone}</span>
               </div>
             </div>
           </div>
