@@ -2919,5 +2919,118 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     }
   });
 
+  // ── STOREFRONT CMS CONFIG (HERO, CATEGORIES, BANNERS, TRUST BAR) ──────────
+  const DEFAULT_STOREFRONT_CONFIG = {
+    announcementText: 'YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.',
+    hero: {
+      eyebrow: 'Giriraj City Garments',
+      titleLine1: 'Elegance in',
+      titleAccent: 'Every Stitch',
+      imageUrl: '/assets/fashion/hero/hero-fashion-group-4k.webp?v=5',
+      primaryCtaLabel: 'Shop the Collection',
+      secondaryCtaLabel: 'Bespoke Tailoring',
+    },
+    categories: [
+      { id: 'cat-gagra-top', title: 'Gagra Top', sub: 'Festive & Bridal Flair', image: '/assets/fashion/categories/cat-gagra-top.webp?v=4', enabled: true },
+      { id: 'cat-skirt-top', title: 'Skirt Top', sub: 'Graceful Flared Sets', image: '/assets/fashion/categories/cat-skirt-top.webp?v=4', enabled: true },
+      { id: 'cat-jean-top', title: 'Jean Top', sub: 'Modern Chic Fusion', image: '/assets/fashion/categories/cat-jean-top.webp?v=4', enabled: true },
+      { id: 'cat-kurthi', title: 'Kurthi', sub: 'Everyday Elegance', image: '/assets/fashion/categories/cat-kurthi.webp?v=4', enabled: true },
+      { id: 'cat-short-top', title: 'Short Top', sub: 'Contemporary Fit', image: '/assets/fashion/categories/cat-short-top.webp?v=4', enabled: true },
+      { id: 'cat-long-top', title: 'Long Top', sub: 'Flowing Silhouettes', image: '/assets/fashion/categories/cat-long-top.webp?v=4', enabled: true },
+      { id: 'cat-anarkali', title: 'Anarkali / Frock', sub: 'Royal Floor-Length', image: '/assets/fashion/categories/cat-anarkali.webp?v=4', enabled: true },
+      { id: 'cat-saree', title: 'Saree', sub: 'Classic Silk & Drape', image: '/assets/fashion/categories/cat-saree.webp?v=4', enabled: true },
+    ],
+    bespokeBanner: {
+      enabled: true,
+      badge: 'Bespoke Studio',
+      heading: 'Your Style. Your Design. Your Perfect Fit.',
+      subheading: 'Create garments that reflect your personality. Choose your preferred style, fabric, measurements, and detailing.',
+      ctaLabel: 'Create Your Own Look',
+    },
+    heritageSection: {
+      enabled: true,
+      eyebrow: 'Heritage Atelier',
+      heading: 'Tailoring Craftsmanship Meets Contemporary Design',
+      body: 'Every garment at Giriraj City Garments is cut and finished by experienced master tailors—combining traditional Indian silhouettes, precision measurement records, and modern ready-to-wear styling.',
+    },
+    trustItems: [
+      'Premium Quality Fabrics',
+      'Custom Tailoring Services',
+      'Fast & Reliable Delivery',
+      'Secure Payments',
+      'Dedicated Customer Support',
+    ],
+  };
+
+  router.get('/public/storefront-config', async (_req: Request, res: Response) => {
+    try {
+      if (!getDbConnected()) {
+        return res.json({ config: DEFAULT_STOREFRONT_CONFIG });
+      }
+      const row = await prisma.siteContent.findUnique({ where: { key: 'STOREFRONT_HOME' } });
+      const stored = row?.dataJson && typeof row.dataJson === 'object' ? (row.dataJson as Record<string, any>) : {};
+      const config = {
+        ...DEFAULT_STOREFRONT_CONFIG,
+        ...stored,
+        hero: { ...DEFAULT_STOREFRONT_CONFIG.hero, ...(stored.hero || {}) },
+        bespokeBanner: { ...DEFAULT_STOREFRONT_CONFIG.bespokeBanner, ...(stored.bespokeBanner || {}) },
+        heritageSection: { ...DEFAULT_STOREFRONT_CONFIG.heritageSection, ...(stored.heritageSection || {}) },
+        categories: Array.isArray(stored.categories) && stored.categories.length > 0 ? stored.categories : DEFAULT_STOREFRONT_CONFIG.categories,
+        trustItems: Array.isArray(stored.trustItems) && stored.trustItems.length > 0 ? stored.trustItems : DEFAULT_STOREFRONT_CONFIG.trustItems,
+      };
+      return res.json({ config });
+    } catch {
+      return res.json({ config: DEFAULT_STOREFRONT_CONFIG });
+    }
+  });
+
+  router.put(
+    '/admin/storefront-config',
+    requireAuth,
+    requireStaff,
+    requirePermission('update'),
+    async (req: AuthenticatedRequest, res: Response) => {
+      if (!getDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+      try {
+        const incoming = req.body?.config && typeof req.body.config === 'object' ? req.body.config : req.body;
+        if (!incoming || typeof incoming !== 'object') {
+          return res.status(400).json({ error: 'Invalid storefront config payload' });
+        }
+        const merged = {
+          ...DEFAULT_STOREFRONT_CONFIG,
+          ...incoming,
+          hero: { ...DEFAULT_STOREFRONT_CONFIG.hero, ...(incoming.hero || {}) },
+          bespokeBanner: { ...DEFAULT_STOREFRONT_CONFIG.bespokeBanner, ...(incoming.bespokeBanner || {}) },
+          heritageSection: { ...DEFAULT_STOREFRONT_CONFIG.heritageSection, ...(incoming.heritageSection || {}) },
+          categories: Array.isArray(incoming.categories) ? incoming.categories : DEFAULT_STOREFRONT_CONFIG.categories,
+          trustItems: Array.isArray(incoming.trustItems) ? incoming.trustItems : DEFAULT_STOREFRONT_CONFIG.trustItems,
+        };
+        await prisma.siteContent.upsert({
+          where: { key: 'STOREFRONT_HOME' },
+          update: {
+            section: 'STOREFRONT',
+            title: String(merged.hero.titleLine1 || 'Storefront Home').slice(0, 200),
+            subtitle: String(merged.announcementText || ''),
+            dataJson: merged,
+            isPublished: true,
+            updatedBy: req.user?.username || 'STAFF',
+          },
+          create: {
+            key: 'STOREFRONT_HOME',
+            section: 'STOREFRONT',
+            title: String(merged.hero.titleLine1 || 'Storefront Home').slice(0, 200),
+            subtitle: String(merged.announcementText || ''),
+            dataJson: merged,
+            isPublished: true,
+            updatedBy: req.user?.username || 'STAFF',
+          },
+        });
+        return res.json({ ok: true, config: merged });
+      } catch (err: any) {
+        return res.status(500).json({ error: err?.message || 'Failed to save storefront config' });
+      }
+    }
+  );
+
   return router;
 }
