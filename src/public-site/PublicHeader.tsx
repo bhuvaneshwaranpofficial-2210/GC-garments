@@ -7,7 +7,8 @@ import {
   X,
   Shield,
   ChevronDown,
-  Phone,
+  MapPin,
+  MessageCircle,
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 
@@ -57,6 +58,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [megaMenuOpen, setMegaMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [announcementText, setAnnouncementText] = useState('YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.');
   const [megaCategories, setMegaCategories] = useState(MEGA_MENU_CATEGORIES);
 
@@ -81,13 +83,12 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
       .catch(() => {});
   }, []);
 
-  const navLinks: { id: PublicPage; href: string; label: string; hasMega?: boolean }[] = [
-    { id: 'HOME', href: '/', label: 'Home' },
-    { id: 'SHOP', href: '/shop', label: 'Shop' },
-    { id: 'COLLECTIONS', href: '/collections', label: 'Collections', hasMega: true },
-    { id: 'TAILORING', href: '/custom-tailoring', label: 'Custom Tailoring' },
-    { id: 'ABOUT', href: '/about', label: 'Our Story' },
-    { id: 'CONTACT', href: '/contact', label: 'Contact' },
+  const topUtilityTabs: { id: PublicPage; label: string }[] = [
+    { id: 'HOME', label: 'Women' },
+    { id: 'TAILORING', label: 'Bespoke Tailoring' },
+    { id: 'COLLECTIONS', label: 'Collections' },
+    { id: 'BULK', label: 'Bridal & Bulk' },
+    { id: 'ABOUT', label: 'Atelier Story' },
   ];
 
   const handleNav = (page: PublicPage) => {
@@ -97,94 +98,130 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleCategoryRibbon = (catName: string) => {
+    setMegaMenuOpen(false);
+    setMobileMenuOpen(false);
+    if (onSelectCategory) {
+      onSelectCategory(catName);
+    } else {
+      handleNav('SHOP');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (onSelectCategory) {
+      onSelectCategory('ALL');
+    } else {
+      handleNav('SHOP');
+    }
+  };
+
   return (
     <header
-      className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#DED5CA]"
+      className="sticky top-0 z-50 bg-white border-b border-[#EAE6E1]"
       onMouseLeave={() => setMegaMenuOpen(false)}
     >
-      <div className="bg-[#3E111E] text-[#F8F5EF] text-[11px] py-1.5 px-4 md:px-8 border-b border-[#B99A67]/30 flex flex-wrap items-center justify-between gap-2">
-        <span className="tracking-[0.14em] uppercase font-medium">
-          {announcementText}
-        </span>
-        <div className="hidden sm:inline-flex items-center gap-4">
-          <a
-            href="/track-order"
-            onClick={(e) => { e.preventDefault(); handleNav('TRACKING'); }}
-            className="text-[#DED5CA] hover:text-white transition-colors"
-          >
-            Track Order
-          </a>
-          <a
-            href="/faq"
-            onClick={(e) => { e.preventDefault(); handleNav('FAQ'); }}
-            className="text-[#DED5CA] hover:text-white transition-colors"
-          >
-            FAQ
-          </a>
-          <a
-            href="/contact"
-            onClick={(e) => { e.preventDefault(); handleNav('CONTACT'); }}
-            className="inline-flex items-center gap-1.5 text-[#B99A67] hover:text-white transition-colors"
-          >
-            <Phone className="w-3 h-3" />
-            <span>Speak with Giriraj</span>
-          </a>
+      {/* TIER 1: TOP EDITORIAL UTILITY BAR */}
+      <div className="bg-[#FAF8F6] border-b border-[#EAE6E1] text-[11px] text-[#6E6A66]">
+        <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 h-8 flex items-center justify-between gap-4">
+          <div className="hidden md:flex items-center gap-5">
+            {topUtilityTabs.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleNav(tab.id)}
+                className={`uppercase tracking-[0.14em] text-[10px] font-semibold transition-colors cursor-pointer h-8 border-b-2 ${
+                  activePage === tab.id
+                    ? 'text-[#181615] border-[#B84323]'
+                    : 'text-[#6E6A66] border-transparent hover:text-[#181615]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <span className="md:hidden text-[10px] uppercase tracking-[0.14em] font-medium text-[#181615] truncate">
+            {announcementText}
+          </span>
+
+          <div className="hidden sm:flex items-center gap-4 text-[11px]">
+            <span className="hidden xl:inline text-[#6E6A66] tracking-wide">
+              {announcementText}
+            </span>
+            <span className="hidden xl:inline text-[#EAE6E1]">|</span>
+            <a
+              href="/contact"
+              onClick={(e) => { e.preventDefault(); handleNav('CONTACT'); }}
+              className="text-[#4A4642] hover:text-[#B84323] transition-colors font-medium"
+            >
+              For styling assistance &amp; customizations, <span className="underline underline-offset-2">Contact Atelier</span>
+            </a>
+          </div>
         </div>
       </div>
 
-      <div className="max-w-[1360px] mx-auto px-5 md:px-8 h-16 flex items-center justify-between gap-4">
-        <a
-          href="/"
-          onClick={(e) => { e.preventDefault(); handleNav('HOME'); }}
-          className="text-left shrink-0"
-        >
-          <span className="hidden sm:inline-flex">
-            <BrandLogo variant="horizontal" />
-          </span>
-          <span className="inline-flex sm:hidden">
-            <BrandLogo variant="compact" />
-          </span>
-        </a>
-
-        <nav aria-label="Primary Navigation" className="hidden lg:flex items-center gap-6">
-          {navLinks.map((link) => (
-            <a
-              key={link.id}
-              href={link.href}
-              onMouseEnter={() => setMegaMenuOpen(Boolean(link.hasMega))}
-              onClick={(e) => {
-                e.preventDefault();
-                handleNav(link.id);
-              }}
-              className={`text-[12px] uppercase tracking-[0.12em] transition-colors py-1 inline-flex items-center gap-1 ${
-                activePage === link.id
-                  ? 'text-[#571B2A] font-semibold border-b border-[#B99A67]'
-                  : 'text-[#625C57] hover:text-[#571B2A] font-medium'
-              }`}
-            >
-              <span>{link.label}</span>
-              {link.hasMega && <ChevronDown className="w-3.5 h-3.5" />}
-            </a>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-2 sm:gap-3">
+      {/* TIER 2: MAIN BRAND + SEARCH PILL + CUSTOMER ACTIONS */}
+      <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 h-[68px] flex items-center justify-between gap-4 lg:gap-8">
+        <div className="flex items-center gap-4 shrink-0">
           <a
-            href="/shop"
-            onClick={(e) => { e.preventDefault(); handleNav('SHOP'); }}
-            className="p-2 text-[#625C57] hover:text-[#571B2A] transition-colors"
-            aria-label="Search collections"
+            href="/"
+            onClick={(e) => { e.preventDefault(); handleNav('HOME'); }}
+            className="text-left shrink-0 flex items-center gap-2"
           >
-            <Search className="w-5 h-5" />
+            <span className="hidden sm:inline-flex">
+              <BrandLogo variant="horizontal" />
+            </span>
+            <span className="inline-flex sm:hidden">
+              <BrandLogo variant="compact" />
+            </span>
+          </a>
+          <span className="hidden lg:inline-flex items-center px-2 py-0.5 text-[11px] font-medium text-[#6E6A66] border-l border-[#EAE6E1] pl-3">
+            INR (₹)
+          </span>
+        </div>
+
+        {/* CENTERED SEARCH PILL (Aza-inspired) */}
+        <form onSubmit={handleSearchSubmit} className="hidden md:flex flex-1 max-w-xl">
+          <div className="relative w-full flex items-center">
+            <Search className="w-4 h-4 text-[#6E6A66] absolute left-4 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search for sarees, kurthis, gagra sets, custom tailoring..."
+              className="w-full pl-11 pr-24 py-2.5 text-[13px] bg-[#FAF8F6] hover:bg-white focus:bg-white border border-[#EAE6E1] focus:border-[#B84323] rounded-full text-[#181615] placeholder:text-[#8E8984] focus:outline-none transition-colors"
+            />
+            <button
+              type="submit"
+              className="absolute right-1.5 px-4 py-1.5 rounded-full bg-white border border-[#EAE6E1] hover:border-[#B84323] text-[11px] font-semibold text-[#181615] hover:text-[#B84323] transition-colors cursor-pointer"
+            >
+              Explore
+            </button>
+          </div>
+        </form>
+
+        {/* RIGHT UTILITY ACTIONS */}
+        <div className="flex items-center gap-1 sm:gap-3 shrink-0">
+          <a
+            href="/track-order"
+            onClick={(e) => { e.preventDefault(); handleNav('TRACKING'); }}
+            className="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[12px] font-medium text-[#4A4642] hover:text-[#B84323] transition-colors"
+          >
+            <MapPin className="w-4 h-4 stroke-[1.75]" />
+            <span>Track Order</span>
           </a>
 
           <a
             href="/account"
             onClick={(e) => { e.preventDefault(); handleNav('ACCOUNT'); }}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 text-[13px] font-medium text-[#292625] hover:text-[#571B2A] transition-colors"
+            className="inline-flex items-center gap-1.5 px-2 py-1.5 text-[12px] font-medium text-[#181615] hover:text-[#B84323] transition-colors"
+            aria-label="Account"
           >
-            <User className="w-4 h-4 text-[#571B2A]" />
-            <span className="hidden sm:inline">
+            <User className="w-5 h-5 stroke-[1.6]" />
+            <span className="hidden xl:inline">
               {loggedInCustomerName ? loggedInCustomerName.split(' ')[0] : 'Account'}
             </span>
           </a>
@@ -192,21 +229,31 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
           <a
             href="/cart"
             onClick={(e) => { e.preventDefault(); handleNav('CART'); }}
-            className="relative p-2 text-[#292625] hover:text-[#571B2A] transition-colors"
+            className="relative p-2 text-[#181615] hover:text-[#B84323] transition-colors"
             aria-label="Shopping Bag"
           >
-            <ShoppingBag className="w-5 h-5" />
+            <ShoppingBag className="w-5 h-5 stroke-[1.6]" />
             {cartCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-[#571B2A] text-[#FFFFFF] text-[10px] font-medium flex items-center justify-center">
+              <span className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-[#B84323] text-white text-[10px] font-bold flex items-center justify-center">
                 {cartCount}
               </span>
             )}
           </a>
 
+          <a
+            href="/contact"
+            onClick={(e) => { e.preventDefault(); handleNav('CONTACT'); }}
+            className="hidden sm:inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#15803D]/10 text-[#15803D] hover:bg-[#15803D] hover:text-white transition-colors"
+            aria-label="WhatsApp & Atelier Assistance"
+            title="Atelier Styling Assistance"
+          >
+            <MessageCircle className="w-4 h-4" />
+          </a>
+
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="lg:hidden p-2 text-[#292625] hover:text-[#571B2A] cursor-pointer"
+            className="lg:hidden p-2 text-[#181615] hover:text-[#B84323] cursor-pointer"
             aria-label="Toggle Menu"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -214,31 +261,68 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
         </div>
       </div>
 
+      {/* TIER 3: CENTERED CATEGORY RIBBON */}
+      <nav
+        aria-label="Category Navigation"
+        className="hidden lg:block border-t border-[#EAE6E1] bg-white"
+      >
+        <div className="max-w-[1380px] mx-auto px-6 flex items-center justify-center gap-6 xl:gap-7 h-10 text-[12px] tracking-[0.02em]">
+          <button
+            type="button"
+            onClick={() => handleCategoryRibbon('ALL')}
+            className="text-[#B84323] font-semibold hover:opacity-80 transition-opacity cursor-pointer"
+          >
+            New Arrivals
+          </button>
+          {megaCategories.map((cat) => (
+            <button
+              key={cat.name}
+              type="button"
+              onMouseEnter={() => setMegaMenuOpen(true)}
+              onClick={() => handleCategoryRibbon(cat.name)}
+              className="text-[#3A3734] hover:text-[#B84323] font-medium transition-colors cursor-pointer whitespace-nowrap"
+            >
+              {cat.name}
+            </button>
+          ))}
+          <button
+            type="button"
+            onMouseEnter={() => setMegaMenuOpen(true)}
+            onClick={() => handleNav('COLLECTIONS')}
+            className="inline-flex items-center gap-1 text-[#181615] hover:text-[#B84323] font-semibold transition-colors cursor-pointer"
+          >
+            <span>Collections</span>
+            <ChevronDown className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </nav>
+
+      {/* MEGA MENU */}
       {megaMenuOpen && (
-        <div className="hidden lg:block absolute left-0 right-0 bg-white border-t border-b border-[#DED5CA] shadow-xl py-8 px-8 z-50">
-          <div className="max-w-[1360px] mx-auto grid grid-cols-12 gap-8">
-            <div className="col-span-3 space-y-3 border-r border-[#DED5CA] pr-6">
-              <span className="text-[11px] uppercase tracking-[0.2em] text-[#571B2A] font-semibold">
+        <div className="hidden lg:block absolute left-0 right-0 bg-white border-t border-b border-[#EAE6E1] shadow-xl py-8 px-8 z-50">
+          <div className="max-w-[1380px] mx-auto grid grid-cols-12 gap-8">
+            <div className="col-span-3 space-y-3 border-r border-[#EAE6E1] pr-6">
+              <span className="text-[11px] uppercase tracking-[0.2em] text-[#B84323] font-semibold">
                 Curated Edits
               </span>
-              <h3 className="font-luxury-serif text-2xl text-[#292625]">
+              <h3 className="font-luxury-serif text-3xl text-[#181615]">
                 Atelier Collections
               </h3>
-              <p className="text-xs text-[#625C57] leading-relaxed">
+              <p className="text-xs text-[#6E6A66] leading-relaxed">
                 Explore eight signature Indian women&apos;s silhouettes—ready to ship or tailored to your exact fit.
               </p>
               <div className="pt-2 space-y-2 text-xs font-semibold">
                 <button
                   type="button"
-                  onClick={() => (onSelectCategory ? onSelectCategory('ALL') : handleNav('SHOP'))}
-                  className="block text-[#571B2A] hover:underline cursor-pointer"
+                  onClick={() => handleCategoryRibbon('ALL')}
+                  className="block text-[#B84323] hover:underline cursor-pointer"
                 >
                   Shop All Ready-to-Wear &rarr;
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNav('TAILORING')}
-                  className="block text-[#292625] hover:text-[#571B2A] cursor-pointer"
+                  className="block text-[#181615] hover:text-[#B84323] cursor-pointer"
                 >
                   Book Guided Tailoring &rarr;
                 </button>
@@ -249,27 +333,19 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                 <button
                   key={cat.name}
                   type="button"
-                  onClick={() => {
-                    if (onSelectCategory) {
-                      setMegaMenuOpen(false);
-                      onSelectCategory(cat.name);
-                      setMobileMenuOpen(false);
-                    } else {
-                      handleNav('SHOP');
-                    }
-                  }}
-                  className="group flex items-center gap-3 p-2 rounded-sm hover:bg-[#F8F5EF] text-left cursor-pointer transition-colors"
+                  onClick={() => handleCategoryRibbon(cat.name)}
+                  className="group flex items-center gap-3 p-2 rounded-lg hover:bg-[#FAF8F6] text-left cursor-pointer transition-colors"
                 >
                   <img
                     src={cat.img}
                     alt={cat.name}
-                    className="w-12 aspect-[3/4] object-cover object-top rounded-sm border border-[#DED5CA] shrink-0"
+                    className="w-12 h-12 rounded-full object-cover object-top border border-[#EAE6E1] shrink-0"
                   />
                   <div className="min-w-0">
-                    <p className="text-xs font-bold text-[#292625] group-hover:text-[#571B2A] truncate">
+                    <p className="text-xs font-semibold text-[#181615] group-hover:text-[#B84323] truncate">
                       {cat.name}
                     </p>
-                    <p className="text-[11px] text-[#625C57] truncate">{cat.sub}</p>
+                    <p className="text-[11px] text-[#6E6A66] truncate">{cat.sub}</p>
                   </div>
                 </button>
               ))}
@@ -278,29 +354,59 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
         </div>
       )}
 
+      {/* MOBILE DRAWER */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-[#FFFFFF] border-t border-[#DED5CA] px-5 py-4 space-y-1">
-          {navLinks.map((link) => (
+        <div className="lg:hidden bg-white border-t border-[#EAE6E1] px-5 py-4 space-y-1 max-h-[80vh] overflow-y-auto">
+          <form onSubmit={handleSearchSubmit} className="pb-3">
+            <div className="relative flex items-center">
+              <Search className="w-4 h-4 text-[#6E6A66] absolute left-3.5" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search sarees, kurthis, tailoring..."
+                className="w-full pl-10 pr-4 py-2 text-xs bg-[#FAF8F6] border border-[#EAE6E1] rounded-full focus:outline-none"
+              />
+            </div>
+          </form>
+          {topUtilityTabs.map((link) => (
             <button
               key={link.id}
               type="button"
               onClick={() => handleNav(link.id)}
-              className={`block w-full text-left px-3 py-2.5 text-[15px] font-medium ${
+              className={`block w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg ${
                 activePage === link.id
-                  ? 'bg-[#F8F5EF] text-[#571B2A] border-l-2 border-[#571B2A]'
-                  : 'text-[#292625] hover:bg-[#F8F5EF]'
+                  ? 'bg-[#FAF8F6] text-[#B84323]'
+                  : 'text-[#181615] hover:bg-[#FAF8F6]'
               }`}
             >
               {link.label}
             </button>
           ))}
+          <div className="pt-2 border-t border-[#EAE6E1] mt-2">
+            <p className="px-3 py-1 text-[10px] uppercase tracking-[0.18em] text-[#6E6A66] font-semibold">
+              Shop By Category
+            </p>
+            <div className="grid grid-cols-2 gap-1 pt-1">
+              {megaCategories.map((cat) => (
+                <button
+                  key={cat.name}
+                  type="button"
+                  onClick={() => handleCategoryRibbon(cat.name)}
+                  className="text-left px-3 py-2 text-xs text-[#3A3734] hover:text-[#B84323] hover:bg-[#FAF8F6] rounded"
+                >
+                  {cat.name}
+                </button>
+              ))}
+            </div>
+          </div>
           <button
             type="button"
             onClick={() => {
               setMobileMenuOpen(false);
               onOpenAdmin();
             }}
-            className="w-full text-left px-3 py-2.5 text-sm font-medium text-[#625C57] border border-[#DED5CA] flex items-center gap-2 mt-3"
+            className="w-full text-left px-3 py-2.5 text-xs font-medium text-[#6E6A66] border border-[#EAE6E1] rounded-lg flex items-center gap-2 mt-3"
           >
             <Shield className="w-4 h-4" />
             <span>Staff / Admin Portal</span>
