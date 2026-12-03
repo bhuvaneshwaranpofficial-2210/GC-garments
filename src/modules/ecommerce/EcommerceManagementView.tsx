@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { TailoringCatalogueAdmin } from './TailoringCatalogueAdmin';
+import { StorefrontControlPanel } from './StorefrontControlPanel';
 import {
   Globe,
   Package,
@@ -66,6 +67,7 @@ const PUBLICATION_STATES: PublicationStatus[] = [
 export const EcommerceManagementView: React.FC = () => {
   const [products, setProducts] = useState<CatalogueProduct[]>([]);
   const [enquiries, setEnquiries] = useState<any[]>([]);
+  const [activeTab, setActiveTab] = useState<'PRODUCTS' | 'WEBSITE'>('PRODUCTS');
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -340,6 +342,37 @@ export const EcommerceManagementView: React.FC = () => {
           <span>Sync Storefront</span>
         </button>
       </div>
+
+      {/* Tab Switcher */}
+      <div className="flex flex-wrap gap-2 border-b border-[#E8DFEA] pb-3">
+        <button
+          type="button"
+          onClick={() => setActiveTab('PRODUCTS')}
+          className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer transition-colors ${
+            activeTab === 'PRODUCTS'
+              ? 'bg-[#70416F] text-white'
+              : 'bg-white border border-[#E8DFEA] text-[#302936] hover:border-[#70416F]'
+          }`}
+        >
+          Product Catalogue &amp; Enquiries
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('WEBSITE')}
+          className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer transition-colors ${
+            activeTab === 'WEBSITE'
+              ? 'bg-[#70416F] text-white'
+              : 'bg-white border border-[#E8DFEA] text-[#302936] hover:border-[#70416F]'
+          }`}
+        >
+          Website Hero, Categories &amp; Banners
+        </button>
+      </div>
+
+      {activeTab === 'WEBSITE' ? (
+        <StorefrontControlPanel />
+      ) : (
+        <>
 
       {errorMsg && (
         <div className="p-3 bg-[#F5F1F7] border border-[#70416F] text-sm text-[#70416F] rounded-lg">
@@ -790,6 +823,8 @@ export const EcommerceManagementView: React.FC = () => {
 
       {/* Bespoke Tailoring Catalogue Management */}
       <TailoringCatalogueAdmin />
+        </>
+      )}
     </div>
   );
 };

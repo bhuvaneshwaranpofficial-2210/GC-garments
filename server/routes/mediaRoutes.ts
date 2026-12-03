@@ -22,6 +22,8 @@ import {
   saveBinaryImageToStorage,
   getMediaBinaryFromStorage,
   deleteMediaFromStorage,
+  writeMediaBinaryAtomic,
+  detectImageMimeFromBytes,
   toMediaDTO,
   type MediaCategoryType,
 } from '../services/mediaStorageService';
@@ -149,6 +151,53 @@ export function createMediaRouter(isDbConnected: () => boolean) {
       } catch (err: any) {
         res.status(500).json({ ok: false, error: err?.message || 'Canary write failed' });
       }
+    }
+  );
+
+  // Admin-only deterministic binary restore for existing MediaAsset rows (seeding private_media/)
+  router.post(
+    '/admin/restore-binary',
+    requireAuth,
+    requireStaff,
+    requirePermission('admin'),
+    (req: AuthenticatedRequest, res: Response) => {
+      if (req.user?.role !== 'SUPER_ADMIN' && req.user?.role !== 'OWNER') {
+        return res.status(403).json({ ok: false, error: 'Forbidden: SUPER_ADMIN required' });
+      }
+      if (!isDbConnected()) {
+        return res.status(503).json({ ok: false, error: 'Database unavailable' });
+      }
+      memoryUpload.single('image')(req as any, res as any, async (err: any) => {
+        if (err) {
+          return res.status(400).json({ ok: false, error: err.message || 'Upload failed' });
+        }
+        const file = (req as any).file as Express.Multer.File | undefined;
+        const fileId = String(req.body?.fileId || '').trim();
+        if (!file?.buffer || !fileId) {
+          return res.status(400).json({ ok: false, error: 'fileId and image buffer are required' });
+        }
+        try {
+          const doc = await prisma.mediaAsset.findUnique({ where: { fileId } });
+          if (!doc || !doc.fileKey) {
+            return res.status(404).json({ ok: false, error: `MediaAsset ${fileId} not found` });
+          }
+          const detectedMime = detectImageMimeFromBytes(file.buffer);
+          if (!detectedMime) {
+            return res.status(400).json({ ok: false, error: 'Invalid image magic bytes' });
+          }
+          const actualSha = crypto.createHash('sha256').update(file.buffer).digest('hex');
+          if (doc.checksum && doc.checksum !== actualSha) {
+            return res.status(409).json({
+              ok: false,
+              error: `SHA-256 mismatch for ${fileId}: expected ${doc.checksum}, got ${actualSha}`,
+            });
+          }
+          writeMediaBinaryAtomic(doc.fileKey, file.buffer, doc.checksum || actualSha);
+          res.status(201).json({ ok: true, fileId, fileKey: doc.fileKey, sha256: actualSha, bytes: file.buffer.length });
+        } catch (restoreErr: any) {
+          res.status(500).json({ ok: false, error: restoreErr?.message || 'Restore failed' });
+        }
+      });
     }
   );
 
