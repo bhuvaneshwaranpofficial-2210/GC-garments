@@ -24,6 +24,7 @@ const MODULE_TITLES: Record<AppModule, { title: string; subtitle: string }> = {
   FRONT_DESK: { title: 'Front Desk', subtitle: 'Customer Management, Order Entry & Measurement Entry' },
   ORDERS: { title: 'Existing Orders Book', subtitle: 'Internal Shop & Tailoring Orders Ledger' },
   ONLINE_ORDERS: { title: 'Online Orders', subtitle: 'Public E-Commerce Storefront Orders' },
+  INCOMING_COMMERCE: { title: 'Incoming E-Commerce Work', subtitle: 'Manually Transferred Production Handoffs' },
   CUTTING_DEPT: { title: 'Cutting / Admin Panel', subtitle: 'Unified Order Monitoring, Conversion & Printouts' },
   STITCHING_DEPT: { title: 'Stitching Department', subtitle: 'Tailor Allocation & Work Queue' },
   QC_DEPT: { title: 'QC & Trial', subtitle: 'Quality Audit & Tolerance Checking' },

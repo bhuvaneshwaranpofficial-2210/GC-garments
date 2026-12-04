@@ -40,6 +40,7 @@ export type AppModule =
   | 'DISPATCH_DEPT'
   | 'ORDERS'
   | 'ONLINE_ORDERS'
+  | 'INCOMING_COMMERCE'
   | 'CUSTOMERS'
   | 'TAILORS'
   | 'INVENTORY'

@@ -34,63 +34,64 @@ export type PermissionKey =
   | 'allBranches'
   | 'inventory'
   | 'production'
-  | 'admin';
+  | 'admin'
+  | 'commerce.transfer_to_erp';
 
 export const ROLE_PERMISSIONS: Record<UserRole, Record<PermissionKey, boolean>> = {
   SUPER_ADMIN: {
     read: true, create: true, update: true, deleteArchive: true,
     approve: true, export: true, financial: true, allBranches: true,
-    inventory: true, production: true, admin: true,
+    inventory: true, production: true, admin: true, 'commerce.transfer_to_erp': true,
   },
   OWNER: {
     read: true, create: true, update: true, deleteArchive: true,
     approve: true, export: true, financial: true, allBranches: true,
-    inventory: true, production: true, admin: true,
+    inventory: true, production: true, admin: true, 'commerce.transfer_to_erp': true,
   },
   BRANCH_MANAGER: {
     read: true, create: true, update: true, deleteArchive: true,
     approve: true, export: true, financial: true, allBranches: false,
-    inventory: true, production: true, admin: false,
+    inventory: true, production: true, admin: false, 'commerce.transfer_to_erp': true,
   },
   FRONT_DESK: {
     read: true, create: true, update: true, deleteArchive: false,
     approve: false, export: false, financial: true, allBranches: false,
-    inventory: false, production: false, admin: false,
+    inventory: false, production: false, admin: false, 'commerce.transfer_to_erp': false,
   },
   CUTTING: {
     read: true, create: false, update: true, deleteArchive: false,
     approve: false, export: false, financial: false, allBranches: false,
-    inventory: false, production: true, admin: false,
+    inventory: false, production: true, admin: false, 'commerce.transfer_to_erp': false,
   },
   STITCHING: {
     read: true, create: false, update: true, deleteArchive: false,
     approve: false, export: false, financial: false, allBranches: false,
-    inventory: false, production: true, admin: false,
+    inventory: false, production: true, admin: false, 'commerce.transfer_to_erp': false,
   },
   QC: {
     read: true, create: false, update: true, deleteArchive: false,
     approve: true, export: false, financial: false, allBranches: false,
-    inventory: false, production: true, admin: false,
+    inventory: false, production: true, admin: false, 'commerce.transfer_to_erp': false,
   },
   DISPATCH: {
     read: true, create: false, update: true, deleteArchive: false,
     approve: false, export: false, financial: true, allBranches: false,
-    inventory: false, production: true, admin: false,
+    inventory: false, production: true, admin: false, 'commerce.transfer_to_erp': false,
   },
   ACCOUNTS: {
     read: true, create: true, update: true, deleteArchive: false,
     approve: true, export: true, financial: true, allBranches: false,
-    inventory: false, production: false, admin: false,
+    inventory: false, production: false, admin: false, 'commerce.transfer_to_erp': false,
   },
   INVENTORY: {
     read: true, create: true, update: true, deleteArchive: false,
     approve: false, export: true, financial: false, allBranches: false,
-    inventory: true, production: false, admin: false,
+    inventory: true, production: false, admin: false, 'commerce.transfer_to_erp': false,
   },
   CUSTOMER: {
     read: false, create: false, update: false, deleteArchive: false,
     approve: false, export: false, financial: false, allBranches: false,
-    inventory: false, production: false, admin: false,
+    inventory: false, production: false, admin: false, 'commerce.transfer_to_erp': false,
   },
 };
 

@@ -293,6 +293,7 @@ export const ERP_MODULE_PATHS: Record<string, string> = {
   CUSTOMERS: '/erp/customers',
   ORDERS: '/erp/orders',
   ONLINE_ORDERS: '/erp/online-orders',
+  INCOMING_COMMERCE: '/erp/incoming-commerce',
   ECOMMERCE: '/erp/products',
   WEBSITE_MANAGEMENT: '/erp/website-management',
   INVENTORY: '/erp/inventory',
@@ -308,6 +309,11 @@ export const ERP_MODULE_PATHS: Record<string, string> = {
   SETTINGS: '/erp/settings',
 };
 
+export function isCommercePathname(pathname: string): boolean {
+  const lower = (pathname || '').toLowerCase();
+  return lower === '/commerce' || lower.startsWith('/commerce/');
+}
+
 export function isErpPathname(pathname: string, search = ''): boolean {
   const lower = (pathname || '').toLowerCase();
   const params = new URLSearchParams(search);
@@ -317,7 +323,8 @@ export function isErpPathname(pathname: string, search = ''): boolean {
     lower.startsWith('/admin/') ||
     lower === '/staff/login' ||
     lower === '/erp' ||
-    lower.startsWith('/erp/')
+    lower.startsWith('/erp/') ||
+    isCommercePathname(lower)
   );
 }
 

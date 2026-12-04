@@ -21,6 +21,7 @@ import {
 } from './middleware/auth';
 import { createErpRouter } from './routes/erpRoutes';
 import { createCmsRouter } from './routes/cmsRoutes';
+import { createCommerceRouter } from './routes/commerceRoutes';
 import { createMediaRouter, createLegacyMediaFallbackHandler } from './routes/mediaRoutes';
 import {
   getPermanentRedirectTarget,
@@ -175,6 +176,7 @@ app.use('/api', (req: Request, res: Response, next) => {
 app.use('/api/media', createMediaRouter(() => isDatabaseReady()));
 app.use('/api', createErpRouter(() => isDatabaseReady()));
 app.use('/api', createCmsRouter(() => isDatabaseReady()));
+app.use('/api', createCommerceRouter(() => isDatabaseReady()));
 app.get(/^\/(assets\/fashion|images)\/.+/, createLegacyMediaFallbackHandler(() => isDatabaseReady()));
 
 // Initialize Prisma MariaDB/MySQL connection

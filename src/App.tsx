@@ -34,11 +34,13 @@ const WebsiteManagementView = lazy(() => import('./modules/website/WebsiteManage
 const ActivityLogsView = lazy(() => import('./modules/system/ActivityLogsView').then(m => ({ default: m.ActivityLogsView })));
 const OrdersManagementView = lazy(() => import('./modules/orders/OrdersManagementView').then(m => ({ default: m.OrdersManagementView })));
 const OnlineOrdersManagementView = lazy(() => import('./modules/orders/OnlineOrdersManagementView').then(m => ({ default: m.OnlineOrdersManagementView })));
+const CommerceWorkspaceView = lazy(() => import('./modules/commerce/CommerceWorkspaceView').then(m => ({ default: m.CommerceWorkspaceView })));
+const IncomingCommerceWorkView = lazy(() => import('./modules/erp/IncomingCommerceWorkView').then(m => ({ default: m.IncomingCommerceWorkView })));
 
 import { StaffLoginPage, StaffUser } from './components/StaffLoginPage';
 import { api } from './services/api';
 import { getDefaultModuleForRole, isModuleAllowedForRole } from './utils/rbac';
-import { ERP_MODULE_PATHS, isErpPathname, pathnameToErpModule } from './utils/seoConfig';
+import { ERP_MODULE_PATHS, isCommercePathname, isErpPathname, pathnameToErpModule } from './utils/seoConfig';
 import { buildStaffLoginUrl, resolvePostLoginDestination } from './utils/authRedirect';
 
 const PageLoader: React.FC = () => (
@@ -246,6 +248,10 @@ const MainLayout: React.FC<{
             <main className="flex-1 w-full min-w-0">
               <OnlineOrdersManagementView />
             </main>
+          ) : activeModule === 'INCOMING_COMMERCE' ? (
+            <main className="flex-1 w-full min-w-0">
+              <IncomingCommerceWorkView />
+            </main>
           ) : activeModule === 'ACTIVITY_LOGS' ? (
             <main className="flex-1 w-full min-w-0">
               <ActivityLogsView />
@@ -400,6 +406,19 @@ export function App() {
             onLoginSuccess={handleStaffLoginSuccess}
             onBackToPublic={openPublicWebsite}
           />
+        ) : isCommercePathname(window.location.pathname) ? (
+          <Suspense fallback={<PageLoader />}>
+            <CommerceWorkspaceView
+              staffName={staffUser.fullName}
+              staffRole={staffUser.role}
+              onSwitchToErp={() => {
+                window.history.pushState({}, '', '/erp/dashboard');
+                window.dispatchEvent(new PopStateEvent('popstate'));
+              }}
+              onOpenStorefront={openPublicWebsite}
+              onLogout={handleLogout}
+            />
+          </Suspense>
         ) : (
           <MainLayout
             staffUser={staffUser}

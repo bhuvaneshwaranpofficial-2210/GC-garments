@@ -133,6 +133,12 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       icon: ShoppingBag,
     },
     {
+      id: 'INCOMING_COMMERCE',
+      label: 'Incoming E-commerce Work',
+      shortLabel: 'Commerce Work',
+      icon: ShoppingBag,
+    },
+    {
       id: 'STITCHING_DEPT',
       label: 'Stitching Management',
       shortLabel: 'Stitching',
