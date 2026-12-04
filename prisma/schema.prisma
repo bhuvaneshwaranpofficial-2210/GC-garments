@@ -1592,3 +1592,156 @@ model CommerceCoupon {
 
   @@map("commerce_coupons")
 }
+
+
+// ── 10. SELLER CENTRAL / FBA-INSPIRED COMMERCE OPERATIONS MODELS ─────────────
+
+model CommerceInventoryItem {
+  id              BigInt    @id @default(autoincrement())
+  sku             String    @unique @db.VarChar(64)
+  productId       String?   @map("product_id") @db.VarChar(48)
+  variantId       String?   @map("variant_id") @db.VarChar(48)
+  title           String    @default("") @db.VarChar(200)
+  category        String    @default("") @db.VarChar(64)
+  onHandQty       Int       @default(0) @map("on_hand_qty")
+  reservedQty     Int       @default(0) @map("reserved_qty")
+  damagedQty      Int       @default(0) @map("damaged_qty")
+  reorderPoint    Int       @default(5) @map("reorder_point")
+  minStockLevel   Int       @default(3) @map("min_stock_level")
+  maxStockLevel   Int       @default(100) @map("max_stock_level")
+  unitCost        Decimal   @default(0) @map("unit_cost") @db.Decimal(12, 2)
+  locationCode    String    @default("WH-MAIN") @map("location_code") @db.VarChar(32)
+  stockReceivedAt DateTime  @default(now()) @map("stock_received_at")
+  lastSoldAt      DateTime? @map("last_sold_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  ledger CommerceInventoryLedger[]
+
+  @@index([productId])
+  @@index([onHandQty, reservedQty, damagedQty])
+  @@map("commerce_inventory_items")
+}
+
+model CommerceInventoryLedger {
+  id            BigInt   @id @default(autoincrement())
+  sku           String   @db.VarChar(64)
+  movementType  String   @map("movement_type") @db.VarChar(32)
+  qtyDelta      Int      @map("qty_delta")
+  reservedDelta Int      @default(0) @map("reserved_delta")
+  damagedDelta  Int      @default(0) @map("damaged_delta")
+  referenceId   String   @default("") @map("reference_id") @db.VarChar(64)
+  actor         String   @default("ADMIN") @db.VarChar(64)
+  note          String   @default("") @db.VarChar(255)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  item CommerceInventoryItem @relation(fields: [sku], references: [sku], onDelete: Cascade)
+
+  @@index([sku, createdAt])
+  @@map("commerce_inventory_ledger")
+}
+
+model CommerceInboundShipment {
+  shipmentId   String    @id @map("shipment_id") @db.VarChar(64)
+  poNumber     String    @unique @map("po_number") @db.VarChar(64)
+  supplierName String    @map("supplier_name") @db.VarChar(160)
+  status       String    @default("DRAFT") @db.VarChar(24)
+  expectedDate DateTime? @map("expected_date")
+  notes        String    @default("") @db.Text
+  createdBy    String    @default("ADMIN") @map("created_by") @db.VarChar(64)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  items CommerceInboundShipmentItem[]
+
+  @@index([status])
+  @@map("commerce_inbound_shipments")
+}
+
+model CommerceInboundShipmentItem {
+  id              BigInt  @id @default(autoincrement())
+  shipmentId      String  @map("shipment_id") @db.VarChar(64)
+  sku             String  @db.VarChar(64)
+  productId       String? @map("product_id") @db.VarChar(48)
+  productName     String  @default("") @map("product_name") @db.VarChar(200)
+  orderedQty      Int     @default(0) @map("ordered_qty")
+  receivedQty     Int     @default(0) @map("received_qty")
+  acceptedQty     Int     @default(0) @map("accepted_qty")
+  rejectedQty     Int     @default(0) @map("rejected_qty")
+  damagedQty      Int     @default(0) @map("damaged_qty")
+  purchasePrice   Decimal @default(0) @map("purchase_price") @db.Decimal(12, 2)
+  inspectionNotes String  @default("") @map("inspection_notes") @db.VarChar(255)
+
+  shipment CommerceInboundShipment @relation(fields: [shipmentId], references: [shipmentId], onDelete: Cascade)
+
+  @@index([shipmentId])
+  @@map("commerce_inbound_shipment_items")
+}
+
+model CommerceShipment {
+  shipmentId        String    @id @map("shipment_id") @db.VarChar(64)
+  orderId           String    @map("order_id") @db.VarChar(64)
+  fulfillmentPath   String    @default("GCG_FULFILLED") @map("fulfillment_path") @db.VarChar(24)
+  fulfillmentStatus String    @default("NEW") @map("fulfillment_status") @db.VarChar(24)
+  carrier           String    @default("") @db.VarChar(80)
+  trackingNumber    String    @default("") @map("tracking_number") @db.VarChar(96)
+  dispatchedAt      DateTime? @map("dispatched_at")
+  estimatedDelivery DateTime? @map("estimated_delivery")
+  deliveredAt       DateTime? @map("delivered_at")
+  exceptionNote     String    @default("") @map("exception_note") @db.VarChar(255)
+  updatedBy         String    @default("ADMIN") @map("updated_by") @db.VarChar(64)
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  @@index([orderId])
+  @@index([fulfillmentStatus])
+  @@map("commerce_shipments")
+}
+
+model CommerceReturn {
+  returnId           String   @id @map("return_id") @db.VarChar(64)
+  orderId            String   @map("order_id") @db.VarChar(64)
+  status             String   @default("REQUESTED") @db.VarChar(24)
+  reason             String   @default("") @db.VarChar(255)
+  customerNotes      String   @default("") @map("customer_notes") @db.Text
+  receivedCondition  String   @default("") @map("received_condition") @db.VarChar(64)
+  inspectionResult   String   @default("") @map("inspection_result") @db.VarChar(64)
+  restockApproved    Boolean  @default(false) @map("restock_approved")
+  refundAmount       Decimal  @default(0) @map("refund_amount") @db.Decimal(12, 2)
+  refundTxnId        String   @default("") @map("refund_txn_id") @db.VarChar(96)
+  handledBy          String   @default("ADMIN") @map("handled_by") @db.VarChar(64)
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  items CommerceReturnItem[]
+
+  @@index([orderId])
+  @@index([status])
+  @@map("commerce_returns")
+}
+
+model CommerceReturnItem {
+  id        BigInt @id @default(autoincrement())
+  returnId  String @map("return_id") @db.VarChar(64)
+  sku       String @db.VarChar(64)
+  quantity  Int    @default(1)
+  condition String @default("UNINSPECTED") @db.VarChar(32)
+
+  ret CommerceReturn @relation(fields: [returnId], references: [returnId], onDelete: Cascade)
+
+  @@index([returnId])
+  @@map("commerce_return_items")
+}
+
+model CommerceGatewaySettlement {
+  settlementId   String   @id @map("settlement_id") @db.VarChar(64)
+  gateway        String   @default("RAZORPAY") @db.VarChar(32)
+  grossAmount    Decimal  @default(0) @map("gross_amount") @db.Decimal(12, 2)
+  feeAmount      Decimal  @default(0) @map("fee_amount") @db.Decimal(12, 2)
+  netSettled     Decimal  @default(0) @map("net_settled") @db.Decimal(12, 2)
+  status         String   @default("PENDING") @db.VarChar(24)
+  settledAt      DateTime @default(now()) @map("settled_at")
+  referenceNotes String   @default("") @map("reference_notes") @db.VarChar(255)
+
+  @@index([status, settledAt])
+  @@map("commerce_gateway_settlements")
+}
