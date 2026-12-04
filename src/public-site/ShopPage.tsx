@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Search, ShoppingBag, Scissors, X, Check, Heart, ChevronDown, ChevronUp } from 'lucide-react';
+import { ProductCard } from './ProductCard';
+import { ProductQuickViewModal } from './ProductQuickViewModal';
 
 export interface CatalogVariantOption {
   sku?: string;
@@ -33,6 +35,8 @@ export interface CatalogItem {
 
 interface ShopPageProps {
   initialCategory?: string;
+  wishlist?: string[];
+  onToggleWishlist?: (productId: string) => void;
   onAddToCart: (item: CatalogItem, notes?: string, quantity?: number) => void;
   onBookTailoring: (category: string) => void;
   onOpenProduct?: (productId: string) => void;
@@ -40,6 +44,8 @@ interface ShopPageProps {
 
 export const ShopPage: React.FC<ShopPageProps> = ({
   initialCategory = 'ALL',
+  wishlist: externalWishlist,
+  onToggleWishlist: externalToggleWishlist,
   onAddToCart,
   onBookTailoring,
   onOpenProduct,
@@ -67,7 +73,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({
     }
   }, [initialCategory]);
   const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc'>('default');
-  const [wishlist, setWishlist] = useState<string[]>([]);
+  const [localWishlist, setLocalWishlist] = useState<string[]>([]);
+  const wishlist = externalWishlist ?? localWishlist;
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -139,7 +146,11 @@ export const ShopPage: React.FC<ShopPageProps> = ({
   );
 
   const toggleWishlist = (id: string) => {
-    setWishlist((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    if (externalToggleWishlist) {
+      externalToggleWishlist(id);
+      return;
+    }
+    setLocalWishlist((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
   const filtered = items
@@ -459,91 +470,18 @@ export const ShopPage: React.FC<ShopPageProps> = ({
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
-          {filtered.map((item) => {
-            const isWished = wishlist.includes(item.id);
-            return (
-              <div
-                key={item.id}
-                className="group bg-white border border-[#DED5CA] rounded-sm overflow-hidden hover:border-[#571B2A] transition-colors flex flex-col"
-              >
-                <div
-                  onClick={() => (onOpenProduct ? onOpenProduct(item.id) : openProductModal(item))}
-                  className="aspect-[3/4] bg-[#F8F5EF] relative overflow-hidden cursor-pointer"
-                >
-                  {item.imageUrl ? (
-                    <img
-                      src={item.imageUrl}
-                      alt={item.name}
-                      loading="lazy"
-                      className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-xs uppercase tracking-widest text-[#625C57]">
-                      {item.category}
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      toggleWishlist(item.id);
-                    }}
-                    aria-label="Toggle wishlist"
-                    className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 border border-[#DED5CA] text-[#571B2A] flex items-center justify-center cursor-pointer hover:border-[#571B2A] transition-colors"
-                  >
-                    <Heart className={`w-4 h-4 ${isWished ? 'fill-[#571B2A]' : ''}`} />
-                  </button>
-                  <div className="absolute inset-x-3 bottom-3 opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openProductModal(item);
-                      }}
-                      className="flex-1 py-2 bg-white/95 text-[#292625] text-[11px] font-semibold uppercase tracking-wider border border-[#DED5CA] hover:border-[#571B2A] cursor-pointer"
-                    >
-                      Quick View
-                    </button>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleAdd(item);
-                      }}
-                      className="px-3 py-2 bg-[#571B2A] text-white text-[11px] font-semibold uppercase tracking-wider hover:bg-[#3E111E] cursor-pointer inline-flex items-center gap-1"
-                    >
-                      {addedId === item.id ? <Check className="w-3.5 h-3.5" /> : <ShoppingBag className="w-3.5 h-3.5" />}
-                    </button>
-                  </div>
-                </div>
-
-                <div
-                  onClick={() => (onOpenProduct ? onOpenProduct(item.id) : openProductModal(item))}
-                  className="p-4 flex-1 flex flex-col justify-between cursor-pointer"
-                >
-                  <div>
-                    <p className="text-[11px] text-[#571B2A] uppercase tracking-widest font-medium">
-                      {item.category}
-                    </p>
-                    <h3 className="text-sm font-medium text-[#292625] mt-1 group-hover:text-[#571B2A] line-clamp-2">
-                      {item.name}
-                    </h3>
-                  </div>
-                  {item.price !== undefined && (
-                    <div className="text-sm font-semibold text-[#292625] tabular-nums mt-2.5">
-                      {item.price > 0 ? `₹${item.price.toLocaleString('en-IN')}` : 'Custom Quote'}
-                      {item.mrp && item.mrp > item.price && (
-                        <span className="ml-2 text-xs line-through text-[#625C57] font-normal">
-                          ₹{item.mrp.toLocaleString('en-IN')}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+          {filtered.map((item) => (
+            <ProductCard
+              key={item.id}
+              product={item}
+              isWishlisted={wishlist.includes(item.id)}
+              onToggleWishlist={toggleWishlist}
+              onQuickView={openProductModal}
+              onAddToCart={(it, notes, qty) => onAddToCart(it, notes, qty)}
+              onOpenProduct={(pid) => (onOpenProduct ? onOpenProduct(pid) : openProductModal(item))}
+            />
+          ))}
         </div>
       )}
         </div>

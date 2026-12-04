@@ -180,12 +180,16 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   router.post('/auth/login', loginLimiter, async (req: Request, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
-      const { username, password } = req.body;
-      if (!username || !password) {
-        return res.status(400).json({ error: 'Username and password are required' });
+      const identifier = String(req.body?.username || req.body?.email || '').trim();
+      const { password } = req.body;
+      if (!identifier || !password) {
+        return res.status(400).json({ error: 'Username/email and password are required' });
       }
       const user = await prisma.staffUser.findFirst({
-        where: { username: String(username).trim(), isActive: true },
+        where: {
+          isActive: true,
+          OR: [{ username: identifier }, { email: identifier }],
+        },
         include: { branchAccess: true },
       });
       if (!user) {

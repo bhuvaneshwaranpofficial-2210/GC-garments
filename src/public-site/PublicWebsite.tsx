@@ -12,6 +12,7 @@ import { BulkEnquiryPage, AboutPage, ContactPage, CartPage, CartEntry, FAQPage, 
 import { CheckoutPage } from './CheckoutPage';
 import { CartDrawer } from './CartDrawer';
 import { ProductDetailPage } from './ProductDetailPage';
+import { CollectionDetailPage } from './CollectionDetailPage';
 import type { DesignStudioConfig } from './DesignStudioPage';
 import {
   PUBLIC_PAGE_PATHS,
@@ -36,6 +37,13 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
   const [selectedShopCategory, setSelectedShopCategory] = useState<string>(initialRoute.category || 'ALL');
   const [trackingOrderId, setTrackingOrderId] = useState<string>(initialRoute.orderId || '');
   const [selectedProductId, setSelectedProductId] = useState<string>(initialRoute.productId || '');
+  const [selectedCollectionSlug, setSelectedCollectionSlug] = useState<string>(() => {
+    if (typeof window !== 'undefined' && window.location.pathname.startsWith('/collections/')) {
+      const slug = window.location.pathname.replace('/collections/', '').split('/')[0];
+      if (slug && !COLLECTION_DEFS.some((c) => c.slug === slug)) return decodeURIComponent(slug);
+    }
+    return '';
+  });
 
   const buildSeoForState = (page: PublicPage, category?: string, productId?: string): { meta: RouteSeoMeta; extraJsonLd?: Record<string, any> } => {
     if (page === 'COLLECTIONS' && category && category !== 'ALL') {
@@ -274,14 +282,39 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
       <main className="flex-1">
         {activePage === 'HOME' && (
           <HomePage
-            onNavigate={setActivePage}
+            onNavigate={(p) => {
+              setSelectedCollectionSlug('');
+              setActivePage(p);
+            }}
             onSelectCategory={handleSelectShopCategory}
             onOpenProduct={handleOpenProduct}
+            onOpenCollection={(slug) => {
+              setSelectedCollectionSlug(slug);
+              window.history.pushState({ page: 'COLLECTIONS', collectionSlug: slug }, '', `/collections/${encodeURIComponent(slug)}`);
+              setActivePageState('COLLECTIONS');
+            }}
+            wishlist={wishlist}
+            onToggleWishlist={toggleWishlist}
+            onAddToCart={handleAddToCart}
           />
         )}
-        {(activePage === 'SHOP' || activePage === 'COLLECTIONS') && (
+        {activePage === 'COLLECTIONS' && selectedCollectionSlug ? (
+          <CollectionDetailPage
+            slug={selectedCollectionSlug}
+            wishlist={wishlist}
+            onToggleWishlist={toggleWishlist}
+            onAddToCart={handleAddToCart}
+            onOpenProduct={handleOpenProduct}
+            onBackToCollections={() => {
+              setSelectedCollectionSlug('');
+              setActivePage('SHOP');
+            }}
+          />
+        ) : (activePage === 'SHOP' || activePage === 'COLLECTIONS') && (
           <ShopPage
             initialCategory={selectedShopCategory}
+            wishlist={wishlist}
+            onToggleWishlist={toggleWishlist}
             onAddToCart={handleAddToCart}
             onBookTailoring={handleBookTailoring}
             onOpenProduct={handleOpenProduct}

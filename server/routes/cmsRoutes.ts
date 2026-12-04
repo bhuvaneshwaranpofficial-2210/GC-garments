@@ -285,18 +285,38 @@ export function createCmsRouter(isDbConnected: () => boolean) {
     }
   });
 
+  function orderCollectionProducts<T extends { productId: string }>(products: T[], orderJson: unknown): T[] {
+    const order = Array.isArray(orderJson) ? orderJson.map(String) : [];
+    if (order.length === 0) return products;
+    const rank = new Map(order.map((id, idx) => [id, idx]));
+    return [...products].sort((a, b) => (rank.get(a.productId) ?? 9999) - (rank.get(b.productId) ?? 9999));
+  }
+
   router.get('/public/collections', async (_req: Request, res: Response) => {
     if (!isDbConnected()) {
       return res.json({ collections: [] });
     }
     try {
       const rows = await prisma.collection.findMany({
-        where: { isActive: true },
+        where: { isActive: true, isArchived: false, publicationStatus: 'PUBLISHED' },
         include: {
           coverMedia: true,
+          bannerMedia: true,
+          mobileCoverMedia: true,
           products: {
             where: { publicationStatus: 'PUBLISHED', isActive: true },
-            select: { productId: true, name: true, price: true, mainImage: true, categoryName: true },
+            select: {
+              productId: true,
+              sku: true,
+              name: true,
+              price: true,
+              mrp: true,
+              mainImage: true,
+              imagesJson: true,
+              categoryName: true,
+              availability: true,
+              customizable: true,
+            },
           },
         },
         orderBy: { displayOrder: 'asc' },
@@ -308,12 +328,91 @@ export function createCmsRouter(isDbConnected: () => boolean) {
         description: c.description,
         coverMediaId: c.coverMediaId,
         coverImage: c.coverMedia ? `/api/media/${c.coverMedia.fileId}` : '',
+        bannerImage: c.bannerMedia ? `/api/media/${c.bannerMedia.fileId}` : (c.coverMedia ? `/api/media/${c.coverMedia.fileId}` : ''),
+        mobileCoverImage: c.mobileCoverMedia ? `/api/media/${c.mobileCoverMedia.fileId}` : (c.coverMedia ? `/api/media/${c.coverMedia.fileId}` : ''),
+        layoutType: c.layoutType,
+        seoTitle: c.seoTitle,
+        seoDescription: c.seoDescription,
         displayOrder: c.displayOrder,
-        products: c.products.map((p) => ({ ...p, price: Number(p.price) })),
+        productCount: c.products.length,
+        products: orderCollectionProducts(c.products, c.productOrderJson).map((p) => ({
+          ...p,
+          price: Number(p.price),
+          mrp: p.mrp ? Number(p.mrp) : null,
+        })),
       }));
       res.json({ collections });
     } catch {
       res.json({ collections: [] });
+    }
+  });
+
+  router.get('/public/collections/:slug', async (req: Request, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const slug = String(req.params.slug || '').trim().toLowerCase();
+      const c = await prisma.collection.findFirst({
+        where: { slug, isActive: true, isArchived: false, publicationStatus: 'PUBLISHED' },
+        include: {
+          coverMedia: true,
+          bannerMedia: true,
+          mobileCoverMedia: true,
+          products: {
+            where: { publicationStatus: 'PUBLISHED', isActive: true },
+            include: {
+              variants: true,
+              gallery: { orderBy: { sortOrder: 'asc' } },
+            },
+          },
+        },
+      });
+      if (!c) return res.status(404).json({ error: 'Collection not found' });
+      const ordered = orderCollectionProducts(c.products, c.productOrderJson).map((p) => ({
+        id: p.productId,
+        productId: p.productId,
+        sku: p.sku,
+        name: p.name,
+        category: p.categoryName,
+        description: p.description,
+        fabricNote: p.fabricNote,
+        fabric: p.fabric,
+        occasion: p.occasion,
+        embellishment: p.embellishment,
+        customizable: p.customizable,
+        availability: p.availability,
+        price: Number(p.price),
+        mrp: p.mrp ? Number(p.mrp) : undefined,
+        imageUrl: p.mainImage,
+        images: Array.isArray(p.imagesJson) ? p.imagesJson : (p.mainImage ? [p.mainImage] : []),
+        imageGallery: p.gallery.map((g) => ({ url: g.imageUrl, angle: g.angle, isPrimary: g.isPrimary })),
+        variants: p.variants.map((v) => ({
+          sku: v.sku,
+          size: v.size,
+          color: v.color,
+          stock: v.stock,
+          availability: v.availability,
+          priceAdjustment: Number(v.priceAdjustment),
+        })),
+        sizes: Array.from(new Set(p.variants.map((v) => v.size).filter(Boolean))),
+      }));
+      return res.json({
+        collection: {
+          id: c.id,
+          slug: c.slug,
+          name: c.name,
+          description: c.description,
+          coverImage: c.coverMedia ? `/api/media/${c.coverMedia.fileId}` : '',
+          bannerImage: c.bannerMedia ? `/api/media/${c.bannerMedia.fileId}` : (c.coverMedia ? `/api/media/${c.coverMedia.fileId}` : ''),
+          mobileCoverImage: c.mobileCoverMedia ? `/api/media/${c.mobileCoverMedia.fileId}` : '',
+          layoutType: c.layoutType,
+          seoTitle: c.seoTitle,
+          seoDescription: c.seoDescription,
+          productCount: ordered.length,
+          products: ordered,
+        },
+      });
+    } catch (err: any) {
+      return res.status(500).json({ error: err?.message || 'Failed to load collection' });
     }
   });
 
@@ -344,9 +443,11 @@ export function createCmsRouter(isDbConnected: () => boolean) {
         readSiteContentObject(SITE_CONTENT_KEYS.WEBSITE_SETTINGS, { siteName: 'Giriraj City Garments' }),
         prisma.category.findMany({ where: { isActive: true }, include: { bannerMedia: true }, orderBy: { displayOrder: 'asc' } }),
         prisma.collection.findMany({
-          where: { isActive: true },
+          where: { isActive: true, isArchived: false, publicationStatus: 'PUBLISHED' },
           include: {
             coverMedia: true,
+            bannerMedia: true,
+            mobileCoverMedia: true,
             products: { where: { publicationStatus: 'PUBLISHED', isActive: true }, select: { productId: true, name: true, price: true, mainImage: true } },
           },
           orderBy: { displayOrder: 'asc' },
@@ -378,6 +479,10 @@ export function createCmsRouter(isDbConnected: () => boolean) {
         name: c.name,
         description: c.description,
         coverImage: c.coverMedia ? `/api/media/${c.coverMedia.fileId}` : '',
+        bannerImage: c.bannerMedia ? `/api/media/${c.bannerMedia.fileId}` : '',
+        mobileCoverImage: c.mobileCoverMedia ? `/api/media/${c.mobileCoverMedia.fileId}` : '',
+        layoutType: c.layoutType,
+        productCount: c.products.length,
         products: c.products.map((p) => ({ ...p, price: Number(p.price) })),
       }));
 
@@ -744,14 +849,21 @@ export function createCmsRouter(isDbConnected: () => boolean) {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const rows = await prisma.collection.findMany({
-        include: { coverMedia: true, products: { select: { productId: true, name: true, price: true, mainImage: true } } },
+        include: {
+          coverMedia: true,
+          bannerMedia: true,
+          mobileCoverMedia: true,
+          products: { select: { productId: true, sku: true, name: true, price: true, mainImage: true, publicationStatus: true } },
+        },
         orderBy: { displayOrder: 'asc' },
       });
       res.json({
         collections: rows.map((c) => ({
           ...c,
           coverImage: c.coverMedia ? `/api/media/${c.coverMedia.fileId}` : '',
-          products: c.products.map((p) => ({ ...p, price: Number(p.price) })),
+          bannerImage: c.bannerMedia ? `/api/media/${c.bannerMedia.fileId}` : '',
+          mobileCoverImage: c.mobileCoverMedia ? `/api/media/${c.mobileCoverMedia.fileId}` : '',
+          products: orderCollectionProducts(c.products, c.productOrderJson).map((p) => ({ ...p, price: Number(p.price) })),
         })),
       });
     } catch (err: any) {
@@ -762,10 +874,26 @@ export function createCmsRouter(isDbConnected: () => boolean) {
   router.post('/admin/collections', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
-      const { name, slug, description = '', coverMediaId = null, displayOrder = 0, isActive = true, productIds = [] } = req.body || {};
+      const {
+        name,
+        slug,
+        description = '',
+        coverMediaId = null,
+        bannerMediaId = null,
+        mobileCoverMediaId = null,
+        layoutType = 'GRID',
+        publicationStatus = 'PUBLISHED',
+        isArchived = false,
+        seoTitle = '',
+        seoDescription = '',
+        displayOrder = 0,
+        isActive = true,
+        productIds = [],
+      } = req.body || {};
       if (!name) return res.status(400).json({ error: 'Collection name is required' });
       const cleanSlug = String(slug || name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
       const id = `col-${cleanSlug}-${Date.now().toString(36).slice(-4)}`;
+      const cleanProductIds = Array.isArray(productIds) ? productIds.map(String) : [];
       const created = await prisma.collection.create({
         data: {
           id,
@@ -773,13 +901,21 @@ export function createCmsRouter(isDbConnected: () => boolean) {
           name: String(name).trim(),
           description: String(description),
           coverMediaId: coverMediaId ? String(coverMediaId) : null,
+          bannerMediaId: bannerMediaId ? String(bannerMediaId) : null,
+          mobileCoverMediaId: mobileCoverMediaId ? String(mobileCoverMediaId) : null,
+          layoutType: String(layoutType || 'GRID'),
+          publicationStatus: String(publicationStatus || 'PUBLISHED').toUpperCase(),
+          isArchived: Boolean(isArchived),
+          productOrderJson: cleanProductIds,
+          seoTitle: String(seoTitle || ''),
+          seoDescription: String(seoDescription || ''),
           displayOrder: Number(displayOrder) || 0,
           isActive: Boolean(isActive),
-          ...(Array.isArray(productIds) && productIds.length > 0
-            ? { products: { connect: productIds.map((pid: string) => ({ productId: String(pid) })) } }
+          ...(cleanProductIds.length > 0
+            ? { products: { connect: cleanProductIds.map((pid) => ({ productId: pid })) } }
             : {}),
         },
-        include: { coverMedia: true, products: { select: { productId: true, name: true } } },
+        include: { coverMedia: true, bannerMedia: true, mobileCoverMedia: true, products: { select: { productId: true, name: true } } },
       });
       res.status(201).json({ collection: created });
     } catch (err: any) {
@@ -787,11 +923,42 @@ export function createCmsRouter(isDbConnected: () => boolean) {
     }
   });
 
+  router.put('/admin/collections/reorder', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const orderedIds: string[] = Array.isArray(req.body?.orderedIds) ? req.body.orderedIds.map(String) : [];
+      await prisma.$transaction(
+        orderedIds.map((id, idx) =>
+          prisma.collection.update({ where: { id }, data: { displayOrder: idx } }),
+        ),
+      );
+      res.json({ ok: true, orderedIds });
+    } catch (err: any) {
+      res.status(400).json({ error: err?.message || 'Failed to reorder collections' });
+    }
+  });
+
   router.put('/admin/collections/:id', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const id = String(req.params.id);
-      const { name, slug, description, coverMediaId, displayOrder, isActive, productIds } = req.body || {};
+      const {
+        name,
+        slug,
+        description,
+        coverMediaId,
+        bannerMediaId,
+        mobileCoverMediaId,
+        layoutType,
+        publicationStatus,
+        isArchived,
+        seoTitle,
+        seoDescription,
+        displayOrder,
+        isActive,
+        productIds,
+      } = req.body || {};
+      const cleanProductIds = Array.isArray(productIds) ? productIds.map(String) : undefined;
       const updated = await prisma.collection.update({
         where: { id },
         data: {
@@ -799,15 +966,220 @@ export function createCmsRouter(isDbConnected: () => boolean) {
           ...(slug !== undefined ? { slug: String(slug).toLowerCase().replace(/[^a-z0-9]+/g, '-') } : {}),
           ...(description !== undefined ? { description: String(description) } : {}),
           ...(coverMediaId !== undefined ? { coverMediaId: coverMediaId ? String(coverMediaId) : null } : {}),
+          ...(bannerMediaId !== undefined ? { bannerMediaId: bannerMediaId ? String(bannerMediaId) : null } : {}),
+          ...(mobileCoverMediaId !== undefined ? { mobileCoverMediaId: mobileCoverMediaId ? String(mobileCoverMediaId) : null } : {}),
+          ...(layoutType !== undefined ? { layoutType: String(layoutType) } : {}),
+          ...(publicationStatus !== undefined ? { publicationStatus: String(publicationStatus).toUpperCase() } : {}),
+          ...(isArchived !== undefined ? { isArchived: Boolean(isArchived) } : {}),
+          ...(seoTitle !== undefined ? { seoTitle: String(seoTitle) } : {}),
+          ...(seoDescription !== undefined ? { seoDescription: String(seoDescription) } : {}),
           ...(displayOrder !== undefined ? { displayOrder: Number(displayOrder) } : {}),
           ...(isActive !== undefined ? { isActive: Boolean(isActive) } : {}),
-          ...(Array.isArray(productIds) ? { products: { set: productIds.map((pid: string) => ({ productId: String(pid) })) } } : {}),
+          ...(cleanProductIds !== undefined
+            ? {
+                productOrderJson: cleanProductIds,
+                products: { set: cleanProductIds.map((pid) => ({ productId: pid })) },
+              }
+            : {}),
         },
-        include: { coverMedia: true, products: { select: { productId: true, name: true } } },
+        include: { coverMedia: true, bannerMedia: true, mobileCoverMedia: true, products: { select: { productId: true, name: true } } },
       });
       res.json({ collection: updated });
     } catch (err: any) {
       res.status(400).json({ error: err?.message || 'Failed to update collection' });
+    }
+  });
+
+  // ── 5B. ADMIN EDITORIAL MANAGER (USES SiteContent EDITORIALS KEY) ───────────
+  router.get('/admin/editorials', requireAuth, requireStaff, requireCmsAdmin, async (_req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const list = await readSiteContentArray(SITE_CONTENT_KEYS.EDITORIALS, []);
+    res.json({
+      editorials: [...list].sort((a, b) => Number(a.displayOrder ?? a.sortOrder ?? 0) - Number(b.displayOrder ?? b.sortOrder ?? 0)),
+    });
+  });
+
+  router.post('/admin/editorials', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const list = await readSiteContentArray(SITE_CONTENT_KEYS.EDITORIALS, []);
+    const b = req.body || {};
+    if (!b.heading && !b.internalTitle) {
+      return res.status(400).json({ error: 'heading or internalTitle is required' });
+    }
+    const item = {
+      id: `ed-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`,
+      internalTitle: String(b.internalTitle || b.heading || ''),
+      heading: String(b.heading || b.internalTitle || ''),
+      subtitle: String(b.subtitle || ''),
+      description: String(b.description || ''),
+      mainImage: String(b.mainImage || ''),
+      mainMediaId: b.mainMediaId ? String(b.mainMediaId) : null,
+      supportingImages: Array.isArray(b.supportingImages) ? b.supportingImages.map(String) : [],
+      altText: String(b.altText || b.heading || ''),
+      ctaText: String(b.ctaText || 'Explore Story'),
+      ctaLink: String(b.ctaLink || '/shop'),
+      layoutType: String(b.layoutType || 'FULL_WIDTH'),
+      collectionSlug: String(b.collectionSlug || ''),
+      displayPosition: String(b.displayPosition || 'AFTER_CATEGORIES'),
+      displayOrder: Number(b.displayOrder ?? list.length),
+      desktopVisible: b.desktopVisible !== false,
+      mobileVisible: b.mobileVisible !== false,
+      status: String(b.status || 'DRAFT').toUpperCase(),
+      startDate: b.startDate ? String(b.startDate) : '',
+      endDate: b.endDate ? String(b.endDate) : '',
+      seoTitle: String(b.seoTitle || ''),
+      seoDescription: String(b.seoDescription || ''),
+      updatedAt: new Date().toISOString(),
+    };
+    const next = [...list, item];
+    await prisma.siteContent.upsert({
+      where: { key: SITE_CONTENT_KEYS.EDITORIALS },
+      update: { dataJson: next as any, updatedBy: req.user?.username || 'ADMIN' },
+      create: {
+        key: SITE_CONTENT_KEYS.EDITORIALS,
+        section: 'EDITORIALS',
+        title: 'Editorial Stories',
+        dataJson: next as any,
+        updatedBy: req.user?.username || 'ADMIN',
+      },
+    });
+    res.status(201).json({ editorial: item });
+  });
+
+  router.put('/admin/editorials/reorder', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const orderedIds: string[] = Array.isArray(req.body?.orderedIds) ? req.body.orderedIds.map(String) : [];
+    const list = await readSiteContentArray(SITE_CONTENT_KEYS.EDITORIALS, []);
+    const rank = new Map(orderedIds.map((id, idx) => [id, idx]));
+    const next = list.map((e: any) => ({
+      ...e,
+      displayOrder: rank.has(e.id) ? rank.get(e.id)! : Number(e.displayOrder ?? 999),
+    })).sort((a: any, b: any) => a.displayOrder - b.displayOrder);
+    await prisma.siteContent.upsert({
+      where: { key: SITE_CONTENT_KEYS.EDITORIALS },
+      update: { dataJson: next as any, updatedBy: req.user?.username || 'ADMIN' },
+      create: { key: SITE_CONTENT_KEYS.EDITORIALS, section: 'EDITORIALS', title: 'Editorial Stories', dataJson: next as any, updatedBy: req.user?.username || 'ADMIN' },
+    });
+    res.json({ ok: true, editorials: next });
+  });
+
+  router.put('/admin/editorials/:id', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const id = String(req.params.id);
+    const list = await readSiteContentArray(SITE_CONTENT_KEYS.EDITORIALS, []);
+    const idx = list.findIndex((e: any) => e.id === id);
+    if (idx < 0) return res.status(404).json({ error: 'Editorial not found' });
+    const updated = { ...list[idx], ...(req.body || {}), id, updatedAt: new Date().toISOString() };
+    const next = [...list];
+    next[idx] = updated;
+    await prisma.siteContent.upsert({
+      where: { key: SITE_CONTENT_KEYS.EDITORIALS },
+      update: { dataJson: next as any, updatedBy: req.user?.username || 'ADMIN' },
+      create: { key: SITE_CONTENT_KEYS.EDITORIALS, section: 'EDITORIALS', title: 'Editorial Stories', dataJson: next as any, updatedBy: req.user?.username || 'ADMIN' },
+    });
+    res.json({ editorial: updated });
+  });
+
+  router.delete('/admin/editorials/:id', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const id = String(req.params.id);
+    const list = await readSiteContentArray(SITE_CONTENT_KEYS.EDITORIALS, []);
+    const next = list.filter((e: any) => e.id !== id);
+    await prisma.siteContent.upsert({
+      where: { key: SITE_CONTENT_KEYS.EDITORIALS },
+      update: { dataJson: next as any, updatedBy: req.user?.username || 'ADMIN' },
+      create: { key: SITE_CONTENT_KEYS.EDITORIALS, section: 'EDITORIALS', title: 'Editorial Stories', dataJson: next as any, updatedBy: req.user?.username || 'ADMIN' },
+    });
+    res.json({ ok: true, deleted: id });
+  });
+
+  // ── 5C. PRODUCT IMAGE QUALITY AUDIT REPORT ─────────────────────────────────
+  router.get('/admin/media/audit', requireAuth, requireStaff, requireCmsAdmin, async (_req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const [products, mediaAssets] = await Promise.all([
+        prisma.catalogProduct.findMany({
+          include: { gallery: true, mediaLinks: { include: { media: true } } },
+        }),
+        prisma.mediaAsset.findMany({ where: { isDeleted: false } }),
+      ]);
+      const mediaMap = new Map(mediaAssets.map((m) => [`/api/media/${m.fileId}`, m]));
+      const imageUsage = new Map<string, string[]>();
+      const missingImages: any[] = [];
+      const lowResolution: any[] = [];
+      const aspectIssues: any[] = [];
+      const brokenRefs: any[] = [];
+      const classifications: Record<string, number> = {
+        FRONT: 0,
+        BACK: 0,
+        SIDE: 0,
+        DETAIL: 0,
+        LIFESTYLE: 0,
+        COLLAGE_OR_WIDE: 0,
+        UNCLASSIFIED: 0,
+      };
+
+      for (const p of products) {
+        if (!p.mainImage) {
+          missingImages.push({ productId: p.productId, sku: p.sku, name: p.name });
+        } else {
+          const list = imageUsage.get(p.mainImage) || [];
+          list.push(p.sku);
+          imageUsage.set(p.mainImage, list);
+
+          if (p.mainImage.startsWith('/api/media/')) {
+            const asset = mediaMap.get(p.mainImage);
+            if (!asset) {
+              brokenRefs.push({ productId: p.productId, sku: p.sku, url: p.mainImage });
+            } else {
+              if (asset.width && asset.height) {
+                if (asset.width < 600 || asset.height < 600) {
+                  lowResolution.push({ sku: p.sku, url: p.mainImage, width: asset.width, height: asset.height });
+                }
+                const ratio = asset.width / asset.height;
+                if (ratio > 1.05) {
+                  classifications.COLLAGE_OR_WIDE += 1;
+                  aspectIssues.push({ sku: p.sku, url: p.mainImage, width: asset.width, height: asset.height, note: 'Wide/Collage candidate' });
+                } else {
+                  classifications.FRONT += 1;
+                }
+              } else {
+                classifications.UNCLASSIFIED += 1;
+              }
+            }
+          } else {
+            classifications.FRONT += 1;
+          }
+        }
+        for (const g of p.gallery) {
+          const key = String(g.angle || 'UNCLASSIFIED').toUpperCase();
+          classifications[key] = (classifications[key] || 0) + 1;
+        }
+      }
+
+      const duplicateImages = Array.from(imageUsage.entries())
+        .filter(([, skus]) => skus.length > 1)
+        .map(([url, skus]) => ({ url, skus, count: skus.length }));
+
+      return res.json({
+        totalProducts: products.length,
+        totalMediaAssets: mediaAssets.length,
+        classifications,
+        summary: {
+          missingPrimaryCount: missingImages.length,
+          duplicateImageCount: duplicateImages.length,
+          lowResolutionCount: lowResolution.length,
+          aspectIssueCount: aspectIssues.length,
+          brokenReferenceCount: brokenRefs.length,
+        },
+        missingImages,
+        duplicateImages,
+        lowResolution,
+        aspectIssues,
+        brokenRefs,
+      });
+    } catch (err: any) {
+      return res.status(500).json({ error: err?.message || 'Image audit failed' });
     }
   });
 

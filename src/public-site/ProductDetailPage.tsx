@@ -16,7 +16,8 @@ import {
   MessageCircle,
   Truck,
 } from 'lucide-react';
-import { CatalogItem } from './ShopPage';
+import type { CatalogItem } from './ShopPage';
+import { ProductCard } from './ProductCard';
 
 interface ProductDetailPageProps {
   productId: string;
@@ -690,21 +691,16 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       {recentlyViewedProducts.length > 0 && (
         <div className="mt-14 pt-10 border-t border-[#E3DBD0]">
           <h2 className="font-luxury-serif text-2xl text-[#292625] mb-6">Recently Viewed</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
             {recentlyViewedProducts.map((rv) => (
-              <button
+              <ProductCard
                 key={rv.id}
-                type="button"
-                onClick={() => onSelectProduct(rv.id)}
-                className="text-left bg-white border border-[#E3DBD0] p-3 hover:border-[#571B2A] transition-colors cursor-pointer"
-              >
-                <div className="aspect-[4/5] bg-[#DED5CA]/30 overflow-hidden mb-2.5">
-                  {rv.imageUrl && (
-                    <img src={rv.imageUrl} alt={rv.name} loading="lazy" className="w-full h-full object-cover object-top" />
-                  )}
-                </div>
-                <p className="font-luxury-serif text-sm text-[#292625] truncate">{rv.name}</p>
-              </button>
+                product={rv}
+                isWishlisted={wishlist.includes(rv.id)}
+                onToggleWishlist={onToggleWishlist}
+                onAddToCart={onAddToCart}
+                onOpenProduct={onSelectProduct}
+              />
             ))}
           </div>
         </div>
@@ -714,24 +710,16 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       {related.length > 0 && (
         <div className="mt-16 pt-10 border-t border-[#E3DBD0]">
           <h2 className="font-luxury-serif text-2xl text-[#292625] mb-6">Similar Items</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
             {related.map((rel) => (
-              <button
+              <ProductCard
                 key={rel.id}
-                type="button"
-                onClick={() => onSelectProduct(rel.id)}
-                className="text-left bg-white border border-[#E3DBD0] p-3 hover:border-[#571B2A] transition-colors cursor-pointer"
-              >
-                <div className="aspect-[4/5] bg-[#DED5CA]/30 overflow-hidden mb-2.5">
-                  {rel.imageUrl && (
-                    <img src={rel.imageUrl} alt={rel.name} loading="lazy" className="w-full h-full object-cover object-top" />
-                  )}
-                </div>
-                <p className="font-luxury-serif text-sm text-[#292625] truncate">{rel.name}</p>
-                <p className="text-xs font-bold text-[#571B2A] mt-0.5">
-                  {Number(rel.price || 0) > 0 ? `₹${Number(rel.price).toLocaleString('en-IN')}` : 'Custom Quote'}
-                </p>
-              </button>
+                product={rel}
+                isWishlisted={wishlist.includes(rel.id)}
+                onToggleWishlist={onToggleWishlist}
+                onAddToCart={onAddToCart}
+                onOpenProduct={onSelectProduct}
+              />
             ))}
           </div>
         </div>

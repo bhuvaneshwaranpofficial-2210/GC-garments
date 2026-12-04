@@ -22,14 +22,21 @@ import {
   Plus,
   ShieldAlert,
   Calendar,
+  Layers,
+  BookOpen,
+  Camera,
 } from 'lucide-react';
 import { getAuthHeaders } from '../../services/api';
 import { EcommerceManagementView } from '../ecommerce/EcommerceManagementView';
 import { WebsiteManagementView } from '../website/WebsiteManagementView';
+import { CollectionsManagerPanel } from './CollectionsManagerPanel';
+import { EditorialManagerPanel } from './EditorialManagerPanel';
 
 type CommerceTab =
   | 'OVERVIEW'
   | 'CATALOGUE'
+  | 'COLLECTIONS'
+  | 'EDITORIAL'
   | 'INVENTORY'
   | 'INBOUND'
   | 'ORDERS'
@@ -62,6 +69,8 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
   const pathToTab = (p: string): CommerceTab => {
     const l = p.toLowerCase();
     if (l.includes('/commerce/catalogue') || l.includes('/commerce/products')) return 'CATALOGUE';
+    if (l.includes('/commerce/collections')) return 'COLLECTIONS';
+    if (l.includes('/commerce/editorial')) return 'EDITORIAL';
     if (l.includes('/commerce/inventory')) return 'INVENTORY';
     if (l.includes('/commerce/inbound')) return 'INBOUND';
     if (l.includes('/commerce/orders')) return 'ORDERS';
@@ -93,7 +102,8 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
 
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [inventoryFilter, setInventoryFilter] = useState('ALL');
-  const [catalogueSubTab, setCatalogueSubTab] = useState<'MANAGE' | 'HEALTH'>('MANAGE');
+  const [catalogueSubTab, setCatalogueSubTab] = useState<'MANAGE' | 'HEALTH' | 'AUDIT'>('MANAGE');
+  const [imageAudit, setImageAudit] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [confirmTransferOrder, setConfirmTransferOrder] = useState<any | null>(null);
@@ -113,6 +123,8 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
     const paths: Record<CommerceTab, string> = {
       OVERVIEW: '/commerce/dashboard',
       CATALOGUE: '/commerce/catalogue',
+      COLLECTIONS: '/commerce/collections',
+      EDITORIAL: '/commerce/editorial',
       INVENTORY: '/commerce/inventory',
       INBOUND: '/commerce/inbound',
       ORDERS: '/commerce/orders',
@@ -397,6 +409,8 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
       group: 'Catalogue & Stock',
       items: [
         { id: 'CATALOGUE', label: 'Catalogue & Listing Health', icon: <Package className="w-4 h-4" /> },
+        { id: 'COLLECTIONS', label: 'Collections', icon: <Layers className="w-4 h-4" /> },
+        { id: 'EDITORIAL', label: 'Editorial Manager', icon: <BookOpen className="w-4 h-4" /> },
         { id: 'INVENTORY', label: 'Inventory & Replenishment', icon: <Boxes className="w-4 h-4" /> },
         { id: 'INBOUND', label: 'Inbound & Receiving', icon: <ClipboardCheck className="w-4 h-4" /> },
       ],
@@ -715,11 +729,58 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   <ShieldAlert className="w-3.5 h-3.5" />
                   <span>Listing Health ({listingHealth?.issuesCount ?? 0} issues)</span>
                 </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setCatalogueSubTab('AUDIT');
+                    const r = await fetch('/api/admin/media/audit', { credentials: 'include', headers: getAuthHeaders() });
+                    if (r.ok) setImageAudit(await r.json());
+                  }}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 ${
+                    catalogueSubTab === 'AUDIT' ? 'bg-[#571B2A] text-white' : 'bg-white border border-[#E6DFD3]'
+                  }`}
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>Image Quality Audit</span>
+                </button>
               </div>
             </div>
 
             {catalogueSubTab === 'MANAGE' ? (
               <EcommerceManagementView />
+            ) : catalogueSubTab === 'AUDIT' ? (
+              <div className="bg-white border border-[#E6DFD3] rounded-xl p-5 space-y-4">
+                <h3 className="text-sm font-black uppercase text-[#571B2A]">Product Image Quality Audit Report</h3>
+                {!imageAudit ? (
+                  <p className="text-xs text-[#6E6A66]">Running image audit...</p>
+                ) : (
+                  <div className="space-y-4 text-xs">
+                    <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                      <div className="p-3 rounded-lg bg-[#F8F5EF] border border-[#E6DFD3]"><p className="text-[10px] uppercase text-[#6E6A66] font-bold">Total Products</p><p className="text-lg font-black">{imageAudit.totalProducts}</p></div>
+                      <div className="p-3 rounded-lg bg-[#F8F5EF] border border-[#E6DFD3]"><p className="text-[10px] uppercase text-[#6E6A66] font-bold">Missing Primary</p><p className="text-lg font-black text-amber-700">{imageAudit.summary?.missingPrimaryCount ?? 0}</p></div>
+                      <div className="p-3 rounded-lg bg-[#F8F5EF] border border-[#E6DFD3]"><p className="text-[10px] uppercase text-[#6E6A66] font-bold">Duplicate Images</p><p className="text-lg font-black text-amber-700">{imageAudit.summary?.duplicateImageCount ?? 0}</p></div>
+                      <div className="p-3 rounded-lg bg-[#F8F5EF] border border-[#E6DFD3]"><p className="text-[10px] uppercase text-[#6E6A66] font-bold">Low Resolution</p><p className="text-lg font-black text-red-700">{imageAudit.summary?.lowResolutionCount ?? 0}</p></div>
+                      <div className="p-3 rounded-lg bg-[#F8F5EF] border border-[#E6DFD3]"><p className="text-[10px] uppercase text-[#6E6A66] font-bold">Wide / Collage</p><p className="text-lg font-black">{imageAudit.summary?.aspectIssueCount ?? 0}</p></div>
+                    </div>
+                    {imageAudit.duplicateImages?.length > 0 && (
+                      <div>
+                        <p className="font-bold mb-1">Duplicate Image Assignments</p>
+                        {imageAudit.duplicateImages.map((d: any) => (
+                          <p key={d.url} className="text-[11px] text-[#6E6A66]">{d.url} → SKUs: {d.skus.join(', ')}</p>
+                        ))}
+                      </div>
+                    )}
+                    {imageAudit.missingImages?.length > 0 && (
+                      <div>
+                        <p className="font-bold mb-1">Products Missing Primary Image</p>
+                        {imageAudit.missingImages.map((m: any) => (
+                          <p key={m.sku} className="text-[11px] text-[#6E6A66]">{m.sku} — {m.name}</p>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             ) : (
               <div className="bg-white border border-[#E6DFD3] rounded-xl overflow-hidden">
                 <table className="w-full text-left text-xs">
@@ -763,6 +824,9 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
             )}
           </div>
         )}
+
+        {activeTab === 'COLLECTIONS' && <CollectionsManagerPanel />}
+        {activeTab === 'EDITORIAL' && <EditorialManagerPanel />}
 
         {/* INVENTORY & REPLENISHMENT */}
         {activeTab === 'INVENTORY' && (

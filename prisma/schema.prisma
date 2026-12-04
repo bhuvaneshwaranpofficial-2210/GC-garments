@@ -559,16 +559,26 @@ model Category {
 }
 
 model Collection {
-  id           String  @id @db.VarChar(48)
-  slug         String  @unique @db.VarChar(64)
-  name         String  @db.VarChar(120)
-  description  String  @default("") @db.Text
-  coverMediaId String? @map("cover_media_id") @db.VarChar(48)
-  displayOrder Int     @default(0) @map("display_order")
-  isActive     Boolean @default(true) @map("is_active")
+  id                 String  @id @db.VarChar(48)
+  slug               String  @unique @db.VarChar(64)
+  name               String  @db.VarChar(120)
+  description        String  @default("") @db.Text
+  coverMediaId       String? @map("cover_media_id") @db.VarChar(48)
+  bannerMediaId      String? @map("banner_media_id") @db.VarChar(48)
+  mobileCoverMediaId String? @map("mobile_cover_media_id") @db.VarChar(48)
+  layoutType         String  @default("GRID") @map("layout_type") @db.VarChar(32)
+  publicationStatus  String  @default("PUBLISHED") @map("publication_status") @db.VarChar(24)
+  isArchived         Boolean @default(false) @map("is_archived")
+  productOrderJson   Json?   @map("product_order_json")
+  seoTitle           String  @default("") @map("seo_title") @db.VarChar(180)
+  seoDescription     String  @default("") @map("seo_description") @db.VarChar(320)
+  displayOrder       Int     @default(0) @map("display_order")
+  isActive           Boolean @default(true) @map("is_active")
 
-  products   CatalogProduct[]
-  coverMedia MediaAsset?      @relation("CollectionCover", fields: [coverMediaId], references: [fileId], onDelete: SetNull)
+  products         CatalogProduct[]
+  coverMedia       MediaAsset?      @relation("CollectionCover", fields: [coverMediaId], references: [fileId], onDelete: SetNull)
+  bannerMedia      MediaAsset?      @relation("CollectionBanner", fields: [bannerMediaId], references: [fileId], onDelete: SetNull)
+  mobileCoverMedia MediaAsset?      @relation("CollectionMobileCover", fields: [mobileCoverMediaId], references: [fileId], onDelete: SetNull)
 
   @@map("collections")
 }
@@ -1103,8 +1113,10 @@ model MediaAsset {
   branch           Branch                @relation(fields: [branchId], references: [branchId])
   orderLinks       OrderReferenceMedia[]
   productLinks     ProductMedia[]
-  categoryBanners  Category[]            @relation("CategoryBanner")
-  collectionCovers Collection[]          @relation("CollectionCover")
+  categoryBanners        Category[]            @relation("CategoryBanner")
+  collectionCovers       Collection[]          @relation("CollectionCover")
+  collectionBanners      Collection[]          @relation("CollectionBanner")
+  collectionMobileCovers Collection[]          @relation("CollectionMobileCover")
 
   @@index([checksum])
   @@index([category, visibility, isDeleted])

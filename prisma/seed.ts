@@ -2,7 +2,7 @@ import 'dotenv/config';
 import path from 'path';
 import { pathToFileURL } from 'url';
 import { getPrisma, disconnectPrisma } from '../server/prisma';
-import { ROLE_PERMISSIONS } from '../server/middleware/auth';
+import { ROLE_PERMISSIONS, hashPassword } from '../server/middleware/auth';
 import type { UserRole } from '../server/models/User';
 
 const PERMISSION_DESCRIPTIONS: Record<string, string> = {
@@ -32,6 +32,43 @@ const ROLE_DISPLAY_NAMES: Record<UserRole, string> = {
   INVENTORY: 'Inventory Manager',
   CUSTOMER: 'Customer Portal',
 };
+
+export async function seedSuperAdminFromEnv() {
+  const prisma = getPrisma();
+  const adminEmail = String(process.env.SEED_SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
+  const adminPassword = String(process.env.SEED_SUPER_ADMIN_PASSWORD || '');
+  if (!adminEmail || !adminPassword) return;
+  const passwordHash = await hashPassword(adminPassword);
+  const existing = await prisma.staffUser.findFirst({
+    where: { OR: [{ email: adminEmail }, { username: adminEmail }] },
+  });
+  const userId = existing?.userId || `USR-SUPER-${Date.now().toString(36).toUpperCase()}`;
+  await prisma.staffUser.upsert({
+    where: { userId },
+    update: {
+      email: adminEmail,
+      passwordHash,
+      roleCode: 'SUPER_ADMIN',
+      isActive: true,
+    },
+    create: {
+      userId,
+      username: adminEmail,
+      fullName: 'Super Admin',
+      email: adminEmail,
+      phone: '',
+      passwordHash,
+      roleCode: 'SUPER_ADMIN',
+      isActive: true,
+    },
+  });
+  await prisma.userBranchAccess.upsert({
+    where: { userId_branchId: { userId, branchId: 'BR-001' } },
+    update: {},
+    create: { userId, branchId: 'BR-001' },
+  });
+  console.log(`Seeded SUPER_ADMIN account for ${adminEmail}`);
+}
 
 export async function seedCoreRbacAndDefaults() {
   const prisma = getPrisma();
@@ -105,6 +142,7 @@ export async function seedCoreRbacAndDefaults() {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   seedCoreRbacAndDefaults()
+    .then(() => seedSuperAdminFromEnv())
     .then(async () => {
       console.log('Seeded core RBAC roles, permissions, BR-001, and tailoring settings.');
       await disconnectPrisma();

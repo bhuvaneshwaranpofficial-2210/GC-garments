@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { PublicPage } from './PublicHeader';
+import type { CatalogItem } from './ShopPage';
+import { ProductCard } from './ProductCard';
+import { ProductQuickViewModal } from './ProductQuickViewModal';
 import {
   ArrowRight,
   ChevronDown,
@@ -29,6 +32,10 @@ interface HomePageProps {
   onNavigate: (page: PublicPage) => void;
   onSelectCategory?: (category: string) => void;
   onOpenProduct?: (productId: string) => void;
+  onOpenCollection?: (slug: string) => void;
+  wishlist?: string[];
+  onToggleWishlist?: (productId: string) => void;
+  onAddToCart?: (item: CatalogItem, notes?: string, quantity?: number) => void;
 }
 
 const EDITORIAL_CATEGORIES = [
@@ -97,10 +104,38 @@ const FAQS = [
   },
 ];
 
-export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory, onOpenProduct }) => {
+export const HomePage: React.FC<HomePageProps> = ({
+  onNavigate,
+  onSelectCategory,
+  onOpenProduct,
+  onOpenCollection,
+  wishlist = [],
+  onToggleWishlist,
+  onAddToCart,
+}) => {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [products, setProducts] = useState<HomeProduct[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
+  const [quickViewProduct, setQuickViewProduct] = useState<CatalogItem | null>(null);
+
+  const toCatalogItem = (p: HomeProduct): CatalogItem => ({
+    id: p.id,
+    name: p.name,
+    category: p.category,
+    description: '',
+    customizable: true,
+    sizes: Array.from(new Set((p.variants || []).map((v) => v.size || '').filter(Boolean))),
+    fabricNote: '',
+    price: Number(p.basePrice || 0),
+    imageUrl: p.mainImage || p.images?.[0] || '',
+    images: p.images || (p.mainImage ? [p.mainImage] : []),
+    variants: (p.variants || []).map((v) => ({
+      size: v.size || '',
+      color: v.color || '',
+      stock: 1,
+      priceAdjustment: v.price ? Number(v.price) - Number(p.basePrice || 0) : 0,
+    })),
+  });
   const [siteCfg, setSiteCfg] = useState<any>(() => {
     try {
       const raw = localStorage.getItem('gcg_storefront_config_cache');
@@ -402,6 +437,120 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
         </div>
       </section>
 
+      {/* 3B. FEATURED COLLECTIONS (FROM DATABASE) */}
+      {Array.isArray(cmsHome?.collections) && cmsHome.collections.length > 0 && (
+        <section className="py-14 sm:py-18 bg-[#F8F5EF] border-b border-[#EAE6E1]">
+          <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            <div className="flex items-end justify-between border-b border-[#DED5CA] pb-4">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.24em] text-[#571B2A] font-semibold">
+                  Curated Edits
+                </p>
+                <h2 className="font-luxury-serif font-normal text-3xl md:text-[40px] text-[#292625]">
+                  Featured Collections
+                </h2>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {cmsHome.collections.map((col: any) => (
+                <div
+                  key={col.id}
+                  onClick={() => (onOpenCollection ? onOpenCollection(col.slug) : onNavigate('COLLECTIONS'))}
+                  className="group bg-white border border-[#DED5CA] hover:border-[#571B2A] transition-colors overflow-hidden cursor-pointer flex flex-col justify-between"
+                >
+                  <div className="relative aspect-[4/5] bg-[#F8F5EF] overflow-hidden">
+                    {col.coverImage ? (
+                      <img
+                        src={col.coverImage}
+                        alt={col.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center font-luxury-serif text-3xl text-[#571B2A]/30">
+                        GCG
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-6 space-y-2">
+                    <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-[#571B2A] font-semibold">
+                      <span>Collection</span>
+                      <span>{col.productCount ?? (col.products || []).length} Pieces</span>
+                    </div>
+                    <h3 className="font-luxury-serif text-2xl text-[#292625] group-hover:text-[#571B2A] transition-colors">
+                      {col.name}
+                    </h3>
+                    {col.description && (
+                      <p className="text-xs text-[#625C57] line-clamp-2 leading-relaxed">{col.description}</p>
+                    )}
+                    <div className="pt-2 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#571B2A]">
+                      <span>Explore Collection</span>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* 3C. EDITORIAL STORIES (FROM DATABASE) */}
+      {Array.isArray(cmsHome?.editorials) && cmsHome.editorials.length > 0 && (
+        <section className="py-14 bg-white border-b border-[#EAE6E1]">
+          <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+            {cmsHome.editorials.map((ed: any) => (
+              <div
+                key={ed.id}
+                className={`${ed.desktopVisible === false ? 'md:hidden' : ''} ${ed.mobileVisible === false ? 'hidden md:block' : ''}`}
+              >
+                {ed.layoutType === 'SPLIT' ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center bg-[#F8F5EF] border border-[#DED5CA]">
+                    {ed.mainImage && (
+                      <img src={ed.mainImage} alt={ed.altText || ed.heading} loading="lazy" className="w-full aspect-[4/5] object-cover" />
+                    )}
+                    <div className="p-8 sm:p-12 space-y-4">
+                      {ed.subtitle && <p className="text-[11px] uppercase tracking-[0.24em] text-[#571B2A] font-semibold">{ed.subtitle}</p>}
+                      <h2 className="font-luxury-serif text-3xl sm:text-4xl text-[#292625]">{ed.heading}</h2>
+                      {ed.description && <p className="text-sm text-[#625C57] leading-relaxed">{ed.description}</p>}
+                      <button
+                        type="button"
+                        onClick={() => (ed.collectionSlug && onOpenCollection ? onOpenCollection(ed.collectionSlug) : onNavigate('SHOP'))}
+                        className="px-6 py-3 bg-[#571B2A] hover:bg-[#3E111E] text-white text-xs font-semibold uppercase tracking-[0.18em] inline-flex items-center gap-2 cursor-pointer"
+                      >
+                        <span>{ed.ctaText || 'Explore Story'}</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="relative bg-[#3E111E] text-white overflow-hidden">
+                    {ed.mainImage && (
+                      <img src={ed.mainImage} alt={ed.altText || ed.heading} loading="lazy" className="w-full h-[380px] sm:h-[480px] object-cover opacity-55" />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent flex items-end">
+                      <div className="p-8 sm:p-14 max-w-2xl space-y-3">
+                        {ed.subtitle && <p className="text-[11px] uppercase tracking-[0.24em] text-[#B99A67] font-semibold">{ed.subtitle}</p>}
+                        <h2 className="font-luxury-serif text-3xl sm:text-5xl text-white">{ed.heading}</h2>
+                        {ed.description && <p className="text-sm text-white/85 leading-relaxed">{ed.description}</p>}
+                        <button
+                          type="button"
+                          onClick={() => (ed.collectionSlug && onOpenCollection ? onOpenCollection(ed.collectionSlug) : onNavigate('SHOP'))}
+                          className="mt-2 px-6 py-3 bg-[#F8F5EF] text-[#292625] hover:bg-[#B99A67] text-xs font-semibold uppercase tracking-[0.18em] inline-flex items-center gap-2 cursor-pointer"
+                        >
+                          <span>{ed.ctaText || 'Explore Story'}</span>
+                          <ArrowRight className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* 4. DYNAMIC EDITORIAL CATEGORY SHOWCASES */}
       {!loadingCatalog && dynamicCategories.length > 0 && (
         <section className="py-12 sm:py-16 bg-white border-b border-[#EAE6E1]">
@@ -427,52 +576,19 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-                  {cat.items.slice(0, cat.items.length >= 10 ? 10 : 5).map((product) => {
-                    const imgSrc = product.mainImage || product.images?.[0] || '';
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+                  {cat.items.slice(0, cat.items.length >= 8 ? 8 : 4).map((product) => {
+                    const cardItem = toCatalogItem(product);
                     return (
-                      <div
+                      <ProductCard
                         key={product.id}
-                        onClick={() => (onOpenProduct ? onOpenProduct(product.id) : onNavigate('SHOP'))}
-                        className="group bg-white flex flex-col justify-between cursor-pointer"
-                      >
-                        <div>
-                          <div className="w-full aspect-[3/4] rounded-xl bg-[#FAF8F6] overflow-hidden border border-[#EAE6E1]/70">
-                            {imgSrc ? (
-                              <img
-                                src={imgSrc}
-                                alt={product.name}
-                                loading="lazy"
-                                onError={(e) => {
-                                  const target = e.currentTarget;
-                                  if (product.mainImage && target.src !== window.location.origin + product.mainImage) {
-                                    target.src = product.mainImage;
-                                  }
-                                }}
-                                className="w-full h-full object-cover object-top group-hover:scale-[1.04] transition-transform duration-500 ease-out"
-                              />
-                            ) : (
-                              <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-[#FAF8F6]">
-                                <span className="font-luxury-serif text-2xl text-[#B84323]/40">GCG</span>
-                                <span className="text-xs uppercase tracking-[0.2em] text-[#6E6A66]">Atelier Piece</span>
-                              </div>
-                            )}
-                          </div>
-                          <div className="pt-3 space-y-1">
-                            <p className="text-xs uppercase tracking-[0.16em] text-[#B84323] font-semibold">
-                              {product.category}
-                            </p>
-                            <h3 className="text-[15px] sm:text-base font-medium text-[#181615] group-hover:text-[#B84323] transition-colors line-clamp-1">
-                              {product.name}
-                            </h3>
-                            <p className="text-[15px] font-semibold text-[#181615] tabular-nums pt-0.5">
-                              {Number(product.basePrice || 0) > 0
-                                ? `₹${Number(product.basePrice).toLocaleString('en-IN')}`
-                                : 'Custom Quote'}
-                            </p>
-                          </div>
-                        </div>
-                      </div>
+                        product={cardItem}
+                        isWishlisted={wishlist.includes(product.id)}
+                        onToggleWishlist={onToggleWishlist}
+                        onQuickView={setQuickViewProduct}
+                        onAddToCart={onAddToCart}
+                        onOpenProduct={(pid) => (onOpenProduct ? onOpenProduct(pid) : onNavigate('SHOP'))}
+                      />
                     );
                   })}
                 </div>
@@ -599,6 +715,16 @@ export const HomePage: React.FC<HomePageProps> = ({ onNavigate, onSelectCategory
           ))}
         </div>
       </section>
+      {quickViewProduct && (
+        <ProductQuickViewModal
+          product={quickViewProduct}
+          isWishlisted={wishlist.includes(quickViewProduct.id)}
+          onToggleWishlist={(pid) => onToggleWishlist && onToggleWishlist(pid)}
+          onAddToCart={(it, notes, qty) => onAddToCart && onAddToCart(it, notes, qty)}
+          onOpenProduct={(pid) => (onOpenProduct ? onOpenProduct(pid) : onNavigate('SHOP'))}
+          onClose={() => setQuickViewProduct(null)}
+        />
+      )}
     </div>
   );
 };
