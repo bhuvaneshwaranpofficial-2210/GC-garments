@@ -108,7 +108,10 @@ describe('Stage 03 Technical SEO, Route Rendering, Structured Data & Security He
       const sitemapRes = await request(app).get('/sitemap.xml');
       expect(sitemapRes.status).toBe(200);
       expect(sitemapRes.text).toContain('<lastmod>');
-      expect(sitemapRes.text).toContain('https://girirajcitygarments.com/terms');
+      expect(sitemapRes.text).toContain('https://girirajcitygarments.com/policies/terms-and-conditions');
+      const redirectRes = await request(app).get('/terms');
+      expect(redirectRes.status).toBe(301);
+      expect(redirectRes.headers.location).toBe('/policies/terms-and-conditions');
     });
 
     it('serves /llms.txt and /.well-known/mcp/server-card.json with HTTP 200', async () => {

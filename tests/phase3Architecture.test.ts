@@ -183,8 +183,10 @@ describe('Phase 03 — Core Workflow & Architecture Redesign Regression Suite', 
 
     const html = buildGarmentConversionHTML(sampleOrder);
     expect(html).toContain('MAIN BODY MEASUREMENTS');
-    expect(html).toContain('TOP TYPES (09–15)');
-    expect(html).toContain('19 · SLEEVE CATEGORIES (SL1–SL5)');
+    expect(html).toContain('TOP TYPES (11–17)');
+    expect(html).toContain('SLEEVE CATEGORIES (SL1–SL5)');
+    expect(html).toContain('Front Neck Height');
+    expect(html).toContain('Back Neck Height');
     expect(html).toContain('Saranya');
     expect(html).toContain('15/2');
     expect(html).toContain('20 + 1');
