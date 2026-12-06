@@ -3,7 +3,7 @@ import { getPrisma } from '../prisma';
 import { dispatchTransactionalEmail, renderBrandedEmailHtml } from './emailOtpService';
 import { getIstDateStr } from './erpAnalyticsService';
 import { canSendWhatsApp, normalizeWhatsAppPhone } from './whatsapp/whatsappConsentService';
-import { queueAndSendWhatsAppNotification } from './whatsapp/whatsappOutboxService';
+import { getWhatsAppRuntimeConfig } from './whatsapp/whatsappConfig';
 
 export interface AbandonedCartRunResult {
   ok: boolean;
@@ -242,20 +242,27 @@ export async function runPostDeliveryReviewInviteSweep(options: {
 
     let inviteStatus = 'SUPPRESSED';
     if (phone && waConsent.allowed) {
-      const sendRes = await queueAndSendWhatsAppNotification({
-        orderId: ord.orderId,
-        customerId: ord.customerId || undefined,
-        recipientPhone: phone,
-        eventType: 'ORDER_REVIEW_INVITE',
-        category: 'MARKETING',
-        parameters: [
-          { name: 'customer_name', value: ord.customerName || 'Valued Guest' },
-          { name: 'order_number', value: ord.orderId },
-        ],
-        fallbackBody: `Namaste ${ord.customerName || 'Guest'}, thank you for shopping with Giriraj City Garments (Order ${ord.orderId}). We would love your review!`,
-        idempotencyKey: `REVIEW_INVITE:${ord.orderId}`,
-      });
-      inviteStatus = sendRes.suppressed ? 'SUPPRESSED' : sendRes.log?.status || 'QUEUED';
+      const cfg = await getWhatsAppRuntimeConfig();
+      const reviewUrl = `${(process.env.PUBLIC_SITE_URL || 'https://girirajcitygarments.com').replace(/\/+$/, '')}/product`;
+      const isLive = Boolean(cfg.automationEnabled) && !cfg.dryRun;
+      inviteStatus = isLive ? 'QUEUED' : 'DRY_RUN';
+      await prisma.notificationLog
+        .create({
+          data: {
+            notificationId: `PRI-WA-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+            channel: 'WHATSAPP',
+            provider: cfg.activeProvider.toUpperCase(),
+            eventType: 'ORDER_REVIEW_INVITE',
+            orderId: ord.orderId,
+            customerId: ord.customerId || '',
+            recipient: phone.slice(0, 32),
+            templateName: 'post_delivery_review_invite_v1',
+            messageBody: `Namaste ${ord.customerName || 'Guest'}, thank you for shopping with Giriraj City Garments (Order ${ord.orderId}). Share your experience at ${reviewUrl}.`,
+            idempotencyKey: `REVIEW_INVITE:${ord.orderId}`,
+            status: inviteStatus,
+          },
+        })
+        .catch(() => {});
     }
 
     await prisma.postDeliveryReviewInvite
