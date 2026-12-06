@@ -10,7 +10,7 @@
     "seed": "tsx prisma/seed.ts",
     "postinstall": "prisma generate",
     "dev:all": "concurrently \"npm run dev:server\" \"npm run dev\"",
-    "build": "prisma generate && tsc && vite build && node -e \"import('fs').then(f=>{try{f.unlinkSync('dist/sitemap.xml')}catch{}})\"",
+    "build": "prisma generate && tsc && vite build && node -e \"import('fs').then(f=>{try{f.unlinkSync('dist/sitemap.xml')}catch{}})\" && node -e \"process.env.NODE_ENV='test'; import('tsx/esm/api').then(async ({register})=>{register(); await import('./server/index.ts'); process.exit(0);}).catch(e=>{console.error('Server boot check failed:', e); process.exit(1);})\"",
     "test": "vitest run --no-file-parallelism",
     "start": "tsx server/index.ts",
     "preview": "vite preview"
