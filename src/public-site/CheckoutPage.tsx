@@ -181,10 +181,18 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        items: cart.map((entry) => ({
-          productId: entry.item.id,
-          quantity: entry.quantity,
-        })),
+        items: cart.map((entry) => {
+          const skuMatch = String(entry.notes || '').match(/SKU:\s*([^·\n]+)/i);
+          const sizeMatch = String(entry.notes || '').match(/Size:\s*([^·\n]+)/i);
+          const colorMatch = String(entry.notes || '').match(/Colou?r:\s*([^·\n]+)/i);
+          return {
+            productId: entry.item.id,
+            variantSku: skuMatch ? skuMatch[1].trim() : undefined,
+            size: sizeMatch ? sizeMatch[1].trim() : undefined,
+            color: colorMatch ? colorMatch[1].trim() : undefined,
+            quantity: entry.quantity,
+          };
+        }),
       }),
     })
       .then((r) => (r.ok ? r.json() : null))
@@ -681,13 +689,32 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                       setSubmitting(true);
                       setError(null);
                       try {
+                        const serializedItems = cart.map((e) => {
+                          const skuMatch = String(e.notes || '').match(/SKU:\s*([^·\n]+)/i);
+                          const sizeMatch = String(e.notes || '').match(/Size:\s*([^·\n]+)/i);
+                          const colorMatch = String(e.notes || '').match(/Colou?r:\s*([^·\n]+)/i);
+                          return {
+                            productId: e.item.id,
+                            variantSku: skuMatch ? skuMatch[1].trim() : undefined,
+                            size: sizeMatch ? sizeMatch[1].trim() : undefined,
+                            color: colorMatch ? colorMatch[1].trim() : undefined,
+                            quantity: e.quantity,
+                          };
+                        });
+                        const sp = new URLSearchParams(window.location.search);
+                        const attribution = {
+                          source: sp.get('utm_source') || 'DIRECT',
+                          medium: sp.get('utm_medium') || '',
+                          campaign: sp.get('utm_campaign') || '',
+                          landingPage: window.location.pathname,
+                        };
                         const r = await fetch('/api/payment/create', {
                           method: 'POST',
                           headers: { 'Content-Type': 'application/json' },
                           credentials: 'include',
                           body: JSON.stringify({
                             pinCode: address.pinCode,
-                            items: cart.map((e) => ({ productId: e.item.id, quantity: e.quantity })),
+                            items: serializedItems,
                           }),
                         });
                         const d = await r.json().catch(() => ({}));
@@ -706,7 +733,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                         }
                         const rzp = new RazorpayCtor({
                           key: d.keyId,
-                          amount: d.amountPaise,
+                          amount: d.amount ?? d.amountPaise,
                           currency: d.currency || 'INR',
                           order_id: d.razorpayOrderId,
                           name: 'Giriraj City Garments',
@@ -725,7 +752,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                                 email: email.trim(),
                                 pinCode: address.pinCode,
                                 deliveryAddress: formatPublicAddressLine(address),
-                                items: cart.map((e) => ({ productId: e.item.id, quantity: e.quantity })),
+                                items: serializedItems,
+                                attribution,
                               }),
                             });
                             const vd = await vr.json().catch(() => ({}));
@@ -755,6 +783,25 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                       setSubmitting(true);
                       setError(null);
                       try {
+                        const serializedItems = cart.map((e) => {
+                          const skuMatch = String(e.notes || '').match(/SKU:\s*([^·\n]+)/i);
+                          const sizeMatch = String(e.notes || '').match(/Size:\s*([^·\n]+)/i);
+                          const colorMatch = String(e.notes || '').match(/Colou?r:\s*([^·\n]+)/i);
+                          return {
+                            productId: e.item.id,
+                            variantSku: skuMatch ? skuMatch[1].trim() : undefined,
+                            size: sizeMatch ? sizeMatch[1].trim() : undefined,
+                            color: colorMatch ? colorMatch[1].trim() : undefined,
+                            quantity: e.quantity,
+                          };
+                        });
+                        const sp = new URLSearchParams(window.location.search);
+                        const attribution = {
+                          source: sp.get('utm_source') || 'DIRECT',
+                          medium: sp.get('utm_medium') || '',
+                          campaign: sp.get('utm_campaign') || '',
+                          landingPage: window.location.pathname,
+                        };
                         const r = await fetch('/api/checkout/create-order', {
                           method: 'POST',
                           headers: { 'Content-Type': 'application/json' },
@@ -765,7 +812,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                             email: email.trim(),
                             pinCode: address.pinCode,
                             deliveryAddress: formatPublicAddressLine(address),
-                            items: cart.map((e) => ({ productId: e.item.id, quantity: e.quantity })),
+                            items: serializedItems,
+                            attribution,
                           }),
                         });
                         const d = await r.json();

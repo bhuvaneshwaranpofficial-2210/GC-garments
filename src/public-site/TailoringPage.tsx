@@ -257,7 +257,7 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
     }
   }, [step, garment, measurementUnit, longDressMeasurements, instructions, deliveryAddress, submittedOrderId]);
 
-  const isLongDress = true;
+  const isLongDress = /long|anarkali|gagra|skirt|frock|gown/i.test(String(garment || ''));
 
   const handleLookupOrRegister = async () => {
     setError(null);

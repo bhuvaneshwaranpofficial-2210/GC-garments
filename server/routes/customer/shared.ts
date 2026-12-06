@@ -147,19 +147,141 @@ export async function verifyCartAndPin(rawItems: any[], pinCode: string) {
     if (!p || qty <= 0 || p.availability === 'OUT_OF_STOCK') {
       return { ok: false, status: 409, error: `Item ${r.productId} is unavailable or out of stock.` };
     }
-    const unitPrice = Number(p.price || 0);
+    const reqSku = String(r.variantSku || '').trim();
+    const reqSize = String(r.size || '').trim();
+    const reqColor = String(r.color || '').trim();
+    const variants = Array.isArray(p.variants) ? p.variants : [];
+    const matchedVariant = variants.find((v) => {
+      if (reqSku && v.sku === reqSku) return true;
+      if (reqSize || reqColor) {
+        const sOk = reqSize ? v.size.toLowerCase() === reqSize.toLowerCase() : true;
+        const cOk = reqColor ? v.color.toLowerCase() === reqColor.toLowerCase() : true;
+        return sOk && cOk;
+      }
+      return false;
+    });
+    if (reqSku && !matchedVariant) {
+      return { ok: false, status: 404, error: `Selected variant ${reqSku} for ${p.name} was not found.` };
+    }
+    if (
+      matchedVariant &&
+      (matchedVariant.availability === 'OUT_OF_STOCK' ||
+        (p.availability === 'IN_STOCK' && Number(matchedVariant.stock || 0) < qty))
+    ) {
+      return {
+        ok: false,
+        status: 409,
+        code: 'INSUFFICIENT_STOCK',
+        error: `${p.name} (${matchedVariant.size}${matchedVariant.color ? ` / ${matchedVariant.color}` : ''}) has insufficient stock.`,
+      };
+    }
+    const unitPrice = Number(p.price || 0) + Number(matchedVariant?.priceAdjustment || 0);
+    if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+      return {
+        ok: false,
+        status: 400,
+        code: 'CUSTOM_QUOTE_REQUIRED',
+        error: `${p.name} requires a custom quotation and cannot use direct payment checkout.`,
+      };
+    }
     subtotal += unitPrice * qty;
     verifiedItems.push({
       productId: p.productId,
-      sku: p.sku,
+      sku: matchedVariant?.sku || p.sku,
+      variantId: matchedVariant?.id ?? null,
+      variantSku: matchedVariant?.sku || null,
       name: p.name,
       category: p.categoryName,
-      size: String(r.size || 'Standard'),
-      color: String(r.color || ''),
+      size: matchedVariant?.size || reqSize || 'Standard',
+      color: matchedVariant?.color || reqColor || '',
+      availability: matchedVariant?.availability || p.availability,
       quantity: qty,
       unitPrice,
       lineTotal: unitPrice * qty,
     });
   }
   return { ok: true, subtotal, totalAmount: subtotal, verifiedItems, pinMatch };
+}
+
+export async function applyOrderInventoryAndLedgerTx(
+  tx: any,
+  input: {
+    orderId: string;
+    orderStatus: string;
+    paymentStatus: string;
+    total: number;
+    customerName: string;
+    customerPhone: string;
+    deliveryAddress: string;
+    pinCode: string;
+    pinMatch?: any;
+    verifiedItems: any[];
+    actor?: string;
+    statusNote?: string;
+  },
+) {
+  for (const it of input.verifiedItems) {
+    if (it.variantId) {
+      if (it.availability === 'IN_STOCK') {
+        const res = await tx.productVariant.updateMany({
+          where: {
+            id: it.variantId,
+            stock: { gte: it.quantity },
+          },
+          data: {
+            stock: { decrement: it.quantity },
+          },
+        });
+        if (!res || res.count === 0) {
+          throw new Error(`CONCURRENT_OUT_OF_STOCK:${it.name}`);
+        }
+      }
+      // Best-effort sync to CommerceInventoryItem if SKU exists in warehouse inventory
+      const inv = await tx.commerceInventoryItem
+        .findUnique({ where: { sku: it.sku } })
+        .catch(() => null);
+      if (inv && Number(inv.onHandQty || 0) >= it.quantity) {
+        await tx.commerceInventoryItem.update({
+          where: { sku: it.sku },
+          data: {
+            onHandQty: { decrement: it.quantity },
+            reservedQty: { increment: it.quantity },
+          },
+        });
+      }
+    }
+  }
+
+  await tx.commerceOrderAddress.create({
+    data: {
+      orderId: input.orderId,
+      recipient: input.customerName,
+      phone: input.customerPhone,
+      fullAddress: String(input.deliveryAddress || '').slice(0, 500) || 'Address provided at checkout',
+      city: String(input.pinMatch?.city || ''),
+      state: String(input.pinMatch?.state || ''),
+      pinCode: String(input.pinCode || '').slice(0, 16),
+    },
+  });
+
+  await tx.commerceOrderStatusHistory.create({
+    data: {
+      orderId: input.orderId,
+      fromState: '',
+      toState: input.orderStatus,
+      actor: input.actor || 'CHECKOUT',
+      note: input.statusNote || `Order created (${input.paymentStatus})`,
+    },
+  });
+
+  if (input.paymentStatus === 'PAID' && input.total > 0) {
+    await tx.commerceRevenueLedger.create({
+      data: {
+        entryId: `REV-${input.orderId}-${Date.now()}`,
+        orderId: input.orderId,
+        entryType: 'ONLINE_SALE',
+        amount: input.total,
+      },
+    });
+  }
 }

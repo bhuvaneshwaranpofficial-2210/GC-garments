@@ -4,6 +4,7 @@ import { useOrder } from '../context/OrderContext';
 import { api } from '../services/api';
 import { User, LogOut, Save, BookOpen, AlertCircle, Lock, Eye, EyeOff, Mail, CheckCircle2 } from 'lucide-react';
 import { CustomerSecuritySessionsPanel } from './CustomerSecuritySessionsPanel';
+import { CustomerWhatsAppConsentPanel } from './CustomerWhatsAppConsentPanel';
 
 interface CustomerAccountPageProps {
   initialSection?: string;
@@ -80,6 +81,30 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
             order_id: json.razorpayOrderId,
             name: 'Giriraj City Garments',
             description: `Order #${orderNo}`,
+            handler: async (resp: any) => {
+              const vr = await fetch('/api/payment/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'include',
+                body: JSON.stringify({
+                  orderId: ord.orderId || orderNo,
+                  razorpay_order_id: resp.razorpay_order_id,
+                  razorpay_payment_id: resp.razorpay_payment_id,
+                  razorpay_signature: resp.razorpay_signature,
+                }),
+              });
+              const vd = await vr.json().catch(() => ({}));
+              if (vr.ok && vd.ok) {
+                setRetryFeedback({ type: 'ok', text: `Payment verified cleanly for #${orderNo}.` });
+                setCommerceOrders((prev) =>
+                  prev.map((o) =>
+                    o.orderId === ord.orderId ? { ...o, paymentStatus: 'PAID', balanceAmount: 0 } : o,
+                  ),
+                );
+              } else {
+                setRetryFeedback({ type: 'err', text: vd.error || 'Payment verification failed.' });
+              }
+            },
           });
           rzpInstance.open();
           setRetryFeedback({
@@ -124,13 +149,13 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
   React.useEffect(() => {
     const cleanPhone = (loggedInCustomer?.primaryPhone || '').replace(/\D/g, '').slice(-10);
     if (cleanPhone.length < 10) return;
-    fetch(`/api/public/tailoring/requests?phone=${encodeURIComponent(cleanPhone)}`)
+    fetch(`/api/public/tailoring/requests?phone=${encodeURIComponent(cleanPhone)}`, { credentials: 'include' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d && Array.isArray(d.requests)) setTailoringRequests(d.requests);
       })
       .catch(() => {});
-    fetch(`/api/public/tailoring/measurements?phone=${encodeURIComponent(cleanPhone)}`)
+    fetch(`/api/public/tailoring/measurements?phone=${encodeURIComponent(cleanPhone)}`, { credentials: 'include' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d && Array.isArray(d.profiles)) setSavedProfiles(d.profiles);
@@ -918,12 +943,12 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                     const d = await r.json().catch(() => null);
                     if (d) {
                       setAddrPinStatus({ serviceable: Boolean(d.serviceable), message: d.message });
-                      if (d.serviceable && d.area) {
+                      if (d.serviceable && (d.city || d.district || d.state || d.area)) {
                         setAddrForm((f) => ({
                           ...f,
-                          city: f.city || d.area.city || '',
-                          district: f.district || d.area.district || '',
-                          state: f.state || d.area.state || '',
+                          city: f.city || d.city || d.area?.city || '',
+                          district: f.district || d.district || d.area?.district || '',
+                          state: f.state || d.state || d.area?.state || '',
                         }));
                       }
                     }
@@ -1055,6 +1080,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
             </div>
           </form>
         </div>
+        <CustomerWhatsAppConsentPanel />
         <CustomerSecuritySessionsPanel onSignedOutAll={onLogout} />
         </>
       )}
@@ -1249,52 +1275,6 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
               >
                 Open Live Tracking →
               </button>
-            </div>
-          )}
-          {activeSection === 'tailoring-requests' && tailoringRequests.length > 0 && (
-            <div className="space-y-3 pb-4 border-b border-[#E8E4DC]">
-              {quoteActionMsg && (
-                <p className="p-3 rounded-[8px] bg-[#F7F5EF] border border-[#171717]/40 text-xs font-semibold text-[#171717]">
-                  {quoteActionMsg}
-                </p>
-              )}
-              {tailoringRequests.map((tr) => (
-                <div key={tr.requestId} className="p-4 rounded-[8px] border border-[#E8E4DC] space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="font-bold text-sm text-[#242424]">{tr.requestId} — {tr.garmentType}</p>
-                      <p className="text-xs text-[#777777]">
-                        Status: <strong>{tr.status}</strong> · Payment: {tr.paymentStatus || 'PAYMENT_ON_HOLD'}
-                      </p>
-                    </div>
-                    {tr.activeQuotation && (
-                      <div className="text-right text-xs">
-                        <p className="font-bold text-[#171717]">
-                          Quotation v{tr.activeQuotation.version}: ₹{Number(tr.activeQuotation.totalQuotation || 0).toLocaleString('en-IN')}
-                        </p>
-                        {tr.status === 'QUOTED' && (
-                          <div className="flex gap-2 mt-1.5 justify-end">
-                            <button
-                              type="button"
-                              onClick={() => handleQuotationAction(tr.requestId, 'APPROVE')}
-                              className="px-3 py-1 rounded-[6px] bg-[#171717] text-white text-[11px] font-semibold cursor-pointer"
-                            >
-                              Approve Quotation
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleQuotationAction(tr.requestId, 'REQUEST_REVISION')}
-                              className="px-3 py-1 rounded-[6px] border border-[#E8E4DC] text-[11px] font-semibold cursor-pointer"
-                            >
-                              Request Revision
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
             </div>
           )}
           {retryFeedback && (

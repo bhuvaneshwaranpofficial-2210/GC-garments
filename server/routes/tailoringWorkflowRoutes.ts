@@ -1,7 +1,9 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import { getPrisma } from '../prisma';
+import { AuthenticatedRequest, requireAuth } from '../middleware/auth';
 import { requireCommerceOrErpStaff } from '../middleware/commerceAuth';
+import { notifyPaymentReceipt, notifyTailoringAppointment } from '../services/whatsapp/whatsappOutboxService';
 
 export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Router {
   const router = Router();
@@ -34,11 +36,30 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
     }
   };
 
-  // ── 1. MEASUREMENT PROFILES (VERSIONED, GARMENT-SPECIFIC) ─────────────────
-  router.get('/public/tailoring/measurements', noCache, async (req: Request, res: Response) => {
+  async function resolveAuthorizedTailoringPhone(req: AuthenticatedRequest): Promise<string | null> {
+    if (req.user?.role && req.user.role !== 'CUSTOMER') {
+      const qPhone = String(req.query.phone || '').replace(/\D/g, '').slice(-10);
+      return qPhone.length === 10 ? qPhone : null;
+    }
+    const cid = req.user?.customerId || req.user?.userId;
+    if (!cid) return null;
+    const cc = await prisma.commerceCustomer
+      .findUnique({ where: { customerId: cid }, select: { primaryPhone: true } })
+      .catch(() => null);
+    if (cc?.primaryPhone) return cc.primaryPhone.replace(/\D/g, '').slice(-10);
+    const ec = await prisma.customer
+      .findUnique({ where: { customerId: cid }, select: { primaryPhone: true } })
+      .catch(() => null);
+    return ec?.primaryPhone ? ec.primaryPhone.replace(/\D/g, '').slice(-10) : null;
+  }
+
+  // ── 1. MEASUREMENT PROFILES (VERSIONED, GARMENT-SPECIFIC, SESSION-PROTECTED) ─
+  router.get('/public/tailoring/measurements', requireAuth, noCache, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
-    const phone = String(req.query.phone || '').replace(/\D/g, '').slice(-10);
-    if (!phone || phone.length < 10) return res.status(400).json({ error: 'Valid 10-digit phone is required.' });
+    const phone = await resolveAuthorizedTailoringPhone(req);
+    if (!phone || phone.length < 10) {
+      return res.status(403).json({ error: 'Verified customer session with registered phone is required.' });
+    }
     const profiles = await readJson<any[]>(`MEAS_PROFILES_${phone}`, []);
     return res.json({ ok: true, profiles });
   });
@@ -112,10 +133,12 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
   });
 
   // ── 2. IN-STORE MEASUREMENT APPOINTMENTS ──────────────────────────────────
-  router.get('/public/tailoring/appointments', noCache, async (req: Request, res: Response) => {
+  router.get('/public/tailoring/appointments', requireAuth, noCache, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
-    const phone = String(req.query.phone || '').replace(/\D/g, '').slice(-10);
-    if (!phone || phone.length < 10) return res.status(400).json({ error: 'Valid 10-digit phone is required.' });
+    const phone = await resolveAuthorizedTailoringPhone(req);
+    if (!phone || phone.length < 10) {
+      return res.status(403).json({ error: 'Verified customer session with registered phone is required.' });
+    }
     const all = await readJson<any[]>('TAILORING_APPOINTMENTS_ALL', []);
     return res.json({
       ok: true,
@@ -151,6 +174,16 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
     };
     all.unshift(appt);
     await writeJson('TAILORING_APPOINTMENTS_ALL', 'TAILORING_APPOINTMENT', 'In-Store Measurement Appointments', all);
+    void notifyTailoringAppointment({
+      appointmentId: appt.appointmentId,
+      action: 'CREATED',
+      customerName: appt.customerName,
+      customerPhone: appt.phone,
+      appointmentDate: appt.preferredDate,
+      timeSlot: appt.preferredTimeRange,
+      status: appt.status,
+      revision: appt.createdAt,
+    }).catch(() => {});
     return res.status(201).json({ ok: true, appointment: appt });
   });
 
@@ -164,9 +197,27 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
     const all = await readJson<any[]>('TAILORING_APPOINTMENTS_ALL', []);
     const idx = all.findIndex((a) => a.appointmentId === id);
     if (idx < 0) return res.status(404).json({ error: 'Appointment not found.' });
-    all[idx] = { ...all[idx], status, staffNote: req.body?.staffNote || all[idx].staffNote, updatedAt: new Date().toISOString() };
+    const updatedAppt = { ...all[idx], status, staffNote: req.body?.staffNote || all[idx].staffNote, updatedAt: new Date().toISOString() };
+    all[idx] = updatedAppt;
     await writeJson('TAILORING_APPOINTMENTS_ALL', 'TAILORING_APPOINTMENT', 'In-Store Measurement Appointments', all, 'STAFF');
-    return res.json({ ok: true, appointment: all[idx] });
+    if (['CONFIRMED', 'RESCHEDULE_REQUESTED', 'CANCELLED'].includes(status)) {
+      const actionMap: Record<string, 'CONFIRMED' | 'RESCHEDULED' | 'CANCELLED'> = {
+        CONFIRMED: 'CONFIRMED',
+        RESCHEDULE_REQUESTED: 'RESCHEDULED',
+        CANCELLED: 'CANCELLED',
+      };
+      void notifyTailoringAppointment({
+        appointmentId: updatedAppt.appointmentId,
+        action: actionMap[status],
+        customerName: updatedAppt.customerName,
+        customerPhone: updatedAppt.phone,
+        appointmentDate: updatedAppt.preferredDate,
+        timeSlot: updatedAppt.preferredTimeRange,
+        status: updatedAppt.status,
+        revision: updatedAppt.updatedAt,
+      }).catch(() => {});
+    }
+    return res.json({ ok: true, appointment: updatedAppt });
   });
 
   // ── 3. COMMERCE TAILORING REQUESTS & QUOTATION WORKFLOW (PAYMENT ON HOLD) ─
@@ -220,10 +271,12 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
     return res.status(201).json({ ok: true, request: requestRecord });
   });
 
-  router.get('/public/tailoring/requests', noCache, async (req: Request, res: Response) => {
+  router.get('/public/tailoring/requests', requireAuth, noCache, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
-    const phone = String(req.query.phone || '').replace(/\D/g, '').slice(-10);
-    if (!phone || phone.length < 10) return res.status(400).json({ error: 'Valid 10-digit phone is required.' });
+    const phone = await resolveAuthorizedTailoringPhone(req);
+    if (!phone || phone.length < 10) {
+      return res.status(403).json({ error: 'Verified customer session with registered phone is required.' });
+    }
     const all = await readJson<any[]>('COMMERCE_TAILORING_REQUESTS', []);
     return res.json({
       ok: true,
@@ -231,14 +284,180 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
     });
   });
 
-  router.get('/public/tailoring/requests/:requestId', noCache, async (req: Request, res: Response) => {
+  router.get('/public/tailoring/requests/:requestId', requireAuth, noCache, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const requestId = String(req.params.requestId || '').trim();
     const all = await readJson<any[]>('COMMERCE_TAILORING_REQUESTS', []);
     const found = all.find((r) => r.requestId === requestId);
     if (!found) return res.status(404).json({ error: 'Tailoring request not found.' });
+    if (req.user?.role === 'CUSTOMER') {
+      const phone = await resolveAuthorizedTailoringPhone(req);
+      if (!phone || !String(found.phone || '').replace(/\D/g, '').endsWith(phone)) {
+        return res.status(403).json({ error: 'Forbidden' });
+      }
+    }
     return res.json({ ok: true, request: found });
   });
+
+  // ── 3B. WORKSTREAM H: CONFIGURABLE ADVANCE DEPOSIT & VERIFIED COMMERCE HANDOFF ─
+  router.post(
+    '/public/tailoring/requests/:requestId/pay-advance',
+    requireAuth,
+    noCache,
+    async (req: AuthenticatedRequest, res: Response) => {
+      if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+      const requestId = String(req.params.requestId || '').trim();
+      const rzpOrderId = String(req.body?.razorpay_order_id || '').trim();
+      const rzpPaymentId = String(req.body?.razorpay_payment_id || '').trim();
+      const rzpSignature = String(req.body?.razorpay_signature || '').trim();
+      if (!rzpOrderId || !rzpPaymentId || !rzpSignature) {
+        return res.status(400).json({ error: 'Verified Razorpay payment signature parameters are required.' });
+      }
+
+      const keySecret = process.env.RAZORPAY_KEY_SECRET;
+      if (!keySecret) {
+        return res.status(503).json({ ok: false, code: 'RAZORPAY_NOT_CONFIGURED', error: 'Razorpay keys not configured.' });
+      }
+      const expected = crypto.createHmac('sha256', keySecret).update(`${rzpOrderId}|${rzpPaymentId}`).digest('hex');
+      const expBuf = Buffer.from(expected, 'utf8');
+      const sigBuf = Buffer.from(rzpSignature, 'utf8');
+      if (expBuf.length !== sigBuf.length || !crypto.timingSafeEqual(expBuf, sigBuf)) {
+        return res.status(400).json({ error: 'Invalid payment signature.' });
+      }
+
+      const all = await readJson<any[]>('COMMERCE_TAILORING_REQUESTS', []);
+      const idx = all.findIndex((r) => r.requestId === requestId);
+      if (idx < 0) return res.status(404).json({ error: 'Tailoring request not found.' });
+      const reqRec = all[idx];
+      if (!reqRec.activeQuotation || reqRec.status !== 'APPROVED_AWAITING_PAYMENT') {
+        return res.status(400).json({ error: 'Tailoring quotation must be approved before advance payment.' });
+      }
+
+      const existingOrder = await prisma.commerceOrder.findUnique({ where: { idempotencyKey: rzpPaymentId } });
+      if (existingOrder) {
+        return res.json({ ok: true, deduplicated: true, orderId: existingOrder.orderId, request: reqRec });
+      }
+
+      const settings = await prisma.tailoringSettings.findUnique({ where: { key: 'GLOBAL' } }).catch(() => null);
+      const advancePercentage = Math.min(100, Math.max(10, Number(settings?.advancePercentage ?? 50)));
+      const totalQuotation = Number(reqRec.activeQuotation.totalQuotation || 0);
+      const advanceRequired = Math.max(1, Number(((totalQuotation * advancePercentage) / 100).toFixed(2)));
+      const remainingBalance = Math.max(0, Number((totalQuotation - advanceRequired).toFixed(2)));
+
+      const cleanPhone = String(reqRec.phone || '').replace(/\D/g, '').slice(-10);
+      let customer = cleanPhone ? await prisma.commerceCustomer.findUnique({ where: { primaryPhone: cleanPhone } }) : null;
+      if (!customer) {
+        customer = await prisma.commerceCustomer.create({
+          data: {
+            customerId: `CC-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+            customerName: reqRec.customerName || 'Tailoring Client',
+            primaryPhone: cleanPhone || `000${Date.now().toString().slice(-7)}`,
+            email: reqRec.email || null,
+            isActive: true,
+          },
+        });
+      }
+
+      const orderId = `ONL-${new Date().getFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+      const now = new Date().toISOString();
+      const created = await prisma.$transaction(async (tx) => {
+        const ord = await tx.commerceOrder.create({
+          data: {
+            orderId,
+            orderNumber: orderId,
+            idempotencyKey: rzpPaymentId,
+            customerId: customer!.customerId,
+            customerName: reqRec.customerName || customer!.customerName,
+            customerPhone: customer!.primaryPhone,
+            specialInstructions: `Tailoring Request ${requestId} (${advancePercentage}% Advance)`,
+            status: 'CONFIRMED',
+            paymentStatus: remainingBalance <= 0 ? 'PAID' : 'PARTIAL',
+            transferStatus: 'READY_FOR_HANDOFF',
+            totalAmount: totalQuotation,
+            advanceAmount: advanceRequired,
+            balanceAmount: remainingBalance,
+            items: {
+              create: [
+                {
+                  productId: null,
+                  garmentName: `Custom ${reqRec.garmentType}`,
+                  category: reqRec.garmentType,
+                  quantity: 1,
+                  unitPrice: totalQuotation,
+                  lineTotal: totalQuotation,
+                },
+              ],
+            },
+            payments: {
+              create: [
+                {
+                  paymentId: `PAY-ADV-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+                  amount: advanceRequired,
+                  method: 'RAZORPAY',
+                  gatewayRef: rzpPaymentId,
+                  status: 'CAPTURED',
+                },
+              ],
+            },
+          },
+        });
+        await tx.commerceOrderStatusHistory.create({
+          data: {
+            orderId: ord.orderId,
+            status: 'CONFIRMED',
+            changedBy: customer!.customerId,
+            note: `Custom tailoring advance (${advancePercentage}% = Rs. ${advanceRequired}) verified (${rzpPaymentId})`,
+          },
+        });
+        await tx.commerceRevenueLedger.create({
+          data: {
+            entryId: `REV-ADV-${ord.orderId}-${Date.now()}`,
+            orderId: ord.orderId,
+            grossAmount: advanceRequired,
+            taxAmount: 0,
+            netRevenue: advanceRequired,
+          },
+        });
+        return ord;
+      });
+
+      all[idx] = {
+        ...reqRec,
+        status: 'ADVANCE_PAID_READY_FOR_ERP',
+        paymentStatus: remainingBalance <= 0 ? 'PAID' : 'ADVANCE_PAID',
+        commerceOrderId: created.orderId,
+        advancePercentageApplied: advancePercentage,
+        advancePaidAmount: advanceRequired,
+        balanceAmount: remainingBalance,
+        updatedAt: now,
+      };
+      await writeJson('COMMERCE_TAILORING_REQUESTS', 'TAILORING_REQUESTS', 'Commerce Tailoring Requests', all, 'CUSTOMER');
+
+      void notifyPaymentReceipt({
+        orderId: created.orderId,
+        orderNumber: created.orderNumber,
+        paymentId: rzpPaymentId,
+        paymentStatus: 'VERIFIED',
+        paymentType: 'ADVANCE',
+        customerId: customer.customerId,
+        customerName: created.customerName,
+        customerPhone: customer.primaryPhone,
+        amountPaid: advanceRequired,
+        paymentMethod: 'RAZORPAY',
+        totalPaid: advanceRequired,
+        balanceDue: remainingBalance,
+      }).catch(() => {});
+
+      return res.json({
+        ok: true,
+        orderId: created.orderId,
+        advancePercentage,
+        advancePaidAmount: advanceRequired,
+        balanceAmount: remainingBalance,
+        request: all[idx],
+      });
+    },
+  );
 
   router.post('/public/tailoring/requests/:requestId/quotation-action', noCache, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });

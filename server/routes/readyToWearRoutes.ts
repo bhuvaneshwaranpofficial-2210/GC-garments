@@ -80,6 +80,10 @@ export function createReadyToWearRouter(isDbConnected: () => boolean): Router {
       }
 
       const unitPrice = Number(product.price || 0) + Number(matchingVariant?.priceAdjustment || 0);
+      if (unitPrice <= 0) {
+        hasBlockingError = true;
+        warnings.push(`${product.name} requires a custom quotation before checkout.`);
+      }
       const lineTotal = unitPrice * qty;
       subtotal += lineTotal;
 

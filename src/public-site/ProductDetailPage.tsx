@@ -161,17 +161,17 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const handleReviewSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setReviewMsg(null);
-    const token = localStorage.getItem('giriraj_public_token') || localStorage.getItem('giriraj_staff_token');
-    if (!token) {
-      setReviewMsg('Please sign in to your Customer Account to submit a review.');
-      return;
-    }
     const res = await fetch(`/api/catalog/${encodeURIComponent(productId)}/reviews`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify({ rating: reviewRating, title: reviewTitle, comment: reviewComment }),
     });
     const data = await res.json().catch(() => ({}));
+    if (res.status === 401 || res.status === 403) {
+      setReviewMsg('Please sign in to your Customer Account to submit a review.');
+      return;
+    }
     if (!res.ok) {
       setReviewMsg(data.error || 'Could not submit review.');
       return;
@@ -249,7 +249,9 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const unitPrice = Number(product.price || 0) + Number(activeVariant?.priceAdjustment || 0);
   const isOutOfStock = product.availability === 'OUT_OF_STOCK' || (activeVariant ? activeVariant.stock <= 0 : false);
   const isCustomQuote = unitPrice <= 0;
-  const variantNote = activeVariant ? `Size: ${activeVariant.size} · Color: ${activeVariant.color}` : '';
+  const variantNote = activeVariant
+    ? `SKU: ${activeVariant.sku} · Size: ${activeVariant.size} · Color: ${activeVariant.color}`
+    : '';
   const isWishlisted = wishlist.includes(product.id);
 
   const handleAdd = () => {

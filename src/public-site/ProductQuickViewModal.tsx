@@ -52,9 +52,12 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
         ? product.sizes
         : [];
 
+  const isCustomQuote = unitPrice <= 0;
+
   const handleAdd = () => {
-    if (isOutOfStock) return;
+    if (isOutOfStock || isCustomQuote) return;
     const notesParts: string[] = [];
+    if (activeVariant?.sku) notesParts.push(`SKU: ${activeVariant.sku}`);
     if (selectedSize) notesParts.push(`Size: ${selectedSize}`);
     if (activeVariant?.color) notesParts.push(`Colour: ${activeVariant.color}`);
     onAddToCart({ ...product, price: unitPrice }, notesParts.join(' · ') || undefined, quantity);
@@ -262,12 +265,20 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
               </div>
               <button
                 type="button"
-                disabled={isOutOfStock}
+                disabled={isOutOfStock || isCustomQuote}
                 onClick={handleAdd}
                 className="flex-1 py-3 px-4 bg-[#171717] hover:bg-[#0D0D0D] text-white text-xs font-semibold uppercase tracking-[0.16em] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
               >
                 {added ? <Check className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4" />}
-                <span>{isOutOfStock ? 'Out of Stock' : added ? 'Added to Bag' : 'Add to Bag'}</span>
+                <span>
+                  {isCustomQuote
+                    ? 'Custom Quote Only'
+                    : isOutOfStock
+                      ? 'Out of Stock'
+                      : added
+                        ? 'Added to Bag'
+                        : 'Add to Bag'}
+                </span>
               </button>
             </div>
             <button

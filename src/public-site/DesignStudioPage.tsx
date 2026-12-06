@@ -99,16 +99,9 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
   const [selectedWorkIds, setSelectedWorkIds] = useState<string[]>([]);
   const [designNotes, setDesignNotes] = useState('');
 
-  const authHeaders = () => {
-    const token =
-      localStorage.getItem('giriraj_public_token') ||
-      localStorage.getItem('giriraj_staff_token') ||
-      '';
-    return {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    };
-  };
+  const authHeaders = () => ({
+    'Content-Type': 'application/json',
+  });
 
   useEffect(() => {
     if (initialSection === 'my-designs') setActiveTab('SAVED');

@@ -8,6 +8,13 @@ import {
   verifyWhatsAppWebhookSignature,
   isWhatsAppProviderConfigured,
 } from '../services/whatsappBusinessService';
+import {
+  notifyOrderConfirmed,
+  notifyOrderDelivered,
+  notifyOrderDispatched,
+  notifyProductionProgress,
+  notifyReadyForPickup,
+} from '../services/whatsapp/whatsappOutboxService';
 import { calculateTailoringQuotation } from '../services/tailoringPricingService';
 import { selectChecklistTasksForOrder } from '../services/checklistCategoryService';
 import { buildOrderMilestones, validateMilestoneTransition } from '../services/milestoneService';
@@ -823,6 +830,70 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       });
 
       const updated = await findOrderById(order.id);
+
+      if (updated) {
+        const custName = updated.customer?.customerName || 'Valued Guest';
+        const custPhone = updated.customer?.primaryPhone || '';
+        const custId = updated.customer?.customerId || '';
+        const orderNo = updated.customer?.billNumber || updated.id;
+        const deliveryMode: 'STORE_PICKUP' | 'COURIER' =
+          updated.orderSource === 'ONLINE' || Boolean(String(note || '').trim())
+            ? 'COURIER'
+            : 'STORE_PICKUP';
+        const garmentLabel = (updated.garmentQuantities || [])
+          .map((g: any) => `${g.label || g.category} (${g.quantity})`)
+          .join(', ') || updated.cuttingOrderType || 'Garments';
+
+        if (stage === 'PRODUCTION' && targetStatus !== 'REWORK') {
+          if (targetStatus === 'CUTTING') {
+            void notifyProductionProgress({
+              orderId: updated.id,
+              orderNumber: orderNo,
+              customerId: custId,
+              customerName: custName,
+              customerPhone: custPhone,
+              garmentSummary: garmentLabel,
+              milestoneKey: 'PRODUCTION_STARTED',
+              milestoneLabel: 'Cutting Started',
+            }).catch(() => {});
+          } else if (targetStatus === 'AWAITING_STITCHING') {
+            void notifyProductionProgress({
+              orderId: updated.id,
+              orderNumber: orderNo,
+              customerId: custId,
+              customerName: custName,
+              customerPhone: custPhone,
+              garmentSummary: garmentLabel,
+              milestoneKey: 'CUTTING_COMPLETED',
+              milestoneLabel: 'Cutting Completed & Stitching Scheduled',
+            }).catch(() => {});
+          } else if (targetStatus === 'QC_APPROVED') {
+            void notifyReadyForPickup({ ...(updated as any), deliveryMode }).catch(() => {});
+          }
+        } else if (stage === 'FULFILLMENT') {
+          if (targetStatus === 'DISPATCHED') {
+            void notifyOrderDispatched({
+              orderId: updated.id,
+              orderNumber: orderNo,
+              customerId: custId,
+              customerName: custName,
+              customerPhone: custPhone,
+              dispatchDate: new Date().toISOString().slice(0, 10),
+              deliveryMode,
+              trackingDetails: String(note || ''),
+            }).catch(() => {});
+          } else if (targetStatus === 'DELIVERED') {
+            void notifyOrderDelivered({
+              orderId: updated.id,
+              orderNumber: orderNo,
+              customerId: custId,
+              customerName: custName,
+              customerPhone: custPhone,
+            }).catch(() => {});
+          }
+        }
+      }
+
       res.json({ order: updated, transition: entry });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -1447,6 +1518,16 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         }).catch(() => {});
       }
 
+      void notifyOrderConfirmed({
+        orderId,
+        orderNumber: billNumber,
+        customerId: effectiveCustomerId,
+        customerName: String(customerName).trim(),
+        customerPhone: String(primaryPhone).trim(),
+        garmentSummary: quote.garmentName || 'Custom Tailoring',
+        sourceTag: 'TAILORING_ONLINE',
+      }).catch(() => {});
+
       res.status(201).json({ ok: true, orderId, billNumber, quote });
     } catch (error: any) {
       res.status(400).json({ ok: false, error: error.message || 'Unable to create tailoring order.' });
@@ -1731,19 +1812,70 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         include: { items: { select: { id: true } } },
       });
 
-      if (!order) {
+      if (order) {
+        return res.json({
+          source: 'ERP',
+          orderId: order.id,
+          billNumber: order.billNumber || order.id,
+          status: order.status || 'Confirmed',
+          productionStatus: order.productionStatus || null,
+          fulfillmentStatus: order.fulfillmentStatus || null,
+          orderDate: order.orderDateStr || null,
+          dueDate: order.dueDateStr || null,
+          itemCount: order.items.length,
+        });
+      }
+
+      const commerceOrder = await prisma.commerceOrder.findFirst({
+        where: { OR: [{ orderId: q }, { orderNumber: q }] },
+        include: {
+          items: { select: { id: true } },
+          statusHistory: {
+            orderBy: { createdAt: 'desc' },
+            take: 8,
+            select: { fromState: true, toState: true, actor: true, note: true, createdAt: true },
+          },
+        },
+      });
+
+      if (!commerceOrder) {
         return res.status(404).json({ error: 'No order found matching that Order ID or Bill Number.' });
       }
 
-      res.json({
-        orderId: order.id,
-        billNumber: order.billNumber || order.id,
-        status: order.status || 'Confirmed',
-        productionStatus: order.productionStatus || null,
-        fulfillmentStatus: order.fulfillmentStatus || null,
-        orderDate: order.orderDateStr || null,
-        dueDate: order.dueDateStr || null,
-        itemCount: order.items.length,
+      const shipment = await prisma.commerceShipment
+        .findFirst({
+          where: { orderId: commerceOrder.orderId },
+          orderBy: { createdAt: 'desc' },
+          select: { fulfillmentStatus: true, carrier: true, trackingNumber: true, updatedAt: true },
+        })
+        .catch(() => null);
+
+      return res.json({
+        source: 'COMMERCE',
+        orderType: 'ONLINE_COMMERCE',
+        orderId: commerceOrder.orderId,
+        orderNumber: commerceOrder.orderNumber,
+        billNumber: commerceOrder.orderNumber,
+        status: commerceOrder.status,
+        paymentStatus: commerceOrder.paymentStatus,
+        productionStatus: commerceOrder.productionStatus || null,
+        fulfillmentStatus: shipment?.fulfillmentStatus || null,
+        orderDate: commerceOrder.createdAt ? commerceOrder.createdAt.toISOString().slice(0, 10) : null,
+        dueDate: commerceOrder.deliveryDate ? commerceOrder.deliveryDate.toISOString().slice(0, 10) : null,
+        itemCount: commerceOrder.items.length,
+        shipment: shipment
+          ? {
+              status: shipment.fulfillmentStatus,
+              carrier: shipment.carrier,
+              trackingNumber: shipment.trackingNumber,
+            }
+          : null,
+        milestones: commerceOrder.statusHistory.map((h) => ({
+          status: h.toState,
+          fromStatus: h.fromState,
+          note: h.note,
+          createdAt: h.createdAt,
+        })),
       });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -2843,7 +2975,10 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   router.post('/webhooks/whatsapp', async (req: Request, res: Response) => {
     const sig = req.header('x-hub-signature-256');
     if (process.env.WHATSAPP_APP_SECRET) {
-      const rawBody = JSON.stringify(req.body || {});
+      const rawBody =
+        typeof (req as any).rawBody === 'string'
+          ? (req as any).rawBody
+          : JSON.stringify(req.body || {});
       if (!verifyWhatsAppWebhookSignature(rawBody, sig)) {
         return res.status(401).json({ error: 'Invalid webhook signature' });
       }

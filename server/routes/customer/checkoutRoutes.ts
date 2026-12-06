@@ -2,7 +2,9 @@ import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import { prisma } from '../../prisma';
 import { requireCommerceOrErpStaff } from '../../middleware/commerceAuth';
+import { notifyOrderConfirmed } from '../../services/whatsapp/whatsappOutboxService';
 import {
+  applyOrderInventoryAndLedgerTx,
   noCache,
   readJson,
   writeJson,
@@ -91,6 +93,14 @@ export function registerCheckoutRoutes(router: Router, isDbConnected: () => bool
     return res.json({ ok: true, pincode: list[idx] });
   });
 
+  router.delete('/commerce/admin/serviceable-pincodes/:pinCode', requireCommerceOrErpStaff, noCache, async (req, res) => {
+    const pinCode = String(req.params.pinCode || '').trim();
+    const list = await readJson<any[]>('COMMERCE_SERVICEABLE_PINCODES', DEFAULT_PINCODES);
+    const next = list.filter((p) => String(p.pinCode) !== pinCode);
+    await writeJson('COMMERCE_SERVICEABLE_PINCODES', 'SERVICEABILITY', 'Serviceable PIN Codes', next, 'COMMERCE_ADMIN');
+    return res.json({ ok: true, pincodes: next });
+  });
+
   router.get('/commerce/admin/cod-config', requireCommerceOrErpStaff, noCache, async (_req, res) => {
     const config = await readJson('COMMERCE_COD_CONFIG', DEFAULT_COD_CONFIG);
     return res.json({ ok: true, config });
@@ -161,32 +171,77 @@ export function registerCheckoutRoutes(router: Router, isDbConnected: () => bool
     }
 
     const orderId = `ONL-${new Date().getFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-    const created = await prisma.commerceOrder.create({
-      data: {
-        orderId,
-        orderNumber: orderId,
-        idempotencyKey: idemKey || undefined,
-        customerId: customer.customerId,
-        customerName,
-        customerPhone: customer.primaryPhone,
-        specialInstructions: String(req.body?.deliveryAddress || ''),
-        status: 'NEW',
-        paymentStatus: 'PENDING',
-        totalAmount: total,
-        advanceAmount: 0,
-        balanceAmount: total,
-        items: {
-          create: (check.verifiedItems || []).map((it: any) => ({
-            productId: it.productId,
-            garmentName: `${it.name} (${it.size}${it.color ? ` / ${it.color}` : ''})`,
-            category: it.category,
-            quantity: it.quantity,
-            unitPrice: it.unitPrice,
-            lineTotal: it.lineTotal,
-          })),
-        },
-      },
-    });
+    let created: any;
+    try {
+      created = await prisma.$transaction(async (tx) => {
+        const ord = await tx.commerceOrder.create({
+          data: {
+            orderId,
+            orderNumber: orderId,
+            idempotencyKey: idemKey || undefined,
+            customerId: customer!.customerId,
+            customerName,
+            customerPhone: customer!.primaryPhone,
+            specialInstructions: String(req.body?.deliveryAddress || ''),
+            attributionSource: req.body?.attribution?.source ? String(req.body.attribution.source).slice(0, 64) : null,
+            attributionMedium: req.body?.attribution?.medium ? String(req.body.attribution.medium).slice(0, 64) : null,
+            attributionCampaign: req.body?.attribution?.campaign
+              ? String(req.body.attribution.campaign).slice(0, 120)
+              : null,
+            landingPage: req.body?.attribution?.landingPage ? String(req.body.attribution.landingPage).slice(0, 255) : null,
+            status: 'NEW',
+            paymentStatus: 'PENDING',
+            totalAmount: total,
+            advanceAmount: 0,
+            balanceAmount: total,
+            items: {
+              create: (check.verifiedItems || []).map((it: any) => ({
+                productId: it.productId,
+                garmentName: `${it.name} (${it.size}${it.color ? ` / ${it.color}` : ''})`,
+                category: it.category,
+                quantity: it.quantity,
+                unitPrice: it.unitPrice,
+                lineTotal: it.lineTotal,
+              })),
+            },
+          },
+        });
+        await applyOrderInventoryAndLedgerTx(tx, {
+          orderId: ord.orderId,
+          orderStatus: 'NEW',
+          paymentStatus: 'PENDING',
+          total,
+          customerName,
+          customerPhone: customer!.primaryPhone,
+          deliveryAddress: String(req.body?.deliveryAddress || ''),
+          pinCode: String(req.body?.pinCode || ''),
+          pinMatch: check.pinMatch,
+          verifiedItems: check.verifiedItems || [],
+          actor: customer!.customerId,
+          statusNote: 'COD order placed',
+        });
+        return ord;
+      });
+    } catch (err: any) {
+      if (String(err?.message || '').startsWith('CONCURRENT_OUT_OF_STOCK:')) {
+        return res.status(409).json({
+          ok: false,
+          code: 'INSUFFICIENT_STOCK',
+          error: `Insufficient stock for ${String(err.message).split(':')[1] || 'selected item'}.`,
+        });
+      }
+      throw err;
+    }
+    void notifyOrderConfirmed({
+      orderId: created.orderId,
+      orderNumber: created.orderNumber,
+      customerId: customer.customerId,
+      customerName,
+      customerPhone: customer.primaryPhone,
+      garmentSummary: (check.verifiedItems || []).map((it: any) => `${it.name} x${it.quantity}`).join(', '),
+      sourceTag: 'COMMERCE_COD',
+    }).catch(() => {});
+
     return res.status(201).json({ ok: true, orderId: created.orderId, paymentStatus: 'PENDING', totalAmount: total });
   });
 }

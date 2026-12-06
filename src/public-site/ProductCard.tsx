@@ -112,7 +112,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   const handleQuickAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!onAddToCart || isOutOfStock) return;
+    if (!onAddToCart || isOutOfStock || price <= 0) return;
     const note = selectedColor ? `Colour: ${selectedColor}` : undefined;
     onAddToCart(product, note, 1);
     setAdded(true);
@@ -214,7 +214,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               <span>Quick View</span>
             </button>
           )}
-          {onAddToCart && !isOutOfStock && (
+          {onAddToCart && !isOutOfStock && price > 0 && (
             <button
               type="button"
               onClick={handleQuickAdd}
