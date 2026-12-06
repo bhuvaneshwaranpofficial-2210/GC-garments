@@ -1,23 +1,58 @@
-/* GIRIRAJ CITY GARMENTS — PUBLIC STOREFRONT THEME (inherits tokens from src/styles/tokens.css) */
+/* GIRIRAJ CITY GARMENTS — UNIFIED CUSTOMER DESIGN SYSTEM (STITCH SOURCE OF TRUTH)
+ * Scoped strictly to .luxury-root so ERP screens & src/styles/tokens.css remain untouched.
+ */
 
 .luxury-root {
+  --gcg-cream: #EEEAE1;
+  --gcg-text-secondary: #6E6A63;
+  --gcg-border: #E5E0D5;
+  --gcg-border-strong: #D4CEC0;
+
+  /* Typography Separation: EB Garamond (Headings) + DM Sans (Body, Forms, Prices, Buttons) */
+  --gcg-font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Strict Radius Scale (6-8px controls/buttons, 8-12px cards, 12-16px panels/modals) */
+  --gcg-radius-control: 6px;
+  --gcg-radius-btn: 8px;
+  --gcg-radius-card: 10px;
+  --gcg-radius-panel: 14px;
+  --gcg-radius-modal: 16px;
+
+  --gcg-max-width: 1440px;
+  --gcg-transition: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+
   background-color: var(--gcg-ivory);
   color: var(--gcg-text);
-  font-family: var(--gcg-font-sans);
+  font-family: var(--gcg-font-sans) !important;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
-.luxury-root h1,
-.luxury-root h2,
-.luxury-root h3,
 .font-luxury-serif {
   font-family: var(--gcg-font-serif);
   letter-spacing: -0.015em;
 }
 
-.font-luxury-sans {
-  font-family: var(--gcg-font-sans);
+.luxury-root h1,
+.luxury-root h2,
+.luxury-root h3,
+.luxury-root .font-luxury-serif {
+  font-family: var(--gcg-font-serif) !important;
+  letter-spacing: -0.015em;
+}
+
+.font-luxury-sans,
+.luxury-root :where(p, span, a, li, label, td, th):not(.font-luxury-serif),
+.luxury-root input,
+.luxury-root select,
+.luxury-root textarea,
+.luxury-root button {
+  font-family: var(--gcg-font-sans) !important;
+}
+
+.luxury-price {
+  font-family: var(--gcg-font-sans) !important;
+  font-variant-numeric: tabular-nums;
 }
 
 .luxury-container {
@@ -35,18 +70,36 @@
   }
 }
 
+/* Selective Glassmorphism (Sticky Header & Subtle Overlays) */
+.glass-luxury {
+  background-color: rgba(247, 245, 239, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.glass-luxury-dark {
+  background-color: rgba(13, 13, 13, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Core Reusable Controls */
 .btn-luxury-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   background-color: var(--gcg-black);
   color: var(--gcg-white);
   font-family: var(--gcg-font-sans);
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  min-height: var(--button-height, 42px);
-  padding: var(--button-padding-y, 11px) var(--button-padding-x, 20px);
+  min-height: 44px;
+  padding: 0.6875rem 1.375rem;
   border: 1px solid var(--gcg-black);
-  border-radius: var(--button-radius, 6px);
+  border-radius: var(--gcg-radius-btn);
   transition: background-color var(--gcg-transition), border-color var(--gcg-transition), transform var(--gcg-transition);
   cursor: pointer;
 }
@@ -56,23 +109,34 @@
   border-color: var(--gcg-deep-black);
 }
 
-.btn-luxury-primary:focus-visible {
+.btn-luxury-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-luxury-primary:focus-visible,
+.btn-luxury-secondary:focus-visible,
+.btn-luxury-champagne:focus-visible {
   outline: 2px solid var(--gcg-champagne);
   outline-offset: 2px;
 }
 
 .btn-luxury-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   background-color: transparent;
   color: var(--gcg-black);
   font-family: var(--gcg-font-sans);
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  min-height: var(--button-height, 42px);
-  padding: var(--button-padding-y, 11px) var(--button-padding-x, 20px);
+  min-height: 44px;
+  padding: 0.6875rem 1.375rem;
   border: 1px solid var(--gcg-black);
-  border-radius: var(--button-radius, 6px);
+  border-radius: var(--gcg-radius-btn);
   transition: background-color var(--gcg-transition), color var(--gcg-transition), border-color var(--gcg-transition);
   cursor: pointer;
 }
@@ -83,33 +147,86 @@
   color: var(--gcg-white);
 }
 
+.btn-luxury-champagne {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background-color: var(--gcg-champagne);
+  color: var(--gcg-deep-black);
+  font-family: var(--gcg-font-sans);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  min-height: 44px;
+  padding: 0.6875rem 1.375rem;
+  border: 1px solid var(--gcg-champagne);
+  border-radius: var(--gcg-radius-btn);
+  transition: filter var(--gcg-transition);
+  cursor: pointer;
+}
+
+.btn-luxury-champagne:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
 .input-luxury {
   background-color: var(--gcg-white);
-  border: 1px solid var(--input-border, var(--gcg-border));
+  border: 1px solid var(--gcg-border-strong);
   color: var(--gcg-text);
   font-family: var(--gcg-font-sans);
   font-size: 0.9375rem;
-  min-height: var(--input-height, 42px);
-  padding: 0 var(--input-padding-x, 13px);
-  border-radius: var(--input-radius, 6px);
-  transition: border-color var(--gcg-transition);
+  min-height: 44px;
+  padding: 0 0.875rem;
+  border-radius: var(--gcg-radius-control);
+  transition: border-color var(--gcg-transition), box-shadow var(--gcg-transition);
 }
 
 .input-luxury:focus {
   outline: none;
   border-color: var(--gcg-black);
+  box-shadow: 0 0 0 3px rgba(200, 184, 138, 0.25);
 }
 
 .card-luxury {
   background-color: var(--gcg-white);
   border: 1px solid var(--gcg-border);
-  border-radius: var(--card-radius, 8px);
+  border-radius: var(--gcg-radius-card);
+}
+
+.panel-luxury {
+  background-color: var(--gcg-white);
+  border: 1px solid var(--gcg-border);
+  border-radius: var(--gcg-radius-panel);
+}
+
+.bento-luxury {
+  background-color: var(--gcg-cream);
+  border: 1px solid var(--gcg-border);
+  border-radius: var(--gcg-radius-panel);
+}
+
+.modal-luxury {
+  background-color: var(--gcg-white);
+  border: 1px solid var(--gcg-border);
+  border-radius: var(--gcg-radius-modal);
+}
+
+/* Subtle custom horizontal scrollbar hiding for filter tabs */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .luxury-root *,
   .btn-luxury-primary,
   .btn-luxury-secondary,
+  .btn-luxury-champagne,
   .input-luxury {
     transition: none !important;
     animation: none !important;

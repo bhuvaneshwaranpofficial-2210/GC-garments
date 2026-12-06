@@ -179,7 +179,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
 
   return (
     <header
-      className="sticky top-0 z-50 bg-[#F7F5EF] border-b border-[#E8E4DC]"
+      className="sticky top-0 z-50 glass-luxury border-b border-[#E5E0D5]"
       onMouseLeave={() => setMegaMenuOpen(false)}
     >
       {/* TIER 1: DEEP BLACK UTILITY BAR */}
@@ -510,7 +510,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
 
       {/* MOBILE DRAWER */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-[#F7F5EF] border-t border-[#E8E4DC] px-5 py-4 space-y-1 max-h-[80vh] overflow-y-auto">
+        <div className="lg:hidden glass-luxury border-t border-[#E5E0D5] px-5 py-4 space-y-1.5 max-h-[80vh] overflow-y-auto">
           <form onSubmit={handleSearchSubmit} className="pb-3">
             <div className="relative flex items-center">
               <Search className="w-4 h-4 text-[#777777] absolute left-3.5" />
@@ -519,7 +519,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search for styles..."
-                className="w-full pl-10 pr-4 py-2 text-xs bg-white border border-[#E8E4DC] rounded-[6px] focus:outline-none focus:border-[#C8B88A]"
+                className="w-full min-h-[44px] pl-10 pr-4 py-2 text-xs bg-white border border-[#E5E0D5] rounded-[8px] focus:outline-none focus:border-[#C8B88A]"
               />
             </div>
           </form>
@@ -528,7 +528,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
               key={link.id}
               type="button"
               onClick={() => handleNav(link.id)}
-              className={`block w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg ${
+              className={`block w-full min-h-[44px] text-left px-3.5 py-2.5 font-luxury-serif text-[17px] rounded-[8px] transition-colors ${
                 activePage === link.id
                   ? 'bg-[#EEEAE1] text-[#171717] font-semibold border-l-2 border-[#C8B88A]'
                   : 'text-[#242424] hover:bg-white'
@@ -540,7 +540,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
           <button
             type="button"
             onClick={() => handleNav('BULK')}
-            className={`block w-full text-left px-3 py-2.5 text-sm font-medium rounded-lg ${
+            className={`block w-full min-h-[44px] text-left px-3.5 py-2.5 font-luxury-serif text-[17px] rounded-[8px] transition-colors ${
               activePage === 'BULK'
                 ? 'bg-[#EEEAE1] text-[#171717] font-semibold border-l-2 border-[#C8B88A]'
                 : 'text-[#242424] hover:bg-white'
@@ -548,35 +548,35 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
           >
             Bulk Orders
           </button>
-          <div className="pt-2 border-t border-[#E8E4DC] mt-2">
+          <div className="pt-2.5 border-t border-[#E5E0D5] mt-2">
             <p className="px-3 py-1 text-[10px] uppercase tracking-[0.18em] text-[#777777] font-semibold">
               Shop By Category
             </p>
-            <div className="grid grid-cols-2 gap-1 pt-1">
+            <div className="grid grid-cols-2 gap-1.5 pt-1.5">
               {megaCategories.map((cat) => (
                 <button
                   key={cat.name}
                   type="button"
                   onClick={() => handleCategoryRibbon(cat.name)}
-                  className="text-left px-3 py-2 text-xs text-[#242424] hover:bg-white rounded"
+                  className="text-left min-h-[40px] px-3 py-2 text-xs text-[#242424] bg-white/70 hover:bg-white border border-[#E5E0D5]/70 rounded-[8px] transition-colors"
                 >
                   {cat.name}
                 </button>
               ))}
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-2 pt-3 border-t border-[#E8E4DC] mt-2">
+          <div className="grid grid-cols-2 gap-2 pt-3 border-t border-[#E5E0D5] mt-2">
             <button
               type="button"
               onClick={() => handleNav('ACCOUNT')}
-              className="px-3 py-2 text-xs font-medium text-[#171717] bg-white border border-[#E8E4DC] rounded-lg"
+              className="min-h-[44px] px-3 py-2 text-xs font-semibold text-[#171717] bg-white border border-[#E5E0D5] rounded-[8px] hover:border-[#171717] transition-colors"
             >
               My Account
             </button>
             <button
               type="button"
               onClick={() => handleNav('TRACKING')}
-              className="px-3 py-2 text-xs font-medium text-[#171717] bg-white border border-[#E8E4DC] rounded-lg"
+              className="min-h-[44px] px-3 py-2 text-xs font-semibold text-[#171717] bg-white border border-[#E5E0D5] rounded-[8px] hover:border-[#171717] transition-colors"
             >
               Track Order
             </button>
@@ -587,7 +587,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
               setMobileMenuOpen(false);
               onOpenAdmin();
             }}
-            className="w-full text-left px-3 py-2.5 text-xs font-medium text-[#777777] bg-white border border-[#E8E4DC] rounded-lg flex items-center gap-2 mt-2"
+            className="w-full min-h-[44px] text-left px-3.5 py-2.5 text-xs font-medium text-[#777777] bg-white border border-[#E5E0D5] rounded-[8px] flex items-center gap-2 mt-2 hover:border-[#171717] transition-colors"
           >
             <Shield className="w-4 h-4 text-[#C8B88A]" />
             <span>Staff / Admin Portal</span>

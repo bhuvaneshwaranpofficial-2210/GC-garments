@@ -524,7 +524,7 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
       </div>
 
       {initialDesignConfig && (
-        <div className="mb-6 bg-[#F7F5EF] border border-[#C8B88A] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="mb-6 rounded-[12px] bg-[#F7F5EF] border border-[#C8B88A] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#171717]">
               Design Studio Configuration Loaded
@@ -557,12 +557,12 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
             onClick={() => {
               if (idx + 1 < step) setStep(idx + 1);
             }}
-            className={`px-3.5 py-1.5 rounded-[5px] text-xs font-semibold whitespace-nowrap transition-colors ${
+            className={`px-3.5 py-1.5 rounded-[6px] text-xs font-semibold whitespace-nowrap transition-colors ${
               step === idx + 1
                 ? 'bg-[#171717] text-white'
                 : step > idx + 1
                 ? 'bg-[#EEEAE1] text-[#171717] cursor-pointer'
-                : 'bg-white border border-[#E8E4DC] text-[#777777]'
+                : 'bg-white border border-[#E5E0D5] text-[#777777]'
             }`}
           >
             {label}
@@ -571,13 +571,13 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
       </div>
 
       {error && (
-        <div className="mb-6 p-4 rounded-[8px] bg-[#F7F5EF] border border-[#171717] text-red-800 text-sm font-medium flex items-center gap-2">
+        <div className="mb-6 p-4 rounded-[10px] bg-[#F7F5EF] border border-[#171717] text-red-800 text-sm font-medium flex items-center gap-2">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      <div className="bg-white rounded-[8px] border border-[#E8E4DC] p-6 sm:p-8 shadow-sm">
+      <div className="panel-luxury rounded-[14px] border border-[#E5E0D5] p-6 sm:p-8 shadow-sm">
         {/* STEP 1 — Select Garment */}
         {step === 1 && (
           <div className="space-y-4">
@@ -588,10 +588,10 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
                   key={opt}
                   type="button"
                   onClick={() => setGarment(opt)}
-                  className={`p-4 rounded-[8px] border text-left flex items-center justify-between cursor-pointer transition-colors ${
+                  className={`p-4 rounded-[10px] border text-left flex items-center justify-between cursor-pointer transition-colors ${
                     garment === opt
-                      ? 'border-[#171717] bg-[#171717]/5 font-semibold text-[#171717]'
-                      : 'border-[#E8E4DC] hover:border-[#242424]'
+                      ? 'border-[#171717] bg-[#F7F5EF] font-semibold text-[#171717]'
+                      : 'border-[#E5E0D5] hover:border-[#C8B88A]'
                   }`}
                 >
                   <div>

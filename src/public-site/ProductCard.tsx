@@ -121,14 +121,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     <article
-      className="group bg-[#FFFFFF] flex flex-col justify-between transition-all duration-300"
+      className="group card-luxury p-3 flex flex-col justify-between transition-all duration-300 hover:border-[#C8B88A]/80 hover:shadow-md"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
       {/* 1. 3:4 Portrait Image Container */}
       <div
         onClick={() => onOpenProduct(product.id)}
-        className="relative w-full aspect-[3/4] bg-[#F7F5EF] overflow-hidden border border-[#E8E4DC] group-hover:border-[#C8B88A]/70 transition-colors cursor-pointer"
+        className="relative w-full aspect-[3/4] rounded-[8px] bg-[#EEEAE1]/60 overflow-hidden border border-[#E5E0D5] cursor-pointer"
       >
         {primaryImage && !imgError ? (
           <>
@@ -178,7 +178,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         {/* 2. Priority Badge */}
         {priorityBadge && (
           <span
-            className={`absolute top-2.5 left-2.5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] ${priorityBadge.tone}`}
+            className={`absolute top-2.5 left-2.5 px-2.5 py-1 rounded-[6px] text-[10px] font-semibold uppercase tracking-[0.12em] ${priorityBadge.tone}`}
           >
             {priorityBadge.label}
           </span>
@@ -208,7 +208,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 e.stopPropagation();
                 onQuickView(product);
               }}
-              className="flex-1 py-2 px-2 bg-white/95 hover:bg-white text-[#242424] text-[10px] font-semibold uppercase tracking-[0.14em] border border-[#E8E4DC] hover:border-[#171717] inline-flex items-center justify-center gap-1 cursor-pointer"
+              className="flex-1 py-2 px-2.5 rounded-[6px] bg-white/95 backdrop-blur-sm hover:bg-white text-[#171717] text-[10px] font-semibold uppercase tracking-[0.12em] border border-[#E5E0D5] hover:border-[#171717] inline-flex items-center justify-center gap-1 cursor-pointer"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>Quick View</span>
@@ -219,7 +219,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               type="button"
               onClick={handleQuickAdd}
               aria-label="Add to bag"
-              className="px-3 py-2 bg-[#171717] hover:bg-[#0D0D0D] text-white text-[10px] font-semibold uppercase tracking-[0.14em] inline-flex items-center justify-center cursor-pointer"
+              className="px-3 py-2 rounded-[6px] bg-[#171717] hover:bg-[#0D0D0D] text-white text-[10px] font-semibold uppercase tracking-[0.12em] inline-flex items-center justify-center cursor-pointer"
             >
               {added ? <Check className="w-3.5 h-3.5" /> : <ShoppingBag className="w-3.5 h-3.5" />}
             </button>
@@ -245,25 +245,25 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       {/* 5-9. Product Information */}
       <div
         onClick={() => onOpenProduct(product.id)}
-        className="pt-3 pb-1 space-y-1 cursor-pointer"
+        className="pt-3 pb-0.5 space-y-1 cursor-pointer"
       >
-        <p className="text-[10px] uppercase tracking-[0.18em] text-[#171717] font-semibold truncate">
+        <p className="text-[10px] uppercase tracking-[0.16em] text-[#8E7945] font-semibold truncate">
           {product.category}
         </p>
-        <h3 className="text-sm sm:text-[15px] font-medium text-[#242424] group-hover:text-[#171717] transition-colors line-clamp-1">
+        <h3 className="font-luxury-serif text-[16px] sm:text-[17px] leading-snug text-[#171717] transition-colors line-clamp-1">
           {product.name}
         </h3>
 
-        <div className="flex flex-wrap items-baseline gap-2 pt-0.5 tabular-nums">
-          <span className="text-sm sm:text-[15px] font-semibold text-[#242424]">
+        <div className="flex flex-wrap items-baseline gap-2 pt-0.5 luxury-price">
+          <span className="text-sm sm:text-[15px] font-semibold text-[#171717]">
             {price > 0 ? `₹${price.toLocaleString('en-IN')}` : 'Custom Quote'}
           </span>
           {mrp > price && price > 0 && (
             <>
-              <span className="text-xs line-through text-[#777777]">
+              <span className="text-xs line-through text-[#6E6A63]">
                 ₹{mrp.toLocaleString('en-IN')}
               </span>
-              <span className="text-[10px] font-semibold text-[#171717]">
+              <span className="text-[10px] font-semibold text-[#8E7945]">
                 ({discountPct}% off)
               </span>
             </>

@@ -63,7 +63,7 @@ export const CollectionDetailPage: React.FC<CollectionDetailPageProps> = ({
         <button
           type="button"
           onClick={onBackToCollections}
-          className="px-6 py-2.5 bg-[#171717] text-white text-xs font-semibold uppercase tracking-widest cursor-pointer"
+          className="px-6 py-2.5 rounded-[8px] bg-[#171717] hover:bg-[#0D0D0D] text-white text-xs font-semibold uppercase tracking-widest cursor-pointer transition-colors"
         >
           Explore All Pieces
         </button>
@@ -125,7 +125,7 @@ export const CollectionDetailPage: React.FC<CollectionDetailPageProps> = ({
             <select
               value={availability}
               onChange={(e) => setAvailability(e.target.value as any)}
-              className="px-3 py-2 text-xs border border-[#E8E4DC] bg-white text-[#242424]"
+              className="px-3.5 py-2 text-xs rounded-[6px] border border-[#E5E0D5] bg-white text-[#242424] focus:outline-none focus:border-[#C8B88A]"
             >
               <option value="ALL">All Availability</option>
               <option value="IN_STOCK">Ready to Ship</option>
@@ -134,7 +134,7 @@ export const CollectionDetailPage: React.FC<CollectionDetailPageProps> = ({
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="px-3 py-2 text-xs border border-[#E8E4DC] bg-white text-[#242424]"
+              className="px-3.5 py-2 text-xs rounded-[6px] border border-[#E5E0D5] bg-white text-[#242424] focus:outline-none focus:border-[#C8B88A]"
             >
               <option value="featured">Featured Order</option>
               <option value="price_asc">Price: Low to High</option>

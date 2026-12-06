@@ -284,7 +284,7 @@ export const HomePage: React.FC<HomePageProps> = ({
               alt={`${heroData.eyebrow} — ${heroData.titleLine1} ${heroData.titleAccent}`}
               width={1480}
               height={520}
-              fetchPriority="high"
+              {...({ fetchpriority: 'high' } as any)}
               decoding="async"
               style={{ objectPosition: `${heroData.focalX ?? 60}% ${heroData.focalY ?? 20}%` }}
               onError={(e) => {
@@ -389,7 +389,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 sm:gap-3.5">
             {loadingConfig
               ? Array.from({ length: 8 }).map((_, idx) => (
-                  <div key={idx} className="rounded-lg overflow-hidden bg-[#EEEAE1] border border-[#E8E4DC]">
+                  <div key={idx} className="rounded-[12px] overflow-hidden bg-[#EEEAE1] border border-[#E5E0D5]">
                     <div className="aspect-[4/5] w-full bg-[#F7F5EF] animate-pulse" />
                     <div className="h-9 bg-[#EEEAE1] animate-pulse" />
                   </div>
@@ -399,7 +399,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     key={cat.title}
                     type="button"
                     onClick={() => (onSelectCategory ? onSelectCategory(cat.title) : onNavigate(cat.page))}
-                    className="group rounded-lg overflow-hidden bg-[#EEEAE1] border border-[#E8E4DC] hover:border-[#C8B88A] hover:shadow-md transition-all flex flex-col text-center cursor-pointer"
+                    className="group rounded-[12px] overflow-hidden bg-[#EEEAE1] border border-[#E5E0D5] hover:border-[#C8B88A] hover:shadow-md transition-all flex flex-col text-center cursor-pointer"
                   >
                     <div className="aspect-[4/5] w-full overflow-hidden bg-white">
                       <img
@@ -431,7 +431,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* 3. FOUR-COLUMN ATELIER SERVICE & TRUST STRIP */}
       <section className="bg-[#F7F5EF] pb-6">
         <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-[#EEEAE1] border border-[#E8E4DC] rounded-[8px] grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 md:divide-x divide-[#E8E4DC]">
+          <div className="bento-luxury border border-[#E5E0D5] rounded-[12px] grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 md:divide-x divide-[#E5E0D5]">
             <div className="py-5 px-4 flex items-center justify-center gap-3.5">
               <Gem className="w-7 h-7 stroke-[1.35] text-[#9E8B5B] shrink-0" />
               <div className="text-left leading-tight">
@@ -483,7 +483,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <div
                   key={col.id}
                   onClick={() => (onOpenCollection ? onOpenCollection(col.slug) : onNavigate('COLLECTIONS'))}
-                  className="group bg-white border border-[#E8E4DC] hover:border-[#171717] transition-colors overflow-hidden cursor-pointer flex flex-col justify-between"
+                  className="group card-luxury rounded-[12px] border border-[#E5E0D5] hover:border-[#C8B88A] transition-all overflow-hidden cursor-pointer flex flex-col justify-between"
                 >
                   <div className="relative aspect-[4/5] bg-[#EEEAE1] overflow-hidden">
                     {col.coverImage ? (
@@ -532,7 +532,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 className={`${ed.desktopVisible === false ? 'md:hidden' : ''} ${ed.mobileVisible === false ? 'hidden md:block' : ''}`}
               >
                 {ed.layoutType === 'SPLIT' ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center bg-[#F7F5EF] border border-[#E8E4DC]">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center bg-[#F7F5EF] border border-[#E5E0D5] rounded-[14px] overflow-hidden">
                     {ed.mainImage && (
                       <img src={ed.mainImage} alt={ed.altText || ed.heading} loading="lazy" className="w-full aspect-[4/5] object-cover" />
                     )}
@@ -543,7 +543,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       <button
                         type="button"
                         onClick={() => (ed.collectionSlug && onOpenCollection ? onOpenCollection(ed.collectionSlug) : onNavigate('SHOP'))}
-                        className="px-6 py-3 bg-[#171717] hover:bg-[#0D0D0D] text-white text-xs font-semibold uppercase tracking-[0.18em] inline-flex items-center gap-2 cursor-pointer"
+                        className="px-6 py-3 rounded-[8px] bg-[#171717] hover:bg-[#0D0D0D] text-white text-xs font-semibold uppercase tracking-[0.18em] inline-flex items-center gap-2 cursor-pointer transition-colors"
                       >
                         <span>{ed.ctaText || 'Explore Story'}</span>
                         <ArrowRight className="w-4 h-4 text-[#C8B88A]" />
@@ -551,7 +551,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <div className="relative bg-[#0D0D0D] text-white overflow-hidden">
+                  <div className="relative bg-[#0D0D0D] text-white rounded-[14px] overflow-hidden">
                     {ed.mainImage && (
                       <img src={ed.mainImage} alt={ed.altText || ed.heading} loading="lazy" className="w-full h-[380px] sm:h-[480px] object-cover opacity-55" />
                     )}
@@ -563,7 +563,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                         <button
                           type="button"
                           onClick={() => (ed.collectionSlug && onOpenCollection ? onOpenCollection(ed.collectionSlug) : onNavigate('SHOP'))}
-                          className="mt-2 px-6 py-3 bg-[#F7F5EF] text-[#171717] hover:bg-[#C8B88A] text-xs font-semibold uppercase tracking-[0.18em] inline-flex items-center gap-2 cursor-pointer transition-colors"
+                          className="mt-2 px-6 py-3 rounded-[8px] bg-[#F7F5EF] text-[#171717] hover:bg-[#C8B88A] text-xs font-semibold uppercase tracking-[0.18em] inline-flex items-center gap-2 cursor-pointer transition-colors"
                         >
                           <span>{ed.ctaText || 'Explore Story'}</span>
                           <ArrowRight className="w-4 h-4" />
@@ -684,7 +684,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </button>
               </div>
             </div>
-            <div className="bg-white border border-[#E8E4DC] rounded-[8px] p-7 sm:p-8 space-y-5 shadow-xs">
+            <div className="panel-luxury rounded-[14px] p-7 sm:p-8 space-y-5">
               <p className="text-[11px] uppercase tracking-[0.2em] text-[#C8B88A] font-semibold">
                 Bespoke Atelier Standards
               </p>
@@ -724,7 +724,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             Frequently Asked Questions
           </h2>
           {FAQS.map((faq, idx) => (
-            <div key={idx} className="border border-[#E8E4DC] rounded-[8px] bg-[#F7F5EF]/60 overflow-hidden">
+            <div key={idx} className="border border-[#E5E0D5] rounded-[10px] bg-[#F7F5EF]/70 overflow-hidden">
               <button
                 type="button"
                 onClick={() => setOpenFaq(openFaq === idx ? null : idx)}

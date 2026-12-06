@@ -47,7 +47,7 @@ export const TailoringLandingPage: React.FC<TailoringLandingPageProps> = ({
               <button
                 type="button"
                 onClick={() => onStartTailoring()}
-                className="px-6 py-3 rounded-[6px] bg-[#C8B88A] hover:bg-[#C8B88A] text-[#242424] text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
+                className="px-6 py-3 rounded-[8px] bg-[#C8B88A] hover:bg-[#D6C79E] text-[#171717] text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer transition-colors"
               >
                 <span>Start Custom Tailoring</span>
                 <ArrowRight className="w-4 h-4" />
@@ -55,7 +55,7 @@ export const TailoringLandingPage: React.FC<TailoringLandingPageProps> = ({
               <button
                 type="button"
                 onClick={onBookAppointment}
-                className="px-6 py-3 rounded-[6px] border border-[#C8B88A]/60 text-[#F7F5EF] hover:bg-white/10 text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
+                className="px-6 py-3 rounded-[8px] border border-[#C8B88A]/60 text-[#F7F5EF] hover:bg-white/10 text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer transition-colors"
               >
                 <Calendar className="w-4 h-4" />
                 <span>Book In-Store Measurement</span>
@@ -66,12 +66,12 @@ export const TailoringLandingPage: React.FC<TailoringLandingPageProps> = ({
             <img
               src="/assets/fashion/categories/cat-gagra-top.webp"
               alt="Custom Gagra Top Tailoring"
-              className="w-full aspect-[3/4] object-cover border border-[#C8B88A]/30"
+              className="w-full aspect-[3/4] object-cover rounded-[12px] border border-[#C8B88A]/30"
             />
             <img
               src="/assets/fashion/categories/cat-anarkali.webp"
               alt="Custom Anarkali Tailoring"
-              className="w-full aspect-[3/4] object-cover border border-[#C8B88A]/30 mt-6"
+              className="w-full aspect-[3/4] object-cover rounded-[12px] border border-[#C8B88A]/30 mt-6"
             />
           </div>
         </div>
@@ -92,7 +92,7 @@ export const TailoringLandingPage: React.FC<TailoringLandingPageProps> = ({
             { icon: <CheckCircle2 className="w-5 h-5 text-[#171717]" />, title: '5. Review & Submit', desc: 'Review every detail and submit your request for a unique tracking reference.' },
             { icon: <Calendar className="w-5 h-5 text-[#171717]" />, title: '6. Quotation Review', desc: 'Receive an itemised quotation from our studio and approve or request revisions in your account.' },
           ].map((step) => (
-            <div key={step.title} className="bg-white border border-[#E8E4DC] p-6 space-y-2.5">
+            <div key={step.title} className="panel-luxury rounded-[12px] border border-[#E5E0D5] p-6 space-y-2.5">
               {step.icon}
               <h3 className="font-luxury-serif text-xl text-[#242424]">{step.title}</h3>
               <p className="text-xs text-[#777777] leading-relaxed">{step.desc}</p>
@@ -119,7 +119,7 @@ export const TailoringLandingPage: React.FC<TailoringLandingPageProps> = ({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {garments.map((g) => (
-              <div key={g.garmentId || g.name} className="bg-white border border-[#E8E4DC] p-5 flex flex-col justify-between space-y-4">
+              <div key={g.garmentId || g.name} className="card-luxury rounded-[12px] border border-[#E5E0D5] p-5 flex flex-col justify-between space-y-4">
                 <div className="space-y-1.5">
                   <h3 className="font-luxury-serif text-xl text-[#242424]">{g.name}</h3>
                   {g.description && <p className="text-xs text-[#777777]">{g.description}</p>}

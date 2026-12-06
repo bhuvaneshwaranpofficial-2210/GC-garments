@@ -38,13 +38,13 @@ export const CollectionsDirectoryPage: React.FC<CollectionsDirectoryPageProps> =
 
   return (
     <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-14">
-      <div className="border-b border-[#E8E4DC] pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="border-b border-[#E5E0D5] pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <p className="text-[11px] uppercase tracking-[0.2em] text-[#777777] mb-2">
             Home / Collections
           </p>
           <h1 className="font-luxury-serif text-3xl sm:text-5xl text-[#242424] tracking-tight">
-            SIGNATURE COLLECTIONS
+            Signature Collections
           </h1>
           <p className="text-sm text-[#777777] mt-2 max-w-2xl">
             Explore eight foundational Indian women&apos;s fashion silhouettes — crafted as ready-to-wear styles or tailored to your personal measurements.
@@ -53,9 +53,9 @@ export const CollectionsDirectoryPage: React.FC<CollectionsDirectoryPageProps> =
         <button
           type="button"
           onClick={onBookTailoring}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[6px] bg-[#171717] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#0D0D0D] transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-[8px] bg-[#171717] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#0D0D0D] transition-colors cursor-pointer shrink-0"
         >
-          <Sparkles className="w-3.5 h-3.5" />
+          <Sparkles className="w-3.5 h-3.5 text-[#C8B88A]" />
           <span>Book Custom Tailoring</span>
         </button>
       </div>
@@ -69,7 +69,7 @@ export const CollectionsDirectoryPage: React.FC<CollectionsDirectoryPageProps> =
               e.preventDefault();
               onSelectCategory(col.category);
             }}
-            className="group bg-white border border-[#E8E4DC] hover:border-[#171717] transition-colors overflow-hidden flex flex-col"
+            className="group card-luxury rounded-[12px] border border-[#E5E0D5] hover:border-[#C8B88A] transition-all overflow-hidden flex flex-col"
           >
             <div className="aspect-[3/4] bg-[#F7F5EF] overflow-hidden">
               <img
@@ -107,7 +107,7 @@ export const CollectionsDirectoryPage: React.FC<CollectionsDirectoryPageProps> =
                   e.preventDefault();
                   onOpenCollection(c.slug);
                 }}
-                className="group bg-white border border-[#E8E4DC] hover:border-[#171717] p-6 space-y-3 transition-colors"
+                className="group card-luxury rounded-[12px] border border-[#E5E0D5] hover:border-[#C8B88A] p-6 space-y-3 transition-all"
               >
                 <h3 className="font-luxury-serif text-xl text-[#242424] group-hover:text-[#171717]">{c.name}</h3>
                 {c.description && <p className="text-xs text-[#777777] leading-relaxed">{c.description}</p>}

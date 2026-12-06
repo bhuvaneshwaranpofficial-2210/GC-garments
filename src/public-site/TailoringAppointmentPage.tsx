@@ -58,7 +58,7 @@ export const TailoringAppointmentPage: React.FC<TailoringAppointmentPageProps> =
   if (submittedAppt) {
     return (
       <div className="max-w-xl mx-auto px-4 py-14">
-        <div className="bg-white border border-[#E8E4DC] p-8 text-center space-y-4">
+        <div className="panel-luxury rounded-[14px] border border-[#E5E0D5] p-8 text-center space-y-4">
           <CheckCircle2 className="w-11 h-11 text-[#171717] mx-auto" />
           <p className="text-[11px] uppercase tracking-[0.2em] text-[#171717] font-semibold">
             Status: {submittedAppt.status}
@@ -86,10 +86,10 @@ export const TailoringAppointmentPage: React.FC<TailoringAppointmentPageProps> =
         <span>Back to Custom Tailoring</span>
       </button>
 
-      <form onSubmit={handleSubmit} className="bg-white border border-[#E8E4DC] p-6 sm:p-8 space-y-5">
+      <form onSubmit={handleSubmit} className="panel-luxury rounded-[14px] border border-[#E5E0D5] p-6 sm:p-8 space-y-5">
         <div className="space-y-1">
           <p className="text-[11px] uppercase tracking-[0.2em] text-[#171717] font-semibold flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5" />
+            <Calendar className="w-3.5 h-3.5 text-[#C8B88A]" />
             <span>In-Store Measurement Request</span>
           </p>
           <h1 className="font-luxury-serif text-3xl text-[#242424]">Request Measurement Appointment</h1>
@@ -99,7 +99,7 @@ export const TailoringAppointmentPage: React.FC<TailoringAppointmentPageProps> =
         </div>
 
         {error && (
-          <div className="p-3 bg-[#F7F5EF] border border-[#171717] text-red-800 text-xs flex items-center gap-2">
+          <div className="p-3 rounded-[8px] bg-[#F7F5EF] border border-[#171717] text-red-800 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -113,7 +113,7 @@ export const TailoringAppointmentPage: React.FC<TailoringAppointmentPageProps> =
               type="text"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
-              className="w-full px-3.5 py-2.5 border border-[#E8E4DC] text-sm"
+              className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#E5E0D5] text-sm focus:outline-none focus:border-[#C8B88A]"
             />
           </div>
           <div>
@@ -124,7 +124,7 @@ export const TailoringAppointmentPage: React.FC<TailoringAppointmentPageProps> =
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="10-digit mobile"
-              className="w-full px-3.5 py-2.5 border border-[#E8E4DC] text-sm"
+              className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#E5E0D5] text-sm focus:outline-none focus:border-[#C8B88A]"
             />
           </div>
           <div>
@@ -132,7 +132,7 @@ export const TailoringAppointmentPage: React.FC<TailoringAppointmentPageProps> =
             <select
               value={garmentType}
               onChange={(e) => setGarmentType(e.target.value)}
-              className="w-full px-3.5 py-2.5 border border-[#E8E4DC] text-sm bg-white"
+              className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#E5E0D5] text-sm bg-white focus:outline-none focus:border-[#C8B88A]"
             >
               {['Blouse', 'Long Dress', 'Kurthi / Tops', 'Anarkali / Frock', 'Bottom / Salwar', 'Saree Falls & Pico'].map((g) => (
                 <option key={g} value={g}>{g}</option>
@@ -146,7 +146,7 @@ export const TailoringAppointmentPage: React.FC<TailoringAppointmentPageProps> =
               type="date"
               value={preferredDate}
               onChange={(e) => setPreferredDate(e.target.value)}
-              className="w-full px-3.5 py-2.5 border border-[#E8E4DC] text-sm"
+              className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#E5E0D5] text-sm focus:outline-none focus:border-[#C8B88A]"
             />
           </div>
           <div className="sm:col-span-2">

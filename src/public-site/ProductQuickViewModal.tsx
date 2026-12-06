@@ -74,12 +74,12 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
       aria-label={`Quick view ${product.name}`}
     >
       <div
-        className="bg-[#FFFFFF] border border-[#E8E4DC] max-w-4xl w-full rounded-sm overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-12 max-h-[92vh] overflow-y-auto"
+        className="modal-luxury border border-[#E5E0D5] max-w-4xl w-full rounded-[16px] overflow-hidden shadow-2xl grid grid-cols-1 md:grid-cols-12 max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Left: Portrait Image & Thumbnails */}
         <div className="md:col-span-6 bg-[#F7F5EF] p-4 sm:p-6 flex flex-col gap-3">
-          <div className="relative aspect-[3/4] w-full bg-white overflow-hidden border border-[#E8E4DC]">
+          <div className="relative aspect-[3/4] w-full bg-white rounded-[10px] overflow-hidden border border-[#E5E0D5]">
             {activeImage ? (
               <img
                 src={activeImage}
@@ -108,8 +108,8 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                   key={url}
                   type="button"
                   onClick={() => setActiveImage(url)}
-                  className={`w-14 h-18 shrink-0 border overflow-hidden cursor-pointer ${
-                    activeImage === url ? 'border-[#171717] ring-1 ring-[#171717]' : 'border-[#E8E4DC]'
+                  className={`w-14 h-18 shrink-0 rounded-[6px] border overflow-hidden cursor-pointer ${
+                    activeImage === url ? 'border-[#171717] ring-1 ring-[#171717]' : 'border-[#E5E0D5]'
                   }`}
                 >
                   <img src={url} alt="" className="w-full h-full object-cover object-top" />
@@ -145,16 +145,16 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
             </div>
 
             <div className="flex items-baseline gap-2.5 pt-1">
-              <span className="text-xl font-bold text-[#242424] tabular-nums">
+              <span className="luxury-price text-xl font-bold text-[#242424]">
                 {unitPrice > 0 ? `₹${unitPrice.toLocaleString('en-IN')}` : 'Custom Quote'}
               </span>
               {mrp > unitPrice && unitPrice > 0 && (
-                <span className="text-sm line-through text-[#777777] tabular-nums">
+                <span className="luxury-price text-sm line-through text-[#777777]">
                   ₹{mrp.toLocaleString('en-IN')}
                 </span>
               )}
               {discountPct > 0 && (
-                <span className="text-xs font-bold text-[#171717] bg-[#F7F5EF] px-2 py-0.5 border border-[#C8B88A]/40">
+                <span className="text-xs font-bold text-[#171717] bg-[#F7F5EF] px-2 py-0.5 rounded-[6px] border border-[#C8B88A]/40">
                   {discountPct}% OFF
                 </span>
               )}
@@ -162,7 +162,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
 
             <div className="text-xs">
               <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-1 font-semibold uppercase tracking-wider text-[10px] border ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] font-semibold uppercase tracking-wider text-[10px] border ${
                   isOutOfStock
                     ? 'bg-red-50 text-red-800 border-red-200'
                     : 'bg-[#F7F5EF] text-[#171717] border-[#C8B88A]/40'
@@ -198,10 +198,10 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                         key={clr}
                         type="button"
                         onClick={() => idx >= 0 && setSelectedVariantIdx(idx)}
-                        className={`px-3 py-1.5 text-xs border cursor-pointer transition-colors ${
+                        className={`px-3 py-1.5 rounded-[6px] text-xs border cursor-pointer transition-colors ${
                           selected
                             ? 'border-[#171717] bg-[#171717] text-white font-semibold'
-                            : 'border-[#E8E4DC] bg-white text-[#242424] hover:border-[#171717]'
+                            : 'border-[#E5E0D5] bg-white text-[#242424] hover:border-[#171717]'
                         }`}
                       >
                         {clr}
@@ -230,10 +230,10 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                         );
                         if (idx >= 0) setSelectedVariantIdx(idx);
                       }}
-                      className={`min-w-[42px] px-3 py-1.5 text-xs border cursor-pointer transition-colors ${
+                      className={`min-w-[42px] px-3 py-1.5 rounded-[6px] text-xs border cursor-pointer transition-colors ${
                         selectedSize === sz
                           ? 'border-[#171717] bg-[#F7F5EF] text-[#171717] font-bold'
-                          : 'border-[#E8E4DC] bg-white text-[#242424] hover:border-[#171717]'
+                          : 'border-[#E5E0D5] bg-white text-[#242424] hover:border-[#171717]'
                       }`}
                     >
                       {sz}
@@ -244,9 +244,9 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
             )}
           </div>
 
-          <div className="space-y-2.5 pt-4 border-t border-[#E8E4DC]">
+          <div className="space-y-2.5 pt-4 border-t border-[#E5E0D5]">
             <div className="flex items-center gap-2.5">
-              <div className="flex items-center border border-[#E8E4DC] bg-white">
+              <div className="flex items-center rounded-[8px] border border-[#E5E0D5] bg-white">
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -267,7 +267,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                 type="button"
                 disabled={isOutOfStock || isCustomQuote}
                 onClick={handleAdd}
-                className="flex-1 py-3 px-4 bg-[#171717] hover:bg-[#0D0D0D] text-white text-xs font-semibold uppercase tracking-[0.16em] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                className="flex-1 py-3 px-4 rounded-[8px] bg-[#171717] hover:bg-[#0D0D0D] text-white text-xs font-semibold uppercase tracking-[0.16em] inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
               >
                 {added ? <Check className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4" />}
                 <span>
@@ -287,7 +287,7 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                 onClose();
                 onOpenProduct(product.id);
               }}
-              className="w-full py-2.5 border border-[#242424] text-[#242424] hover:bg-[#F7F5EF] text-xs font-semibold uppercase tracking-[0.16em] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full py-2.5 rounded-[8px] border border-[#242424] text-[#242424] hover:bg-[#F7F5EF] text-xs font-semibold uppercase tracking-[0.16em] inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <span>View Full Details</span>
               <ArrowRight className="w-3.5 h-3.5" />

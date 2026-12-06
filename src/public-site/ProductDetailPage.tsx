@@ -286,10 +286,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                       type="button"
                       onClick={() => setActiveImage(url)}
                       aria-label={`View image ${idx + 1}`}
-                      className={`relative w-16 sm:w-full aspect-[3/4] shrink-0 bg-[#E8E4DC]/30 overflow-hidden cursor-pointer transition-all ${
+                      className={`relative w-16 sm:w-full aspect-[3/4] shrink-0 rounded-[8px] bg-[#E8E4DC]/30 overflow-hidden cursor-pointer transition-all ${
                         isSelected
-                          ? 'border-2 border-[#171717] ring-2 ring-[#171717]/25'
-                          : 'border border-[#E8E4DC] opacity-75 hover:opacity-100 hover:border-[#171717]/60'
+                          ? 'border-2 border-[#171717] ring-2 ring-[#C8B88A]/40'
+                          : 'border border-[#E5E0D5] opacity-75 hover:opacity-100 hover:border-[#171717]/60'
                       }`}
                     >
                       <img
@@ -353,7 +353,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                     setZoomOpen(true);
                   }}
                   aria-label="Zoom image"
-                  className="absolute bottom-3.5 right-3.5 px-3 py-2 bg-white/95 border border-[#E8E4DC] text-[#242424] hover:text-[#171717] text-xs font-semibold flex items-center gap-1.5 shadow-sm cursor-pointer"
+                  className="absolute bottom-3.5 right-3.5 px-3 py-2 rounded-[8px] bg-white/95 border border-[#E5E0D5] text-[#242424] hover:text-[#171717] text-xs font-semibold flex items-center gap-1.5 shadow-sm cursor-pointer"
                 >
                   <ZoomIn className="w-4 h-4" />
                   <span>Click to Zoom</span>
@@ -368,7 +368,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
         {/* Product Info (Sticky right panel with larger readable typography) */}
         <div className="lg:col-span-5 lg:sticky lg:top-20 h-fit space-y-5">
-          <div className="border-b border-[#E8E4DC] pb-4 space-y-2.5">
+          <div className="border-b border-[#E5E0D5] pb-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs sm:text-sm uppercase tracking-[0.18em] text-[#171717] font-semibold">
                 {product.category}
@@ -381,15 +381,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               {product.name}
             </h1>
             <div className="flex items-baseline gap-3 pt-1">
-              <span className="text-3xl sm:text-4xl font-bold text-[#242424] tabular-nums">
+              <span className="luxury-price text-3xl sm:text-4xl font-bold text-[#242424]">
                 {unitPrice > 0 ? `₹${unitPrice.toLocaleString('en-IN')}` : 'Custom Quote'}
               </span>
               {product.mrp && product.mrp > unitPrice && unitPrice > 0 && (
                 <>
-                  <span className="text-base text-[#777777] line-through tabular-nums">
+                  <span className="luxury-price text-base text-[#777777] line-through">
                     ₹{product.mrp.toLocaleString('en-IN')}
                   </span>
-                  <span className="text-sm font-bold text-[#171717]">
+                  <span className="text-xs font-bold text-[#171717] bg-[#F7F5EF] px-2.5 py-0.5 rounded-[6px] border border-[#C8B88A]/40">
                     {Math.round(((product.mrp - unitPrice) / product.mrp) * 100)}% OFF
                   </span>
                 </>
@@ -400,10 +400,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
           {/* Bespoke Design Studio / Custom Fit Banner Card */}
           {product.customizable && (
-            <div className="border border-[#E8E4DC] bg-[#F7F5EF]/70 p-4 rounded-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="border border-[#E5E0D5] bg-[#F7F5EF]/80 p-4 rounded-[12px] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-11 h-11 rounded-sm bg-white border border-[#E8E4DC] flex items-center justify-center text-[#171717] shrink-0">
-                  <Scissors className="w-5 h-5" />
+                <div className="w-11 h-11 rounded-[8px] bg-white border border-[#E5E0D5] flex items-center justify-center text-[#171717] shrink-0">
+                  <Scissors className="w-5 h-5 text-[#C8B88A]" />
                 </div>
                 <div className="min-w-0">
                   <span className="inline-block text-xs font-bold uppercase tracking-wider text-[#171717]">
@@ -417,7 +417,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               <button
                 type="button"
                 onClick={onCustomizeInStudio}
-                className="w-full sm:w-auto px-4 py-2 bg-white border border-[#242424] hover:border-[#171717] text-[#242424] hover:text-[#171717] text-sm font-semibold rounded-sm shrink-0 cursor-pointer transition-colors text-center"
+                className="w-full sm:w-auto px-4 py-2 bg-white border border-[#242424] hover:border-[#171717] text-[#242424] hover:text-[#171717] text-sm font-semibold rounded-[8px] shrink-0 cursor-pointer transition-colors text-center"
               >
                 Book Custom Fit
               </button>
@@ -449,12 +449,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                       type="button"
                       disabled={disabled}
                       onClick={() => setSelectedVariantIdx(idx)}
-                      className={`min-w-[48px] px-4 py-2 text-sm font-semibold border rounded-sm transition-colors ${
+                      className={`min-w-[48px] px-4 py-2 text-sm font-semibold border rounded-[6px] transition-colors ${
                         disabled
-                          ? 'border-[#E8E4DC] text-[#777777] line-through cursor-not-allowed bg-[#F7F5EF]'
+                          ? 'border-[#E5E0D5] text-[#777777] line-through cursor-not-allowed bg-[#F7F5EF]'
                           : selectedVariantIdx === idx
                           ? 'border-[#171717] bg-[#171717] text-white cursor-pointer'
-                          : 'border-[#E8E4DC] bg-white text-[#242424] hover:border-[#171717] cursor-pointer'
+                          : 'border-[#E5E0D5] bg-white text-[#242424] hover:border-[#171717] cursor-pointer'
                       }`}
                     >
                       {v.size} {v.color && v.color !== 'Standard' ? `· ${v.color}` : ''}
@@ -469,7 +469,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           <div className="space-y-3 pt-1">
             <div className="flex items-center gap-3">
               <span className="text-sm font-semibold text-[#777777]">Qty</span>
-              <div className="flex items-center border border-[#E8E4DC] bg-white rounded-sm">
+              <div className="flex items-center border border-[#E5E0D5] bg-white rounded-[8px]">
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
@@ -493,15 +493,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                 <button
                   type="button"
                   onClick={() => (onCustomizeInStudio ? onCustomizeInStudio() : onContactSupport?.())}
-                  className="sm:col-span-6 py-3.5 px-4 bg-[#171717] hover:bg-[#0D0D0D] text-white text-sm font-bold uppercase tracking-wider rounded-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                  className="sm:col-span-6 py-3.5 px-4 bg-[#171717] hover:bg-[#0D0D0D] text-white text-sm font-bold uppercase tracking-wider rounded-[8px] flex items-center justify-center gap-2 cursor-pointer transition-colors"
                 >
-                  <Scissors className="w-4 h-4" />
+                  <Scissors className="w-4 h-4 text-[#C8B88A]" />
                   <span>Book Custom Fit</span>
                 </button>
                 <button
                   type="button"
                   onClick={onContactSupport}
-                  className="sm:col-span-4 py-3.5 px-4 bg-white border border-[#242424] hover:border-[#171717] text-[#242424] hover:text-[#171717] text-sm font-bold uppercase tracking-wider rounded-sm cursor-pointer transition-colors"
+                  className="sm:col-span-4 py-3.5 px-4 bg-white border border-[#242424] hover:border-[#171717] text-[#242424] hover:text-[#171717] text-sm font-bold uppercase tracking-wider rounded-[8px] cursor-pointer transition-colors"
                 >
                   Request Quote
                 </button>
@@ -509,8 +509,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   type="button"
                   onClick={() => onToggleWishlist(product.id)}
                   aria-label="Toggle wishlist"
-                  className={`sm:col-span-2 py-3.5 border rounded-sm flex items-center justify-center cursor-pointer ${
-                    isWishlisted ? 'border-[#171717] text-[#171717] bg-[#171717]/5' : 'border-[#E8E4DC] text-[#777777]'
+                  className={`sm:col-span-2 py-3.5 border rounded-[8px] flex items-center justify-center cursor-pointer ${
+                    isWishlisted ? 'border-[#171717] text-[#171717] bg-[#171717]/5' : 'border-[#E5E0D5] text-[#777777]'
                   }`}
                 >
                   <Heart className={`w-5 h-5 ${isWishlisted ? 'fill-[#171717]' : ''}`} />
@@ -522,7 +522,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   type="button"
                   disabled={isOutOfStock}
                   onClick={handleAdd}
-                  className="sm:col-span-6 py-3.5 px-4 bg-[#171717] hover:bg-[#0D0D0D] text-white text-sm font-bold uppercase tracking-wider rounded-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
+                  className="sm:col-span-6 py-3.5 px-4 bg-[#171717] hover:bg-[#0D0D0D] text-white text-sm font-bold uppercase tracking-wider rounded-[8px] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
                 >
                   {addedFeedback ? <Check className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4" />}
                   <span>{isOutOfStock ? 'Out of Stock' : addedFeedback ? 'Added' : 'Add To Cart'}</span>
@@ -531,7 +531,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   type="button"
                   disabled={isOutOfStock}
                   onClick={() => onBuyNow({ ...product, price: unitPrice }, variantNote, quantity)}
-                  className="sm:col-span-4 py-3.5 px-4 bg-white border border-[#242424] hover:border-[#171717] text-[#242424] hover:text-[#171717] text-sm font-bold uppercase tracking-wider rounded-sm cursor-pointer disabled:opacity-50 transition-colors"
+                  className="sm:col-span-4 py-3.5 px-4 bg-white border border-[#242424] hover:border-[#171717] text-[#242424] hover:text-[#171717] text-sm font-bold uppercase tracking-wider rounded-[8px] cursor-pointer disabled:opacity-50 transition-colors"
                 >
                   Buy Now
                 </button>
@@ -539,8 +539,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   type="button"
                   onClick={() => onToggleWishlist(product.id)}
                   aria-label="Toggle wishlist"
-                  className={`sm:col-span-2 py-3.5 border rounded-sm flex items-center justify-center cursor-pointer ${
-                    isWishlisted ? 'border-[#171717] text-[#171717] bg-[#171717]/5' : 'border-[#E8E4DC] text-[#777777]'
+                  className={`sm:col-span-2 py-3.5 border rounded-[8px] flex items-center justify-center cursor-pointer ${
+                    isWishlisted ? 'border-[#171717] text-[#171717] bg-[#171717]/5' : 'border-[#E5E0D5] text-[#777777]'
                   }`}
                 >
                   <Heart className={`w-5 h-5 ${isWishlisted ? 'fill-[#171717]' : ''}`} />
@@ -550,7 +550,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           </div>
 
           {/* Delivery Pincode Check (Real Serviceability API) */}
-          <div className="border border-[#E8E4DC] bg-white rounded-sm p-4 space-y-2.5">
+          <div className="panel-luxury border border-[#E5E0D5] rounded-[12px] p-4 space-y-2.5">
             <form
               onSubmit={async (e) => {
                 e.preventDefault();

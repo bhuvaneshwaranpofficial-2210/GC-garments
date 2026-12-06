@@ -621,8 +621,8 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
                               active ? prev.filter((id) => id !== w.workId) : [...prev, w.workId]
                             )
                           }
-                          className={`px-3 py-1.5 text-xs border cursor-pointer ${
-                            active ? 'bg-[#171717] text-white border-[#171717]' : 'bg-white text-[#242424] border-[#E8E4DC]'
+                          className={`px-3 py-1.5 rounded-[6px] text-xs border cursor-pointer transition-colors ${
+                            active ? 'bg-[#171717] text-white border-[#171717]' : 'bg-white text-[#242424] border-[#E5E0D5] hover:border-[#171717]'
                           }`}
                         >
                           {w.name} (+₹{w.price})
@@ -637,17 +637,17 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
                   onChange={(e) => setDesignNotes(e.target.value)}
                   rows={2}
                   placeholder="Optional design or fitting notes for our master tailors..."
-                  className="w-full px-3 py-2 text-xs border border-[#E8E4DC] focus:outline-none focus:border-[#171717]"
+                  className="w-full px-3.5 py-2.5 rounded-[8px] text-xs border border-[#E5E0D5] focus:outline-none focus:border-[#C8B88A]"
                 />
               </div>
 
               {/* Actions */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E8E4DC] pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E5E0D5] pt-4">
                 <button
                   type="button"
                   disabled={busy}
                   onClick={handleSaveDesign}
-                  className="px-5 py-2.5 border border-[#171717] text-[#171717] hover:bg-[#F7F5EF] text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
+                  className="px-5 py-2.5 rounded-[8px] border border-[#171717] text-[#171717] hover:bg-[#F7F5EF] text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer transition-colors"
                 >
                   <Save className="w-4 h-4" />
                   <span>{editingId ? 'Update Saved Design' : 'Save Design'}</span>
@@ -655,7 +655,7 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
                 <button
                   type="button"
                   onClick={() => onProceedToTailoring(buildConfig())}
-                  className="px-6 py-2.5 bg-[#171717] hover:bg-[#0D0D0D] text-white text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer"
+                  className="px-6 py-2.5 rounded-[8px] bg-[#171717] hover:bg-[#0D0D0D] text-white text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer transition-colors"
                 >
                   <span>Continue to Guided Tailoring</span>
                   <ArrowRight className="w-4 h-4" />

@@ -111,29 +111,29 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialOrd
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="e.g. GG-2025-0851"
-            className="w-full !pl-12 pr-4 py-3.5 rounded-[6px] bg-white border border-[#E8E4DC] focus:border-[#171717] focus:outline-none text-sm shadow-sm"
+            className="w-full !pl-12 pr-4 py-3.5 rounded-[8px] bg-white border border-[#E5E0D5] focus:border-[#C8B88A] focus:outline-none text-sm shadow-sm"
           />
         </div>
         <button
           type="submit"
           disabled={loading || !query.trim()}
-          className="px-6 py-3.5 rounded-[6px] bg-[#171717] text-white text-sm font-semibold hover:bg-[#0D0D0D] disabled:opacity-50 transition-colors shadow-sm"
+          className="px-6 py-3.5 rounded-[8px] bg-[#171717] text-white text-sm font-semibold hover:bg-[#0D0D0D] disabled:opacity-50 transition-colors shadow-sm cursor-pointer"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Track'}
         </button>
       </form>
 
       {!loading && searchedQuery && !matchedOrder && (
-        <div className="bg-white rounded-[8px] border border-[#E8E4DC] p-8 text-center">
-          <Package className="w-10 h-10 text-[#777777] mx-auto mb-2" />
+        <div className="panel-luxury rounded-[14px] border border-[#E5E0D5] p-8 text-center">
+          <Package className="w-10 h-10 text-[#C8B88A] mx-auto mb-2" />
           <p className="font-semibold text-[#242424]">No order found for "{searchedQuery}"</p>
           <p className="text-xs text-[#777777] mt-1">{error || 'Please verify your Order ID or Bill Number.'}</p>
         </div>
       )}
 
       {matchedOrder && (
-        <div className="bg-white rounded-[8px] border border-[#E8E4DC] p-6 sm:p-8 shadow-sm space-y-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E8E4DC]">
+        <div className="panel-luxury rounded-[14px] border border-[#E5E0D5] p-6 sm:p-8 shadow-sm space-y-8">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#E5E0D5]">
             <div>
               <span className="text-xs font-bold uppercase text-[#171717]">
                 Order #{matchedOrder.billNumber || matchedOrder.orderId}
@@ -146,7 +146,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialOrd
                 {matchedOrder.dueDate ? ` · Expected Delivery: ${formatDateDDMMYYYY(matchedOrder.dueDate)}` : ''}
               </p>
             </div>
-            <span className="self-start sm:self-auto px-4 py-1.5 rounded-[5px] bg-[#171717]/10 text-[#171717] text-xs font-bold uppercase">
+            <span className="self-start sm:self-auto px-4 py-1.5 rounded-[6px] bg-[#EEEAE1] border border-[#C8B88A]/40 text-[#171717] text-xs font-bold uppercase">
               {(matchedOrder.productionStatus || matchedOrder.status).replace(/_/g, ' ')}
             </span>
           </div>

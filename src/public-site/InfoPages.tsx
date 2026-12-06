@@ -72,7 +72,7 @@ export const BulkEnquiryPage: React.FC = () => {
 
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-[8px] border border-[#E8E4DC] p-6 sm:p-8 space-y-4 shadow-sm"
+        className="panel-luxury rounded-[14px] border border-[#E5E0D5] p-6 sm:p-8 space-y-4 shadow-sm"
       >
         {error && (
           <div className="p-3 rounded-[8px] bg-[#F7F5EF] border border-[#171717] text-red-800 text-xs font-medium flex items-center gap-2">
@@ -83,15 +83,15 @@ export const BulkEnquiryPage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-bold uppercase text-[#777777] mb-1">Contact Name *</label>
-            <input required type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm" />
+            <input required type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-2.5 rounded-[8px] border border-[#E5E0D5] text-sm focus:outline-none focus:border-[#C8B88A]" />
           </div>
           <div>
             <label className="block text-xs font-bold uppercase text-[#777777] mb-1">Organization / Company</label>
-            <input type="text" value={org} onChange={(e) => setOrg(e.target.value)} className="w-full px-4 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm" />
+            <input type="text" value={org} onChange={(e) => setOrg(e.target.value)} className="w-full px-4 py-2.5 rounded-[8px] border border-[#E5E0D5] text-sm focus:outline-none focus:border-[#C8B88A]" />
           </div>
           <div>
             <label className="block text-xs font-bold uppercase text-[#777777] mb-1">Mobile Number *</label>
-            <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-4 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm" />
+            <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-4 py-2.5 rounded-[8px] border border-[#E5E0D5] text-sm focus:outline-none focus:border-[#C8B88A]" />
           </div>
           <div>
             <label className="block text-xs font-bold uppercase text-[#777777] mb-1">Estimated Quantity</label>

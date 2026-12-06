@@ -144,10 +144,10 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
                 e.preventDefault();
                 onSelectPolicy(p.slug);
               }}
-              className={`block px-3.5 py-2.5 text-xs font-semibold border transition-colors ${
+              className={`block px-3.5 py-2.5 rounded-[8px] text-xs font-semibold border transition-colors ${
                 p.slug === active.slug
                   ? 'bg-[#171717] text-white border-[#171717]'
-                  : 'bg-white text-[#242424] border-[#E8E4DC] hover:border-[#171717]'
+                  : 'bg-white text-[#242424] border-[#E5E0D5] hover:border-[#171717]'
               }`}
             >
               {p.title}
@@ -155,7 +155,7 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
           ))}
         </aside>
 
-        <div className="md:col-span-3 bg-white border border-[#E8E4DC] p-6 sm:p-8 space-y-6">
+        <div className="md:col-span-3 panel-luxury rounded-[14px] border border-[#E5E0D5] p-6 sm:p-8 space-y-6">
           {active.sections.map((sec) => (
             <section key={sec.heading} className="space-y-2">
               <h2 className="font-luxury-serif text-xl text-[#242424]">{sec.heading}</h2>

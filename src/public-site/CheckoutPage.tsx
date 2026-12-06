@@ -458,8 +458,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
         <span>{step === 'review' ? 'Edit Delivery Details' : 'Back to Bag'}</span>
       </button>
 
-      <div className="mb-6 p-4 bg-[#F7F5EF] border border-[#E8E4DC] flex items-start gap-3">
-        <Clock className="w-5 h-5 text-[#171717] shrink-0 mt-0.5" />
+      <div className="mb-6 p-4 rounded-[12px] bg-[#F7F5EF] border border-[#E5E0D5] flex items-start gap-3">
+        <Clock className="w-5 h-5 text-[#C8B88A] shrink-0 mt-0.5" />
         <div className="text-xs text-[#242424] leading-relaxed">
           {paymentConfig.razorpayConfigured ? (
             <>
@@ -474,7 +474,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       </div>
 
       {validatedSummary && validatedSummary.warnings?.length > 0 && (
-        <div className="mb-6 p-4 bg-white border border-[#171717] text-xs text-[#171717] space-y-1">
+        <div className="mb-6 p-4 rounded-[12px] bg-white border border-[#171717] text-xs text-[#171717] space-y-1">
           {validatedSummary.warnings.map((w, i) => (
             <p key={i} className="font-semibold">• {w}</p>
           ))}
@@ -484,14 +484,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-7">
           {step === 'details' ? (
-            <form onSubmit={handleContinueToReview} className="bg-white border border-[#E8E4DC] p-6 sm:p-8 space-y-6">
+            <form onSubmit={handleContinueToReview} className="panel-luxury rounded-[14px] border border-[#E5E0D5] p-6 sm:p-8 space-y-6">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C8B88A]">Step 1 of 2 · Checkout Preparation</p>
                 <h1 className="font-luxury-serif text-3xl text-[#242424] mt-1">Delivery Details</h1>
               </div>
 
               {error && (
-                <div className="p-3 bg-[#F7F5EF] border border-[#171717] text-red-800 text-xs font-medium flex items-center gap-2">
+                <div className="p-3 rounded-[8px] bg-[#F7F5EF] border border-[#171717] text-red-800 text-xs font-medium flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{error}</span>
                 </div>
@@ -506,7 +506,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="Receiver full name"
-                    className="w-full px-3.5 py-2.5 border border-[#E8E4DC] text-sm focus:outline-none focus:border-[#171717]"
+                    className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#E5E0D5] text-sm focus:outline-none focus:border-[#C8B88A]"
                   />
                 </div>
                 <div>
@@ -517,7 +517,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="10-digit mobile"
-                    className="w-full px-3.5 py-2.5 border border-[#E8E4DC] text-sm focus:outline-none focus:border-[#171717]"
+                    className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#E5E0D5] text-sm focus:outline-none focus:border-[#C8B88A]"
                   />
                 </div>
                 <div className="sm:col-span-2">
@@ -527,7 +527,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="For draft & order updates"
-                    className="w-full px-3.5 py-2.5 border border-[#E8E4DC] text-sm focus:outline-none focus:border-[#171717]"
+                    className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#E5E0D5] text-sm focus:outline-none focus:border-[#C8B88A]"
                   />
                 </div>
               </div>
@@ -547,10 +547,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                             key={String(sa.id)}
                             type="button"
                             onClick={() => applySavedAddress(sa)}
-                            className={`text-left p-3 border rounded-sm transition-colors cursor-pointer ${
+                            className={`text-left p-3.5 border rounded-[10px] transition-colors cursor-pointer ${
                               isSelected
-                                ? 'border-[#171717] bg-[#171717]/5'
-                                : 'border-[#E8E4DC] bg-[#F7F5EF] hover:border-[#171717]'
+                                ? 'border-[#171717] bg-[#F7F5EF]'
+                                : 'border-[#E5E0D5] bg-[#F7F5EF]/60 hover:border-[#C8B88A]'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2 mb-1">
@@ -602,12 +602,12 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Preferred delivery window or gift note"
-                  className="w-full px-3.5 py-2.5 border border-[#E8E4DC] text-sm focus:outline-none focus:border-[#171717]"
+                  className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#E5E0D5] text-sm focus:outline-none focus:border-[#C8B88A]"
                 />
               </div>
             </form>
           ) : (
-            <div className="bg-white border border-[#E8E4DC] p-6 sm:p-8 space-y-6">
+            <div className="panel-luxury rounded-[14px] border border-[#E5E0D5] p-6 sm:p-8 space-y-6">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C8B88A]">Step 2 of 2 · Server-Validated Review</p>
                 <h1 className="font-luxury-serif text-3xl text-[#242424] mt-1">Review &amp; Save Checkout Draft</h1>
@@ -840,7 +840,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                 <button
                   type="button"
                   onClick={onBackToCart}
-                  className="px-5 py-3.5 border border-[#E8E4DC] bg-white text-xs font-semibold uppercase tracking-wider text-[#242424] cursor-pointer"
+                  className="px-5 py-3.5 rounded-[8px] border border-[#E5E0D5] bg-white hover:border-[#171717] text-xs font-semibold uppercase tracking-wider text-[#242424] cursor-pointer transition-colors"
                 >
                   Return to Bag
                 </button>

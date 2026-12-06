@@ -455,14 +455,14 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
   if (!loggedInCustomer) {
     return (
       <div className="max-w-md mx-auto px-4 py-14">
-        <div className="bg-white rounded-[8px] border border-[#E8E4DC] p-7 shadow-sm space-y-5">
+        <div className="panel-luxury rounded-[14px] border border-[#E5E0D5] p-7 shadow-sm space-y-5">
           {(mode === 'LOGIN' || mode === 'REGISTER') && (
-            <div className="flex items-center gap-2 border-b border-[#E8E4DC] pb-3">
+            <div className="flex items-center gap-2 border-b border-[#E5E0D5] pb-3">
               <button
                 type="button"
                 onClick={() => { setMode('LOGIN'); setError(null); setInfoMsg(null); }}
-                className={`flex-1 py-2 rounded-[6px] text-sm font-semibold cursor-pointer ${
-                  mode === 'LOGIN' ? 'bg-[#171717] text-white' : 'text-[#777777]'
+                className={`flex-1 py-2 rounded-[8px] text-sm font-semibold cursor-pointer transition-colors ${
+                  mode === 'LOGIN' ? 'bg-[#171717] text-white' : 'text-[#777777] hover:text-[#242424]'
                 }`}
               >
                 Sign In
@@ -470,8 +470,8 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
               <button
                 type="button"
                 onClick={() => { setMode('REGISTER'); setError(null); setInfoMsg(null); }}
-                className={`flex-1 py-2 rounded-[6px] text-sm font-semibold cursor-pointer ${
-                  mode === 'REGISTER' ? 'bg-[#171717] text-white' : 'text-[#777777]'
+                className={`flex-1 py-2 rounded-[8px] text-sm font-semibold cursor-pointer transition-colors ${
+                  mode === 'REGISTER' ? 'bg-[#171717] text-white' : 'text-[#777777] hover:text-[#242424]'
                 }`}
               >
                 Create Account
@@ -733,10 +733,10 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-      <div className="bg-white rounded-[8px] border border-[#E8E4DC] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="panel-luxury rounded-[14px] border border-[#E5E0D5] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-[6px] bg-[#171717]/10 text-[#171717] flex items-center justify-center">
-            <User className="w-6 h-6" />
+          <div className="w-12 h-12 rounded-[10px] bg-[#EEEAE1] text-[#171717] flex items-center justify-center">
+            <User className="w-6 h-6 text-[#9E8B5B]" />
           </div>
           <div>
             <span className="text-xs font-bold uppercase text-[#171717]">
@@ -748,7 +748,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
         <button
           type="button"
           onClick={handleSignOut}
-          className="px-4 py-2 rounded-[6px] border border-[#E8E4DC] text-xs font-semibold flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+          className="px-4 py-2 rounded-[8px] border border-[#E5E0D5] hover:border-[#171717] text-xs font-semibold flex items-center gap-1.5 cursor-pointer self-start sm:self-auto transition-colors"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span>Sign Out</span>
@@ -761,10 +761,10 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
             key={t.id}
             type="button"
             onClick={() => selectSection(t.id)}
-            className={`px-4 py-2 text-xs font-semibold border transition-colors cursor-pointer ${
+            className={`px-4 py-2 rounded-[8px] text-xs font-semibold border transition-colors cursor-pointer ${
               activeSection === t.id
                 ? 'bg-[#171717] text-white border-[#171717]'
-                : 'bg-white text-[#242424] border-[#E8E4DC] hover:border-[#171717]'
+                : 'bg-white text-[#242424] border-[#E5E0D5] hover:border-[#171717]'
             }`}
           >
             {t.label}
@@ -774,7 +774,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
 
       {/* Edit Personal Info (updates existing customerId) */}
       {(activeSection === 'profile' || activeSection === 'addresses') && (
-        <div className="bg-white rounded-[8px] border border-[#E8E4DC] p-6 space-y-4">
+        <div className="panel-luxury rounded-[14px] border border-[#E5E0D5] p-6 space-y-4">
           <h2 className="font-luxury-serif text-xl font-bold text-[#242424]">
             {activeSection === 'addresses' ? 'Saved Address' : 'Personal Information'}
           </h2>
@@ -787,7 +787,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                 type="text"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm"
+                className="w-full px-4 py-2.5 rounded-[8px] border border-[#E5E0D5] text-sm focus:outline-none focus:border-[#C8B88A]"
               />
             </div>
             <div>
@@ -796,7 +796,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                 type="tel"
                 value={editPhone}
                 onChange={(e) => setEditPhone(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm"
+                className="w-full px-4 py-2.5 rounded-[8px] border border-[#E5E0D5] text-sm focus:outline-none focus:border-[#C8B88A]"
               />
             </div>
             <div className="sm:col-span-2">
@@ -805,14 +805,14 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                 rows={2}
                 value={editAddress}
                 onChange={(e) => setEditAddress(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm"
+                className="w-full px-4 py-2.5 rounded-[8px] border border-[#E5E0D5] text-sm focus:outline-none focus:border-[#C8B88A]"
               />
             </div>
           </div>
           <button
             type="button"
             onClick={handleUpdateProfile}
-            className="px-6 py-2.5 rounded-[6px] bg-[#242424] hover:bg-[#171717] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+            className="px-6 py-2.5 rounded-[8px] bg-[#171717] hover:bg-[#0D0D0D] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <Save className="w-3.5 h-3.5" />
             <span>Save Profile</span>
@@ -822,7 +822,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
 
       {/* Multi-Address Book */}
       {activeSection === 'addresses' && (
-        <div className="bg-white rounded-[8px] border border-[#E8E4DC] p-6 space-y-5">
+        <div className="panel-luxury rounded-[14px] border border-[#E5E0D5] p-6 space-y-5">
           <h2 className="font-luxury-serif text-xl font-bold text-[#242424]">
             Saved Delivery Addresses ({customerAddresses.length})
           </h2>

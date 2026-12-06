@@ -256,13 +256,13 @@ export const ShopPage: React.FC<ShopPageProps> = ({
   return (
     <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Breadcrumb & Editorial Page Heading */}
-      <div className="border-b border-[#E8E4DC] pb-6 mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="border-b border-[#E5E0D5] pb-6 mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <p className="text-[11px] uppercase tracking-[0.2em] text-[#777777] mb-2">
             Home / New Arrivals {category !== 'ALL' ? `/ ${category}` : ''}
           </p>
           <h1 className="font-luxury-serif text-3xl sm:text-5xl text-[#242424] tracking-tight">
-            {category === 'ALL' ? 'NEW ARRIVALS' : category.toUpperCase()}
+            {category === 'ALL' ? 'New Arrivals' : category}
           </h1>
           <p className="text-sm text-[#777777] mt-1.5">
             Discover the latest additions to the Giriraj collection &middot; {filtered.length} {filtered.length === 1 ? 'Style' : 'Styles'}
@@ -274,7 +274,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
           <button
             type="button"
             onClick={() => setMobileFiltersOpen((v) => !v)}
-            className="lg:hidden px-4 py-2 text-xs font-semibold uppercase tracking-wider bg-white border border-[#E8E4DC] text-[#242424] cursor-pointer"
+            className="lg:hidden px-4 py-2 rounded-[8px] text-xs font-semibold uppercase tracking-wider bg-white border border-[#E5E0D5] text-[#242424] cursor-pointer"
           >
             Filters
           </button>
@@ -285,14 +285,14 @@ export const ShopPage: React.FC<ShopPageProps> = ({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search styles, categories..."
-              className="!pl-10 pr-3 py-2 text-sm bg-white border border-[#E8E4DC] rounded-[6px] w-56 focus:outline-none focus:border-[#171717]"
+              className="!pl-10 pr-3 py-2 text-sm bg-white border border-[#E5E0D5] rounded-[6px] w-56 focus:outline-none focus:border-[#C8B88A]"
             />
           </div>
 
           <select
             value={priceRange}
             onChange={(e) => setPriceRange(e.target.value as any)}
-            className="px-3 py-2 text-sm bg-white border border-[#E8E4DC] focus:outline-none focus:border-[#171717]"
+            className="px-3.5 py-2 text-sm bg-white border border-[#E5E0D5] rounded-[6px] focus:outline-none focus:border-[#C8B88A]"
           >
             <option value="ALL">All Prices</option>
             <option value="UNDER_1500">Under ₹1,500</option>
@@ -303,7 +303,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as any)}
-            className="px-3 py-2 text-sm bg-white border border-[#E8E4DC] focus:outline-none focus:border-[#171717]"
+            className="px-3.5 py-2 text-sm bg-white border border-[#E5E0D5] rounded-[6px] focus:outline-none focus:border-[#C8B88A]"
           >
             <option value="default">Sort: Recommended</option>
             <option value="price_asc">Price: Low to High</option>
@@ -392,10 +392,10 @@ export const ShopPage: React.FC<ShopPageProps> = ({
           onClick={() => setMobileFiltersOpen(false)}
         >
           <div
-            className="bg-white border border-[#E8E4DC] p-5 space-y-6 w-80 max-w-full h-full overflow-y-auto lg:w-auto lg:h-auto"
+            className="panel-luxury rounded-[12px] border border-[#E5E0D5] p-5 space-y-6 w-80 max-w-full h-full overflow-y-auto lg:w-auto lg:h-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between lg:hidden border-b border-[#E8E4DC] pb-3">
+            <div className="flex items-center justify-between lg:hidden border-b border-[#E5E0D5] pb-3">
               <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#171717]">Filters</span>
               <button type="button" onClick={() => setMobileFiltersOpen(false)} className="p-1 text-[#242424]">
                 <X className="w-4 h-4" />
@@ -414,7 +414,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                       setCategory(cat);
                       setMobileFiltersOpen(false);
                     }}
-                    className={`w-full text-left px-2.5 py-1.5 text-sm transition-colors cursor-pointer flex items-center justify-between ${
+                    className={`w-full text-left px-3 py-1.5 rounded-[6px] text-sm transition-colors cursor-pointer flex items-center justify-between ${
                       category === cat
                         ? 'bg-[#171717] text-white font-semibold'
                         : 'text-[#777777] hover:bg-[#F7F5EF] hover:text-[#242424]'
@@ -509,7 +509,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
           {error}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="p-12 bg-white border border-[#E8E4DC] text-center space-y-4">
+        <div className="p-12 panel-luxury rounded-[14px] border border-[#E5E0D5] text-center space-y-4">
           <p className="text-base font-medium text-[#242424]">
             {search.trim()
               ? `No published products matched "${search.trim()}".`
@@ -526,7 +526,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                   setSearch('');
                   setCategory('ALL');
                 }}
-                className="px-4 py-2 border border-[#E8E4DC] bg-[#F7F5EF] text-xs font-semibold uppercase tracking-wider text-[#242424] cursor-pointer"
+                className="px-4 py-2 rounded-[8px] border border-[#E5E0D5] bg-[#F7F5EF] text-xs font-semibold uppercase tracking-wider text-[#242424] cursor-pointer"
               >
                 Clear Search
               </button>
@@ -539,7 +539,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                   setSearch('');
                   setCategory(quickCat);
                 }}
-                className="px-3.5 py-2 border border-[#E8E4DC] bg-white hover:bg-[#F7F5EF] text-xs font-medium text-[#242424] cursor-pointer"
+                className="px-3.5 py-2 rounded-[8px] border border-[#E5E0D5] bg-white hover:bg-[#F7F5EF] text-xs font-medium text-[#242424] cursor-pointer"
               >
                 Browse {quickCat}
               </button>
