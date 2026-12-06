@@ -2,14 +2,18 @@ import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import Razorpay from 'razorpay';
 import { prisma } from '../../prisma';
-import { AuthenticatedRequest, requireAuth } from '../../middleware/auth';
+import { AuthenticatedRequest, createRateLimiter, requireAuth } from '../../middleware/auth';
 import { requireCommerceOrErpStaff } from '../../middleware/commerceAuth';
 import { dispatchTransactionalEmail, renderBrandedEmailHtml } from '../../services/emailOtpService';
-import { createRequireCustomerSession, noCache, verifyCartAndPin } from './shared';
+import { notifyOrderConfirmed, notifyPaymentReceipt } from '../../services/whatsapp/whatsappOutboxService';
+import { applyOrderInventoryAndLedgerTx, createRequireCustomerSession, noCache, verifyCartAndPin } from './shared';
 
 export function registerPaymentRoutes(router: Router, isDbConnected: () => boolean): void {
   const requireCustomerSession = createRequireCustomerSession(isDbConnected);
-  router.post('/payment/create', noCache, async (req: Request, res: Response) => {
+  const paymentRateLimiter = createRateLimiter(30, 5 * 60 * 1000);
+  const webhookRateLimiter = createRateLimiter(120, 60 * 1000);
+
+  router.post('/payment/create', paymentRateLimiter, noCache, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const keyId = process.env.RAZORPAY_KEY_ID;
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
@@ -44,7 +48,7 @@ export function registerPaymentRoutes(router: Router, isDbConnected: () => boole
     }
   });
 
-  router.post('/payment/verify', noCache, async (req: Request, res: Response) => {
+  router.post('/payment/verify', paymentRateLimiter, noCache, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
     if (!keySecret) return res.status(503).json({ ok: false, error: 'Razorpay secret not configured' });
@@ -57,13 +61,89 @@ export function registerPaymentRoutes(router: Router, isDbConnected: () => boole
     }
 
     const expectedSig = crypto.createHmac('sha256', keySecret).update(`${rzpOrderId}|${rzpPaymentId}`).digest('hex');
-    if (expectedSig !== rzpSignature) {
+    const expBuf = Buffer.from(expectedSig, 'utf8');
+    const sigBuf = Buffer.from(rzpSignature, 'utf8');
+    if (expBuf.length !== sigBuf.length || !crypto.timingSafeEqual(expBuf, sigBuf)) {
       return res.status(400).json({ ok: false, error: 'Invalid payment signature.' });
+    }
+
+    // Check idempotency across existing payment gatewayRef or order idempotencyKey
+    const existingPay = await prisma.commercePayment
+      .findFirst({ where: { gatewayRef: rzpPaymentId, status: 'CAPTURED' } })
+      .catch(() => null);
+    if (existingPay) {
+      return res.json({ ok: true, orderId: existingPay.orderId, deduplicated: true });
     }
 
     const existingOrder = await prisma.commerceOrder.findUnique({ where: { idempotencyKey: rzpPaymentId } });
     if (existingOrder) {
       return res.json({ ok: true, orderId: existingOrder.orderId, deduplicated: true });
+    }
+
+    // Retry payment reconciliation on an existing unpaid CommerceOrder (never double-deducts stock)
+    const retryOrderId = String(req.body?.orderId || '').trim();
+    if (retryOrderId) {
+      const targetOrder = await prisma.commerceOrder.findFirst({
+        where: { OR: [{ orderId: retryOrderId }, { orderNumber: retryOrderId }] },
+      });
+      if (!targetOrder) {
+        return res.status(404).json({ ok: false, error: 'Order not found for retry settlement.' });
+      }
+      const total = Number(targetOrder.totalAmount || 0);
+      await prisma.$transaction(async (tx) => {
+        const pendingRow = await tx.commercePayment.findFirst({
+          where: { orderId: targetOrder.orderId, gatewayRef: rzpOrderId },
+        });
+        if (pendingRow) {
+          await tx.commercePayment.update({
+            where: { paymentId: pendingRow.paymentId },
+            data: { gatewayRef: rzpPaymentId, status: 'CAPTURED' },
+          });
+        } else {
+          await tx.commercePayment.create({
+            data: {
+              paymentId: `PAY-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+              orderId: targetOrder.orderId,
+              amount: Number(targetOrder.balanceAmount || total),
+              method: 'RAZORPAY',
+              gatewayRef: rzpPaymentId,
+              status: 'CAPTURED',
+            },
+          });
+        }
+        await tx.commerceOrder.update({
+          where: { orderId: targetOrder.orderId },
+          data: {
+            paymentStatus: 'PAID',
+            status: targetOrder.status === 'NEW' ? 'CONFIRMED' : targetOrder.status,
+            advanceAmount: total,
+            balanceAmount: 0,
+          },
+        });
+        await tx.commerceOrderStatusHistory.create({
+          data: {
+            orderId: targetOrder.orderId,
+            fromState: targetOrder.status,
+            toState: targetOrder.status === 'NEW' ? 'CONFIRMED' : targetOrder.status,
+            actor: 'RAZORPAY_VERIFY',
+            note: `Retry payment verified (${rzpPaymentId})`,
+          },
+        });
+        await tx.commerceRevenueLedger.create({
+          data: {
+            entryId: `REV-${targetOrder.orderId}-${Date.now()}`,
+            orderId: targetOrder.orderId,
+            entryType: 'ONLINE_SALE',
+            amount: Number(targetOrder.balanceAmount || total),
+          },
+        });
+      });
+      return res.json({
+        ok: true,
+        orderId: targetOrder.orderId,
+        paymentStatus: 'PAID',
+        totalAmount: total,
+      });
     }
 
     const check = await verifyCartAndPin(req.body?.items || [], String(req.body?.pinCode || ''));
@@ -88,43 +168,78 @@ export function registerPaymentRoutes(router: Router, isDbConnected: () => boole
 
     const orderId = `ONL-${new Date().getFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
     const total = Number(check.totalAmount || 0);
-    const created = await prisma.commerceOrder.create({
-      data: {
-        orderId,
-        orderNumber: orderId,
-        idempotencyKey: rzpPaymentId,
-        customerId: customer.customerId,
-        customerName,
-        customerPhone: customer.primaryPhone,
-        specialInstructions: String(req.body?.deliveryAddress || ''),
-        status: 'CONFIRMED',
-        paymentStatus: 'PAID',
-        totalAmount: total,
-        advanceAmount: total,
-        balanceAmount: 0,
-        items: {
-          create: (check.verifiedItems || []).map((it: any) => ({
-            productId: it.productId,
-            garmentName: `${it.name} (${it.size}${it.color ? ` / ${it.color}` : ''})`,
-            category: it.category,
-            quantity: it.quantity,
-            unitPrice: it.unitPrice,
-            lineTotal: it.lineTotal,
-          })),
-        },
-        payments: {
-          create: [
-            {
-              paymentId: `PAY-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
-              amount: total,
-              method: 'RAZORPAY',
-              gatewayRef: rzpPaymentId,
-              status: 'CAPTURED',
+    let created: any;
+    try {
+      created = await prisma.$transaction(async (tx) => {
+        const ord = await tx.commerceOrder.create({
+          data: {
+            orderId,
+            orderNumber: orderId,
+            idempotencyKey: rzpPaymentId,
+            customerId: customer!.customerId,
+            customerName,
+            customerPhone: customer!.primaryPhone,
+            specialInstructions: String(req.body?.deliveryAddress || ''),
+            attributionSource: req.body?.attribution?.source ? String(req.body.attribution.source).slice(0, 64) : null,
+            attributionMedium: req.body?.attribution?.medium ? String(req.body.attribution.medium).slice(0, 64) : null,
+            attributionCampaign: req.body?.attribution?.campaign
+              ? String(req.body.attribution.campaign).slice(0, 120)
+              : null,
+            landingPage: req.body?.attribution?.landingPage ? String(req.body.attribution.landingPage).slice(0, 255) : null,
+            status: 'CONFIRMED',
+            paymentStatus: 'PAID',
+            totalAmount: total,
+            advanceAmount: total,
+            balanceAmount: 0,
+            items: {
+              create: (check.verifiedItems || []).map((it: any) => ({
+                productId: it.productId,
+                garmentName: `${it.name} (${it.size}${it.color ? ` / ${it.color}` : ''})`,
+                category: it.category,
+                quantity: it.quantity,
+                unitPrice: it.unitPrice,
+                lineTotal: it.lineTotal,
+              })),
             },
-          ],
-        },
-      },
-    });
+            payments: {
+              create: [
+                {
+                  paymentId: `PAY-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+                  amount: total,
+                  method: 'RAZORPAY',
+                  gatewayRef: rzpPaymentId,
+                  status: 'CAPTURED',
+                },
+              ],
+            },
+          },
+        });
+        await applyOrderInventoryAndLedgerTx(tx, {
+          orderId: ord.orderId,
+          orderStatus: 'CONFIRMED',
+          paymentStatus: 'PAID',
+          total,
+          customerName,
+          customerPhone: customer!.primaryPhone,
+          deliveryAddress: String(req.body?.deliveryAddress || ''),
+          pinCode: String(req.body?.pinCode || ''),
+          pinMatch: check.pinMatch,
+          verifiedItems: check.verifiedItems || [],
+          actor: customer!.customerId,
+          statusNote: `Razorpay payment captured (${rzpPaymentId})`,
+        });
+        return ord;
+      });
+    } catch (err: any) {
+      if (String(err?.message || '').startsWith('CONCURRENT_OUT_OF_STOCK:')) {
+        return res.status(409).json({
+          ok: false,
+          code: 'INSUFFICIENT_STOCK',
+          error: `Insufficient stock for ${String(err.message).split(':')[1] || 'selected item'}.`,
+        });
+      }
+      throw err;
+    }
 
     if (email || customer.email) {
       void dispatchTransactionalEmail({
@@ -138,6 +253,31 @@ export function registerPaymentRoutes(router: Router, isDbConnected: () => boole
         eventType: 'ORDER_CONFIRMED',
       });
     }
+
+    void notifyOrderConfirmed({
+      orderId: created.orderId,
+      orderNumber: created.orderNumber,
+      customerId: customer.customerId,
+      customerName,
+      customerPhone: customer.primaryPhone,
+      garmentSummary: (check.verifiedItems || []).map((it: any) => `${it.name} x${it.quantity}`).join(', '),
+      sourceTag: 'COMMERCE_RAZORPAY',
+    }).catch(() => {});
+
+    void notifyPaymentReceipt({
+      orderId: created.orderId,
+      orderNumber: created.orderNumber,
+      paymentId: rzpPaymentId,
+      paymentStatus: 'VERIFIED',
+      paymentType: 'FINAL',
+      customerId: customer.customerId,
+      customerName,
+      customerPhone: customer.primaryPhone,
+      amountPaid: total,
+      paymentMethod: 'RAZORPAY',
+      totalPaid: total,
+      balanceDue: 0,
+    }).catch(() => {});
 
     return res.status(201).json({ ok: true, orderId: created.orderId, paymentStatus: 'PAID', totalAmount: total });
   });
@@ -254,13 +394,92 @@ export function registerPaymentRoutes(router: Router, isDbConnected: () => boole
     }
   );
 
-  router.post('/payment/webhook', noCache, async (req: Request, res: Response) => {
+  router.post('/payment/webhook', webhookRateLimiter, noCache, async (req: Request, res: Response) => {
     const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || process.env.RAZORPAY_KEY_SECRET;
-    const sig = String(req.header('x-razorpay-signature') || '');
-    if (!webhookSecret || !sig) return res.status(400).json({ error: 'Missing webhook signature or secret' });
-    const expected = crypto.createHmac('sha256', webhookSecret).update(JSON.stringify(req.body || {})).digest('hex');
-    if (expected !== sig) return res.status(400).json({ error: 'Invalid webhook signature' });
-    return res.json({ ok: true, received: true });
+    const sig = String(req.header('x-razorpay-signature') || '').trim();
+    if (!webhookSecret || !sig) {
+      return res.status(400).json({ error: 'Missing webhook signature or secret' });
+    }
+    const rawBody =
+      typeof (req as any).rawBody === 'string'
+        ? (req as any).rawBody
+        : JSON.stringify(req.body || {});
+    const expected = crypto.createHmac('sha256', webhookSecret).update(rawBody).digest('hex');
+    const expBuf = Buffer.from(expected, 'utf8');
+    const sigBuf = Buffer.from(sig, 'utf8');
+    if (expBuf.length !== sigBuf.length || !crypto.timingSafeEqual(expBuf, sigBuf)) {
+      return res.status(401).json({ error: 'Invalid webhook signature' });
+    }
+
+    const eventType = String(req.body?.event || '');
+    const payEntity = req.body?.payload?.payment?.entity || {};
+    const rzpPaymentId = String(payEntity?.id || '').trim();
+    const rzpOrderId = String(payEntity?.order_id || '').trim();
+    const orderIdNote = String(payEntity?.notes?.orderId || '').trim();
+
+    if (eventType === 'payment.captured' && (rzpPaymentId || rzpOrderId || orderIdNote)) {
+      const paymentRow = await prisma.commercePayment
+        .findFirst({
+          where: {
+            OR: [
+              ...(rzpPaymentId ? [{ gatewayRef: rzpPaymentId }] : []),
+              ...(rzpOrderId ? [{ gatewayRef: rzpOrderId }] : []),
+              ...(orderIdNote ? [{ orderId: orderIdNote }] : []),
+            ],
+          },
+          orderBy: { createdAt: 'desc' },
+        })
+        .catch(() => null);
+
+      if (paymentRow) {
+        if (paymentRow.status === 'CAPTURED') {
+          return res.json({ ok: true, received: true, deduplicated: true });
+        }
+        await prisma.$transaction(async (tx) => {
+          await tx.commercePayment.update({
+            where: { paymentId: paymentRow.paymentId },
+            data: { status: 'CAPTURED', gatewayRef: rzpPaymentId || paymentRow.gatewayRef },
+          });
+          await tx.commerceOrder.update({
+            where: { orderId: paymentRow.orderId },
+            data: {
+              paymentStatus: 'PAID',
+              advanceAmount: paymentRow.amount,
+              balanceAmount: 0,
+              status: 'CONFIRMED',
+            },
+          });
+          await tx.commerceOrderStatusHistory.create({
+            data: {
+              orderId: paymentRow.orderId,
+              status: 'CONFIRMED',
+              changedBy: 'RAZORPAY_WEBHOOK',
+              note: `Webhook captured payment ${rzpPaymentId || rzpOrderId}`,
+            },
+          });
+        });
+      }
+    } else if (eventType === 'payment.failed' && (rzpOrderId || orderIdNote)) {
+      const paymentRow = await prisma.commercePayment
+        .findFirst({
+          where: {
+            status: 'PENDING',
+            OR: [
+              ...(rzpOrderId ? [{ gatewayRef: rzpOrderId }] : []),
+              ...(orderIdNote ? [{ orderId: orderIdNote }] : []),
+            ],
+          },
+        })
+        .catch(() => null);
+      if (paymentRow) {
+        await prisma.commercePayment.update({
+          where: { paymentId: paymentRow.paymentId },
+          data: { status: 'FAILED' },
+        });
+      }
+    }
+
+    return res.json({ ok: true, received: true, event: eventType || 'processed' });
   });
 
   router.get('/erp/integrations/status', requireAuth, requireCommerceOrErpStaff, noCache, (_req: Request, res: Response) => {
