@@ -36,9 +36,10 @@ export const EcommerceAdminSettingsPanel: React.FC = () => {
       }
       if (codRes.ok) {
         const cd = await codRes.json();
-        setCodEnabled(Boolean(cd.enabled));
-        setCodMin(Number(cd.minOrderValue ?? 500));
-        setCodMax(Number(cd.maxOrderValue ?? 25000));
+        const cfg = cd.config || cd;
+        setCodEnabled(Boolean(cfg.enabled));
+        setCodMin(Number(cfg.minOrderValue ?? 500));
+        setCodMax(Number(cfg.maxOrderValue ?? 25000));
       }
       if (intRes.ok) {
         setIntegrations(await intRes.json());

@@ -57,9 +57,19 @@ export const AccountsView: React.FC = () => {
     void loadFinanceBi();
   }, [loadPayments, loadFinanceBi]);
 
-  const totalSales = savedOrders.reduce((acc, o) => acc + (o.billing?.grandTotal || 0), 0);
-  const totalCollected = savedOrders.reduce((acc, o) => acc + (o.billing?.amountPaid || 0), 0);
-  const totalOutstanding = savedOrders.reduce((acc, o) => acc + Math.max(0, o.billing?.balanceAmount || 0), 0);
+  const activePeriodOrders = savedOrders.filter((o) => String(o.status || '').toUpperCase() !== 'CANCELLED');
+  const totalSales =
+    typeof financeBi?.summary?.totalSales === 'number'
+      ? financeBi.summary.totalSales
+      : activePeriodOrders.reduce((acc, o) => acc + (o.billing?.grandTotal || 0), 0);
+  const totalCollected =
+    typeof financeBi?.summary?.totalCollected === 'number'
+      ? financeBi.summary.totalCollected
+      : activePeriodOrders.reduce((acc, o) => acc + (o.billing?.amountPaid || 0), 0);
+  const totalOutstanding =
+    typeof financeBi?.summary?.totalOutstanding === 'number'
+      ? financeBi.summary.totalOutstanding
+      : activePeriodOrders.reduce((acc, o) => acc + Math.max(0, o.billing?.balanceAmount || 0), 0);
 
   const filtered = savedOrders.filter((ord) => {
     const q = search.toLowerCase().trim();

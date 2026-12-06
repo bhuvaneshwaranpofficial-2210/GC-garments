@@ -2454,6 +2454,33 @@ const OrderProviderInner: React.FC<{
     const now = new Date().toISOString();
 
     const collected = Number(dispatchRecord.collectedBalance) || 0;
+    if (collected > 0) {
+      try {
+        const payRes = await fetch('/api/payments', {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            orderId,
+            amount: collected,
+            paymentMethod: String(dispatchRecord.paymentMethod || 'CASH').toUpperCase(),
+            paymentType: 'FINAL',
+            idempotencyKey: `DISPATCH_PAY:${orderId}:${collected}`,
+          }),
+        });
+        if (!payRes.ok) {
+          const errJson = await payRes.json().catch(() => ({}));
+          showToast(errJson.error || 'Failed to record dispatch balance payment via Accounts.', 'warning');
+          return;
+        }
+      } catch {
+        showToast('Network error recording dispatch balance payment.', 'warning');
+        return;
+      }
+    }
+
     const finalBalance = Math.max(0, o.billing.balanceAmount - collected);
     const updatedBilling = {
       ...o.billing,

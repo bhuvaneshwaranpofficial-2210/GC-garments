@@ -40,6 +40,11 @@ export const ReportsView: React.FC = () => {
       if (Number.isNaN(dt.getTime())) return false;
       if (p === 'THIS_WEEK') return dt >= daysAgo(7);
       if (p === 'PREVIOUS_WEEK') return dt >= daysAgo(14) && dt < daysAgo(7);
+      if (p === 'THIS_QUARTER') {
+        const qStartMonth = Math.floor(now.getMonth() / 3) * 3;
+        const qStart = new Date(now.getFullYear(), qStartMonth, 1);
+        return dt >= qStart;
+      }
       return true;
     });
   };

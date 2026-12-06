@@ -6,8 +6,9 @@ function decToNum(v: any, fallback = 0): number {
   return Number.isFinite(n) ? n : fallback;
 }
 
-function decToMeasVal(v: any): number | '' {
+export function decToMeasVal(v: any): number | string {
   if (v === null || v === undefined || v === '') return '';
+  if (typeof v === 'string' && v.includes('/')) return v.trim();
   const n = Number(v);
   return Number.isFinite(n) ? n : '';
 }

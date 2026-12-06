@@ -78,7 +78,7 @@ export const EcommerceManagementView: React.FC = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [sku, setSku] = useState('');
-  const [category, setCategory] = useState('Blouses');
+  const [category, setCategory] = useState('Kurthi');
   const [price, setPrice] = useState('');
   const [mrp, setMrp] = useState('');
   const [costPrice, setCostPrice] = useState('');
@@ -123,7 +123,7 @@ export const EcommerceManagementView: React.FC = () => {
     setEditingId(null);
     setName('');
     setSku('');
-    setCategory('Blouses');
+    setCategory('Kurthi');
     setPrice('');
     setMrp('');
     setCostPrice('');

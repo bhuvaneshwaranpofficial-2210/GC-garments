@@ -118,7 +118,7 @@ export function buildGarmentConversionHTML(
   `;
 
   const mainBodyTopRows = MAIN_BODY_MEASUREMENTS.filter((d) =>
-    ['01', '02', '03', '04', '05', '06', '07', '08'].includes(d.code)
+    ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'].includes(d.code)
   )
     .map((d) => renderLeftRow(d.code, d.label, getActualVal(d.code, d.key, d.orderField, d.legacyKeys)))
     .join('');
@@ -128,21 +128,16 @@ export function buildGarmentConversionHTML(
   ).join('');
 
   const mainBodyBottomRows = MAIN_BODY_MEASUREMENTS.filter((d) =>
-    ['16', '17', '18'].includes(d.code)
+    ['18', '19', '20'].includes(d.code)
   )
     .map((d) => renderLeftRow(d.code, d.label, getActualVal(d.code, d.key, d.orderField, d.legacyKeys)))
     .join('');
-
-  const code19Def = MAIN_BODY_MEASUREMENTS.find((d) => d.code === '19');
-  const code19Row = code19Def
-    ? renderLeftRow('19', code19Def.label, getActualVal('19', code19Def.key, code19Def.orderField, code19Def.legacyKeys))
-    : '';
 
   const sleeveRows = SLEEVE_CATEGORY_REFERENCES.map((s) =>
     renderLeftRow(s.code, s.label, getActualVal(s.code, s.key, undefined, s.legacyKeys))
   ).join('');
 
-  const neckHeightRows = MAIN_BODY_MEASUREMENTS.filter((d) => ['20', '21'].includes(d.code))
+  const neckHeightRows = MAIN_BODY_MEASUREMENTS.filter((d) => ['22', '23'].includes(d.code))
     .map((d) => renderLeftRow(d.code, d.label, getActualVal(d.code, d.key, d.orderField, d.legacyKeys)))
     .join('');
 
@@ -203,17 +198,16 @@ export function buildGarmentConversionHTML(
               ${mainBodyTopRows}
               <tr style="background:${tableAccent};color:#fff;">
                 <td colspan="3" style="padding:6px 8px;font-size:9.5pt;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">
-                  TOP TYPES (09–15)
+                  TOP TYPES (11–17)
                 </td>
               </tr>
               ${topTypeRows}
               ${mainBodyBottomRows}
               <tr style="background:${tableAccent};color:#fff;">
                 <td colspan="3" style="padding:6px 8px;font-size:9.5pt;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">
-                  19 · SLEEVE CATEGORIES (SL1–SL5)
+                  SLEEVE CATEGORIES (SL1–SL5)
                 </td>
               </tr>
-              ${code19Row}
               ${sleeveRows}
               ${neckHeightRows}
             </tbody>
@@ -227,19 +221,19 @@ export function buildGarmentConversionHTML(
           <div style="display:grid;grid-template-columns:1fr 220px;gap:12px;align-items:start;">
             <div style="display:flex;flex-direction:column;align-items:center;gap:8px;">
               <div style="display:flex;gap:12px;align-items:center;">
-                ${sqBox(sheet.fc_box1)}
-                ${sqBox(sheet.fc_box3)}
+                ${sqBox(sheet.fc_box1, 'FC Left')}
+                ${sqBox(sheet.fc_box3, 'FC Right')}
               </div>
               <div style="display:flex;gap:12px;align-items:center;">
-                ${sqBox(sheet.fh_box1)}
-                ${sqBox(sheet.fh_box3)}
+                ${sqBox(sheet.fh_box1, 'FH Left')}
+                ${sqBox(sheet.fh_box3, 'FH Right')}
               </div>
               <div style="display:flex;flex-direction:column;align-items:center;gap:7px;margin-top:2px;">
-                ${sqBox(sheet.mid_box1)}
-                ${sqBox(sheet.mid_box2)}
-                ${sqBox(sheet.mid_box3)}
-                ${sqBox(sheet.mid_box4)}
-                ${sqBox(sheet.mid_box5)}
+                ${sqBox(sheet.mid_box1, 'Mid 1')}
+                ${sqBox(sheet.mid_box2, 'Mid 2')}
+                ${sqBox(sheet.mid_box3, 'Mid 3')}
+                ${sqBox(sheet.mid_box4, 'Mid 4')}
+                ${sqBox(sheet.mid_box5, 'Mid 5')}
               </div>
             </div>
 

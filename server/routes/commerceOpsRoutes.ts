@@ -707,6 +707,14 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
           updatedBy: req.user?.username || 'ADMIN',
         },
       });
+      if (fulfillmentStatus === 'SHIPPED' || fulfillmentStatus === 'DELIVERED') {
+        await prisma.commerceOrder
+          .update({
+            where: { orderId: updated.orderId },
+            data: { status: fulfillmentStatus },
+          })
+          .catch(() => {});
+      }
       return res.json(jsonSafe({ ok: true, shipment: updated }));
     } catch (err: any) {
       return res.status(500).json({ error: err?.message || 'Failed to update shipment' });
