@@ -1,6 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { getPrisma } from '../prisma';
-import { verifyPassword } from '../middleware/auth';
+import { createRateLimiter, verifyPassword } from '../middleware/auth';
 import {
   COMMERCE_SESSION_COOKIE_NAME,
   CommerceAdminRole,
@@ -33,7 +33,9 @@ export function createCommerceAuthRouter(isDbConnected: () => boolean): Router {
     path: '/',
   };
 
-  router.post('/commerce/auth/login', noCache, async (req: Request, res: Response) => {
+  const commerceLoginRateLimit = createRateLimiter(12, 15 * 60 * 1000);
+
+  router.post('/commerce/auth/login', noCache, commerceLoginRateLimit, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const identifier = String(req.body?.username || req.body?.email || '').trim().toLowerCase();

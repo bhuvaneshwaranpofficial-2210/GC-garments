@@ -30,12 +30,24 @@ import { createTailoringWorkflowRouter } from './routes/tailoringWorkflowRoutes'
 import { createProductionWorkflowRouter } from './routes/productionWorkflowRoutes';
 import { createErpAnalyticsRouter } from './routes/erpAnalyticsRoutes';
 import { createSessionRouter } from './routes/sessionRoutes';
+import { createWhatsAppAutomationRouter } from './routes/whatsappAutomationRoutes';
 import { registerCustomerImportRoutes } from './routes/customerImportRoutes';
 import { registerTailorWageRoutes } from './routes/tailorWageRoutes';
 import { ensureAuthSessionsTable } from './services/authSessionService';
+import { validateWhatsAppStartupConfig } from './services/whatsapp/whatsappConfig';
+import {
+  notifyOrderConfirmed,
+  notifyOrderDelivered,
+  notifyOrderDispatched,
+  notifyProductionProgress,
+  notifyReadyForPickup,
+  notifyTrialReady,
+} from './services/whatsapp/whatsappOutboxService';
 import { invalidatePublicCache } from './services/publicCacheService';
 import { startSprint3Scheduler } from './services/prioritySchedulerService';
 import { createCustomerAuthCheckoutRouter } from './routes/customerAuthCheckoutRoutes';
+import { createCommerceAutomationRouter } from './routes/customer/commerceAutomationRoutes';
+import { createAiAssistantRouter } from './routes/aiAssistantRoutes';
 import { traceIdMiddleware, centralErrorHandler } from './middleware/errorHandler';
 import { createMediaRouter, createLegacyMediaFallbackHandler } from './routes/mediaRoutes';
 import {
@@ -93,11 +105,12 @@ app.use((req: Request, res: Response, next) => {
     'Content-Security-Policy-Report-Only',
     [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'",
+      "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data: blob: https://girirajcitygarments.com",
-      "connect-src 'self' https://girirajcitygarments.com",
+      "connect-src 'self' https://girirajcitygarments.com https://api.razorpay.com https://lumberjack.razorpay.com",
+      "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com",
       "frame-ancestors 'self'",
       "object-src 'none'",
       "base-uri 'self'",
@@ -126,7 +139,14 @@ app.use(
   })
 );
 app.use(cookieParser());
-app.use(express.json({ limit: '25mb' }));
+app.use(
+  express.json({
+    limit: '25mb',
+    verify: (req: any, _res, buf) => {
+      req.rawBody = buf.toString('utf8');
+    },
+  }),
+);
 
 let externalTestDbReadyOverride: boolean | null = null;
 export function setTestDatabaseReadyOverride(val: boolean | null) {
@@ -216,6 +236,9 @@ app.use('/api', createTailoringWorkflowRouter(() => isDatabaseReady()));
 app.use('/api', createProductionWorkflowRouter(() => isDatabaseReady()));
 app.use('/api', createErpAnalyticsRouter(() => isDatabaseReady()));
 app.use('/api', createSessionRouter(() => isDatabaseReady()));
+app.use('/api', createWhatsAppAutomationRouter());
+app.use('/api', createCommerceAutomationRouter(() => isDatabaseReady()));
+app.use('/api', createAiAssistantRouter(() => isDatabaseReady()));
 registerCustomerImportRoutes(app, () => isDatabaseReady());
 registerTailorWageRoutes(app, () => isDatabaseReady());
 app.get(/^\/(assets\/fashion|images)\/.+/, createLegacyMediaFallbackHandler(() => isDatabaseReady()));
@@ -232,6 +255,10 @@ async function initDatabase() {
 
   try {
     assertProductionAuthSafety();
+    const waCfgStatus = validateWhatsAppStartupConfig();
+    if (!waCfgStatus.ok && waCfgStatus.provider === 'wati') {
+      console.warn(`[WhatsApp Startup] Provider=${waCfgStatus.provider}: ${waCfgStatus.warnings.join(' | ')}`);
+    }
     await connectToDatabase();
     await ensureAuthSessionsTable();
     await seedCoreRbacAndDefaults();
@@ -662,6 +689,21 @@ app.post('/api/orders', requireAuth, requireStaff, requirePermission('create'), 
         conversionRecords: updated.conversionRecords || {},
         bottomWearRecords: updated.bottomWearRecords || [],
       });
+
+      if (!existing) {
+        const garmentLabel = (updated.garmentQuantities || [])
+          .map((g: any) => `${g.label || g.category} (${g.quantity})`)
+          .join(', ') || updated.cuttingOrderType || 'Tailoring Order';
+        void notifyOrderConfirmed({
+          orderId: updated.id,
+          orderNumber: updated.customer?.billNumber || updated.id,
+          customerId: updated.customer?.customerId || '',
+          customerName: updated.customer?.customerName || 'Valued Guest',
+          customerPhone: updated.customer?.primaryPhone || '',
+          garmentSummary: garmentLabel,
+          sourceTag: 'ERP_CREATE',
+        }).catch(() => {});
+      }
     }
 
     res.status(existing ? 200 : 201).json({
@@ -715,6 +757,27 @@ app.put('/api/orders/:id', requireAuth, requireStaff, requirePermission('update'
       return res.status(400).json({ error: check.error || 'Invalid order update' });
     }
 
+    // Stage 6 QC Gate: block direct transition to DELIVERED unless QC has cleared the order
+    const requestedStatus = String(check.sanitizedOrder.status || '').toUpperCase();
+    const prevStatus = String(existing.status || '').toUpperCase();
+    const specsForQc: any[] = Array.isArray(check.sanitizedOrder.garmentSpecs)
+      ? check.sanitizedOrder.garmentSpecs
+      : Array.isArray((existing as any).garmentSpecs)
+      ? (existing as any).garmentSpecs
+      : [];
+    const allSpecsQcPassed =
+      specsForQc.length > 0 && specsForQc.every((s: any) => s?.qcDetails?.status === 'PASSED');
+    const qcClearedPrior =
+      ['READY_FOR_DISPATCH', 'READY_FOR_TRIAL', 'COMPLETED', 'DELIVERED'].includes(prevStatus) ||
+      String((existing as any).productionStatus || '').toUpperCase() === 'QC_APPROVED' ||
+      allSpecsQcPassed;
+    if (requestedStatus === 'DELIVERED' && !qcClearedPrior) {
+      return res.status(400).json({
+        error: 'QC approval is required before an order can be marked DELIVERED.',
+        code: 'QC_GATE_REQUIRED',
+      });
+    }
+
     const targetBranch =
       check.sanitizedOrder.branchId && canAccessBranch(req.user!, check.sanitizedOrder.branchId)
         ? check.sanitizedOrder.branchId
@@ -730,6 +793,78 @@ app.put('/api/orders/:id', requireAuth, requireStaff, requirePermission('update'
     await syncProductionJobProgressFromOrder(updated as any).catch((err) => {
       console.error('[PUT /api/orders/:id] ProductionJob sync warning:', err);
     });
+
+    if (existing.status !== updated.status && updated.status !== 'Draft') {
+      const custName = updated.customer?.customerName || 'Valued Guest';
+      const custPhone = updated.customer?.primaryPhone || '';
+      const custId = updated.customer?.customerId || '';
+      const orderNo = updated.customer?.billNumber || updated.id;
+      const trackingStr = updated.dispatchDetails?.dispatchNotes || updated.dispatchDetails?.handedOverTo || '';
+      const deliveryMode: 'STORE_PICKUP' | 'COURIER' =
+        updated.orderSource === 'ONLINE' || Boolean(updated.dispatchDetails?.dispatchNotes?.includes('AWB'))
+          ? 'COURIER'
+          : 'STORE_PICKUP';
+      const garmentLabel = (updated.garmentQuantities || [])
+        .map((g: any) => `${g.label || g.category} (${g.quantity})`)
+        .join(', ') || updated.cuttingOrderType || 'Garments';
+
+      if (updated.status === 'IN_CUTTING') {
+        void notifyProductionProgress({
+          orderId: updated.id,
+          orderNumber: orderNo,
+          customerId: custId,
+          customerName: custName,
+          customerPhone: custPhone,
+          garmentSummary: garmentLabel,
+          milestoneKey: 'PRODUCTION_STARTED',
+          milestoneLabel: 'Cutting Started',
+          isInternalRework: existing.status === 'READY_FOR_QC',
+        }).catch(() => {});
+      } else if (updated.status === 'IN_STITCHING') {
+        void notifyProductionProgress({
+          orderId: updated.id,
+          orderNumber: orderNo,
+          customerId: custId,
+          customerName: custName,
+          customerPhone: custPhone,
+          garmentSummary: garmentLabel,
+          milestoneKey: 'STITCHING_UNDERWAY',
+          milestoneLabel: 'Cutting Completed & Stitching Underway',
+          isInternalRework: existing.status === 'READY_FOR_QC',
+        }).catch(() => {});
+      } else if (updated.status === 'READY_FOR_TRIAL') {
+        void notifyTrialReady({
+          orderId: updated.id,
+          orderNumber: orderNo,
+          customerId: custId,
+          customerName: custName,
+          customerPhone: custPhone,
+          trialRequired: true,
+        }).catch(() => {});
+      } else if (updated.status === 'READY_FOR_DISPATCH') {
+        void notifyReadyForPickup({ ...(updated as any), deliveryMode }).catch(() => {});
+      } else if (updated.status === 'DISPATCHED') {
+        void notifyOrderDispatched({
+          orderId: updated.id,
+          orderNumber: orderNo,
+          customerId: custId,
+          customerName: custName,
+          customerPhone: custPhone,
+          dispatchDate: new Date().toISOString().slice(0, 10),
+          deliveryMode,
+          trackingDetails: trackingStr,
+        }).catch(() => {});
+      } else if (updated.status === 'DELIVERED') {
+        void notifyOrderDelivered({
+          orderId: updated.id,
+          orderNumber: orderNo,
+          customerId: custId,
+          customerName: custName,
+          customerPhone: custPhone,
+        }).catch(() => {});
+      }
+    }
+
     res.json(updated);
   } catch (error: any) {
     res.status(500).json({ error: error.message });

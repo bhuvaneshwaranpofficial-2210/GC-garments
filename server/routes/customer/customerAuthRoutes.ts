@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../../prisma';
-import { SESSION_COOKIE_NAME } from '../../middleware/auth';
+import { createRateLimiter, SESSION_COOKIE_NAME } from '../../middleware/auth';
 import {
   validateStrongPassword,
   issueEmailOtp,
@@ -16,7 +16,11 @@ import {
 import { revokeAllActorSessions, revokeCurrentCookieSession } from '../../services/authSessionService';
 
 export function registerCustomerAuthRoutes(router: Router, isDbConnected: () => boolean): void {
-  router.post('/auth/register', noCache, async (req: Request, res: Response) => {
+  const registerLimiter = createRateLimiter(12, 15 * 60 * 1000);
+  const otpLimiter = createRateLimiter(12, 15 * 60 * 1000);
+  const loginLimiter = createRateLimiter(15, 15 * 60 * 1000);
+
+  router.post('/auth/register', noCache, registerLimiter, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const firstName = String(req.body?.firstName || '').trim();
@@ -83,7 +87,7 @@ export function registerCustomerAuthRoutes(router: Router, isDbConnected: () => 
     }
   });
 
-  router.post('/auth/verify-email', noCache, async (req: Request, res: Response) => {
+  router.post('/auth/verify-email', noCache, otpLimiter, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const email = String(req.body?.email || '').trim().toLowerCase();
     const otp = String(req.body?.otp || '').trim();
@@ -104,7 +108,7 @@ export function registerCustomerAuthRoutes(router: Router, isDbConnected: () => 
     return res.json({ ok: true, customer: sanitizeCustomer(customer), redirectTo: '/account/profile' });
   });
 
-  router.post('/auth/resend-otp', noCache, async (req: Request, res: Response) => {
+  router.post('/auth/resend-otp', noCache, otpLimiter, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const email = String(req.body?.email || '').trim().toLowerCase();
     const purpose = (['REGISTER', 'LOGIN', 'RESET_PASSWORD'].includes(String(req.body?.purpose))
@@ -121,7 +125,7 @@ export function registerCustomerAuthRoutes(router: Router, isDbConnected: () => 
     });
   });
 
-  router.post('/auth/login', noCache, async (req: Request, res: Response, next: () => void) => {
+  router.post('/auth/login', noCache, loginLimiter, async (req: Request, res: Response, next: () => void) => {
     if ((!req.body?.email && !req.body?.mobile) || req.body?.username) return next();
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const rawEmail = String(req.body?.email || '').trim().toLowerCase();
@@ -158,7 +162,7 @@ export function registerCustomerAuthRoutes(router: Router, isDbConnected: () => 
     });
   });
 
-  router.post('/auth/verify-login-otp', noCache, async (req: Request, res: Response) => {
+  router.post('/auth/verify-login-otp', noCache, otpLimiter, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const email = String(req.body?.email || '').trim().toLowerCase();
     const otp = String(req.body?.otp || '').trim();
@@ -175,7 +179,7 @@ export function registerCustomerAuthRoutes(router: Router, isDbConnected: () => 
     return res.json({ ok: true, customer: sanitizeCustomer(customer), session: sessionMeta });
   });
 
-  router.post('/auth/forgot-password', noCache, async (req: Request, res: Response) => {
+  router.post('/auth/forgot-password', noCache, otpLimiter, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const email = String(req.body?.email || '').trim().toLowerCase();
     if (!email || !email.includes('@')) {
@@ -196,7 +200,7 @@ export function registerCustomerAuthRoutes(router: Router, isDbConnected: () => 
     });
   });
 
-  router.post('/auth/reset-password', noCache, async (req: Request, res: Response) => {
+  router.post('/auth/reset-password', noCache, otpLimiter, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const email = String(req.body?.email || '').trim().toLowerCase();
     const otp = String(req.body?.otp || '').trim();

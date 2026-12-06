@@ -27,6 +27,40 @@ function sha256File(filePath: string): string {
   return hash.digest('hex');
 }
 
+function resolveBackupEncryptionKey(): Buffer | null {
+  const raw = String(process.env.BACKUP_ENCRYPTION_KEY || '').trim();
+  if (!raw) return null;
+  if (/^[a-fA-F0-9]{64}$/.test(raw)) return Buffer.from(raw, 'hex');
+  return crypto.createHash('sha256').update(raw, 'utf8').digest();
+}
+
+function encryptSnapshotPayload(plaintext: string, key: Buffer): string {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const encrypted = Buffer.concat([cipher.update(plaintext, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return JSON.stringify({
+    alg: 'aes-256-gcm',
+    iv: iv.toString('hex'),
+    tag: tag.toString('hex'),
+    data: encrypted.toString('base64'),
+  });
+}
+
+function decryptSnapshotPayload(payload: string, key: Buffer): string {
+  const parsed = JSON.parse(payload);
+  const decipher = crypto.createDecipheriv(
+    'aes-256-gcm',
+    key,
+    Buffer.from(String(parsed.iv || ''), 'hex')
+  );
+  decipher.setAuthTag(Buffer.from(String(parsed.tag || ''), 'hex'));
+  return Buffer.concat([
+    decipher.update(Buffer.from(String(parsed.data || ''), 'base64')),
+    decipher.final(),
+  ]).toString('utf8');
+}
+
 function copyDirectoryRecursive(srcDir: string, destDir: string): string[] {
   const copied: string[] = [];
   if (!fs.existsSync(srcDir)) return copied;
@@ -67,13 +101,23 @@ export async function verifyBackupIntegrity(
       return { ok: false, backupId: safeId, checkedFiles: 0, error: 'Manifest checksums missing' };
     }
 
-    const snapshotPath = path.join(backupDir, 'database-snapshot.json');
-    if (!fs.existsSync(snapshotPath)) {
-      return { ok: false, backupId: safeId, checkedFiles: 0, error: 'database-snapshot.json missing' };
+    const snapshotEncPath = path.join(backupDir, 'database-snapshot.json.enc');
+    const snapshotPlainPath = path.join(backupDir, 'database-snapshot.json');
+    let snapshotText = '';
+    if (manifest?.encrypted && fs.existsSync(snapshotEncPath)) {
+      const key = resolveBackupEncryptionKey();
+      if (!key) {
+        return { ok: false, backupId: safeId, checkedFiles: 0, error: 'Encrypted backup requires BACKUP_ENCRYPTION_KEY' };
+      }
+      snapshotText = decryptSnapshotPayload(fs.readFileSync(snapshotEncPath, 'utf8'), key);
+    } else if (fs.existsSync(snapshotPlainPath)) {
+      snapshotText = fs.readFileSync(snapshotPlainPath, 'utf8');
+    } else {
+      return { ok: false, backupId: safeId, checkedFiles: 0, error: 'database-snapshot missing' };
     }
 
     // Dry-run restore validation: parse snapshot JSON & confirm expected shape
-    const snapshot = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
+    const snapshot = JSON.parse(snapshotText);
     if (!snapshot || typeof snapshot !== 'object' || !snapshot.tables) {
       return { ok: false, backupId: safeId, checkedFiles: 0, error: 'Snapshot tables object invalid' };
     }
@@ -156,20 +200,23 @@ export async function runAutomatedBackup(options: {
   );
   await tryLoad('siteContent', () => prisma.siteContent.findMany({ take: 2000 }));
 
-  const snapshotPath = path.join(backupDir, 'database-snapshot.json');
+  const encKey = resolveBackupEncryptionKey();
+  const snapshotJsonText = JSON.stringify(
+    {
+      backupId,
+      createdAt: new Date().toISOString(),
+      schemaVersion: 'stage6',
+      tableCounts,
+      tables,
+    },
+    (_k, v) => (typeof v === 'bigint' ? v.toString() : v),
+    2
+  );
+  const snapshotFilename = encKey ? 'database-snapshot.json.enc' : 'database-snapshot.json';
+  const snapshotPath = path.join(backupDir, snapshotFilename);
   fs.writeFileSync(
     snapshotPath,
-    JSON.stringify(
-      {
-        backupId,
-        createdAt: new Date().toISOString(),
-        schemaVersion: 'stage4',
-        tableCounts,
-        tables,
-      },
-      (_k, v) => (typeof v === 'bigint' ? v.toString() : v),
-      2
-    ),
+    encKey ? encryptSnapshotPayload(snapshotJsonText, encKey) : snapshotJsonText,
     'utf8'
   );
 
@@ -177,7 +224,7 @@ export async function runAutomatedBackup(options: {
   const copiedMedia = copyDirectoryRecursive(mediaSrcDir, mediaDestDir);
 
   const checksums: Record<string, string> = {
-    'database-snapshot.json': sha256File(snapshotPath),
+    [snapshotFilename]: sha256File(snapshotPath),
   };
   let totalBytes = fs.statSync(snapshotPath).size;
 
@@ -196,6 +243,7 @@ export async function runAutomatedBackup(options: {
         createdAt: new Date().toISOString(),
         source,
         actor,
+        encrypted: Boolean(encKey),
         tableCounts,
         mediaFileCount: copiedMedia.length,
         totalBytes,

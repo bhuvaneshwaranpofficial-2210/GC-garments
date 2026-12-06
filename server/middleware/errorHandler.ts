@@ -53,8 +53,9 @@ export function centralErrorHandler(
     safeMessage = String(err.message);
   }
 
-  // Log full detail server-side only; never leak stack traces or SQL internals to client
-  console.error(`[${traceId}] ${req.method} ${req.originalUrl} -> ${status} (${code}):`, err?.message || err);
+  // Log full detail server-side only; redact secret webhook URL tokens and never leak stack traces
+  const safeLogUrl = String(req.originalUrl || '').replace(/(\/webhooks\/wati\/)[^/?#\s]+/gi, '$1[REDACTED]');
+  console.error(`[${traceId}] ${req.method} ${safeLogUrl} -> ${status} (${code}):`, err?.message || err);
 
   if (res.headersSent) return;
   res.status(status).json({

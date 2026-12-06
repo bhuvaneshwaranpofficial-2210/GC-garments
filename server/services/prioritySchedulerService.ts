@@ -3,8 +3,9 @@ import { getPrisma } from '../prisma';
 import { calculateOrderPriority } from './productionWorkflowService';
 import { dispatchTransactionalEmail, renderBrandedEmailHtml } from './emailOtpService';
 import { getIstDateStr, normalizeOrderDateIso } from './erpAnalyticsService';
-import { runAbandonedCartRecoverySweep } from './abandonedCartService';
+import { runAbandonedCartRecoverySweep, runPostDeliveryReviewInviteSweep } from './abandonedCartService';
 import { runAutomatedBackup } from './backupService';
+import { notifyBalanceDueReminder, retryWhatsAppNotification } from './whatsapp/whatsappOutboxService';
 
 const SCHEDULER_LOCK_KEY = 'SPRINT3_PRIORITY_SCHEDULER_LOCK';
 const SCHEDULER_LOG_KEY = 'SPRINT3_PRIORITY_SCHEDULER_LOG';
@@ -431,9 +432,29 @@ export async function runDailyManagementDigest(options: {
   return {
     ok: true,
     summary,
-    whatsappPrepared: Boolean(process.env.WHATSAPP_CLOUD_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID),
+    whatsappPrepared: Boolean(
+      (process.env.WHATSAPP_API_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) ||
+        (process.env.WATI_API_TOKEN && process.env.WATI_CHANNEL_PHONE_NUMBER),
+    ),
     dispatches: results,
   };
+}
+
+export async function runScheduledBalanceDueSweep() {
+  const prisma = getPrisma();
+  const candidates = await prisma.order.findMany({
+    where: {
+      status: { notIn: ['CANCELLED', 'DELIVERED'] },
+      balanceAmount: { gt: 0 },
+    },
+    select: { id: true },
+    take: 50,
+  });
+  const results = [];
+  for (const ord of candidates) {
+    results.push(await notifyBalanceDueReminder(ord.id).catch((e) => ({ ok: false, error: e?.message })));
+  }
+  return results;
 }
 
 export async function getAutomationStatus() {
@@ -456,10 +477,68 @@ export async function getAutomationStatus() {
   };
 }
 
+async function runDailyBackupWithLock(dateIso: string) {
+  const prisma = getPrisma();
+  const lockKey = `DAILY_BACKUP_LOCK_${dateIso}`;
+  try {
+    await prisma.siteContent.create({
+      data: {
+        key: lockKey,
+        section: 'STAGE6_LOCKS',
+        title: `Daily Backup Lock ${dateIso}`,
+        dataJson: { dateIso, lockedAt: new Date().toISOString() },
+        updatedBy: 'CRON_IST',
+      },
+    });
+  } catch (err: any) {
+    if (err?.code === 'P2002') {
+      return { skipped: true, reason: 'ALREADY_RAN_TODAY' };
+    }
+    throw err;
+  }
+  return runAutomatedBackup({ source: 'SCHEDULER', actor: 'CRON_IST' });
+}
+
+export async function runNotificationRetrySweep(limit = 20): Promise<{
+  ok: boolean;
+  scanned: number;
+  retried: number;
+  succeeded: number;
+}> {
+  const prisma = getPrisma();
+  const due = await prisma.notificationLog
+    .findMany({
+      where: {
+        status: 'FAILED',
+        attempts: { lt: 3 },
+        nextRetryAt: { lte: new Date() },
+      },
+      orderBy: { nextRetryAt: 'asc' },
+      take: limit,
+    })
+    .catch(() => []);
+
+  let retried = 0;
+  let succeeded = 0;
+  for (const row of due) {
+    try {
+      const r = await retryWhatsAppNotification(row.notificationId);
+      retried++;
+      if (r.ok && !r.skipped) succeeded++;
+    } catch {
+      // non-fatal per-item retry
+    }
+  }
+  return { ok: true, scanned: due.length, retried, succeeded };
+}
+
 export function startSprint3Scheduler(): void {
   if (process.env.NODE_ENV === 'test' || intervalHandle) return;
   intervalHandle = setInterval(() => {
-    const { hour, minute } = getIstHourMinute();
+    const { hour, minute, dateIso } = getIstHourMinute();
+    runNotificationRetrySweep().catch((err) => {
+      console.warn('Scheduled notification retry sweep error:', err?.message || err);
+    });
     if (hour === DAILY_DIGEST_HOUR_IST && minute >= DAILY_DIGEST_MINUTE_IST && minute < DAILY_DIGEST_MINUTE_IST + 5) {
       runScheduledPriorityEscalation({ source: 'SCHEDULER', actor: 'CRON_IST' }).catch((err) => {
         console.warn('Scheduled priority escalation error:', err?.message || err);
@@ -470,8 +549,14 @@ export function startSprint3Scheduler(): void {
       runAbandonedCartRecoverySweep({ source: 'SCHEDULER' }).catch((err) => {
         console.warn('Scheduled abandoned cart sweep error:', err?.message || err);
       });
-      runAutomatedBackup({ source: 'SCHEDULER', actor: 'CRON_IST' }).catch((err) => {
+      runPostDeliveryReviewInviteSweep({ source: 'SCHEDULER' }).catch((err) => {
+        console.warn('Scheduled review invite sweep error:', err?.message || err);
+      });
+      runDailyBackupWithLock(dateIso).catch((err) => {
         console.warn('Scheduled daily backup error:', err?.message || err);
+      });
+      runScheduledBalanceDueSweep().catch((err) => {
+        console.warn('Scheduled balance due reminder error:', err?.message || err);
       });
     }
   }, 60 * 1000);

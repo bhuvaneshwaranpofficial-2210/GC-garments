@@ -268,6 +268,9 @@ const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
 
 export function createRateLimiter(maxAttempts: number, windowMs: number) {
   return (req: Request, res: Response, next: NextFunction) => {
+    if (process.env.NODE_ENV === 'test' && req.headers['x-test-rate-limit'] !== '1') {
+      return next();
+    }
     const key = `${req.ip || 'unknown'}:${req.path}`;
     const now = Date.now();
     const record = rateLimitStore.get(key);
