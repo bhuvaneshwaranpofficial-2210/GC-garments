@@ -12,6 +12,8 @@ interface PublicFooterProps {
 export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenPolicy, onOpenAdmin }) => {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [subscribeError, setSubscribeError] = useState('');
 
   const nav = (p: PublicPage) => {
     onNavigate(p);
@@ -23,11 +25,30 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenPo
     else nav('POLICY');
   };
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || !email.includes('@')) return;
-    setSubscribed(true);
-    setEmail('');
+    const clean = email.trim();
+    if (!clean || !clean.includes('@')) return;
+    setSubmitting(true);
+    setSubscribeError('');
+    try {
+      const res = await fetch('/api/public/newsletter/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: clean, source: 'FOOTER' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSubscribeError(data?.error || 'Could not subscribe right now.');
+        return;
+      }
+      setSubscribed(true);
+      setEmail('');
+    } catch {
+      setSubscribeError('Network error while subscribing.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -54,21 +75,26 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenPo
                 <span>Thank you for subscribing to Giriraj updates.</span>
               </div>
             ) : (
-              <div className="flex rounded-[6px] overflow-hidden border border-[#2C2C2C]">
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="Enter your email"
-                  required
-                  className="flex-1 px-4 py-2.5 text-xs bg-white text-[#171717] focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  className="px-5 py-2.5 bg-[#C8B88A] hover:bg-[#D6C79E] text-[#171717] text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
-                >
-                  Join
-                </button>
+              <div>
+                <div className="flex rounded-[6px] overflow-hidden border border-[#2C2C2C]">
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Enter your email"
+                    required
+                    disabled={submitting}
+                    className="flex-1 px-4 py-2.5 text-xs bg-white text-[#171717] focus:outline-none disabled:opacity-60"
+                  />
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="px-5 py-2.5 bg-[#C8B88A] hover:bg-[#D6C79E] disabled:opacity-60 text-[#171717] text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
+                  >
+                    {submitting ? '...' : 'Join'}
+                  </button>
+                </div>
+                {subscribeError && <p className="text-[11px] text-rose-400 mt-1.5">{subscribeError}</p>}
               </div>
             )}
           </form>

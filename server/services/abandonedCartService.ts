@@ -2,6 +2,8 @@ import crypto from 'crypto';
 import { getPrisma } from '../prisma';
 import { dispatchTransactionalEmail, renderBrandedEmailHtml } from './emailOtpService';
 import { getIstDateStr } from './erpAnalyticsService';
+import { canSendWhatsApp, normalizeWhatsAppPhone } from './whatsapp/whatsappConsentService';
+import { queueAndSendWhatsAppNotification } from './whatsapp/whatsappOutboxService';
 
 export interface AbandonedCartRunResult {
   ok: boolean;
@@ -28,29 +30,47 @@ export async function runAbandonedCartRecoverySweep(options: {
   const siteBase = (process.env.PUBLIC_SITE_URL || 'https://girirajcitygarments.com').replace(/\/+$/, '');
   const dateBucket = getIstDateStr();
 
-  const cartRows = await prisma.siteContent.findMany({
-    where: {
-      section: 'CUSTOMER_CART',
-      updatedAt: { lt: cutoff },
-    },
-    take: 100,
-    orderBy: { updatedAt: 'desc' },
-  });
+  const [dbCarts, legacyRows] = await Promise.all([
+    prisma.commerceCart
+      .findMany({
+        where: {
+          status: 'ACTIVE',
+          updatedAt: { lt: cutoff },
+        },
+        take: 100,
+        orderBy: { updatedAt: 'desc' },
+      })
+      .catch(() => []),
+    prisma.siteContent.findMany({
+      where: {
+        section: 'CUSTOMER_CART',
+        updatedAt: { lt: cutoff },
+      },
+      take: 100,
+      orderBy: { updatedAt: 'desc' },
+    }),
+  ]);
+
+  const candidates = new Map<string, { customerId: string; items: any[]; updatedAt: Date; fromDbCart: boolean }>();
+  for (const row of dbCarts) {
+    const items = Array.isArray(row.itemsJson) ? (row.itemsJson as any[]) : [];
+    candidates.set(row.customerId, { customerId: row.customerId, items, updatedAt: row.updatedAt, fromDbCart: true });
+  }
+  for (const row of legacyRows) {
+    const customerId = String(row.key || '').replace(/^CUSTOMER_CART_/, '').trim();
+    if (!customerId || candidates.has(customerId)) continue;
+    const items = Array.isArray(row.dataJson) ? (row.dataJson as any[]) : [];
+    candidates.set(customerId, { customerId, items, updatedAt: row.updatedAt, fromDbCart: false });
+  }
 
   const dispatches: AbandonedCartRunResult['dispatches'] = [];
   let eligibleCarts = 0;
   let sentCount = 0;
   let skippedCount = 0;
 
-  for (const row of cartRows) {
-    const items = Array.isArray(row.dataJson) ? (row.dataJson as any[]) : [];
+  for (const candidate of candidates.values()) {
+    const { customerId, items, updatedAt } = candidate;
     if (items.length === 0) {
-      skippedCount++;
-      continue;
-    }
-
-    const customerId = String(row.key || '').replace(/^CUSTOMER_CART_/, '').trim();
-    if (!customerId) {
       skippedCount++;
       continue;
     }
@@ -67,12 +87,15 @@ export async function runAbandonedCartRecoverySweep(options: {
     const recentCompletedOrder = await prisma.commerceOrder.findFirst({
       where: {
         customerId,
-        createdAt: { gte: row.updatedAt },
+        createdAt: { gte: updatedAt },
         status: { not: 'CANCELLED' },
       },
       select: { orderId: true },
     });
     if (recentCompletedOrder) {
+      if (candidate.fromDbCart) {
+        await prisma.commerceCart.update({ where: { customerId }, data: { status: 'CONVERTED' } }).catch(() => {});
+      }
       skippedCount++;
       continue;
     }
@@ -136,6 +159,18 @@ export async function runAbandonedCartRecoverySweep(options: {
       })
       .catch(() => {});
 
+    if (candidate.fromDbCart) {
+      await prisma.commerceCart
+        .update({
+          where: { customerId },
+          data: {
+            abandonedReminderSentAt: new Date(),
+            reminderCount: { increment: 1 },
+          },
+        })
+        .catch(() => {});
+    }
+
     if (emailRes.status === 'SENT') sentCount++;
     else skippedCount++;
 
@@ -150,10 +185,111 @@ export async function runAbandonedCartRecoverySweep(options: {
 
   return {
     ok: true,
-    scannedCarts: cartRows.length,
+    scannedCarts: candidates.size,
     eligibleCarts,
     sentCount,
     skippedCount,
     dispatches,
+  };
+}
+
+export interface PostDeliveryReviewSweepResult {
+  ok: boolean;
+  scannedOrders: number;
+  sentCount: number;
+  skippedCount: number;
+  invites: Array<{
+    orderId: string;
+    customerId: string;
+    status: string;
+    channel: string;
+  }>;
+}
+
+export async function runPostDeliveryReviewInviteSweep(options: {
+  source?: 'SCHEDULER' | 'MANUAL' | 'API';
+  delayHours?: number;
+} = {}): Promise<PostDeliveryReviewSweepResult> {
+  const prisma = getPrisma();
+  const delayHours = Math.max(1, Number(options.delayHours ?? 48));
+  const cutoff = new Date(Date.now() - delayHours * 60 * 60 * 1000);
+  const maxAgeCutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+
+  const deliveredOrders = await prisma.commerceOrder.findMany({
+    where: {
+      status: 'DELIVERED',
+      updatedAt: { lte: cutoff, gte: maxAgeCutoff },
+    },
+    take: 50,
+    orderBy: { updatedAt: 'desc' },
+  });
+
+  let sentCount = 0;
+  let skippedCount = 0;
+  const invites: PostDeliveryReviewSweepResult['invites'] = [];
+
+  for (const ord of deliveredOrders) {
+    const existingInvite = await prisma.postDeliveryReviewInvite
+      .findUnique({ where: { orderId: ord.orderId } })
+      .catch(() => null);
+    if (existingInvite) {
+      skippedCount++;
+      continue;
+    }
+
+    const phone = normalizeWhatsAppPhone(ord.customerPhone || '');
+    const waConsent = phone ? await canSendWhatsApp(phone, 'MARKETING') : { allowed: false, reason: 'NO_PHONE' };
+
+    let inviteStatus = 'SUPPRESSED';
+    if (phone && waConsent.allowed) {
+      const sendRes = await queueAndSendWhatsAppNotification({
+        orderId: ord.orderId,
+        customerId: ord.customerId || undefined,
+        recipientPhone: phone,
+        eventType: 'ORDER_REVIEW_INVITE',
+        category: 'MARKETING',
+        parameters: [
+          { name: 'customer_name', value: ord.customerName || 'Valued Guest' },
+          { name: 'order_number', value: ord.orderId },
+        ],
+        fallbackBody: `Namaste ${ord.customerName || 'Guest'}, thank you for shopping with Giriraj City Garments (Order ${ord.orderId}). We would love your review!`,
+        idempotencyKey: `REVIEW_INVITE:${ord.orderId}`,
+      });
+      inviteStatus = sendRes.suppressed ? 'SUPPRESSED' : sendRes.log?.status || 'QUEUED';
+    }
+
+    await prisma.postDeliveryReviewInvite
+      .create({
+        data: {
+          inviteId: `PRI-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+          orderId: ord.orderId,
+          customerId: ord.customerId || '',
+          recipientPhone: phone.slice(0, 32),
+          channel: phone ? 'WHATSAPP' : 'NONE',
+          status: inviteStatus.slice(0, 24),
+        },
+      })
+      .catch(() => {});
+
+    if (inviteStatus === 'SENT' || inviteStatus === 'DRY_RUN' || inviteStatus === 'QUEUED') {
+      sentCount++;
+    } else {
+      skippedCount++;
+    }
+
+    invites.push({
+      orderId: ord.orderId,
+      customerId: ord.customerId || '',
+      status: inviteStatus,
+      channel: phone ? 'WHATSAPP' : 'NONE',
+    });
+  }
+
+  return {
+    ok: true,
+    scannedOrders: deliveredOrders.length,
+    sentCount,
+    skippedCount,
+    invites,
   };
 }
