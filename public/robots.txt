@@ -3,6 +3,10 @@ Content-Signal: search=yes, ai-train=no
 Allow: /
 Allow: /assets/
 Allow: /api/media/
+Allow: /api/public/merchant-feed.json
+Allow: /api/public/merchant-feed.xml
+Allow: /llms.txt
+Allow: /.well-known/
 Disallow: /admin
 Disallow: /erp/
 Disallow: /commerce/

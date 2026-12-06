@@ -279,23 +279,23 @@ export const HomePage: React.FC<HomePageProps> = ({
       <section className="bg-[#F7F5EF] pt-3 sm:pt-5 pb-2">
         <div className="max-w-[1480px] mx-auto px-3 sm:px-6 lg:px-8">
           <div className="relative w-full overflow-hidden rounded-[8px] bg-[#0D0D0D] min-h-[340px] sm:h-[440px] lg:h-[520px] border border-[#242424] shadow-sm flex items-center">
-            {loadingConfig ? (
-              <div className="w-full h-full animate-pulse bg-[#171717]" />
-            ) : (
-              <img
-                src={heroData.imageUrl}
-                alt={`${heroData.eyebrow} — ${heroData.titleLine1} ${heroData.titleAccent}`}
-                style={{ objectPosition: `${heroData.focalX ?? 60}% ${heroData.focalY ?? 20}%` }}
-                onError={(e) => {
-                  const target = e.currentTarget;
-                  const fallback = '/assets/fashion/hero/hero-fashion-group-4k.webp?v=5';
-                  if (!target.src.includes('hero-fashion-group-4k.webp')) {
-                    target.src = fallback;
-                  }
-                }}
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-[4000ms] ease-out hover:scale-[1.02]"
-              />
-            )}
+            <img
+              src={heroData.imageUrl}
+              alt={`${heroData.eyebrow} — ${heroData.titleLine1} ${heroData.titleAccent}`}
+              width={1480}
+              height={520}
+              fetchPriority="high"
+              decoding="async"
+              style={{ objectPosition: `${heroData.focalX ?? 60}% ${heroData.focalY ?? 20}%` }}
+              onError={(e) => {
+                const target = e.currentTarget;
+                const fallback = '/assets/fashion/hero/hero-fashion-group-4k.webp?v=5';
+                if (!target.src.includes('hero-fashion-group-4k.webp')) {
+                  target.src = fallback;
+                }
+              }}
+              className="absolute inset-0 w-full h-full object-cover transition-transform duration-[4000ms] ease-out hover:scale-[1.02]"
+            />
 
             {/* Deep Left-Weighted Dark Luxury Gradient Overlay */}
             <div className="absolute inset-0 bg-gradient-to-r from-[#0D0D0D]/95 via-[#0D0D0D]/60 to-[#0D0D0D]/15 pointer-events-none" />
@@ -405,6 +405,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                       <img
                         src={cat.image}
                         alt={cat.title}
+                        width={400}
+                        height={500}
                         loading="lazy"
                         onError={(e) => {
                           const target = e.currentTarget;

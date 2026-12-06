@@ -451,6 +451,7 @@ export const ERP_MODULE_PATHS: Record<string, string> = {
   REPORTS: '/erp/reports',
   BRANCHES: '/erp/branches',
   ACTIVITY_LOGS: '/erp/activity-logs',
+  WHATSAPP_INBOX: '/erp/whatsapp-inbox',
   SETTINGS: '/erp/settings',
 };
 

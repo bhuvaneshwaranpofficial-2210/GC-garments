@@ -362,6 +362,83 @@ const STATIC_PUBLIC_ROUTES: Record<
       '<p>Giriraj City Garments stores customer phone numbers, addresses, and tailoring measurements strictly for order fulfilment, fit consistency, and customer support.</p></section>',
     ].join('\n'),
   },
+  '/policies/privacy-policy': {
+    title: 'Privacy Policy | Giriraj City Garments',
+    description: 'How Giriraj City Garments protects customer accounts, addresses, measurements, and order records.',
+    eyebrow: 'LEGAL & POLICIES',
+    h1: 'Privacy Policy',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Privacy Policy', path: '/policies/privacy-policy' },
+    ],
+    sectionsHtml: '<section><h2>Customer Data Protection</h2><p>[DRAFT PENDING OWNER APPROVAL] Customer contact details, addresses, and tailoring measurement records are stored securely solely for order processing and support.</p></section>',
+  },
+  '/policies/terms-and-conditions': {
+    title: 'Terms & Conditions | Giriraj City Garments',
+    description: 'Terms governing ready-to-wear orders, custom tailoring quotations, measurement records, and dispatch.',
+    eyebrow: 'LEGAL & POLICIES',
+    h1: 'Terms & Conditions',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Terms & Conditions', path: '/policies/terms-and-conditions' },
+    ],
+    sectionsHtml: '<section><h2>Order &amp; Tailoring Terms</h2><p>[DRAFT PENDING OWNER APPROVAL] Bespoke garments are tailored against your confirmed measurements and quotation approval.</p></section>',
+  },
+  '/policies/shipping-policy': {
+    title: 'Shipping & Dispatch Policy | Giriraj City Garments',
+    description: 'Serviceable PIN codes, dispatch schedules, and delivery verification for Giriraj City Garments orders.',
+    eyebrow: 'LEGAL & POLICIES',
+    h1: 'Shipping Policy',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Shipping Policy', path: '/policies/shipping-policy' },
+    ],
+    sectionsHtml: '<section><h2>Dispatch &amp; Store Pickup</h2><p>[DRAFT PENDING OWNER APPROVAL] Shipping timelines depend on ready-to-wear stock availability vs made-to-order tailoring turnaround and verified PIN serviceability.</p></section>',
+  },
+  '/policies/return-and-refund-policy': {
+    title: 'Return & Refund Policy | Giriraj City Garments',
+    description: 'Inspection guidelines, eligibility windows, and refund rules for ready-to-wear vs custom-tailored garments.',
+    eyebrow: 'LEGAL & POLICIES',
+    h1: 'Return & Refund Policy',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Return & Refund Policy', path: '/policies/return-and-refund-policy' },
+    ],
+    sectionsHtml: '<section><h2>Returns &amp; Alterations</h2><p>[DRAFT PENDING OWNER APPROVAL] Custom-tailored garments made to personal measurements qualify for studio fit alterations rather than standard retail refunds unless defective.</p></section>',
+  },
+  '/policies/cancellation-policy': {
+    title: 'Cancellation Policy | Giriraj City Garments',
+    description: 'Order cancellation windows before garment cutting begins at Giriraj City Garments.',
+    eyebrow: 'LEGAL & POLICIES',
+    h1: 'Cancellation Policy',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Cancellation Policy', path: '/policies/cancellation-policy' },
+    ],
+    sectionsHtml: '<section><h2>Cancellation Rules</h2><p>[DRAFT PENDING OWNER APPROVAL] Cancellations are accepted prior to fabric cutting and dispatch.</p></section>',
+  },
+  '/policies/custom-tailoring-policy': {
+    title: 'Custom Tailoring Policy | Giriraj City Garments',
+    description: 'Measurement accuracy, quotation approvals, advance deposits, trials, and fitting alterations policy.',
+    eyebrow: 'LEGAL & POLICIES',
+    h1: 'Custom Tailoring Policy',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Custom Tailoring Policy', path: '/policies/custom-tailoring-policy' },
+    ],
+    sectionsHtml: '<section><h2>Bespoke Craftsmanship Standards</h2><p>[DRAFT PENDING OWNER APPROVAL] Custom requests proceed from measurement verification to staff quotation and customer advance confirmation prior to atelier cutting.</p></section>',
+  },
+  '/design-studio': {
+    title: 'Custom Design Studio | Giriraj City Garments',
+    description: 'Design your custom blouse, kurthi, or festive ensemble with verified fabrics, necklines, sleeves, and craftsmanship options.',
+    eyebrow: 'ATELIER STUDIO',
+    h1: 'Custom Design Studio',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Design Studio', path: '/design-studio' },
+    ],
+    sectionsHtml: '<section><h2>Create Your Custom Design</h2><p>Select garment silhouettes, neckline finishes, sleeve lengths, linings, and handwork details directly in our online atelier studio.</p></section>',
+  },
 };
 
 const PRIVATE_NON_INDEXABLE_PREFIXES = [
@@ -390,6 +467,8 @@ export function getPermanentRedirectTarget(req: Request): string | null {
 
   if (lower === '/tailoring') return '/custom-tailoring';
   if (lower === '/track') return '/track-order';
+  if (lower === '/terms') return '/policies/terms-and-conditions';
+  if (lower === '/privacy-policy') return '/policies/privacy-policy';
   if (lower.startsWith('/product/')) {
     const slug = clean.slice('/product/'.length);
     return `/products/${slug}`;
@@ -406,7 +485,20 @@ export async function resolveServerRouteSeo(
   const lower = clean.toLowerCase();
 
   if (STATIC_PUBLIC_ROUTES[lower]) {
-    const meta = STATIC_PUBLIC_ROUTES[lower];
+    const meta = { ...STATIC_PUBLIC_ROUTES[lower] };
+    if (isDbConnected) {
+      try {
+        const prisma = getPrisma();
+        const seoRow = await prisma.siteContent.findUnique({ where: { key: 'SEO_PAGE_METADATA' } });
+        const customMap = (seoRow?.dataJson && typeof seoRow.dataJson === 'object' ? seoRow.dataJson : {}) as Record<
+          string,
+          { title?: string; description?: string }
+        >;
+        const override = customMap[lower] || customMap[clean];
+        if (override?.title) meta.title = String(override.title).slice(0, 160);
+        if (override?.description) meta.description = String(override.description).slice(0, 320);
+      } catch {}
+    }
     const jsonLd: Record<string, any>[] = [];
     if (meta.breadcrumbs) {
       jsonLd.push(buildBreadcrumbJsonLd(meta.breadcrumbs));
@@ -686,6 +778,12 @@ export async function resolveServerRouteSeo(
           price: price > 0 ? price : undefined,
           availability: availabilitySchema,
           url: canonicalUrl,
+          hasMerchantReturnPolicy: {
+            '@type': 'MerchantReturnPolicy',
+            applicableCountry: 'IN',
+            returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+            merchantReturnLink: `${CANONICAL_ORIGIN}/policies/return-and-refund-policy`,
+          },
         },
       };
       if (absoluteImg) {
@@ -813,8 +911,13 @@ export async function generateDynamicSitemapXml(isDbConnected: boolean): Promise
   pushEntry(`${CANONICAL_ORIGIN}/contact`, today, 'monthly', '0.7');
   pushEntry(`${CANONICAL_ORIGIN}/bulk-enquiry`, today, 'monthly', '0.6');
   pushEntry(`${CANONICAL_ORIGIN}/faq`, today, 'monthly', '0.7');
-  pushEntry(`${CANONICAL_ORIGIN}/terms`, today, 'monthly', '0.5');
-  pushEntry(`${CANONICAL_ORIGIN}/privacy-policy`, today, 'monthly', '0.5');
+  pushEntry(`${CANONICAL_ORIGIN}/design-studio`, today, 'weekly', '0.8');
+  pushEntry(`${CANONICAL_ORIGIN}/policies/privacy-policy`, today, 'monthly', '0.5');
+  pushEntry(`${CANONICAL_ORIGIN}/policies/terms-and-conditions`, today, 'monthly', '0.5');
+  pushEntry(`${CANONICAL_ORIGIN}/policies/shipping-policy`, today, 'monthly', '0.5');
+  pushEntry(`${CANONICAL_ORIGIN}/policies/return-and-refund-policy`, today, 'monthly', '0.5');
+  pushEntry(`${CANONICAL_ORIGIN}/policies/cancellation-policy`, today, 'monthly', '0.5');
+  pushEntry(`${CANONICAL_ORIGIN}/policies/custom-tailoring-policy`, today, 'monthly', '0.5');
 
   for (const slug of Object.keys(COLLECTION_SLUGS)) {
     pushEntry(`${CANONICAL_ORIGIN}/collections/${slug}`, today, 'weekly', '0.8');
@@ -823,15 +926,24 @@ export async function generateDynamicSitemapXml(isDbConnected: boolean): Promise
   if (isDbConnected) {
     try {
       const prisma = getPrisma();
-      const products = await prisma.catalogProduct.findMany({
-        where: {
-          publicationStatus: 'PUBLISHED',
-          isActive: true,
-        },
-        select: { productId: true, updatedAt: true },
-      });
+      const [products, collections] = await Promise.all([
+        prisma.catalogProduct.findMany({
+          where: {
+            publicationStatus: 'PUBLISHED',
+            isActive: true,
+          },
+          select: { productId: true, slug: true, updatedAt: true },
+        }),
+        prisma.collection.findMany({
+          where: { publicationStatus: 'PUBLISHED', isArchived: false },
+          select: { slug: true },
+        }),
+      ]);
+      for (const col of collections) {
+        if (col.slug) pushEntry(`${CANONICAL_ORIGIN}/collections/${encodeURIComponent(col.slug)}`, today, 'weekly', '0.8');
+      }
       for (const p of products) {
-        const slug = p.productId;
+        const slug = p.slug || p.productId;
         if (!slug) continue;
         const lastmod = p.updatedAt ? new Date(p.updatedAt).toISOString().split('T')[0] : today;
         pushEntry(`${CANONICAL_ORIGIN}/products/${encodeURIComponent(slug)}`, lastmod, 'weekly', '0.8');
