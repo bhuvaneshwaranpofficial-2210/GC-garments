@@ -102,7 +102,7 @@ function wrapSemanticPageShell(opts: {
 }): string {
   if (opts.isPrivate) {
     return [
-      '<main style="max-width:720px;margin:48px auto;padding:0 24px;font-family:\'DM Sans\',sans-serif;">',
+      '<main style="max-width:720px;margin:48px auto;padding:0 24px;font-family:\'EB Garamond\',Garamond,Georgia,serif;">',
       `  <section><h1>${escapeHtml(opts.h1)}</h1><p>${escapeHtml(opts.lead || 'Loading secure Giriraj City Garments workspace...')}</p></section>`,
       '</main>',
     ].join('\n');
@@ -111,18 +111,18 @@ function wrapSemanticPageShell(opts: {
   const headerHtml = [
     '<style>',
     '@keyframes gcgPulseBar { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }',
-    '.gcg-ssr-nav a { color:#625C57;text-decoration:none;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;font-weight:500; }',
-    '.gcg-ssr-nav a:hover { color:#571B2A; }',
-    '.gcg-ssr-hero { background:linear-gradient(135deg,#571B2A 0%,#3E111E 100%);color:#F8F5EF;border:1px solid rgba(185,154,103,0.35);padding:36px 32px;margin-bottom:28px; }',
+    '.gcg-ssr-nav a { color:#242424;text-decoration:none;font-size:13px;letter-spacing:0.04em;font-weight:500; }',
+    '.gcg-ssr-nav a:hover { color:#171717;border-bottom:2px solid #C8B88A; }',
+    '.gcg-ssr-hero { background:linear-gradient(135deg,#171717 0%,#0D0D0D 100%);color:#F7F5EF;border:1px solid rgba(200,184,138,0.3);padding:36px 32px;margin-bottom:28px;border-radius:8px; }',
     '.gcg-ssr-bar { width:200px;height:2px;background:rgba(255,255,255,0.2);overflow:hidden;margin-top:16px; }',
-    '.gcg-ssr-bar > div { width:45%;height:100%;background:#B99A67;animation:gcgPulseBar 1.4s infinite ease-in-out; }',
+    '.gcg-ssr-bar > div { width:45%;height:100%;background:#C8B88A;animation:gcgPulseBar 1.4s infinite ease-in-out; }',
     '</style>',
-    '<div style="background:#3E111E;color:#F8F5EF;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;padding:6px 24px;border-bottom:1px solid rgba(185,154,103,0.3);font-family:\'DM Sans\',sans-serif;">YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.</div>',
-    '<header style="padding:14px 24px;background:rgba(255,255,255,0.96);border-bottom:1px solid #DED5CA;font-family:\'DM Sans\',sans-serif;">',
+    '<div style="background:#0D0D0D;color:#C8B88A;font-size:11px;letter-spacing:0.14em;font-style:italic;text-align:center;padding:6px 24px;border-bottom:1px solid #242424;font-family:\'EB Garamond\',Garamond,Georgia,serif;">Elegance in Every Stitch</div>',
+    '<header style="padding:14px 24px;background:rgba(247,245,239,0.96);border-bottom:1px solid #E8E4DC;font-family:\'EB Garamond\',Garamond,Georgia,serif;">',
     '  <div style="max-width:1280px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">',
-    '    <a href="/" style="display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#4A101E;">',
-    '      <svg viewBox="0 0 120 120" fill="none" style="width:34px;height:34px;" aria-hidden="true"><path d="M84 36H34C27.3726 36 22 41.3726 22 48V72C22 78.6274 27.3726 84 34 84H86C92.6274 84 98 78.6274 98 72V60H64" stroke="#4A101E" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M72 28V24C72 17.3726 66.6274 12 60 12H52C45.3726 12 40 17.3726 40 24V96C40 102.627 45.3726 108 52 108H60C66.6274 108 72 102.627 72 96V60H54" stroke="#4A101E" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    '      <span><strong style="display:block;font-family:\'DM Serif Display\',serif;font-size:1.2rem;letter-spacing:0.08em;line-height:1;color:#4A101E;">GIRIRAJ</strong><span style="display:block;font-size:9px;letter-spacing:0.24em;text-transform:uppercase;color:#4A101E;margin-top:2px;">CITY GARMENTS</span></span>',
+    '    <a href="/" style="display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#171717;">',
+    '      <svg viewBox="0 0 120 120" fill="none" style="width:34px;height:34px;" aria-hidden="true"><path d="M84 36H34C27.3726 36 22 41.3726 22 48V72C22 78.6274 27.3726 84 34 84H86C92.6274 84 98 78.6274 98 72V60H64" stroke="#171717" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><path d="M72 28V24C72 17.3726 66.6274 12 60 12H52C45.3726 12 40 17.3726 40 24V96C40 102.627 45.3726 108 52 108H60C66.6274 108 72 102.627 72 96V60H54" stroke="#171717" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    '      <span><strong style="display:block;font-family:\'EB Garamond\',Garamond,Georgia,serif;font-size:1.2rem;letter-spacing:0.08em;line-height:1;color:#171717;">GIRIRAJ</strong><span style="display:block;font-size:9px;letter-spacing:0.24em;text-transform:uppercase;color:#242424;margin-top:2px;">CITY GARMENTS</span></span>',
     '    </a>',
     '    <nav class="gcg-ssr-nav" aria-label="Primary" style="display:flex;gap:18px;flex-wrap:wrap;">',
     '      <a href="/shop">Shop</a>',
@@ -137,11 +137,11 @@ function wrapSemanticPageShell(opts: {
   ].join('\n');
 
   const footerHtml = [
-    '<footer style="margin-top:48px;padding:28px 24px;background:#571B2A;color:#DED5CA;border-top:1px solid #3E111E;font-family:\'DM Sans\',sans-serif;font-size:0.85rem;">',
+    '<footer style="margin-top:48px;padding:28px 24px;background:#0D0D0D;color:#EEEAE1;border-top:1px solid #242424;font-family:\'EB Garamond\',Garamond,Georgia,serif;font-size:0.9rem;">',
     '  <div style="max-width:1280px;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;">',
-    '    <p style="margin:0;"><strong style="color:#FFFFFF;">Giriraj City Garments</strong> — YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.</p>',
+    '    <p style="margin:0;"><strong style="color:#FFFFFF;">Giriraj City Garments</strong> — <span style="color:#C8B88A;">Elegance in Every Stitch</span></p>',
     '    <nav aria-label="Footer" style="display:flex;gap:14px;flex-wrap:wrap;">',
-    '      <a href="/shop" style="color:#DED5CA;text-decoration:none;">Shop</a> <a href="/collections" style="color:#DED5CA;text-decoration:none;">Collections</a> <a href="/custom-tailoring" style="color:#DED5CA;text-decoration:none;">Custom Tailoring</a> <a href="/bulk-enquiry" style="color:#DED5CA;text-decoration:none;">Bulk Enquiry</a> <a href="/faq" style="color:#DED5CA;text-decoration:none;">FAQ</a> <a href="/contact" style="color:#DED5CA;text-decoration:none;">Contact</a>',
+    '      <a href="/shop" style="color:#EEEAE1;text-decoration:none;">Shop</a> <a href="/collections" style="color:#EEEAE1;text-decoration:none;">Collections</a> <a href="/custom-tailoring" style="color:#EEEAE1;text-decoration:none;">Custom Tailoring</a> <a href="/bulk-enquiry" style="color:#EEEAE1;text-decoration:none;">Bulk Enquiry</a> <a href="/faq" style="color:#EEEAE1;text-decoration:none;">FAQ</a> <a href="/contact" style="color:#EEEAE1;text-decoration:none;">Contact</a>',
     '    </nav>',
     '  </div>',
     '</footer>',
@@ -149,14 +149,14 @@ function wrapSemanticPageShell(opts: {
 
   return [
     headerHtml,
-    '<main style="max-width:1280px;margin:28px auto;padding:0 24px;font-family:\'DM Sans\',sans-serif;line-height:1.6;">',
+    '<main style="max-width:1280px;margin:28px auto;padding:0 24px;font-family:\'EB Garamond\',Garamond,Georgia,serif;line-height:1.6;">',
     opts.breadcrumbs ? buildBreadcrumbNavHtml(opts.breadcrumbs) : '',
     '  <section class="gcg-ssr-hero">',
     opts.eyebrow
-      ? `    <p style="font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:#B99A67;font-weight:700;margin:0 0 8px;">${escapeHtml(opts.eyebrow)}</p>`
+      ? `    <p style="font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:#C8B88A;font-weight:700;margin:0 0 8px;">${escapeHtml(opts.eyebrow)}</p>`
       : '',
-    `    <h1 style="font-family:'DM Serif Display',serif;font-size:clamp(1.85rem,3.4vw,2.6rem);line-height:1.15;color:#FFFFFF;margin:0 0 12px;">${escapeHtml(opts.h1)}</h1>`,
-    opts.lead ? `    <p style="color:#DED5CA;max-width:700px;margin:0;">${escapeHtml(opts.lead)}</p>` : '',
+    `    <h1 style="font-family:'EB Garamond',Garamond,Georgia,serif;font-size:clamp(1.85rem,3.4vw,2.6rem);line-height:1.15;color:#FFFFFF;margin:0 0 12px;">${escapeHtml(opts.h1)}</h1>`,
+    opts.lead ? `    <p style="color:#EEEAE1;max-width:700px;margin:0;">${escapeHtml(opts.lead)}</p>` : '',
     '    <div class="gcg-ssr-bar" aria-hidden="true"><div></div></div>',
     '  </section>',
     opts.bodySectionsHtml,

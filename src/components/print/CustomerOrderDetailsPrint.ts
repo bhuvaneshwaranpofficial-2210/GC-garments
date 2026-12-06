@@ -43,10 +43,10 @@ export function buildCustomerOrderDetailsHTML(order: any): string {
     .map(
       (g: any, idx: number) => `
       <tr>
-        <td style="border:1px solid #302936;padding:7px 10px;text-align:center;">${idx + 1}</td>
-        <td style="border:1px solid #302936;padding:7px 10px;font-weight:700;">${g.label}</td>
-        <td style="border:1px solid #302936;padding:7px 10px;">${g.category || 'Dress'}</td>
-        <td style="border:1px solid #302936;padding:7px 10px;text-align:center;font-weight:800;">${g.quantity}</td>
+        <td style="border:1px solid #0F172A;padding:7px 10px;text-align:center;">${idx + 1}</td>
+        <td style="border:1px solid #0F172A;padding:7px 10px;font-weight:700;">${g.label}</td>
+        <td style="border:1px solid #0F172A;padding:7px 10px;">${g.category || 'Dress'}</td>
+        <td style="border:1px solid #0F172A;padding:7px 10px;text-align:center;font-weight:800;">${g.quantity}</td>
       </tr>`
     )
     .join('');
@@ -60,28 +60,28 @@ export function buildCustomerOrderDetailsHTML(order: any): string {
       const dots = bwColors
         .map(
           (hex: string) =>
-            `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${hex};border:1px solid #302936;margin-right:4px;vertical-align:middle;"></span>`
+            `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${hex};border:1px solid #0F172A;margin-right:4px;vertical-align:middle;"></span>`
         )
         .join('');
       return `
       <tr>
-        <td style="border:1px solid #302936;padding:7px 10px;text-align:center;">${idx + 1}</td>
-        <td style="border:1px solid #302936;padding:7px 10px;font-weight:700;">
+        <td style="border:1px solid #0F172A;padding:7px 10px;text-align:center;">${idx + 1}</td>
+        <td style="border:1px solid #0F172A;padding:7px 10px;font-weight:700;">
           ${dots}
           ${b.type}
         </td>
-        <td style="border:1px solid #302936;padding:7px 10px;">Bottom Wear</td>
-        <td style="border:1px solid #302936;padding:7px 10px;text-align:center;font-weight:800;">${b.quantity}</td>
+        <td style="border:1px solid #0F172A;padding:7px 10px;">Bottom Wear</td>
+        <td style="border:1px solid #0F172A;padding:7px 10px;text-align:center;font-weight:800;">${b.quantity}</td>
       </tr>`;
     })
     .join('');
 
   return `
     <div class="doc-section">
-      <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #70416F;padding-bottom:10px;margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2.5px solid #1E293B;padding-bottom:10px;margin-bottom:14px;">
         <div>
-          <div style="font-size:17pt;font-weight:900;color:#70416F;">GIRIRAJ CITY GARMENTS</div>
-          <div style="font-size:10.5pt;font-weight:700;color:#302936;">PRINTOUT 1 — CUSTOMER &amp; ORDER DETAILS</div>
+          <div style="font-size:17pt;font-weight:900;color:#1E293B;">GIRIRAJ CITY GARMENTS</div>
+          <div style="font-size:10.5pt;font-weight:700;color:#0F172A;">PRINTOUT 1 — CUSTOMER &amp; ORDER DETAILS</div>
         </div>
         <div style="text-align:right;font-size:10pt;line-height:1.45;">
           <div><strong>Order / Bill No:</strong> #${billNo}</div>
@@ -89,8 +89,8 @@ export function buildCustomerOrderDetailsHTML(order: any): string {
         </div>
       </div>
 
-      <div style="background:#F5F1F7;border:1px solid #E8DFEA;padding:12px 14px;border-radius:4px;margin-bottom:16px;font-size:10pt;line-height:1.6;">
-        <div style="font-size:9.5pt;font-weight:800;color:#70416F;text-transform:uppercase;margin-bottom:6px;border-bottom:1px solid #E8DFEA;padding-bottom:4px;">Customer Information</div>
+      <div style="background:#F8FAFC;border:1px solid #E2E8F0;padding:12px 14px;border-radius:4px;margin-bottom:16px;font-size:10pt;line-height:1.6;">
+        <div style="font-size:9.5pt;font-weight:800;color:#1E293B;text-transform:uppercase;margin-bottom:6px;border-bottom:1px solid #E2E8F0;padding-bottom:4px;">Customer Information</div>
         <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:6px 16px;">
           <div><strong>Customer Name:</strong> ${customerName}</div>
           <div><strong>Customer ID / R.NO:</strong> ${rNo}${oldRNo}</div>
@@ -100,25 +100,25 @@ export function buildCustomerOrderDetailsHTML(order: any): string {
         <div style="margin-top:6px;"><strong>Complete Address:</strong> ${fullAddress}</div>
       </div>
 
-      <div style="font-size:9.5pt;font-weight:800;color:#70416F;text-transform:uppercase;margin-bottom:6px;">Ordered Garments &amp; Bottom Wear</div>
+      <div style="font-size:9.5pt;font-weight:800;color:#1E293B;text-transform:uppercase;margin-bottom:6px;">Ordered Garments &amp; Bottom Wear</div>
       <table style="width:100%;border-collapse:collapse;font-size:10pt;margin-bottom:16px;">
         <thead>
-          <tr style="background:#70416F;color:#FFFFFF;">
-            <th style="border:1px solid #302936;padding:7px 10px;width:50px;text-align:center;">#</th>
-            <th style="border:1px solid #302936;padding:7px 10px;text-align:left;">Garment / Bottom Wear Type</th>
-            <th style="border:1px solid #302936;padding:7px 10px;text-align:left;width:140px;">Category</th>
-            <th style="border:1px solid #302936;padding:7px 10px;text-align:center;width:80px;">Qty</th>
+          <tr style="background:#1E293B;color:#FFFFFF;">
+            <th style="border:1px solid #0F172A;padding:7px 10px;width:50px;text-align:center;">#</th>
+            <th style="border:1px solid #0F172A;padding:7px 10px;text-align:left;">Garment / Bottom Wear Type</th>
+            <th style="border:1px solid #0F172A;padding:7px 10px;text-align:left;width:140px;">Category</th>
+            <th style="border:1px solid #0F172A;padding:7px 10px;text-align:center;width:80px;">Qty</th>
           </tr>
         </thead>
         <tbody>
           ${garmentRows || ''}
           ${bottomRows || ''}
-          ${!garmentRows && !bottomRows ? '<tr><td colspan="4" style="border:1px solid #302936;padding:10px;text-align:center;color:#77717D;">No garments selected</td></tr>' : ''}
+          ${!garmentRows && !bottomRows ? '<tr><td colspan="4" style="border:1px solid #0F172A;padding:10px;text-align:center;color:#475569;">No garments selected</td></tr>' : ''}
         </tbody>
       </table>
 
-      <div style="border:1.5px solid #302936;padding:10px 14px;min-height:38mm;font-size:10pt;">
-        <div style="font-size:9.5pt;font-weight:800;color:#70416F;text-transform:uppercase;margin-bottom:6px;border-bottom:1px solid #E8DFEA;padding-bottom:4px;">Customer Notes &amp; Requirements</div>
+      <div style="border:1.5px solid #0F172A;padding:10px 14px;min-height:38mm;font-size:10pt;">
+        <div style="font-size:9.5pt;font-weight:800;color:#1E293B;text-transform:uppercase;margin-bottom:6px;border-bottom:1px solid #E2E8F0;padding-bottom:4px;">Customer Notes &amp; Requirements</div>
         <div>${customerNotes || ''}</div>
       </div>
     </div>

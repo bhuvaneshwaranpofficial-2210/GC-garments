@@ -31,11 +31,22 @@ import type { DesignStudioConfig } from './DesignStudioPage';
 
 interface TailoringPageProps {
   initialCategory?: string;
+  initialStepSlug?: string;
   initialDesignConfig?: DesignStudioConfig | null;
   loggedInCustomer: CustomerRecord | null;
   onLoginCustomer: (cust: CustomerRecord) => void;
   onTrackOrder: (orderId: string) => void;
+  onStepUrlChange?: (stepSlug: string) => void;
 }
+
+const TAILORING_STEP_SLUGS = [
+  'select-garment',
+  'design',
+  'fabric',
+  'measurements',
+  'review',
+  'request-confirmation',
+] as const;
 
 const GARMENT_OPTIONS = [
   'Long Dress',
@@ -60,14 +71,20 @@ const PUBLIC_DRAFT_KEY = 'giriraj_public_tailoring_draft_v1';
 
 export const TailoringPage: React.FC<TailoringPageProps> = ({
   initialCategory,
+  initialStepSlug,
   initialDesignConfig,
   loggedInCustomer,
   onLoginCustomer,
   onTrackOrder,
+  onStepUrlChange,
 }) => {
   const { customers, registerCustomer, updateCustomerRecord } = useOrder();
 
   const [step, setStep] = useState<number>(() => {
+    if (initialStepSlug) {
+      const idx = TAILORING_STEP_SLUGS.indexOf(initialStepSlug as any);
+      if (idx >= 0) return idx + 1;
+    }
     try {
       const raw = localStorage.getItem(PUBLIC_DRAFT_KEY);
       if (raw) {
@@ -234,6 +251,10 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
         })
       );
     } catch {}
+    if (onStepUrlChange) {
+      const slug = TAILORING_STEP_SLUGS[Math.max(0, Math.min(5, step - 1))];
+      onStepUrlChange(slug);
+    }
   }, [step, garment, measurementUnit, longDressMeasurements, instructions, deliveryAddress, submittedOrderId]);
 
   const isLongDress = true;
@@ -452,24 +473,24 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
   if (submittedOrderId) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-5">
-        <div className="w-16 h-16 rounded-full bg-emerald-100 text-[#571B2A] flex items-center justify-center mx-auto">
+        <div className="w-16 h-16 rounded-full bg-[#EEEAE1] text-[#171717] flex items-center justify-center mx-auto">
           <CheckCircle2 className="w-9 h-9" />
         </div>
-        <h1 className="font-luxury-serif text-3xl font-bold text-[#292625]">
+        <h1 className="font-luxury-serif text-3xl font-bold text-[#242424]">
           Custom Order Confirmed
         </h1>
-        <p className="text-sm text-[#625C57]">
+        <p className="text-sm text-[#777777]">
           Your <strong>{garment}</strong> order <strong>#{submittedOrderId}</strong> is confirmed for{' '}
           <strong>{deliveryAddress.fullName}</strong>.
         </p>
-        <p className="text-xs text-[#625C57]">
+        <p className="text-xs text-[#777777]">
           Delivery Address: {formatPublicAddressLine(deliveryAddress)}
         </p>
         <div className="pt-2 flex flex-wrap justify-center gap-3">
           <button
             type="button"
             onClick={() => onTrackOrder(submittedOrderId)}
-            className="px-7 py-3 rounded-full bg-[#571B2A] text-white text-sm font-semibold cursor-pointer"
+            className="px-7 py-3 rounded-[6px] bg-[#171717] text-white text-sm font-semibold cursor-pointer"
           >
             Track Order Status
           </button>
@@ -479,7 +500,7 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
               setSubmittedOrderId(null);
               setStep(1);
             }}
-            className="px-6 py-3 rounded-full border border-[#E3DBD0] text-sm font-semibold cursor-pointer"
+            className="px-6 py-3 rounded-[6px] border border-[#E8E4DC] text-sm font-semibold cursor-pointer"
           >
             Book Another Order
           </button>
@@ -494,26 +515,26 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div className="mb-8">
-        <span className="text-xs font-bold uppercase tracking-widest text-[#571B2A]">
+        <span className="text-xs font-bold uppercase tracking-widest text-[#171717]">
           Custom Tailoring Studio
         </span>
-        <h1 className="font-luxury-serif text-3xl sm:text-4xl font-bold text-[#292625] mt-1">
+        <h1 className="font-luxury-serif text-3xl sm:text-4xl font-bold text-[#242424] mt-1">
           Book Custom Tailoring
         </h1>
       </div>
 
       {initialDesignConfig && (
-        <div className="mb-6 bg-[#F8F5EF] border border-[#B99A67] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="mb-6 bg-[#F7F5EF] border border-[#C8B88A] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="space-y-1">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#571B2A]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#171717]">
               Design Studio Configuration Loaded
             </p>
-            <p className="text-sm font-medium text-[#292625]">
+            <p className="text-sm font-medium text-[#242424]">
               {initialDesignConfig.garmentName} • {initialDesignConfig.colorName} • {initialDesignConfig.fabricName || 'Standard Fabric'} • {initialDesignConfig.sleeveLength} Sleeve
             </p>
           </div>
           {initialDesignConfig.quotationSnapshot?.totalAmount ? (
-            <span className="text-sm font-bold text-[#571B2A]">
+            <span className="text-sm font-bold text-[#171717]">
               Est. Quote: ₹{Number(initialDesignConfig.quotationSnapshot.totalAmount).toLocaleString('en-IN')}
             </span>
           ) : null}
@@ -536,12 +557,12 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
             onClick={() => {
               if (idx + 1 < step) setStep(idx + 1);
             }}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
+            className={`px-3.5 py-1.5 rounded-[5px] text-xs font-semibold whitespace-nowrap transition-colors ${
               step === idx + 1
-                ? 'bg-[#571B2A] text-white'
+                ? 'bg-[#171717] text-white'
                 : step > idx + 1
-                ? 'bg-emerald-100 text-[#571B2A] cursor-pointer'
-                : 'bg-white border border-[#E3DBD0] text-[#625C57]'
+                ? 'bg-[#EEEAE1] text-[#171717] cursor-pointer'
+                : 'bg-white border border-[#E8E4DC] text-[#777777]'
             }`}
           >
             {label}
@@ -550,13 +571,13 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
       </div>
 
       {error && (
-        <div className="mb-6 p-4 rounded-xl bg-[#F8F5EF] border border-[#571B2A] text-red-800 text-sm font-medium flex items-center gap-2">
+        <div className="mb-6 p-4 rounded-[8px] bg-[#F7F5EF] border border-[#171717] text-red-800 text-sm font-medium flex items-center gap-2">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      <div className="bg-white rounded-3xl border border-[#E3DBD0] p-6 sm:p-8 shadow-sm">
+      <div className="bg-white rounded-[8px] border border-[#E8E4DC] p-6 sm:p-8 shadow-sm">
         {/* STEP 1 — Select Garment */}
         {step === 1 && (
           <div className="space-y-4">
@@ -567,16 +588,16 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
                   key={opt}
                   type="button"
                   onClick={() => setGarment(opt)}
-                  className={`p-4 rounded-2xl border text-left flex items-center justify-between cursor-pointer transition-colors ${
+                  className={`p-4 rounded-[8px] border text-left flex items-center justify-between cursor-pointer transition-colors ${
                     garment === opt
-                      ? 'border-[#571B2A] bg-[#571B2A]/5 font-semibold text-[#571B2A]'
-                      : 'border-[#E3DBD0] hover:border-[#292625]'
+                      ? 'border-[#171717] bg-[#171717]/5 font-semibold text-[#171717]'
+                      : 'border-[#E8E4DC] hover:border-[#242424]'
                   }`}
                 >
                   <div>
                     <span className="block">{opt}</span>
                     {opt === 'Long Dress' && (
-                      <span className="text-[11px] font-normal text-[#625C57]">
+                      <span className="text-[11px] font-normal text-[#777777]">
                         Includes guided 13-point visual measurement studio
                       </span>
                     )}
@@ -589,7 +610,7 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="px-6 py-2.5 rounded-full bg-[#571B2A] text-white text-sm font-semibold flex items-center gap-2 cursor-pointer"
+                className="px-6 py-2.5 rounded-[6px] bg-[#171717] text-white text-sm font-semibold flex items-center gap-2 cursor-pointer"
               >
                 <span>Continue</span>
                 <ArrowRight className="w-4 h-4" />
@@ -602,12 +623,12 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
         {step === 2 && (
           <div className="space-y-4">
             <h2 className="font-luxury-serif text-xl font-bold">Customer Details</h2>
-            <p className="text-xs text-[#625C57]">
+            <p className="text-xs text-[#777777]">
               Enter your mobile number and name. Existing profiles are linked automatically without creating duplicates.
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#777777] mb-1">
                   Mobile Number *
                 </label>
                 <input
@@ -616,11 +637,11 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
                   value={phoneLookup}
                   onChange={(e) => setPhoneLookup(e.target.value)}
                   placeholder="10-digit mobile"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E3DBD0] text-sm"
+                  className="w-full px-4 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#777777] mb-1">
                   Full Name *
                 </label>
                 <input
@@ -628,11 +649,11 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
                   value={custName}
                   onChange={(e) => setCustName(e.target.value)}
                   placeholder="Your full name"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E3DBD0] text-sm"
+                  className="w-full px-4 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm"
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">
+                <label className="block text-xs font-bold uppercase text-[#777777] mb-1">
                   Email Address (Optional)
                 </label>
                 <input
@@ -640,7 +661,7 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
                   value={custEmail}
                   onChange={(e) => setCustEmail(e.target.value)}
                   placeholder="you@example.com"
-                  className="w-full px-4 py-2.5 rounded-xl border border-[#E3DBD0] text-sm"
+                  className="w-full px-4 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm"
                 />
               </div>
             </div>
@@ -648,7 +669,7 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="px-5 py-2.5 rounded-full border border-[#E3DBD0] text-sm font-semibold flex items-center gap-1 cursor-pointer"
+                className="px-5 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm font-semibold flex items-center gap-1 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Back</span>
@@ -656,7 +677,7 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
               <button
                 type="button"
                 onClick={handleLookupOrRegister}
-                className="px-6 py-2.5 rounded-full bg-[#571B2A] text-white text-sm font-semibold flex items-center gap-2 cursor-pointer"
+                className="px-6 py-2.5 rounded-[6px] bg-[#171717] text-white text-sm font-semibold flex items-center gap-2 cursor-pointer"
               >
                 <span>Continue to Measurements</span>
                 <ArrowRight className="w-4 h-4" />
@@ -679,19 +700,19 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
           ) : (
             <div className="space-y-4">
               <h2 className="font-luxury-serif text-xl font-bold">Measurements for {garment}</h2>
-              <p className="text-xs text-[#625C57]">
+              <p className="text-xs text-[#777777]">
                 Enter measurements in {measurementUnit === 'in' ? 'inches' : 'centimeters'} (leave blank if you prefer studio measurement).
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {fields.map((f) => (
                   <div key={f}>
-                    <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">{f}</label>
+                    <label className="block text-xs font-bold uppercase text-[#777777] mb-1">{f}</label>
                     <input
                       type="text"
                       value={measurements[f] || ''}
                       onChange={(e) => setMeasurements({ ...measurements, [f]: e.target.value })}
                       placeholder={`e.g. 14.5 ${measurementUnit}`}
-                      className="w-full px-4 py-2.5 rounded-xl border border-[#E3DBD0] text-sm"
+                      className="w-full px-4 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm"
                     />
                   </div>
                 ))}
@@ -700,14 +721,14 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
                 <button
                   type="button"
                   onClick={() => setStep(2)}
-                  className="px-5 py-2.5 rounded-full border border-[#E3DBD0] text-sm font-semibold cursor-pointer"
+                  className="px-5 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm font-semibold cursor-pointer"
                 >
                   Back
                 </button>
                 <button
                   type="button"
                   onClick={() => setStep(4)}
-                  className="px-6 py-2.5 rounded-full bg-[#571B2A] text-white text-sm font-semibold cursor-pointer"
+                  className="px-6 py-2.5 rounded-[6px] bg-[#171717] text-white text-sm font-semibold cursor-pointer"
                 >
                   Review Measurements
                 </button>
@@ -719,20 +740,20 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
         {/* STEP 4 — Review Measurements & Styling Notes */}
         {step === 4 && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between gap-4 pb-3 border-b border-[#E3DBD0]">
+            <div className="flex items-center justify-between gap-4 pb-3 border-b border-[#E8E4DC]">
               <div>
-                <h2 className="font-luxury-serif text-2xl font-bold text-[#292625] flex items-center gap-2">
-                  <Ruler className="w-5 h-5 text-[#571B2A]" />
+                <h2 className="font-luxury-serif text-2xl font-bold text-[#242424] flex items-center gap-2">
+                  <Ruler className="w-5 h-5 text-[#171717]" />
                   <span>Review {garment} Measurements</span>
                 </h2>
-                <p className="text-xs text-[#625C57] mt-1">
+                <p className="text-xs text-[#777777] mt-1">
                   Verify your entered measurements below or edit any value before entering your delivery address.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setStep(3)}
-                className="px-4 py-2 rounded-full border border-[#E3DBD0] hover:border-[#571B2A] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 rounded-[6px] border border-[#E8E4DC] hover:border-[#171717] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
               >
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>Edit Measurements</span>
@@ -744,15 +765,15 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
                 {LONG_DRESS_MEASUREMENTS.map((m) => (
                   <div
                     key={m.key}
-                    className="p-3.5 rounded-2xl bg-[#F8F5EF] border border-[#E3DBD0] flex items-center justify-between"
+                    className="p-3.5 rounded-[8px] bg-[#F7F5EF] border border-[#E8E4DC] flex items-center justify-between"
                   >
                     <div className="flex items-center gap-2.5">
-                      <span className="w-6 h-6 rounded-full bg-[#571B2A] text-white text-xs font-bold flex items-center justify-center">
+                      <span className="w-6 h-6 rounded-[6px] bg-[#171717] text-white text-xs font-bold flex items-center justify-center">
                         {m.num}
                       </span>
-                      <span className="text-sm font-semibold text-[#292625]">{m.label}</span>
+                      <span className="text-sm font-semibold text-[#242424]">{m.label}</span>
                     </div>
-                    <span className="text-sm font-bold text-[#571B2A]">
+                    <span className="text-sm font-bold text-[#171717]">
                       {longDressMeasurements[m.key]} {measurementUnit}
                     </span>
                   </div>
@@ -761,16 +782,16 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {fields.map((f) => (
-                  <div key={f} className="p-3 rounded-xl bg-[#F8F5EF] border border-[#E3DBD0] flex justify-between text-sm">
+                  <div key={f} className="p-3 rounded-[8px] bg-[#F7F5EF] border border-[#E8E4DC] flex justify-between text-sm">
                     <span className="font-semibold">{f}</span>
-                    <span className="font-bold text-[#571B2A]">{measurements[f] || 'Studio Fit'}</span>
+                    <span className="font-bold text-[#171717]">{measurements[f] || 'Studio Fit'}</span>
                   </div>
                 ))}
               </div>
             )}
 
             <div>
-              <label className="block text-xs font-bold uppercase text-[#625C57] mb-1.5">
+              <label className="block text-xs font-bold uppercase text-[#777777] mb-1.5">
                 Styling / Tailoring Notes (Optional)
               </label>
               <textarea
@@ -778,15 +799,15 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
                 value={instructions}
                 onChange={(e) => setInstructions(e.target.value)}
                 placeholder="Neckline preference, sleeve styling, lining, or special instructions..."
-                className="w-full px-4 py-3 rounded-xl border border-[#E3DBD0] text-sm"
+                className="w-full px-4 py-3 rounded-[6px] border border-[#E8E4DC] text-sm"
               />
             </div>
 
-            <div className="pt-4 flex justify-between border-t border-[#E3DBD0]">
+            <div className="pt-4 flex justify-between border-t border-[#E8E4DC]">
               <button
                 type="button"
                 onClick={() => setStep(3)}
-                className="px-5 py-2.5 rounded-full border border-[#E3DBD0] text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
+                className="px-5 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Back</span>
@@ -794,7 +815,7 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
               <button
                 type="button"
                 onClick={() => setStep(5)}
-                className="px-6 py-2.5 rounded-full bg-[#571B2A] text-white text-sm font-semibold flex items-center gap-2 cursor-pointer"
+                className="px-6 py-2.5 rounded-[6px] bg-[#171717] text-white text-sm font-semibold flex items-center gap-2 cursor-pointer"
               >
                 <span>Continue to Delivery Address</span>
                 <ArrowRight className="w-4 h-4" />
@@ -818,18 +839,18 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
         {/* STEP 6 — Review Complete Order & STEP 7 Submit */}
         {step === 6 && (
           <div className="space-y-6">
-            <h2 className="font-luxury-serif text-2xl font-bold text-[#292625]">Review Complete Order</h2>
+            <h2 className="font-luxury-serif text-2xl font-bold text-[#242424]">Review Complete Order</h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="bg-[#F8F5EF] p-5 rounded-2xl border border-[#E3DBD0] text-sm space-y-2">
+              <div className="bg-[#F7F5EF] p-5 rounded-[8px] border border-[#E8E4DC] text-sm space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#571B2A]">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#171717]">
                     Order &amp; Customer
                   </span>
                   <button
                     type="button"
                     onClick={() => setStep(2)}
-                    className="text-xs font-bold text-[#571B2A] underline cursor-pointer"
+                    className="text-xs font-bold text-[#171717] underline cursor-pointer"
                   >
                     Edit
                   </button>
@@ -840,48 +861,48 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
                 {instructions && <p><strong>Notes:</strong> {instructions}</p>}
               </div>
 
-              <div className="bg-[#F8F5EF] p-5 rounded-2xl border border-[#E3DBD0] text-sm space-y-2">
+              <div className="bg-[#F7F5EF] p-5 rounded-[8px] border border-[#E8E4DC] text-sm space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#571B2A] flex items-center gap-1">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#171717] flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5" />
                     <span>Delivery Address</span>
                   </span>
                   <button
                     type="button"
                     onClick={() => setStep(5)}
-                    className="text-xs font-bold text-[#571B2A] underline cursor-pointer"
+                    className="text-xs font-bold text-[#171717] underline cursor-pointer"
                   >
                     Edit
                   </button>
                 </div>
                 <p className="font-semibold">{deliveryAddress.fullName} · {deliveryAddress.mobileNumber}</p>
-                <p className="text-xs text-[#625C57] leading-relaxed">
+                <p className="text-xs text-[#777777] leading-relaxed">
                   {formatPublicAddressLine(deliveryAddress)}
                 </p>
               </div>
             </div>
 
             {isLongDress && (
-              <div className="bg-[#F8F5EF] p-5 rounded-2xl border border-[#E3DBD0] space-y-3">
+              <div className="bg-[#F7F5EF] p-5 rounded-[8px] border border-[#E8E4DC] space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#571B2A]">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#171717]">
                     Long Dress Measurements ({measurementUnit})
                   </span>
                   <button
                     type="button"
                     onClick={() => setStep(3)}
-                    className="text-xs font-bold text-[#571B2A] underline cursor-pointer"
+                    className="text-xs font-bold text-[#171717] underline cursor-pointer"
                   >
                     Edit Measurements
                   </button>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 text-xs">
                   {LONG_DRESS_MEASUREMENTS.map((m) => (
-                    <div key={m.key} className="bg-white p-2.5 rounded-xl border border-[#E3DBD0] flex justify-between">
-                      <span className="text-[#625C57] font-medium">
+                    <div key={m.key} className="bg-white p-2.5 rounded-[8px] border border-[#E8E4DC] flex justify-between">
+                      <span className="text-[#777777] font-medium">
                         {m.num}. {m.label}
                       </span>
-                      <span className="font-bold text-[#292625]">
+                      <span className="font-bold text-[#242424]">
                         {longDressMeasurements[m.key]} {measurementUnit}
                       </span>
                     </div>
@@ -890,11 +911,11 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
               </div>
             )}
 
-            <div className="pt-4 flex justify-between border-t border-[#E3DBD0]">
+            <div className="pt-4 flex justify-between border-t border-[#E8E4DC]">
               <button
                 type="button"
                 onClick={() => setStep(5)}
-                className="px-5 py-2.5 rounded-full border border-[#E3DBD0] text-sm font-semibold cursor-pointer"
+                className="px-5 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm font-semibold cursor-pointer"
               >
                 Back
               </button>
@@ -902,7 +923,7 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
                 type="button"
                 disabled={submitting || !addressIsValid || (isLongDress && !areAllLongDressMeasurementsValid(longDressMeasurements))}
                 onClick={handleSubmitOrder}
-                className="px-7 py-3 rounded-full bg-[#571B2A] hover:bg-[#651515] text-white text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-7 py-3 rounded-[6px] bg-[#171717] hover:bg-[#0D0D0D] text-white text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {submitting ? 'Submitting Order...' : 'Submit Order'}
               </button>

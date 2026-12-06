@@ -83,24 +83,24 @@ export const LongDressMeasurementSection: React.FC<LongDressMeasurementSectionPr
   return (
     <div className="space-y-5">
       {/* Header + Single Unit Selector */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E7E5E4]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#E8E4DC]">
         <div>
-          <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#1C1917]">
+          <h2 className="font-serif text-xl sm:text-2xl font-bold text-[#242424]">
             Master Measurement Guide
           </h2>
-          <p className="text-xs text-[#57534E] mt-0.5">
+          <p className="text-xs text-[#777777] mt-0.5">
             Follow the Front View (1–9, T1–T7) and Side View (S1–S5) reference chart.
           </p>
         </div>
 
-        <div className="inline-flex rounded-full bg-[#FAF8F5] border border-[#D6D3D1] p-1 self-start sm:self-auto">
+        <div className="inline-flex rounded-[6px] bg-[#F7F5EF] border border-[#E8E4DC] p-1 self-start sm:self-auto">
           {(['in', 'cm'] as const).map((u) => (
             <button
               key={u}
               type="button"
               onClick={() => onChangeUnit(u)}
-              className={`px-3 py-1 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                unit === u ? 'bg-[#7F1D1D] text-white' : 'text-[#57534E] hover:text-[#1C1917]'
+              className={`px-3 py-1 rounded-[6px] text-xs font-bold transition-colors cursor-pointer ${
+                unit === u ? 'bg-[#171717] text-white' : 'text-[#777777] hover:text-[#242424]'
               }`}
             >
               {u === 'in' ? 'Inches (in)' : 'Centimeters (cm)'}
@@ -110,17 +110,17 @@ export const LongDressMeasurementSection: React.FC<LongDressMeasurementSectionPr
       </div>
 
       {/* Progress Bar */}
-      <div className="bg-[#FAF8F5] rounded-xl border border-[#E7E5E4] p-3 flex items-center justify-between gap-4">
+      <div className="bg-[#F7F5EF] rounded-[8px] border border-[#E8E4DC] p-3 flex items-center justify-between gap-4">
         <div className="flex-1">
           <div className="flex items-center justify-between text-xs font-semibold mb-1">
-            <span className="text-[#1C1917]">
-              Main Body Measurements: <strong className="text-[#7F1D1D]">{completedCount} of {totalMain}</strong> completed
+            <span className="text-[#242424]">
+              Main Body Measurements: <strong className="text-[#171717]">{completedCount} of {totalMain}</strong> completed
             </span>
-            <span className="text-[#78716C]">{Math.round((completedCount / totalMain) * 100)}%</span>
+            <span className="text-[#777777]">{Math.round((completedCount / totalMain) * 100)}%</span>
           </div>
-          <div className="h-1.5 rounded-full bg-[#E7E5E4] overflow-hidden">
+          <div className="h-1.5 rounded-[6px] bg-[#E8E4DC] overflow-hidden">
             <div
-              className="h-full bg-[#7F1D1D] transition-all duration-300"
+              className="h-full bg-[#171717] transition-all duration-300"
               style={{ width: `${(completedCount / totalMain) * 100}%` }}
             />
           </div>
@@ -136,7 +136,7 @@ export const LongDressMeasurementSection: React.FC<LongDressMeasurementSectionPr
         <div className="lg:col-span-6 space-y-5">
           {/* 1. Main Body Measurements (01–07 · 15–18) */}
           <div className="space-y-2.5">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#7F1D1D]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#171717]">
               1. Main Body Measurements (01–07 · 15–18) *
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -151,17 +151,17 @@ export const LongDressMeasurementSection: React.FC<LongDressMeasurementSectionPr
                   <div
                     key={m.key}
                     onClick={() => setActiveCode(m.code)}
-                    className={`rounded-xl border p-3 transition-all ${
+                    className={`rounded-[8px] border p-3 transition-all ${
                       active
-                        ? 'border-[#7F1D1D] bg-[#7F1D1D]/[0.03]'
+                        ? 'border-[#171717] bg-[#171717]/[0.03]'
                         : showErr
                         ? 'border-red-300 bg-red-50/40'
-                        : 'border-[#E7E5E4] bg-white'
+                        : 'border-[#E8E4DC] bg-white'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1 mb-1">
-                      <label className="text-xs font-bold text-[#1C1917] flex items-center gap-1.5">
-                        <span className="w-5 h-5 rounded-full bg-[#7F1D1D] text-white text-[10px] font-bold flex items-center justify-center">
+                      <label className="text-xs font-bold text-[#242424] flex items-center gap-1.5">
+                        <span className="w-5 h-5 rounded-full bg-[#171717] text-white text-[10px] font-bold flex items-center justify-center">
                           {m.code}
                         </span>
                         <span>{m.label} *</span>
@@ -180,14 +180,14 @@ export const LongDressMeasurementSection: React.FC<LongDressMeasurementSectionPr
                           handleInputChange(m.key, e.target.value, m.key === 'sleeveCategory')
                         }
                         placeholder={m.key === 'sleeveCategory' ? 'e.g. 16 or SL3' : '0.0'}
-                        className="w-full h-8 px-2.5 pr-9 rounded-lg border border-[#D6D3D1] focus:border-[#7F1D1D] text-xs font-semibold focus:outline-none bg-white"
+                        className="w-full h-8 px-2.5 pr-9 rounded-lg border border-[#E8E4DC] focus:border-[#171717] text-xs font-semibold focus:outline-none bg-white"
                       />
-                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-[#78716C]">
+                      <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-[#777777]">
                         {unit}
                       </span>
                     </div>
 
-                    <p className="text-[10px] text-[#78716C] mt-1 flex items-center gap-1 truncate" title={m.guidance}>
+                    <p className="text-[10px] text-[#777777] mt-1 flex items-center gap-1 truncate" title={m.guidance}>
                       <HelpCircle className="w-2.5 h-2.5 flex-shrink-0" />
                       <span className="truncate">{m.guidance}</span>
                     </p>
@@ -199,8 +199,8 @@ export const LongDressMeasurementSection: React.FC<LongDressMeasurementSectionPr
           </div>
 
           {/* 2. Top Types (08–14) */}
-          <div className="space-y-2 pt-3 border-t border-[#E7E5E4]">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#7F1D1D]">
+          <div className="space-y-2 pt-3 border-t border-[#E8E4DC]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#171717]">
               2. Top Types Reference (08–14)
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -208,9 +208,9 @@ export const LongDressMeasurementSection: React.FC<LongDressMeasurementSectionPr
                 <div
                   key={t.code}
                   onClick={() => setActiveCode(t.code)}
-                  className="rounded-xl border border-[#E7E5E4] bg-[#FAF8F5] p-2.5 flex items-center justify-between gap-2"
+                  className="rounded-[8px] border border-[#E8E4DC] bg-[#F7F5EF] p-2.5 flex items-center justify-between gap-2"
                 >
-                  <span className="text-xs font-bold text-[#1C1917]">
+                  <span className="text-xs font-bold text-[#242424]">
                     {t.code} — {t.label}
                   </span>
                   <div className="relative w-24">
@@ -221,9 +221,9 @@ export const LongDressMeasurementSection: React.FC<LongDressMeasurementSectionPr
                       onFocus={() => setActiveCode(t.code)}
                       onChange={(e) => handleInputChange(t.key, e.target.value)}
                       placeholder="0.0"
-                      className="w-full h-7 px-2 pr-7 rounded-md border border-[#D6D3D1] bg-white text-xs font-semibold"
+                      className="w-full h-7 px-2 pr-7 rounded-md border border-[#E8E4DC] bg-white text-xs font-semibold"
                     />
-                    <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] font-bold text-[#78716C]">
+                    <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] font-bold text-[#777777]">
                       {unit}
                     </span>
                   </div>
@@ -233,8 +233,8 @@ export const LongDressMeasurementSection: React.FC<LongDressMeasurementSectionPr
           </div>
 
           {/* 3. 18 · Sleeve Categories (SL1–SL5) */}
-          <div className="space-y-2 pt-3 border-t border-[#E7E5E4]">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#7F1D1D]">
+          <div className="space-y-2 pt-3 border-t border-[#E8E4DC]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#171717]">
               3. 18 · Sleeve Categories Reference (SL1–SL5)
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -242,9 +242,9 @@ export const LongDressMeasurementSection: React.FC<LongDressMeasurementSectionPr
                 <div
                   key={s.code}
                   onClick={() => setActiveCode(s.code)}
-                  className="rounded-xl border border-[#E7E5E4] bg-[#FAF8F5] p-2.5 flex items-center justify-between gap-2"
+                  className="rounded-[8px] border border-[#E8E4DC] bg-[#F7F5EF] p-2.5 flex items-center justify-between gap-2"
                 >
-                  <span className="text-xs font-bold text-[#1C1917]">
+                  <span className="text-xs font-bold text-[#242424]">
                     {s.code} — {s.label}
                   </span>
                   <div className="relative w-24">
@@ -255,9 +255,9 @@ export const LongDressMeasurementSection: React.FC<LongDressMeasurementSectionPr
                       onFocus={() => setActiveCode(s.code)}
                       onChange={(e) => handleInputChange(s.key, e.target.value)}
                       placeholder="0.0"
-                      className="w-full h-7 px-2 pr-7 rounded-md border border-[#D6D3D1] bg-white text-xs font-semibold"
+                      className="w-full h-7 px-2 pr-7 rounded-md border border-[#E8E4DC] bg-white text-xs font-semibold"
                     />
-                    <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] font-bold text-[#78716C]">
+                    <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] font-bold text-[#777777]">
                       {unit}
                     </span>
                   </div>
@@ -269,17 +269,17 @@ export const LongDressMeasurementSection: React.FC<LongDressMeasurementSectionPr
       </div>
 
       {attemptedSubmit && completedCount < totalMain && (
-        <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-semibold flex items-center gap-2">
+        <div className="p-3 rounded-[8px] bg-red-50 border border-red-200 text-red-800 text-xs font-semibold flex items-center gap-2">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>Please complete all 11 Main Body measurements (1–11) before continuing.</span>
         </div>
       )}
 
-      <div className="pt-4 flex justify-between border-t border-[#E7E5E4]">
+      <div className="pt-4 flex justify-between border-t border-[#E8E4DC]">
         <button
           type="button"
           onClick={onBack}
-          className="px-5 py-2 rounded-full border border-[#D6D3D1] text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
+          className="px-5 py-2 rounded-[6px] border border-[#E8E4DC] text-xs sm:text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back</span>
@@ -287,7 +287,7 @@ export const LongDressMeasurementSection: React.FC<LongDressMeasurementSectionPr
         <button
           type="button"
           onClick={handleContinue}
-          className="px-6 py-2 rounded-full bg-[#7F1D1D] hover:bg-[#651515] text-white text-xs sm:text-sm font-semibold flex items-center gap-2 cursor-pointer"
+          className="px-6 py-2 rounded-[6px] bg-[#171717] hover:bg-[#0D0D0D] text-white text-xs sm:text-sm font-semibold flex items-center gap-2 cursor-pointer"
         >
           <span>Review Measurements</span>
           <ArrowRight className="w-4 h-4" />

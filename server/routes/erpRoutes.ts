@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import multer from 'multer';
 import crypto from 'crypto';
 import { prisma } from '../prisma';
-import { saveBinaryImageToStorage, MAX_MEDIA_FILE_SIZE_BYTES } from '../services/mediaStorageService';
+import { saveBinaryImageToStorage, deleteMediaFromStorage, MAX_MEDIA_FILE_SIZE_BYTES } from '../services/mediaStorageService';
 import {
   sendServerWhatsAppNotification,
   verifyWhatsAppWebhookSignature,
@@ -28,9 +28,12 @@ import {
   requirePermission,
   canAccessBranch,
 } from '../middleware/auth';
+import { requireCommerceOrErpStaff } from '../middleware/commerceAuth';
 import { ChecklistDepartment, UserRole } from '../types/domain';
 import { findCustomerById, findCustomerByPhone, upsertCustomerRecord, generateNextCustomerId } from '../repositories/customerRepository';
 import { findOrderById, findOrderByIdempotencyKey, listOrders, upsertOrderRecord } from '../repositories/orderRepository';
+import { PaymentIntegrityError, recordVerifiedOrderPayment } from '../services/paymentIntegrityService';
+import { getPublicCache, setPublicCache, invalidatePublicCache } from '../services/publicCacheService';
 
 function toCatalogProductDTO(p: any, includeCost = false) {
   const dto: Record<string, any> = {
@@ -193,10 +196,32 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         include: { branchAccess: true },
       });
       if (!user) {
+        await prisma.activityLog.create({
+          data: {
+            actorId: null,
+            actorName: identifier.slice(0, 120),
+            actorRole: 'UNKNOWN',
+            entityType: 'SECURITY',
+            entityId: identifier.slice(0, 80),
+            action: 'SECURITY_LOGIN_FAILED',
+            detailsJson: { domain: 'ERP_STAFF', reason: 'USER_NOT_FOUND_OR_INACTIVE' },
+          },
+        }).catch(() => {});
         return res.status(401).json({ error: 'Invalid credentials' });
       }
       const valid = await verifyPassword(String(password), user.passwordHash);
       if (!valid) {
+        await prisma.activityLog.create({
+          data: {
+            actorId: user.userId,
+            actorName: user.fullName,
+            actorRole: user.roleCode,
+            entityType: 'SECURITY',
+            entityId: user.userId,
+            action: 'SECURITY_LOGIN_FAILED',
+            detailsJson: { domain: 'ERP_STAFF', reason: 'INVALID_PASSWORD' },
+          },
+        }).catch(() => {});
         return res.status(401).json({ error: 'Invalid credentials' });
       }
       await prisma.staffUser.update({
@@ -214,8 +239,18 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         tokenVersion: user.tokenVersion,
       };
       const token = signAuthToken(payload);
-      res.cookie(SESSION_COOKIE_NAME, token, cookieOptions);
-      res.json({ user: payload, token });
+      const { issuePersistentSession } = await import('../services/authSessionService');
+      const sessionMeta = await issuePersistentSession({
+        req,
+        res,
+        domain: 'ERP_STAFF',
+        actorId: user.userId,
+        actorName: user.fullName,
+        actorRole: user.roleCode,
+        accessToken: token,
+        rememberMe: req.body?.rememberMe !== false,
+      });
+      res.json({ user: payload, token, session: sessionMeta });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -223,13 +258,14 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
 
   router.post('/auth/logout', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
     try {
+      const { revokeCurrentCookieSession } = await import('../services/authSessionService');
+      await revokeCurrentCookieSession(req, res, 'ERP_STAFF', 'LOGOUT');
       if (getDbConnected() && req.user) {
         await prisma.staffUser.updateMany({
           where: { userId: req.user.userId },
           data: { tokenVersion: { increment: 1 } },
         });
       }
-      res.clearCookie(SESSION_COOKIE_NAME);
       res.json({ message: 'Logged out successfully' });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -602,66 +638,46 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   router.post('/payments', requireAuth, requireStaff, requirePermission('financial'), async (req: AuthenticatedRequest, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
-      const { orderId, amount, paymentType, paymentMethod, provider, transactionReference, notes } = req.body;
-      const numericAmount = Number(amount);
-      if (!orderId || !Number.isFinite(numericAmount) || numericAmount <= 0) {
-        return res.status(400).json({ error: 'Valid orderId and positive payment amount are required' });
-      }
-      const order = await prisma.order.findUnique({ where: { id: String(orderId) } });
-      if (!order) return res.status(404).json({ error: 'Order not found' });
+      const {
+        orderId,
+        amount,
+        paymentType,
+        paymentMethod,
+        provider,
+        transactionReference,
+        notes,
+        allowOverpayment,
+        overpaymentReason,
+      } = req.body || {};
+      const idempotencyKey =
+        String(req.headers['idempotency-key'] || req.body?.idempotencyKey || '').trim() || undefined;
 
-      const cleanRef = String(transactionReference || '').trim();
-      const payProvider = provider || 'MANUAL';
-      if (cleanRef) {
-        const dup = await prisma.payment.findFirst({
-          where: { provider: payProvider, transactionReference: cleanRef },
-        });
-        if (dup) {
-          return res.status(409).json({ error: `Duplicate transaction reference "${cleanRef}" for provider ${payProvider}` });
-        }
-      }
-
-      const result = await prisma.$transaction(async (tx) => {
-        const payment = await tx.payment.create({
-          data: {
-            paymentId: `PAY-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-            orderId: order.id,
-            customerId: order.customerId || null,
-            amount: Math.round(numericAmount * 100) / 100,
-            paymentType: paymentType || 'PARTIAL',
-            paymentMethod: paymentMethod || 'CASH',
-            provider: payProvider,
-            transactionReference: cleanRef || null,
-            paymentStatus: 'VERIFIED',
-            receivedBy: req.user?.username || 'STAFF',
-            branchId: order.branchId || 'BR-001',
-            notes: String(notes || ''),
-          },
-        });
-
-        const allPayments = await tx.payment.findMany({
-          where: { orderId: order.id, paymentStatus: 'VERIFIED' },
-        });
-        const totalPaid = allPayments.reduce((sum, p) => sum + Number(p.amount), 0);
-        const grandTotal = Number(order.grandTotal || 0);
-        const balance = Math.max(0, grandTotal - totalPaid);
-        const paymentStatus = balance === 0 && grandTotal > 0 ? 'PAID' : totalPaid > 0 ? 'PARTIAL' : 'UNPAID';
-
-        await tx.order.update({
-          where: { id: order.id },
-          data: {
-            amountPaid: totalPaid,
-            balanceAmount: balance,
-            paymentStatus,
-          },
-        });
-
-        return { payment: { ...payment, amount: Number(payment.amount) }, totalPaid, balance };
+      const result = await recordVerifiedOrderPayment({
+        orderId: String(orderId || ''),
+        amount: Number(amount),
+        paymentType,
+        paymentMethod,
+        provider,
+        transactionReference,
+        idempotencyKey,
+        notes,
+        allowOverpayment: Boolean(allowOverpayment),
+        overpaymentReason,
+        user: req.user!,
       });
 
-      res.status(201).json(result);
+      return res.status(result.duplicatePrevented ? 200 : 201).json({
+        payment: result.payment,
+        totalPaid: result.totalPaid,
+        balance: result.balance,
+        paymentStatus: result.paymentStatus,
+        duplicatePrevented: result.duplicatePrevented,
+      });
     } catch (error: any) {
-      res.status(500).json({ error: error.message });
+      if (error instanceof PaymentIntegrityError) {
+        return res.status(error.status).json({ error: error.message, code: error.code });
+      }
+      return res.status(500).json({ error: error.message });
     }
   });
 
@@ -692,7 +708,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     }
   });
 
-  router.get('/enquiries', requireAuth, requireStaff, async (_req: AuthenticatedRequest, res: Response) => {
+  router.get('/enquiries', requireCommerceOrErpStaff, async (_req: AuthenticatedRequest, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
       const list = await prisma.enquiry.findMany({ orderBy: { createdAt: 'desc' } });
@@ -702,7 +718,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     }
   });
 
-  router.patch('/enquiries/:enquiryId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  router.patch('/enquiries/:enquiryId', requireCommerceOrErpStaff, async (req: AuthenticatedRequest, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
       const { status } = req.body;
@@ -1438,11 +1454,11 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   });
 
   // ── 10. ADMIN TAILORING CATALOGUE CRUD ─────────────────────────────────
-  router.get('/admin/tailoring/garments', requireAuth, requireStaff, async (_req: AuthenticatedRequest, res: Response) => {
+  router.get('/admin/tailoring/garments', requireCommerceOrErpStaff, async (_req: AuthenticatedRequest, res: Response) => {
     const rows = await prisma.tailoringGarment.findMany({ orderBy: { createdAt: 'desc' } });
     res.json(rows.map((g) => ({ ...g, basePrice: Number(g.basePrice) })));
   });
-  router.post('/admin/tailoring/garments', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/admin/tailoring/garments', requireCommerceOrErpStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const b = req.body;
       const doc = await prisma.tailoringGarment.create({
@@ -1462,7 +1478,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       res.status(400).json({ error: e.message });
     }
   });
-  router.patch('/admin/tailoring/garments/:garmentId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  router.patch('/admin/tailoring/garments/:garmentId', requireCommerceOrErpStaff, async (req: AuthenticatedRequest, res: Response) => {
     const existing = await prisma.tailoringGarment.findUnique({ where: { garmentId: String(req.params.garmentId) } });
     if (!existing) return res.status(404).json({ error: 'Garment not found' });
     const b = req.body;
@@ -1481,11 +1497,11 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     res.json({ ...doc, basePrice: Number(doc.basePrice) });
   });
 
-  router.get('/admin/tailoring/fabrics', requireAuth, requireStaff, async (_req: AuthenticatedRequest, res: Response) => {
+  router.get('/admin/tailoring/fabrics', requireCommerceOrErpStaff, async (_req: AuthenticatedRequest, res: Response) => {
     const rows = await prisma.tailoringFabric.findMany({ orderBy: { createdAt: 'desc' } });
     res.json(rows.map((f) => ({ ...f, pricePerMetre: Number(f.pricePerMetre), defaultMetres: Number(f.defaultMetres), colors: f.colorsJson || [], compatibleGarments: f.compatibleGarmentsJson || [] })));
   });
-  router.post('/admin/tailoring/fabrics', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/admin/tailoring/fabrics', requireCommerceOrErpStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const b = req.body;
       const doc = await prisma.tailoringFabric.create({
@@ -1508,7 +1524,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       res.status(400).json({ error: e.message });
     }
   });
-  router.patch('/admin/tailoring/fabrics/:fabricId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  router.patch('/admin/tailoring/fabrics/:fabricId', requireCommerceOrErpStaff, async (req: AuthenticatedRequest, res: Response) => {
     const existing = await prisma.tailoringFabric.findUnique({ where: { fabricId: String(req.params.fabricId) } });
     if (!existing) return res.status(404).json({ error: 'Fabric not found' });
     const b = req.body;
@@ -1530,11 +1546,11 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     res.json({ ...doc, pricePerMetre: Number(doc.pricePerMetre), defaultMetres: Number(doc.defaultMetres) });
   });
 
-  router.get('/admin/tailoring/designs', requireAuth, requireStaff, async (_req: AuthenticatedRequest, res: Response) => {
+  router.get('/admin/tailoring/designs', requireCommerceOrErpStaff, async (_req: AuthenticatedRequest, res: Response) => {
     const rows = await prisma.tailoringDesign.findMany({ orderBy: [{ displayOrder: 'asc' }, { createdAt: 'desc' }] });
     res.json(rows.map((d) => ({ ...d, additionalPrice: Number(d.additionalPrice), compatibleGarments: d.compatibleGarmentsJson || [] })));
   });
-  router.post('/admin/tailoring/designs', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/admin/tailoring/designs', requireCommerceOrErpStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const b = req.body;
       const doc = await prisma.tailoringDesign.create({
@@ -1556,7 +1572,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       res.status(400).json({ error: e.message });
     }
   });
-  router.patch('/admin/tailoring/designs/:designId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  router.patch('/admin/tailoring/designs/:designId', requireCommerceOrErpStaff, async (req: AuthenticatedRequest, res: Response) => {
     const existing = await prisma.tailoringDesign.findUnique({ where: { designId: String(req.params.designId) } });
     if (!existing) return res.status(404).json({ error: 'Design not found' });
     const b = req.body;
@@ -1577,11 +1593,11 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     res.json({ ...doc, additionalPrice: Number(doc.additionalPrice) });
   });
 
-  router.get('/admin/tailoring/works', requireAuth, requireStaff, async (_req: AuthenticatedRequest, res: Response) => {
+  router.get('/admin/tailoring/works', requireCommerceOrErpStaff, async (_req: AuthenticatedRequest, res: Response) => {
     const rows = await prisma.tailoringWork.findMany({ orderBy: { createdAt: 'desc' } });
     res.json(rows.map((w) => ({ ...w, price: Number(w.price), compatibleGarments: w.compatibleGarmentsJson || [] })));
   });
-  router.post('/admin/tailoring/works', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/admin/tailoring/works', requireCommerceOrErpStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const b = req.body;
       const doc = await prisma.tailoringWork.create({
@@ -1601,7 +1617,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       res.status(400).json({ error: e.message });
     }
   });
-  router.patch('/admin/tailoring/works/:workId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  router.patch('/admin/tailoring/works/:workId', requireCommerceOrErpStaff, async (req: AuthenticatedRequest, res: Response) => {
     const existing = await prisma.tailoringWork.findUnique({ where: { workId: String(req.params.workId) } });
     if (!existing) return res.status(404).json({ error: 'Work not found' });
     const b = req.body;
@@ -1620,7 +1636,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     res.json({ ...doc, price: Number(doc.price) });
   });
 
-  router.put('/admin/tailoring/settings', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  router.put('/admin/tailoring/settings', requireCommerceOrErpStaff, async (req: AuthenticatedRequest, res: Response) => {
     const b = req.body || {};
     const doc = await prisma.tailoringSettings.upsert({
       where: { key: 'GLOBAL' },
@@ -1904,15 +1920,18 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     try {
       const includeAll = req.query.all === 'true';
       if (includeAll) {
-        return requireAuth(req as AuthenticatedRequest, res, () =>
-          requireStaff(req as AuthenticatedRequest, res, async () => {
-            const items = await prisma.catalogProduct.findMany({
-              include: { variants: true, gallery: { orderBy: { sortOrder: 'asc' } } },
-              orderBy: { createdAt: 'desc' },
-            });
-            res.json(items.map((p) => toCatalogProductDTO(p, true)));
-          })
-        );
+        return requireCommerceOrErpStaff(req as any, res, async () => {
+          const items = await prisma.catalogProduct.findMany({
+            include: { variants: true, gallery: { orderBy: { sortOrder: 'asc' } } },
+            orderBy: { createdAt: 'desc' },
+          });
+          res.json(items.map((p) => toCatalogProductDTO(p, true)));
+        });
+      }
+
+      const cachedCat = getPublicCache<any[]>('public:catalog');
+      if (cachedCat) {
+        return res.json(cachedCat);
       }
 
       const items = await prisma.catalogProduct.findMany({
@@ -1920,7 +1939,9 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         include: { variants: true, gallery: { orderBy: { sortOrder: 'asc' } } },
         orderBy: { createdAt: 'desc' },
       });
-      res.json(items.map((p) => toCatalogProductDTO(p, false)));
+      const dtoList = items.map((p) => toCatalogProductDTO(p, false));
+      setPublicCache('public:catalog', dtoList);
+      res.json(dtoList);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -1944,8 +1965,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
 
   router.post(
     '/catalog/upload',
-    requireAuth,
-    requireStaff,
+    requireCommerceOrErpStaff,
     (req: AuthenticatedRequest, res: Response) => {
       if (!getDbConnected()) {
         return res.status(503).json({ error: 'Database unavailable for media upload' });
@@ -1995,7 +2015,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     }
   );
 
-  router.post('/catalog', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/catalog', requireCommerceOrErpStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const {
         name, sku, category, price, mrp, costPrice, publicationStatus,
@@ -2119,7 +2139,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     }
   });
 
-  router.patch('/catalog/:productId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  router.patch('/catalog/:productId', requireCommerceOrErpStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const productId = String(req.params.productId);
       const existingDoc = await prisma.catalogProduct.findUnique({
@@ -2231,7 +2251,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     }
   });
 
-  router.delete('/catalog/:productId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  router.delete('/catalog/:productId', requireCommerceOrErpStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const productId = String(req.params.productId);
       const existing = await prisma.catalogProduct.findUnique({ where: { productId } });
@@ -2992,8 +3012,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
 
   router.put(
     '/admin/storefront-config',
-    requireAuth,
-    requireStaff,
+    requireCommerceOrErpStaff,
     requirePermission('update'),
     async (req: AuthenticatedRequest, res: Response) => {
       if (!getDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
@@ -3033,6 +3052,47 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
             updatedBy: req.user?.username || 'STAFF',
           },
         });
+        // Sync Storefront Hero Slide 0 into CMS_HERO_SLIDES so Storefront Control Panel & Website CMS stay consistent
+        try {
+          const cmsHeroRow = await prisma.siteContent.findUnique({ where: { key: 'CMS_HERO_SLIDES' } });
+          const existingSlides = Array.isArray((cmsHeroRow?.dataJson as any)?.items)
+            ? ((cmsHeroRow?.dataJson as any).items as any[])
+            : [];
+          if (merged.hero?.imageUrl && existingSlides.length > 0) {
+            const updatedSlides = existingSlides.map((slide, idx) =>
+              idx === 0
+                ? {
+                    ...slide,
+                    desktopImage: merged.hero.imageUrl,
+                    mobileImage: merged.hero.imageUrl,
+                    eyebrow: merged.hero.eyebrow || slide.eyebrow,
+                    heading: merged.hero.titleLine1 || slide.heading,
+                    titleAccent: merged.hero.titleAccent || slide.titleAccent,
+                    buttonText: merged.hero.primaryCtaLabel || slide.buttonText,
+                    secondaryButtonText: merged.hero.secondaryCtaLabel || slide.secondaryButtonText,
+                  }
+                : slide
+            );
+            await prisma.siteContent.upsert({
+              where: { key: 'CMS_HERO_SLIDES' },
+              update: {
+                dataJson: { items: updatedSlides },
+                updatedBy: req.user?.username || 'STAFF',
+              },
+              create: {
+                key: 'CMS_HERO_SLIDES',
+                section: 'CMS',
+                title: 'CMS_HERO_SLIDES',
+                dataJson: { items: updatedSlides },
+                isPublished: true,
+                updatedBy: req.user?.username || 'STAFF',
+              },
+            });
+          }
+        } catch {
+          // Non-fatal CMS sync
+        }
+
         // Remove old replaced /api/media/* files when a new image is uploaded in Storefront Control Panel
         try {
           const prevUrls = new Set<string>();
@@ -3049,7 +3109,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
             if (!newUrls.has(oldUrl) && oldUrl.startsWith('/api/media/')) {
               const oldFileId = oldUrl.replace('/api/media/', '').split('?')[0].trim();
               if (oldFileId) {
-                await prisma.media.deleteMany({ where: { fileId: oldFileId } }).catch(() => {});
+                await deleteMediaFromStorage(oldFileId).catch(() => {});
               }
             }
           }

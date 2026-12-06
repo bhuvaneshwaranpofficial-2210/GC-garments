@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  ArrowLeft,
   LayoutDashboard,
   ShoppingBag,
   Users,
@@ -25,12 +26,28 @@ import {
   Layers,
   BookOpen,
   Camera,
+  Eye,
+  Search,
+  Bell,
+  ChevronLeft,
+  ChevronRight,
+  Scissors,
+  Sun,
+  Moon,
+  Menu,
+  Star,
 } from 'lucide-react';
 import { getAuthHeaders } from '../../services/api';
 import { EcommerceManagementView } from '../ecommerce/EcommerceManagementView';
+import { BulkPricingSpreadsheetEditor } from './BulkPricingSpreadsheetEditor';
 import { WebsiteManagementView } from '../website/WebsiteManagementView';
+import { TailoringCatalogueAdmin } from '../ecommerce/TailoringCatalogueAdmin';
+import { StorefrontControlPanel } from '../ecommerce/StorefrontControlPanel';
 import { CollectionsManagerPanel } from './CollectionsManagerPanel';
 import { EditorialManagerPanel } from './EditorialManagerPanel';
+import { SeoIntelligencePanel } from './SeoIntelligencePanel';
+import { WorkspaceSwitcher } from '../../components/WorkspaceSwitcher';
+import { PageHeader, StatusBadge, IconButton } from '../../design-system';
 
 type CommerceTab =
   | 'OVERVIEW'
@@ -44,8 +61,10 @@ type CommerceTab =
   | 'RETURNS'
   | 'CUSTOMERS'
   | 'WEBSITE'
+  | 'STUDIO'
   | 'FINANCE'
-  | 'REPORTS';
+  | 'REPORTS'
+  | 'SEO';
 
 type DateRangePreset = 'today' | 'yesterday' | '7d' | '30d' | '90d' | 'this_month' | 'prev_month' | 'custom';
 
@@ -80,10 +99,33 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
     if (l.includes('/commerce/website')) return 'WEBSITE';
     if (l.includes('/commerce/finance')) return 'FINANCE';
     if (l.includes('/commerce/reports')) return 'REPORTS';
+    if (l.includes('/commerce/seo')) return 'SEO';
     return 'OVERVIEW';
   };
 
   const [activeTab, setActiveTab] = useState<CommerceTab>(() => pathToTab(window.location.pathname));
+  const [tabHistory, setTabHistory] = useState<CommerceTab[]>([]);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [isDark, setIsDark] = useState<boolean>(() => {
+    try {
+      return (localStorage.getItem('gcg_commerce_theme') || 'dark') !== 'light';
+    } catch {
+      return true;
+    }
+  });
+  const toggleTheme = () => {
+    setIsDark((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('gcg_commerce_theme', next ? 'dark' : 'light');
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
   const [dateRange, setDateRange] = useState<DateRangePreset>('30d');
   const [customFrom, setCustomFrom] = useState('');
   const [customTo, setCustomTo] = useState('');
@@ -99,14 +141,16 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
   const [returnsList, setReturnsList] = useState<any[]>([]);
   const [settlements, setSettlements] = useState<any[]>([]);
   const [reportsData, setReportsData] = useState<any>(null);
+  const [reviewsData, setReviewsData] = useState<any>(null);
 
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [inventoryFilter, setInventoryFilter] = useState('ALL');
-  const [catalogueSubTab, setCatalogueSubTab] = useState<'MANAGE' | 'HEALTH' | 'AUDIT'>('MANAGE');
+  const [catalogueSubTab, setCatalogueSubTab] = useState<'MANAGE' | 'BULK_PRICING' | 'HEALTH' | 'AUDIT'>('MANAGE');
   const [imageAudit, setImageAudit] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [toast, setToast] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [confirmTransferOrder, setConfirmTransferOrder] = useState<any | null>(null);
+  const [selectedOnlineOrder, setSelectedOnlineOrder] = useState<any | null>(null);
   const [transferring, setTransferring] = useState(false);
 
   // Forms & Modals
@@ -118,25 +162,44 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
   const [returnForm, setReturnForm] = useState({ orderId: '', reason: '', refundAmount: '0', sku: '', quantity: '1' });
   const [settlementForm, setSettlementForm] = useState({ gateway: 'RAZORPAY', grossAmount: '', feeAmount: '', referenceNotes: '' });
 
+  const COMMERCE_PATHS: Record<CommerceTab, string> = {
+    OVERVIEW: '/commerce/dashboard',
+    CATALOGUE: '/commerce/catalogue',
+    COLLECTIONS: '/commerce/collections',
+    EDITORIAL: '/commerce/editorial',
+    INVENTORY: '/commerce/inventory',
+    INBOUND: '/commerce/inbound',
+    ORDERS: '/commerce/orders',
+    FULFILMENT: '/commerce/fulfilment',
+    RETURNS: '/commerce/returns',
+    CUSTOMERS: '/commerce/customers',
+    WEBSITE: '/commerce/website',
+    STUDIO: '/commerce/studio',
+    FINANCE: '/commerce/finance',
+    REPORTS: '/commerce/reports',
+    SEO: '/commerce/seo',
+  };
+
   const navigateTab = (tab: CommerceTab) => {
+    if (tab !== activeTab) {
+      setTabHistory((prev) => [...prev.slice(-29), activeTab]);
+    }
     setActiveTab(tab);
-    const paths: Record<CommerceTab, string> = {
-      OVERVIEW: '/commerce/dashboard',
-      CATALOGUE: '/commerce/catalogue',
-      COLLECTIONS: '/commerce/collections',
-      EDITORIAL: '/commerce/editorial',
-      INVENTORY: '/commerce/inventory',
-      INBOUND: '/commerce/inbound',
-      ORDERS: '/commerce/orders',
-      FULFILMENT: '/commerce/fulfilment',
-      RETURNS: '/commerce/returns',
-      CUSTOMERS: '/commerce/customers',
-      WEBSITE: '/commerce/website',
-      FINANCE: '/commerce/finance',
-      REPORTS: '/commerce/reports',
-    };
-    if (window.location.pathname !== paths[tab]) {
-      window.history.pushState({}, '', paths[tab]);
+    if (window.location.pathname !== COMMERCE_PATHS[tab]) {
+      window.history.pushState({}, '', COMMERCE_PATHS[tab]);
+    }
+  };
+
+  const goBackTab = () => {
+    let target: CommerceTab = 'OVERVIEW';
+    if (tabHistory.length > 0) {
+      target = tabHistory[tabHistory.length - 1];
+      setTabHistory((prev) => prev.slice(0, -1));
+    }
+    if (target === activeTab) return;
+    setActiveTab(target);
+    if (window.location.pathname !== COMMERCE_PATHS[target]) {
+      window.history.pushState({}, '', COMMERCE_PATHS[target]);
     }
   };
 
@@ -161,6 +224,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
         retRes,
         setRes,
         repRes,
+        revRes,
       ] = await Promise.all([
         fetch(`/api/commerce/ops/overview?${rangeQuery}`, { credentials: 'include', headers }),
         fetch(`/api/commerce/admin/orders?status=${encodeURIComponent(statusFilter)}`, { credentials: 'include', headers }),
@@ -173,6 +237,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
         fetch('/api/commerce/ops/returns', { credentials: 'include', headers }),
         fetch('/api/commerce/ops/settlements', { credentials: 'include', headers }),
         fetch('/api/commerce/ops/reports', { credentials: 'include', headers }),
+        fetch('/api/commerce/ops/reviews', { credentials: 'include', headers }),
       ]);
 
       if (ovRes.ok) setOpsOverview(await ovRes.json());
@@ -186,6 +251,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
       if (retRes.ok) setReturnsList((await retRes.json()).returns || []);
       if (setRes.ok) setSettlements((await setRes.json()).settlements || []);
       if (repRes.ok) setReportsData(await repRes.json());
+      if (revRes.ok) setReviewsData(await revRes.json());
     } catch (err: any) {
       setToast({ type: 'err', text: err?.message || 'Failed to load Commerce Operations data' });
     } finally {
@@ -428,8 +494,10 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
       items: [
         { id: 'CUSTOMERS', label: 'Online Customers', icon: <Users className="w-4 h-4" /> },
         { id: 'WEBSITE', label: 'Website & Media Studio', icon: <Globe className="w-4 h-4" /> },
+        { id: 'STUDIO', label: 'Design & Tailoring Studio', icon: <Scissors className="w-4 h-4" /> },
         { id: 'FINANCE', label: 'Finance & Settlements', icon: <IndianRupee className="w-4 h-4" /> },
         { id: 'REPORTS', label: 'Analytics & Reports', icon: <BarChart3 className="w-4 h-4" /> },
+        { id: 'SEO', label: 'SEO & Search Intelligence', icon: <Globe className="w-4 h-4" /> },
       ],
     },
   ];
@@ -442,41 +510,91 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
   const kpis = opsOverview?.kpis || {};
   const actionCentre = opsOverview?.actionCentre || {};
 
+  const actionCount =
+    Number(actionCentre.pendingConfirmation || 0) +
+    Number(actionCentre.awaitingErpTransfer || 0) +
+    Number(actionCentre.lowStockAlerts || 0) +
+    Number(actionCentre.returnsPending || 0);
+
   return (
-    <div className="min-h-screen bg-[#F8F5EF] text-[#292625] flex flex-col lg:flex-row">
-      {/* GCG Seller Central Sidebar */}
-      <aside className="w-full lg:w-68 bg-[#3E111E] text-white flex flex-col justify-between shrink-0 border-r border-[#571B2A]">
-        <div>
-          <div className="p-5 border-b border-white/10 bg-[#571B2A]/60">
-            <p className="text-[10px] uppercase tracking-[0.24em] text-[#B99A67] font-bold">
-              Giriraj City Garments
-            </p>
-            <h1 className="text-lg font-black tracking-tight mt-0.5 text-white">Seller Operations</h1>
-            <p className="text-[11px] text-white/70 mt-1">
-              {staffName || 'Admin'} · {staffRole || 'ADMIN'}
-            </p>
+    <div
+      className={`min-h-screen flex flex-col lg:flex-row management-shell ${
+        isDark ? 'commerce-dark bg-[#11131B] text-[#E8EAF2]' : 'bg-[#F8F5EF] text-[#292625]'
+      }`}
+    >
+      {/* Mobile Sidebar Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/60 lg:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+
+      {/* Fixed Collapsible E-Commerce Sidebar (260px / 70px) */}
+      <aside
+        className={`fixed lg:sticky top-0 left-0 z-50 h-screen flex flex-col justify-between shrink-0 transition-all duration-200 border-r ${
+          isDark
+            ? 'bg-[#181B27] text-[#E8EAF2] border-[#363D53]'
+            : 'bg-[#3E111E] text-white border-[#571B2A]'
+        } ${
+          mobileMenuOpen ? 'translate-x-0 w-[260px]' : '-translate-x-full lg:translate-x-0'
+        } ${sidebarCollapsed ? 'lg:w-[70px]' : 'lg:w-[260px]'}`}
+      >
+        <div className="flex flex-col min-h-0 flex-1">
+          <WorkspaceSwitcher
+            activeWorkspace="COMMERCE"
+            collapsed={sidebarCollapsed && !mobileMenuOpen}
+            onSwitchToErp={onSwitchToErp}
+            onSwitchToCommerce={() => {}}
+          />
+          <div className={`px-4 py-3 border-b flex items-center justify-between gap-2 ${isDark ? 'border-[#303642]' : 'border-white/10'}`}>
+            {(!sidebarCollapsed || mobileMenuOpen) && (
+              <div className="min-w-0">
+                <p className="text-[10px] uppercase tracking-widest text-[#B99A67] font-semibold truncate">
+                  Giriraj Commerce
+                </p>
+                <p className="text-xs font-bold truncate">{staffName || 'Admin'}</p>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((c) => !c)}
+              aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="hidden lg:flex w-7 h-7 rounded-md border border-[#303642] items-center justify-center hover:border-[#B99A67] cursor-pointer shrink-0"
+            >
+              {sidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            </button>
           </div>
 
-          <nav className="p-3 space-y-4">
+          <nav className="p-2 space-y-1.5 overflow-y-auto flex-1">
             {navGroups.map((grp) => (
               <div key={grp.group}>
-                <p className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[#B99A67]/85">
-                  {grp.group}
-                </p>
-                <div className="space-y-1">
+                {(!sidebarCollapsed || mobileMenuOpen) && (
+                  <p className="px-2.5 mb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#929AAA]">
+                    {grp.group}
+                  </p>
+                )}
+                <div className="space-y-0.5">
                   {grp.items.map((item) => (
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => navigateTab(item.id)}
-                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                      title={sidebarCollapsed ? item.label : undefined}
+                      onClick={() => {
+                        setSelectedOnlineOrder(null);
+                        navigateTab(item.id);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] font-medium transition-colors cursor-pointer ${
+                        sidebarCollapsed && !mobileMenuOpen ? 'justify-center' : ''
+                      } ${
                         activeTab === item.id
-                          ? 'bg-[#B99A67] text-[#292625] font-bold shadow-sm'
-                          : 'text-white/80 hover:bg-white/10 hover:text-white'
+                          ? 'bg-[#A78BFA]/15 text-[#A78BFA] font-semibold border border-[#A78BFA]/30'
+                          : 'text-[#A5ADC0] hover:bg-[#2A3044]/70 hover:text-[#E8EAF2]'
                       }`}
                     >
                       {item.icon}
-                      <span className="truncate">{item.label}</span>
+                      {(!sidebarCollapsed || mobileMenuOpen) && <span className="truncate">{item.label}</span>}
                     </button>
                   ))}
                 </div>
@@ -485,39 +603,112 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
           </nav>
         </div>
 
-        <div className="p-3 border-t border-white/10 space-y-2 bg-[#2D0B15]">
+        <div className={`p-2 border-t space-y-1.5 ${isDark ? 'border-[#303642] bg-[#111318]' : 'border-white/10 bg-[#2D0B15]'}`}>
           <button
             type="button"
             onClick={onSwitchToErp}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold cursor-pointer"
+            title="Open Walk-in ERP Workspace"
+            className="w-full flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#252A35] hover:bg-[#303642] text-[11px] font-semibold cursor-pointer"
           >
-            <ArrowRightLeft className="w-3.5 h-3.5" />
-            <span>Open ERP Workspace</span>
+            <ArrowRightLeft className="w-3.5 h-3.5 shrink-0" />
+            {(!sidebarCollapsed || mobileMenuOpen) && <span>Open ERP Workspace</span>}
           </button>
-          <button
-            type="button"
-            onClick={onOpenStorefront}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-[#B99A67]/40 hover:bg-white/10 text-xs font-semibold cursor-pointer text-[#F8F5EF]"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-            <span>View Live Website</span>
-          </button>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-red-200 hover:bg-red-500/20 text-xs font-semibold cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out</span>
-          </button>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={onOpenStorefront}
+              title="View Live Website"
+              className="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border border-[#B99A67]/40 hover:bg-[#252A35] text-[11px] font-semibold cursor-pointer text-[#E8EAF0]"
+            >
+              <ExternalLink className="w-3 h-3 shrink-0" />
+              {(!sidebarCollapsed || mobileMenuOpen) && <span>Store</span>}
+            </button>
+            <button
+              type="button"
+              onClick={onLogout}
+              title="Sign Out"
+              className="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[#CF7777] hover:bg-red-500/15 text-[11px] font-semibold cursor-pointer border border-[#303642]"
+            >
+              <LogOut className="w-3 h-3 shrink-0" />
+              {(!sidebarCollapsed || mobileMenuOpen) && <span>Sign Out</span>}
+            </button>
+          </div>
         </div>
       </aside>
 
-      {/* Main Content */}
-      <main className="flex-1 p-5 sm:p-7 overflow-y-auto space-y-6">
+      {/* Main Content Shell with 62px Top Header */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <header
+          className={`h-[62px] px-4 sm:px-7 border-b flex items-center justify-between gap-4 shrink-0 ${
+            isDark ? 'bg-[#171A21] border-[#303642]' : 'bg-white border-[#E6DFD3]'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open menu"
+              className="lg:hidden p-2 rounded-lg border border-[#303642] cursor-pointer"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={goBackTab}
+              disabled={tabHistory.length === 0 && activeTab === 'OVERVIEW'}
+              aria-label="Go Back"
+              title="Go back to previous workspace page"
+              className={`h-9 px-2.5 sm:px-3 rounded-[8px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed ${
+                isDark
+                  ? 'border-[#303642] bg-[#252A35] hover:bg-[#303951] text-[#E8EAF2]'
+                  : 'border-[#E6DFD3] bg-[#F8F5EF] hover:bg-[#EEEAE1] text-[#292625]'
+              }`}
+            >
+              <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">Back</span>
+            </button>
+            <div className="relative w-56 sm:w-80 hidden sm:block">
+              <Search className="w-4 h-4 text-[#929AAA] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={globalSearch}
+                onChange={(e) => setGlobalSearch(e.target.value)}
+                placeholder="Search orders, SKUs, customers..."
+                className="w-full h-10 pl-9 pr-3 text-xs rounded-lg border border-[#303642] bg-[#252A35] text-[#E8EAF0] focus:outline-none focus:border-[#B99A67]"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => navigateTab('OVERVIEW')}
+              aria-label="Action Centre Notifications"
+              className="relative h-9 px-3 rounded-lg border border-[#303642] inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer hover:border-[#B99A67]"
+            >
+              <Bell className="w-4 h-4 text-[#B99A67]" />
+              <span>{actionCount}</span>
+            </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="h-9 w-9 rounded-lg border border-[#303642] inline-flex items-center justify-center cursor-pointer hover:border-[#B99A67]"
+            >
+              {isDark ? <Sun className="w-4 h-4 text-[#B99A67]" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <div className="hidden md:flex items-center gap-2 pl-2 border-l border-[#303642] text-xs">
+              <span className="font-semibold">{staffName || 'Admin'}</span>
+              <span className="text-[11px] text-[#929AAA]">({staffRole || 'COMMERCE_SUPER_ADMIN'})</span>
+            </div>
+          </div>
+        </header>
+
+        <main className="flex-1 p-5 sm:px-7 sm:py-6 overflow-y-auto space-y-6">
         {toast && (
           <div
-            className={`px-4 py-3 rounded-xl border text-xs font-semibold flex items-center justify-between ${
+            className={`px-4 py-3 rounded-[6px] border text-xs font-semibold flex items-center justify-between ${
               toast.type === 'ok'
                 ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
                 : 'bg-red-50 border-red-300 text-red-900'
@@ -592,65 +783,122 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               </div>
             </div>
 
-            {/* KPI Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
-              <div className="bg-white border border-[#E6DFD3] rounded-xl p-4">
-                <p className="text-[10px] uppercase tracking-wider text-[#6E6A66] font-bold">Gross Revenue</p>
-                <p className="text-xl font-black mt-1 text-[#571B2A]">{INR(kpis.grossRevenue)}</p>
-                <p className="text-[10px] text-[#6E6A66] mt-0.5">Net: {INR(kpis.netRevenue)}</p>
+            {/* 8-Card KPI Grid (4-column desktop with Vibrant Accents) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-[#A5ADC0]">Gross Sales</p>
+                  <p className="text-[27px] font-semibold mt-1 text-[#4ADE80] tabular-nums">{INR(kpis.grossSales)}</p>
+                  <p className="text-xs text-[#7F899F] mt-1">Net: {INR(kpis.netSales)}</p>
+                </div>
+                <div className="w-10 h-10 rounded-lg bg-[#4ADE80]/12 text-[#4ADE80] flex items-center justify-center shrink-0">
+                  <IndianRupee className="w-5 h-5" />
+                </div>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-xl p-4">
-                <p className="text-[10px] uppercase tracking-wider text-[#6E6A66] font-bold">Orders &amp; Units</p>
-                <p className="text-xl font-black mt-1">{kpis.totalOrders ?? 0}</p>
-                <p className="text-[10px] text-[#6E6A66] mt-0.5">{kpis.unitsSold ?? 0} units sold</p>
+
+              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-[#A5ADC0]">Orders Placed</p>
+                  <p className="text-[27px] font-semibold mt-1 text-[#60A5FA] tabular-nums">{kpis.ordersReceived ?? 0}</p>
+                  <p className="text-xs text-[#7F899F] mt-1">{kpis.unitsSold ?? 0} units sold</p>
+                </div>
+                <div className="w-10 h-10 rounded-lg bg-[#60A5FA]/15 text-[#60A5FA] flex items-center justify-center shrink-0">
+                  <ShoppingBag className="w-5 h-5" />
+                </div>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-xl p-4">
-                <p className="text-[10px] uppercase tracking-wider text-[#6E6A66] font-bold">Avg Order Value</p>
-                <p className="text-xl font-black mt-1">{INR(kpis.averageOrderValue)}</p>
-                <p className="text-[10px] text-[#6E6A66] mt-0.5">{kpis.totalCustomers ?? 0} customers</p>
+
+              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-[#A5ADC0]">Payments Collected</p>
+                  <p className="text-[27px] font-semibold mt-1 text-[#4ADE80] tabular-nums">{INR(kpis.paymentsCollected)}</p>
+                  <p className="text-xs text-[#7F899F] mt-1">Pending: {INR(kpis.pendingPayments)}</p>
+                </div>
+                <div className="w-10 h-10 rounded-lg bg-[#4ADE80]/12 text-[#4ADE80] flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-5 h-5" />
+                </div>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-xl p-4">
-                <p className="text-[10px] uppercase tracking-wider text-[#6E6A66] font-bold">Inventory Value</p>
-                <p className="text-xl font-black mt-1">{INR(kpis.inventoryValue)}</p>
-                <p className="text-[10px] text-amber-700 font-semibold mt-0.5">
-                  {kpis.lowStockCount ?? 0} low · {kpis.outOfStockCount ?? 0} OOS
-                </p>
+
+              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-[#A5ADC0]">Average Order Value</p>
+                  <p className="text-[27px] font-semibold mt-1 text-[#A78BFA] tabular-nums">{INR(kpis.averageOrderValue)}</p>
+                  <p className="text-xs text-[#7F899F] mt-1">{kpis.totalCustomers ?? 0} online customers</p>
+                </div>
+                <div className="w-10 h-10 rounded-lg bg-[#A78BFA]/15 text-[#A78BFA] flex items-center justify-center shrink-0">
+                  <BarChart3 className="w-5 h-5" />
+                </div>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-xl p-4">
-                <p className="text-[10px] uppercase tracking-wider text-[#6E6A66] font-bold">Fulfilment Queue</p>
-                <p className="text-xl font-black mt-1">{kpis.pendingFulfilmentCount ?? 0}</p>
-                <p className="text-[10px] text-[#6E6A66] mt-0.5">{kpis.inboundReceivingCount ?? 0} inbound open</p>
+
+              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-[#A5ADC0]">Inventory Value</p>
+                  <p className="text-[27px] font-semibold mt-1 text-[#22D3EE] tabular-nums">{INR(kpis.availableStockValue)}</p>
+                  <p className="text-xs text-[#FBBF24] mt-1">
+                    {kpis.lowStockProducts ?? 0} low · {kpis.outOfStockProducts ?? 0} out of stock
+                  </p>
+                </div>
+                <div className="w-10 h-10 rounded-lg bg-[#22D3EE]/12 text-[#22D3EE] flex items-center justify-center shrink-0">
+                  <Boxes className="w-5 h-5" />
+                </div>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-xl p-4">
-                <p className="text-[10px] uppercase tracking-wider text-[#6E6A66] font-bold">Open Returns</p>
-                <p className="text-xl font-black mt-1">{kpis.pendingReturnsCount ?? 0}</p>
-                <p className="text-[10px] text-[#6E6A66] mt-0.5">Refunds: {INR(kpis.refundTotal)}</p>
+
+              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-[#A5ADC0]">Fulfilment Queue</p>
+                  <p className="text-[27px] font-semibold mt-1 text-[#60A5FA] tabular-nums">{kpis.fulfilmentPendingCount ?? 0}</p>
+                  <p className="text-xs text-[#7F899F] mt-1">{kpis.inboundReceivingCount ?? 0} inbound open</p>
+                </div>
+                <div className="w-10 h-10 rounded-lg bg-[#60A5FA]/15 text-[#60A5FA] flex items-center justify-center shrink-0">
+                  <Truck className="w-5 h-5" />
+                </div>
+              </div>
+
+              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-[#A5ADC0]">Open Returns</p>
+                  <p className="text-[27px] font-semibold mt-1 text-[#FB7185] tabular-nums">{kpis.returnsPendingCount ?? 0}</p>
+                  <p className="text-xs text-[#7F899F] mt-1">Refunds: {INR(kpis.refunds)}</p>
+                </div>
+                <div className="w-10 h-10 rounded-lg bg-[#FB7185]/12 text-[#FB7185] flex items-center justify-center shrink-0">
+                  <RotateCcw className="w-5 h-5" />
+                </div>
+              </div>
+
+              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-[#A5ADC0]">Pending Settlements</p>
+                  <p className="text-[27px] font-semibold mt-1 text-[#FB923C] tabular-nums">{kpis.pendingSettlementsCount ?? 0}</p>
+                  <p className="text-xs text-[#7F899F] mt-1">Settled: {INR(opsOverview?.settlementsOverview?.settledTotal)}</p>
+                </div>
+                <div className="w-10 h-10 rounded-lg bg-[#FB923C]/12 text-[#FB923C] flex items-center justify-center shrink-0">
+                  <ClipboardCheck className="w-5 h-5" />
+                </div>
               </div>
             </div>
 
             {/* Action Centre */}
-            <div className="bg-white border border-[#E6DFD3] rounded-xl p-5 space-y-3">
+            <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 space-y-3">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-[#571B2A]" />
-                <h3 className="text-sm font-black uppercase tracking-wider text-[#292625]">Action Centre</h3>
+                <AlertTriangle className="w-4 h-4 text-[#FBBF24]" />
+                <h3 className="text-[17px] font-medium text-[#E8EAF2]">Action Centre</h3>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
                 {[
-                  { label: 'Confirm Orders', count: actionCentre.ordersToConfirm || 0, tab: 'ORDERS' as CommerceTab },
-                  { label: 'Ready for ERP', count: actionCentre.ordersToSendToErp || 0, tab: 'ORDERS' as CommerceTab },
-                  { label: 'Shipments Pending', count: actionCentre.shipmentsPending || 0, tab: 'FULFILMENT' as CommerceTab },
-                  { label: 'Stock Alerts', count: actionCentre.lowOrOutOfStock || 0, tab: 'INVENTORY' as CommerceTab },
-                  { label: 'Returns to Inspect', count: actionCentre.returnsToInspect || 0, tab: 'RETURNS' as CommerceTab },
-                  { label: 'Listing Issues', count: actionCentre.listingHealthIssues || 0, tab: 'CATALOGUE' as CommerceTab },
+                  { label: 'Confirm Orders', count: actionCentre.pendingConfirmation || 0, tab: 'ORDERS' as CommerceTab, color: 'text-[#60A5FA]' },
+                  { label: 'Ready for ERP', count: actionCentre.awaitingErpTransfer || 0, tab: 'ORDERS' as CommerceTab, color: 'text-[#D6B477]' },
+                  { label: 'Shipments Pending', count: actionCentre.shipmentsPending || 0, tab: 'FULFILMENT' as CommerceTab, color: 'text-[#22D3EE]' },
+                  { label: 'Stock Alerts', count: actionCentre.lowStockAlerts || 0, tab: 'INVENTORY' as CommerceTab, color: 'text-[#FB923C]' },
+                  { label: 'Returns to Inspect', count: actionCentre.returnsPending || 0, tab: 'RETURNS' as CommerceTab, color: 'text-[#FB7185]' },
+                  { label: 'Listing Issues', count: actionCentre.listingIssues || 0, tab: 'CATALOGUE' as CommerceTab, color: 'text-[#A78BFA]' },
                 ].map((act) => (
                   <button
                     key={act.label}
                     type="button"
                     onClick={() => navigateTab(act.tab)}
-                    className="text-left p-3 rounded-lg bg-[#F8F5EF] border border-[#E6DFD3] hover:border-[#571B2A] transition-colors cursor-pointer"
+                    className="text-left p-3.5 rounded-[8px] bg-[#2A3044] border border-[#363D53] hover:border-[#A78BFA] transition-colors cursor-pointer"
                   >
-                    <p className="text-[11px] font-semibold text-[#6E6A66]">{act.label}</p>
-                    <p className={`text-xl font-black mt-0.5 ${act.count > 0 ? 'text-[#571B2A]' : 'text-[#292625]'}`}>
+                    <p className="text-xs font-medium text-[#A5ADC0]">{act.label}</p>
+                    <p className={`text-2xl font-semibold mt-1 tabular-nums ${act.count > 0 ? act.color : 'text-[#4ADE80]'}`}>
                       {act.count}
                     </p>
                   </button>
@@ -658,40 +906,105 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               </div>
             </div>
 
-            {/* Top Products & Recent Orders */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              <div className="bg-white border border-[#E6DFD3] rounded-xl p-5">
-                <h3 className="text-sm font-black uppercase tracking-wider mb-3">Top Selling Products</h3>
+            {/* Top Products, Recent Orders & Reviews */}
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5">
+                <h3 className="text-[15px] font-medium mb-3 text-[#E8EAF2]">Top Selling Products</h3>
                 {(opsOverview?.topSellingProducts || []).length === 0 ? (
-                  <p className="text-xs text-[#6E6A66]">No sales recorded in selected period.</p>
+                  <p className="text-xs text-[#A5ADC0]">No sales recorded in selected period.</p>
                 ) : (
-                  <div className="space-y-2">
-                    {(opsOverview?.topSellingProducts || []).map((p: any) => (
-                      <div key={p.sku} className="flex items-center justify-between text-xs py-1.5 border-b border-[#F3EEE6] last:border-b-0">
+                  <div className="space-y-2.5">
+                    {(opsOverview?.topSellingProducts || []).map((p: any, idx: number) => (
+                      <div key={p.sku || `${p.name}-${idx}`} className="flex items-center justify-between text-xs py-2 border-b border-[#363D53] last:border-b-0">
                         <div>
-                          <p className="font-bold">{p.name}</p>
-                          <p className="text-[10px] text-[#6E6A66]">SKU: {p.sku} · {p.units} units</p>
+                          <p className="font-medium text-[#E8EAF2]">{idx + 1}. {p.name}</p>
+                          <p className="text-[11px] text-[#7F899F]">SKU: {p.sku} · {p.units} units ({p.contributionPct ?? 0}%)</p>
                         </div>
-                        <span className="font-black text-[#571B2A]">{INR(p.revenue)}</span>
+                        <span className="font-semibold text-[#4ADE80] tabular-nums">{INR(p.revenue)}</span>
                       </div>
                     ))}
                   </div>
                 )}
               </div>
 
-              <div className="bg-white border border-[#E6DFD3] rounded-xl p-5">
-                <h3 className="text-sm font-black uppercase tracking-wider mb-3">Recent Online Orders</h3>
+              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-[15px] font-medium text-[#E8EAF2]">Recent Online Orders</h3>
+                  <button type="button" onClick={() => navigateTab('ORDERS')} className="text-xs text-[#A78BFA] hover:underline cursor-pointer">
+                    View All
+                  </button>
+                </div>
                 {(opsOverview?.recentOrders || []).length === 0 ? (
-                  <p className="text-xs text-[#6E6A66]">No orders in selected period.</p>
+                  <p className="text-xs text-[#A5ADC0]">No orders in selected period.</p>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="space-y-2.5">
                     {(opsOverview?.recentOrders || []).map((o: any) => (
-                      <div key={o.orderId} className="flex items-center justify-between text-xs py-1.5 border-b border-[#F3EEE6] last:border-b-0">
-                        <div>
-                          <p className="font-bold">{o.orderId} · {o.customerName}</p>
-                          <p className="text-[10px] text-[#6E6A66]">{o.status} · {o.transferStatus}</p>
+                      <div key={o.orderId} className="flex items-center justify-between text-xs py-2 border-b border-[#363D53] last:border-b-0 gap-2">
+                        <div className="min-w-0">
+                          <p className="font-medium text-[#E8EAF2] truncate">{o.orderId} · {o.customerName}</p>
+                          <p className="text-[11px] text-[#7F899F]">{o.status} · {o.transferStatus}</p>
                         </div>
-                        <span className="font-black">{INR(o.totalAmount)}</span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className="font-semibold tabular-nums">{INR(o.totalAmount)}</span>
+                          <IconButton
+                            label={`Inspect ${o.orderId}`}
+                            onClick={() => {
+                              setSelectedOnlineOrder(o);
+                              navigateTab('ORDERS');
+                            }}
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                          </IconButton>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-[15px] font-medium text-[#E8EAF2] flex items-center gap-1.5">
+                    <Star className="w-4 h-4 text-[#FBBF24]" />
+                    <span>Reviews &amp; Ratings</span>
+                  </h3>
+                  <span className="text-xs font-semibold text-[#FBBF24]">
+                    {reviewsData?.averageRating ?? 0} ★ ({reviewsData?.totalPublished ?? 0} published)
+                  </span>
+                </div>
+                <p className="text-xs text-[#7F899F]">
+                  Pending moderation: <strong className="text-[#FB923C]">{reviewsData?.pendingModeration ?? 0}</strong>
+                </p>
+                {(reviewsData?.reviews || []).length === 0 ? (
+                  <p className="text-xs text-[#A5ADC0]">No customer product reviews submitted yet.</p>
+                ) : (
+                  <div className="space-y-2 max-h-56 overflow-y-auto">
+                    {(reviewsData?.reviews || []).slice(0, 5).map((r: any) => (
+                      <div key={r.reviewId} className="p-2.5 rounded-lg bg-[#2A3044] border border-[#363D53] text-xs space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-[#E8EAF2] truncate">{r.product?.name || r.productId}</span>
+                          <span className="text-[#FBBF24]">{r.rating} ★</span>
+                        </div>
+                        <p className="text-[11px] text-[#A5ADC0] line-clamp-2">{r.comment}</p>
+                        <div className="flex items-center justify-between pt-1">
+                          <span className="text-[10px] text-[#7F899F]">{r.moderationStatus}</span>
+                          <div className="flex gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => apiCall(`/api/commerce/ops/reviews/${encodeURIComponent(r.reviewId)}`, 'PATCH', { moderationStatus: 'APPROVED' }, 'Review approved.')}
+                              className="px-2 py-0.5 rounded bg-[#4ADE80]/15 text-[#4ADE80] text-[10px] font-semibold cursor-pointer"
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => apiCall(`/api/commerce/ops/reviews/${encodeURIComponent(r.reviewId)}`, 'PATCH', { moderationStatus: 'HIDDEN' }, 'Review hidden.')}
+                              className="px-2 py-0.5 rounded bg-[#FB7185]/15 text-[#FB7185] text-[10px] font-semibold cursor-pointer"
+                            >
+                              Hide
+                            </button>
+                          </div>
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -713,17 +1026,26 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setCatalogueSubTab('MANAGE')}
-                  className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${
-                    catalogueSubTab === 'MANAGE' ? 'bg-[#571B2A] text-white' : 'bg-white border border-[#E6DFD3]'
+                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
+                    catalogueSubTab === 'MANAGE' ? 'bg-[#A78BFA] text-[#11131B]' : 'bg-[#2A3044] border border-[#363D53] text-[#E8EAF2]'
                   }`}
                 >
                   Manage Products
                 </button>
                 <button
                   type="button"
+                  onClick={() => setCatalogueSubTab('BULK_PRICING')}
+                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
+                    catalogueSubTab === 'BULK_PRICING' ? 'bg-[#A78BFA] text-[#11131B]' : 'bg-[#2A3044] border border-[#363D53] text-[#E8EAF2]'
+                  }`}
+                >
+                  Bulk Pricing &amp; Stock
+                </button>
+                <button
+                  type="button"
                   onClick={() => setCatalogueSubTab('HEALTH')}
-                  className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 ${
-                    catalogueSubTab === 'HEALTH' ? 'bg-[#571B2A] text-white' : 'bg-white border border-[#E6DFD3]'
+                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 ${
+                    catalogueSubTab === 'HEALTH' ? 'bg-[#A78BFA] text-[#11131B]' : 'bg-[#2A3044] border border-[#363D53] text-[#E8EAF2]'
                   }`}
                 >
                   <ShieldAlert className="w-3.5 h-3.5" />
@@ -736,8 +1058,8 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                     const r = await fetch('/api/admin/media/audit', { credentials: 'include', headers: getAuthHeaders() });
                     if (r.ok) setImageAudit(await r.json());
                   }}
-                  className={`px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer inline-flex items-center gap-1.5 ${
-                    catalogueSubTab === 'AUDIT' ? 'bg-[#571B2A] text-white' : 'bg-white border border-[#E6DFD3]'
+                  className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 ${
+                    catalogueSubTab === 'AUDIT' ? 'bg-[#A78BFA] text-[#11131B]' : 'bg-[#2A3044] border border-[#363D53] text-[#E8EAF2]'
                   }`}
                 >
                   <Camera className="w-3.5 h-3.5" />
@@ -748,8 +1070,10 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
 
             {catalogueSubTab === 'MANAGE' ? (
               <EcommerceManagementView />
+            ) : catalogueSubTab === 'BULK_PRICING' ? (
+              <BulkPricingSpreadsheetEditor />
             ) : catalogueSubTab === 'AUDIT' ? (
-              <div className="bg-white border border-[#E6DFD3] rounded-xl p-5 space-y-4">
+              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-5 space-y-4">
                 <h3 className="text-sm font-black uppercase text-[#571B2A]">Product Image Quality Audit Report</h3>
                 {!imageAudit ? (
                   <p className="text-xs text-[#6E6A66]">Running image audit...</p>
@@ -782,7 +1106,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 )}
               </div>
             ) : (
-              <div className="bg-white border border-[#E6DFD3] rounded-xl overflow-hidden">
+              <div className="bg-white border border-[#E6DFD3] rounded-[8px] overflow-hidden">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-[#F8F5EF] border-b border-[#E6DFD3] text-[#6E6A66] uppercase">
                     <tr>
@@ -799,19 +1123,29 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                         <td className="p-3 font-semibold">{l.name}</td>
                         <td className="p-3 font-black">{l.healthScore}%</td>
                         <td className="p-3">
-                          {l.flags.length === 0 ? (
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 font-bold text-[10px]">
-                              COMPLETE
-                            </span>
-                          ) : (
-                            <div className="flex flex-wrap gap-1">
-                              {l.flags.map((f: string) => (
-                                <span key={f} className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 font-bold text-[10px]">
-                                  {f}
+                          {(() => {
+                            const rowFlags: string[] = Array.isArray(l.flags)
+                              ? l.flags
+                              : Array.isArray(l.issues)
+                                ? l.issues
+                                : [];
+                            if (rowFlags.length === 0) {
+                              return (
+                                <span className="px-2 py-0.5 rounded-[5px] bg-emerald-50 text-emerald-800 font-bold text-[10px]">
+                                  COMPLETE
                                 </span>
-                              ))}
-                            </div>
-                          )}
+                              );
+                            }
+                            return (
+                              <div className="flex flex-wrap gap-1">
+                                {rowFlags.map((f: string) => (
+                                  <span key={f} className="px-2 py-0.5 rounded-[5px] bg-amber-50 text-amber-800 font-bold text-[10px]">
+                                    {f}
+                                  </span>
+                                ))}
+                              </div>
+                            );
+                          })()}
                         </td>
                       </tr>
                     ))}
@@ -827,6 +1161,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
 
         {activeTab === 'COLLECTIONS' && <CollectionsManagerPanel />}
         {activeTab === 'EDITORIAL' && <EditorialManagerPanel />}
+        {activeTab === 'SEO' && <SeoIntelligencePanel />}
 
         {/* INVENTORY & REPLENISHMENT */}
         {activeTab === 'INVENTORY' && (
@@ -850,7 +1185,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               </select>
             </div>
 
-            <form onSubmit={handleUpsertSku} className="bg-white border border-[#E6DFD3] rounded-xl p-4 grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end">
+            <form onSubmit={handleUpsertSku} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-[#6E6A66] mb-1">SKU *</label>
                 <input
@@ -898,7 +1233,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               </button>
             </form>
 
-            <div className="bg-white border border-[#E6DFD3] rounded-xl overflow-x-auto">
+            <div className="bg-white border border-[#E6DFD3] rounded-[8px] overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#F8F5EF] border-b border-[#E6DFD3] text-[#6E6A66] uppercase">
                   <tr>
@@ -924,7 +1259,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                         {it.reservedQty} res · {it.damagedQty} dmg
                       </td>
                       <td className="p-3">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F8F5EF] border border-[#E6DFD3]">
+                        <span className="px-2 py-0.5 rounded-[5px] text-[10px] font-bold bg-[#F8F5EF] border border-[#E6DFD3]">
                           {it.healthStatus}
                         </span>
                       </td>
@@ -983,7 +1318,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               </p>
             </div>
 
-            <form onSubmit={handleCreateInbound} className="bg-white border border-[#E6DFD3] rounded-xl p-4 grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end">
+            <form onSubmit={handleCreateInbound} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-[#6E6A66] mb-1">Supplier *</label>
                 <input
@@ -1041,7 +1376,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
 
             <div className="space-y-3">
               {inboundShipments.map((s) => (
-                <div key={s.shipmentId} className="bg-white border border-[#E6DFD3] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div key={s.shipmentId} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="font-black text-sm">
                       {s.shipmentId} · {s.supplierName} {s.poNumber ? `(${s.poNumber})` : ''}
@@ -1063,7 +1398,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 </div>
               ))}
               {inboundShipments.length === 0 && (
-                <div className="bg-white border border-[#E6DFD3] rounded-xl p-6 text-center text-xs text-[#6E6A66]">
+                <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-6 text-center text-xs text-[#6E6A66]">
                   No inbound shipments yet.
                 </div>
               )}
@@ -1072,7 +1407,66 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
         )}
 
         {/* ORDERS & SEND TO ERP */}
-        {activeTab === 'ORDERS' && (
+        {activeTab === 'ORDERS' && selectedOnlineOrder && (
+          <div className="space-y-6">
+            <PageHeader
+              title={`Online Order ${selectedOnlineOrder.orderId}`}
+              description={`Customer: ${selectedOnlineOrder.customerName} (${selectedOnlineOrder.customerPhone})`}
+              onBack={() => setSelectedOnlineOrder(null)}
+              backLabel="Back to Online Orders"
+              breadcrumbs={[
+                { label: 'Online Orders', onClick: () => setSelectedOnlineOrder(null) },
+                { label: selectedOnlineOrder.orderId },
+              ]}
+              actions={
+                <>
+                  <StatusBadge status={selectedOnlineOrder.status} domain="order" />
+                  <StatusBadge status={selectedOnlineOrder.transferStatus} domain="fulfillment" />
+                  {selectedOnlineOrder.status === 'CONFIRMED' && selectedOnlineOrder.transferStatus === 'NOT_SENT' && (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmTransferOrder(selectedOnlineOrder)}
+                      className="px-4 py-2 rounded-lg bg-[#571B2A] hover:bg-[#3E111E] text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>SEND TO ERP</span>
+                    </button>
+                  )}
+                </>
+              }
+            />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-5 space-y-2">
+                <h3 className="text-sm font-bold text-[#571B2A]">Customer &amp; Delivery</h3>
+                <p><strong>Name:</strong> {selectedOnlineOrder.customerName}</p>
+                <p><strong>Phone:</strong> {selectedOnlineOrder.customerPhone}</p>
+                <p><strong>Address:</strong> {selectedOnlineOrder.deliveryAddress || '—'}</p>
+                <p><strong>Special Instructions:</strong> {selectedOnlineOrder.specialInstructions || '—'}</p>
+              </div>
+              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-5 space-y-2">
+                <h3 className="text-sm font-bold text-[#571B2A]">Pricing &amp; ERP Handoff</h3>
+                <p><strong>Total:</strong> {INR(selectedOnlineOrder.totalAmount)}</p>
+                <p><strong>Paid:</strong> {INR(selectedOnlineOrder.advanceAmount)}</p>
+                <p><strong>Balance:</strong> {INR(selectedOnlineOrder.balanceAmount)}</p>
+                <p><strong>ERP Reference:</strong> {selectedOnlineOrder.erpReference || 'Not Sent to ERP'}</p>
+                {selectedOnlineOrder.productionStatus && (
+                  <p><strong>Workshop Status:</strong> {selectedOnlineOrder.productionStatus}</p>
+                )}
+              </div>
+            </div>
+            <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-5 space-y-2 text-xs">
+              <h3 className="text-sm font-bold text-[#571B2A]">Order Items ({(selectedOnlineOrder.items || []).length})</h3>
+              {(selectedOnlineOrder.items || []).map((it: any, idx: number) => (
+                <div key={idx} className="py-2 border-b border-[#F3EEE6] last:border-b-0 flex justify-between">
+                  <span>{it.garmentName || it.name} × {it.quantity} {it.sku ? `(${it.sku})` : ''}</span>
+                  <span className="font-bold">{INR(it.totalPrice ?? it.unitPrice)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'ORDERS' && !selectedOnlineOrder && (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -1094,13 +1488,13 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
             </div>
 
             {orders.length === 0 ? (
-              <div className="bg-white border border-[#E6DFD3] rounded-xl p-8 text-center text-sm text-[#6E6A66]">
+              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-8 text-center text-sm text-[#6E6A66]">
                 No online orders in `commerce_orders` yet.
               </div>
             ) : (
               <div className="space-y-3">
                 {orders.map((ord) => (
-                  <div key={ord.orderId} className="bg-white border border-[#E6DFD3] rounded-xl p-4 space-y-3">
+                  <div key={ord.orderId} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <span className="font-black text-base">{ord.orderId}</span>
@@ -1109,14 +1503,14 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                         </span>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F8F5EF] border border-[#E6DFD3]">
+                        <span className="px-2.5 py-0.5 rounded-[5px] text-[11px] font-bold bg-[#F8F5EF] border border-[#E6DFD3]">
                           Order: {ord.status}
                         </span>
-                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                        <span className="px-2.5 py-0.5 rounded-[5px] text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
                           Transfer: {ord.transferStatus}
                         </span>
                         {ord.erpReference && (
-                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          <span className="px-2.5 py-0.5 rounded-[5px] text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                             {ord.erpReference} · {ord.productionStatus || 'RECEIVED'}
                           </span>
                         )}
@@ -1131,6 +1525,12 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#F3EEE6]">
+                      <IconButton
+                        label={`Inspect order ${ord.orderId}`}
+                        onClick={() => setSelectedOnlineOrder(ord)}
+                      >
+                        <Eye className="w-4 h-4" />
+                      </IconButton>
                       {ord.status === 'NEW' && (
                         <button
                           type="button"
@@ -1169,7 +1569,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               </p>
             </div>
 
-            <form onSubmit={handleCreateFulfilment} className="bg-white border border-[#E6DFD3] rounded-xl p-4 grid grid-cols-2 md:grid-cols-5 gap-2.5 items-end">
+            <form onSubmit={handleCreateFulfilment} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-5 gap-2.5 items-end">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-[#6E6A66] mb-1">Order ID *</label>
                 <input
@@ -1219,7 +1619,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
 
             <div className="space-y-2.5">
               {fulfilmentShipments.map((sh) => (
-                <div key={sh.shipmentId} className="bg-white border border-[#E6DFD3] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div key={sh.shipmentId} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="font-black text-sm">
                       {sh.shipmentId} · Order {sh.orderId}
@@ -1244,7 +1644,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 </div>
               ))}
               {fulfilmentShipments.length === 0 && (
-                <div className="bg-white border border-[#E6DFD3] rounded-xl p-6 text-center text-xs text-[#6E6A66]">
+                <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-6 text-center text-xs text-[#6E6A66]">
                   No fulfilment shipments created yet.
                 </div>
               )}
@@ -1262,7 +1662,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               </p>
             </div>
 
-            <form onSubmit={handleCreateReturn} className="bg-white border border-[#E6DFD3] rounded-xl p-4 grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end">
+            <form onSubmit={handleCreateReturn} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-[#6E6A66] mb-1">Order ID *</label>
                 <input
@@ -1311,7 +1711,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
 
             <div className="space-y-2.5">
               {returnsList.map((r) => (
-                <div key={r.returnId} className="bg-white border border-[#E6DFD3] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                <div key={r.returnId} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="font-black text-sm">
                       {r.returnId} · Order {r.orderId}
@@ -1351,7 +1751,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 </div>
               ))}
               {returnsList.length === 0 && (
-                <div className="bg-white border border-[#E6DFD3] rounded-xl p-6 text-center text-xs text-[#6E6A66]">
+                <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-6 text-center text-xs text-[#6E6A66]">
                   No return requests recorded yet.
                 </div>
               )}
@@ -1363,7 +1763,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
         {activeTab === 'CUSTOMERS' && (
           <div className="space-y-4">
             <h2 className="text-2xl font-black">Online Customers (`commerce_customers`)</h2>
-            <div className="bg-white border border-[#E6DFD3] rounded-xl overflow-hidden">
+            <div className="bg-white border border-[#E6DFD3] rounded-[8px] overflow-hidden">
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#F8F5EF] border-b border-[#E6DFD3] text-[#6E6A66] uppercase">
                   <tr>
@@ -1394,6 +1794,12 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
         )}
 
         {activeTab === 'WEBSITE' && <WebsiteManagementView />}
+        {activeTab === 'STUDIO' && (
+          <div className="space-y-8">
+            <TailoringCatalogueAdmin />
+            <StorefrontControlPanel />
+          </div>
+        )}
 
         {/* FINANCE & SETTLEMENTS */}
         {activeTab === 'FINANCE' && (
@@ -1404,29 +1810,29 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
             </div>
 
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-              <div className="bg-white border border-[#E6DFD3] rounded-xl p-4">
+              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-4">
                 <p className="text-[11px] uppercase text-[#6E6A66] font-bold">Collected</p>
                 <p className="text-xl font-black mt-1">{INR(finance?.summary?.collected)}</p>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-xl p-4">
+              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-4">
                 <p className="text-[11px] uppercase text-[#6E6A66] font-bold">Gateway Fees</p>
                 <p className="text-xl font-black mt-1">{INR(finance?.summary?.gatewayFees)}</p>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-xl p-4">
+              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-4">
                 <p className="text-[11px] uppercase text-[#6E6A66] font-bold">Refunds</p>
                 <p className="text-xl font-black mt-1">{INR(finance?.summary?.refunded)}</p>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-xl p-4">
+              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-4">
                 <p className="text-[11px] uppercase text-[#6E6A66] font-bold">Expenses</p>
                 <p className="text-xl font-black mt-1">{INR(finance?.summary?.expenseTotal)}</p>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-xl p-4">
+              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-4">
                 <p className="text-[11px] uppercase text-[#571B2A] font-bold">Net Online Profit</p>
                 <p className="text-xl font-black mt-1 text-[#571B2A]">{INR(finance?.summary?.netProfit)}</p>
               </div>
             </div>
 
-            <form onSubmit={handleAddSettlement} className="bg-white border border-[#E6DFD3] rounded-xl p-4 grid grid-cols-2 md:grid-cols-5 gap-2.5 items-end">
+            <form onSubmit={handleAddSettlement} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-5 gap-2.5 items-end">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-[#6E6A66] mb-1">Gateway</label>
                 <select
@@ -1476,7 +1882,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               </button>
             </form>
 
-            <div className="bg-white border border-[#E6DFD3] rounded-xl overflow-hidden">
+            <div className="bg-white border border-[#E6DFD3] rounded-[8px] overflow-hidden">
               <table className="w-full text-left text-xs">
                 <thead className="bg-[#F8F5EF] border-b border-[#E6DFD3] text-[#6E6A66] uppercase">
                   <tr>
@@ -1516,26 +1922,26 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               <p className="text-xs text-[#6E6A66]">Computed from real Commerce tables (`commerce_*`) with zero fabricated estimates.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="bg-white border border-[#E6DFD3] rounded-xl p-5 space-y-2 text-xs">
+              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-5 space-y-2 text-xs">
                 <h3 className="text-sm font-black uppercase text-[#571B2A]">Sales Summary</h3>
                 <p>Orders: <strong>{reportsData?.sales?.orderCount ?? 0}</strong></p>
                 <p>Gross Order Value: <strong>{INR(reportsData?.sales?.grossOrderValue)}</strong></p>
                 <p>Discounts: <strong>{INR(reportsData?.sales?.discounts)}</strong></p>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-xl p-5 space-y-2 text-xs">
+              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-5 space-y-2 text-xs">
                 <h3 className="text-sm font-black uppercase text-[#571B2A]">Inventory Summary</h3>
                 <p>Total SKUs: <strong>{reportsData?.inventory?.totalSkus ?? 0}</strong></p>
                 <p>Available Units: <strong>{reportsData?.inventory?.totalAvailableUnits ?? 0}</strong></p>
                 <p>Valuation: <strong>{INR(reportsData?.inventory?.valuation)}</strong></p>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-xl p-5 space-y-2 text-xs">
+              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-5 space-y-2 text-xs">
                 <h3 className="text-sm font-black uppercase text-[#571B2A]">Operations Summary</h3>
                 <p>Total Shipments: <strong>{reportsData?.operations?.totalShipments ?? 0}</strong></p>
                 <p>Delivered Shipments: <strong>{reportsData?.operations?.deliveredShipments ?? 0}</strong></p>
                 <p>Returns Logged: <strong>{reportsData?.operations?.totalReturns ?? 0}</strong></p>
                 <p>Return Rate: <strong>{reportsData?.operations?.returnRatePct ?? 0}%</strong></p>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-xl p-5 space-y-2 text-xs">
+              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-5 space-y-2 text-xs">
                 <h3 className="text-sm font-black uppercase text-[#571B2A]">Financial Summary</h3>
                 <p>Collected: <strong>{INR(reportsData?.financial?.collected)}</strong></p>
                 <p>Net Settled: <strong>{INR(reportsData?.financial?.settled)}</strong></p>
@@ -1544,12 +1950,13 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
             </div>
           </div>
         )}
-      </main>
+        </main>
+      </div>
 
       {/* Inbound Receive & Inspect Modal */}
       {receiveModal && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <form onSubmit={handleSubmitReceive} className="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4 shadow-2xl border border-[#E6DFD3]">
+          <form onSubmit={handleSubmitReceive} className="bg-white rounded-[8px] max-w-xl w-full p-6 space-y-4 shadow-2xl border border-[#E6DFD3]">
             <div className="flex items-center justify-between border-b border-[#E6DFD3] pb-3">
               <h3 className="text-lg font-black">Receive &amp; Inspect {receiveModal.shipmentId}</h3>
               <button type="button" onClick={() => setReceiveModal(null)} className="cursor-pointer">
@@ -1558,7 +1965,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
             </div>
             <div className="space-y-3 max-h-80 overflow-y-auto">
               {(receiveModal.items || []).map((item: any) => (
-                <div key={item.sku} className="p-3 rounded-xl bg-[#F8F5EF] border border-[#E6DFD3] space-y-2 text-xs">
+                <div key={item.sku} className="p-3 rounded-[8px] bg-[#F8F5EF] border border-[#E6DFD3] space-y-2 text-xs">
                   <p className="font-bold">{item.sku} · Ordered {item.orderedQty}</p>
                   <div className="grid grid-cols-3 gap-2">
                     <div>
@@ -1629,7 +2036,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
       {/* SEND TO ERP Confirmation Modal */}
       {confirmTransferOrder && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-[#E6DFD3]">
+          <div className="bg-white rounded-[8px] max-w-lg w-full p-6 space-y-4 shadow-2xl border border-[#E6DFD3]">
             <div className="flex items-center justify-between border-b border-[#E6DFD3] pb-3">
               <h3 className="text-lg font-black">Send Order to ERP?</h3>
               <button type="button" onClick={() => setConfirmTransferOrder(null)} className="cursor-pointer">

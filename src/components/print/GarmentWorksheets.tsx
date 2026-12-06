@@ -194,7 +194,7 @@ export const GarmentWorksheets: React.FC<GarmentWorksheetsProps> = ({
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
             font-size: 10px !important;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+            font-family: 'EB Garamond', Georgia, serif !important;
           }
           .no-print {
             display: none !important;

@@ -11,8 +11,8 @@ export const GIRIRAJ_TOKENS = {
     white: '#FFFFFF',
   },
   fonts: {
-    serif: "'DM Serif Display', Georgia, serif",
-    sans: "'DM Sans', system-ui, -apple-system, sans-serif",
+    serif: '"EB Garamond", Garamond, "Adobe Garamond Pro", Georgia, serif',
+    sans: '"EB Garamond", Garamond, "Adobe Garamond Pro", Georgia, serif',
   },
   radii: {
     sm: '0.375rem',

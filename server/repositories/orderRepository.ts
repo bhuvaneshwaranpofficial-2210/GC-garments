@@ -138,6 +138,9 @@ export function toOrderDTO(row: any): Record<string, any> {
       discount: decToNum(row.discount),
     },
     subtotal: decToNum(row.subtotal),
+    gstPercent: Number((row.prioritySnapshotJson as any)?.gstPercent || 0),
+    gstAmount: Number((row.prioritySnapshotJson as any)?.gstAmount || 0),
+    transactionRef: String((row.prioritySnapshotJson as any)?.transactionRef || ''),
     grandTotal: decToNum(row.grandTotal),
     advanceAmount: decToNum(row.advanceAmount),
     amountPaid: decToNum(row.amountPaid),
@@ -161,6 +164,7 @@ export function toOrderDTO(row: any): Record<string, any> {
     branchId: row.branchId || 'BR-001',
     idempotencyKey: row.idempotencyKey || undefined,
     orderSource: row.orderSource || 'OFFLINE',
+    cuttingOrderType: row.cuttingOrderType === 'BLOUSE' || row.cuttingOrderType === 'KURTHI' ? row.cuttingOrderType : null,
     status: row.status,
     orderStatus: row.orderStatus,
     productionStatus: row.productionStatus,
@@ -260,6 +264,7 @@ export async function listOrders(opts: {
   customerId?: string;
   status?: string;
   orderSource?: 'ONLINE' | 'OFFLINE';
+  cuttingOrderType?: 'BLOUSE' | 'KURTHI' | 'UNCLASSIFIED';
   q?: string;
   limit?: number;
 }) {
@@ -273,16 +278,26 @@ export async function listOrders(opts: {
   }
   if (opts.status) where.status = opts.status;
   if (opts.orderSource) where.orderSource = opts.orderSource;
+  if (opts.cuttingOrderType === 'BLOUSE' || opts.cuttingOrderType === 'KURTHI') {
+    where.cuttingOrderType = opts.cuttingOrderType;
+  } else if (opts.cuttingOrderType === 'UNCLASSIFIED') {
+    where.cuttingOrderType = null;
+  }
   if (opts.q) {
-    const q = opts.q.trim();
-    const searchOr = [
-      { id: { contains: q } },
-      { billNumber: { contains: q } },
-      { customerNameSnap: { contains: q } },
-      { customerPhoneSnap: { contains: q } },
-      { rawCustomerId: { contains: q } },
-    ];
-    where.AND = [...(where.AND || []), { OR: searchOr }];
+    const pattern = `%${opts.q.trim()}%`;
+    const matched = await prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT id FROM orders
+      WHERE id COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+         OR bill_number COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+         OR customer_name_snap COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+         OR customer_phone_snap COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+         OR raw_customer_id COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+         OR COALESCE(CAST(cutting_order_type AS CHAR), '') COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+    `;
+    if (matched.length === 0) {
+      return [];
+    }
+    where.AND = [...(where.AND || []), { id: { in: matched.map((r) => r.id) } }];
   }
 
   const rows = await prisma.order.findMany({
@@ -354,6 +369,7 @@ export async function upsertOrderRecord(o: Record<string, any>) {
         branchId: o.branchId || 'BR-001',
         idempotencyKey: o.idempotencyKey || null,
         orderSource: o.orderSource === 'ONLINE' ? 'ONLINE' : 'OFFLINE',
+        cuttingOrderType: o.cuttingOrderType === 'BLOUSE' || o.cuttingOrderType === 'KURTHI' ? o.cuttingOrderType : null,
         status: String(o.status || 'NEW'),
         orderStatus: String(o.orderStatus || 'CONFIRMED'),
         productionStatus: String(o.productionStatus || 'AWAITING_CUTTING'),
@@ -384,7 +400,11 @@ export async function upsertOrderRecord(o: Record<string, any>) {
         paymentStatus,
         priority: prio,
         prioritySurcharge: toDec(b.prioritySurcharge, 0),
-        prioritySnapshotJson: b.prioritySnapshot || undefined,
+        prioritySnapshotJson: {
+          ...(typeof b.prioritySnapshot === 'object' && b.prioritySnapshot ? b.prioritySnapshot : {}),
+          ...(Number(b.gstPercent || 0) > 0 ? { gstPercent: Number(b.gstPercent), gstAmount: Number(b.gstAmount || 0) } : {}),
+          ...(b.transactionRef ? { transactionRef: String(b.transactionRef) } : {}),
+        },
         deliveryNotes: String(b.deliveryNotes || ''),
         referralId: String(b.referralId || ''),
         referredBy: String(b.referredBy || ''),
@@ -407,6 +427,7 @@ export async function upsertOrderRecord(o: Record<string, any>) {
         branchId: o.branchId || 'BR-001',
         idempotencyKey: o.idempotencyKey || null,
         orderSource: o.orderSource === 'ONLINE' ? 'ONLINE' : 'OFFLINE',
+        cuttingOrderType: o.cuttingOrderType === 'BLOUSE' || o.cuttingOrderType === 'KURTHI' ? o.cuttingOrderType : null,
         status: String(o.status || 'NEW'),
         orderStatus: String(o.orderStatus || 'CONFIRMED'),
         productionStatus: String(o.productionStatus || 'AWAITING_CUTTING'),
@@ -437,7 +458,11 @@ export async function upsertOrderRecord(o: Record<string, any>) {
         paymentStatus,
         priority: prio,
         prioritySurcharge: toDec(b.prioritySurcharge, 0),
-        prioritySnapshotJson: b.prioritySnapshot || undefined,
+        prioritySnapshotJson: {
+          ...(typeof b.prioritySnapshot === 'object' && b.prioritySnapshot ? b.prioritySnapshot : {}),
+          ...(Number(b.gstPercent || 0) > 0 ? { gstPercent: Number(b.gstPercent), gstAmount: Number(b.gstAmount || 0) } : {}),
+          ...(b.transactionRef ? { transactionRef: String(b.transactionRef) } : {}),
+        },
         deliveryNotes: String(b.deliveryNotes || ''),
         referralId: String(b.referralId || ''),
         referredBy: String(b.referredBy || ''),
@@ -678,6 +703,52 @@ export async function upsertOrderRecord(o: Record<string, any>) {
     }
 
     return tx.order.findUnique({ where: { id: oid }, include: ORDER_INCLUDE });
+  });
+
+  return saved ? toOrderDTO(saved) : null;
+}
+
+export async function updateOrderCuttingTypeRecord(
+  orderId: string,
+  cuttingOrderType: 'BLOUSE' | 'KURTHI',
+  actor: string,
+  role: string,
+  reason?: string
+) {
+  const prisma = getPrisma();
+  const saved = await prisma.$transaction(async (tx) => {
+    const existing = await tx.order.findUnique({
+      where: { id: orderId },
+      select: { id: true, cuttingOrderType: true },
+    });
+    if (!existing) return null;
+
+    const prevLabel = existing.cuttingOrderType || 'UNCLASSIFIED';
+    const noteText = reason && reason.trim()
+      ? reason.trim()
+      : existing.cuttingOrderType
+        ? `Order workspace reclassified from ${prevLabel} to ${cuttingOrderType}`
+        : `Historical order classified as ${cuttingOrderType}`;
+
+    await tx.order.update({
+      where: { id: orderId },
+      data: { cuttingOrderType },
+    });
+
+    await tx.orderStatusHistory.create({
+      data: {
+        orderId,
+        fromStatus: prevLabel,
+        toStatus: cuttingOrderType,
+        stage: 'ORDER',
+        changedBy: String(actor || 'STAFF').slice(0, 120),
+        role: String(role || 'STAFF').slice(0, 32),
+        note: noteText,
+        changedAt: new Date(),
+      },
+    });
+
+    return tx.order.findUnique({ where: { id: orderId }, include: ORDER_INCLUDE });
   });
 
   return saved ? toOrderDTO(saved) : null;

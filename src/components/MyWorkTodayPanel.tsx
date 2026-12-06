@@ -148,7 +148,7 @@ export const MyWorkTodayPanel: React.FC<MyWorkTodayPanelProps> = ({ orders, onOp
 
   if (loading) {
     return (
-      <div className="bg-white rounded-2xl border border-[#E8DFEA] p-6 flex items-center gap-2 text-sm text-[#77717D]">
+      <div className="bg-white rounded-[8px] border border-[#E2E8F0] p-6 flex items-center gap-2 text-sm text-[#475569]">
         <Loader2 className="w-4 h-4 animate-spin" /> Loading My Work Today...
       </div>
     );
@@ -156,34 +156,34 @@ export const MyWorkTodayPanel: React.FC<MyWorkTodayPanelProps> = ({ orders, onOp
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-2xl border border-[#E8DFEA] p-5 shadow-sm space-y-4">
+      <div className="bg-white rounded-[8px] border border-[#E2E8F0] p-5 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-lg font-bold text-[#302936]">My Work Today</h3>
-            <p className="text-xs text-[#77717D]">
+            <h3 className="text-lg font-bold text-[#0F172A]">My Work Today</h3>
+            <p className="text-xs text-[#475569]">
               Live pending tasks, due today, overdue work, and today&apos;s completions
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-            <span className="px-2.5 py-1 rounded-full bg-[#F0E8F2] text-[#70416F]">
+            <span className="px-2.5 py-1 rounded-[5px] bg-[#F0E8F2] text-[#1E293B]">
               Total Open: {pending.length}
             </span>
-            <span className="px-2.5 py-1 rounded-full bg-[#EAF2FC] text-[#4389C8]">
+            <span className="px-2.5 py-1 rounded-[5px] bg-[#EAF2FC] text-[#4389C8]">
               Assigned to Me: {assignedToMe.length}
             </span>
-            <span className="px-2.5 py-1 rounded-full bg-[#FFF5DD] text-[#E5A329]">
+            <span className="px-2.5 py-1 rounded-[5px] bg-[#FFF5DD] text-[#E5A329]">
               Due Today: {dueToday.length}
             </span>
-            <span className="px-2.5 py-1 rounded-full bg-[#FFF0E6] text-[#EA7835]">
+            <span className="px-2.5 py-1 rounded-[5px] bg-[#FFF0E6] text-[#EA7835]">
               Overdue: {overdue.length}
             </span>
-            <span className="px-2.5 py-1 rounded-full bg-[#E8F7EF] text-[#16A36A]">
+            <span className="px-2.5 py-1 rounded-[5px] bg-[#E8F7EF] text-[#16A36A]">
               Completed Today: {completedToday.length}
             </span>
             <button
               type="button"
               onClick={loadData}
-              className="p-1.5 rounded-lg border border-[#E8DFEA] text-[#77717D] hover:text-[#302936] cursor-pointer"
+              className="p-1.5 rounded-lg border border-[#E2E8F0] text-[#475569] hover:text-[#0F172A] cursor-pointer"
               title="Refresh Work Queue"
             >
               <RefreshCw className="w-3.5 h-3.5" />
@@ -192,13 +192,13 @@ export const MyWorkTodayPanel: React.FC<MyWorkTodayPanelProps> = ({ orders, onOp
         </div>
 
         {error && (
-          <div className="p-3 rounded-xl bg-[#FDECEC] text-[#D94B4B] text-xs font-semibold">
+          <div className="p-3 rounded-[8px] bg-[#FDECEC] text-[#D94B4B] text-xs font-semibold">
             {error}
           </div>
         )}
 
         {alerts.length > 0 && (
-          <div className="bg-[#FFF0E6] border border-[#EA7835]/30 rounded-xl p-3 space-y-2">
+          <div className="bg-[#FFF0E6] border border-[#EA7835]/30 rounded-[8px] p-3 space-y-2">
             <div className="flex items-center gap-2 text-xs font-bold text-[#EA7835] uppercase">
               <Bell className="w-4 h-4" /> Overdue Order Alerts ({alerts.length})
             </div>
@@ -208,14 +208,14 @@ export const MyWorkTodayPanel: React.FC<MyWorkTodayPanelProps> = ({ orders, onOp
                   <button
                     type="button"
                     onClick={() => openOrderById(al.orderId)}
-                    className="text-left font-medium text-[#302936] hover:text-[#70416F] cursor-pointer"
+                    className="text-left font-medium text-[#0F172A] hover:text-[#1E293B] cursor-pointer"
                   >
                     <span className="font-bold">{al.title}:</span> {al.reason}
                   </button>
                   <button
                     type="button"
                     onClick={() => dismissAlert(al._id)}
-                    className="text-[11px] font-semibold text-[#77717D] hover:text-[#302936] cursor-pointer"
+                    className="text-[11px] font-semibold text-[#475569] hover:text-[#0F172A] cursor-pointer"
                   >
                     Mark Read
                   </button>
@@ -226,7 +226,7 @@ export const MyWorkTodayPanel: React.FC<MyWorkTodayPanelProps> = ({ orders, onOp
         )}
 
         {/* Filter Tabs */}
-        <div className="flex flex-wrap gap-2 border-b border-[#E8DFEA] pb-3">
+        <div className="flex flex-wrap gap-2 border-b border-[#E2E8F0] pb-3">
           {(
             [
               { id: 'ALL', label: `All Tasks (${pending.length})` },
@@ -242,8 +242,8 @@ export const MyWorkTodayPanel: React.FC<MyWorkTodayPanelProps> = ({ orders, onOp
               onClick={() => setActiveTab(tab.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
                 activeTab === tab.id
-                  ? 'bg-[#70416F] text-white'
-                  : 'bg-[#F5F1F7] text-[#302936] hover:bg-[#E8DDEC]'
+                  ? 'bg-[#1E293B] text-white'
+                  : 'bg-[#F8FAFC] text-[#0F172A] hover:bg-[#E8DDEC]'
               }`}
             >
               {tab.label}
@@ -253,7 +253,7 @@ export const MyWorkTodayPanel: React.FC<MyWorkTodayPanelProps> = ({ orders, onOp
 
         {/* Task List */}
         {displayedList.length === 0 ? (
-          <p className="text-xs text-[#77717D] py-4 text-center">
+          <p className="text-xs text-[#475569] py-4 text-center">
             No tasks in this view.
           </p>
         ) : (
@@ -262,10 +262,10 @@ export const MyWorkTodayPanel: React.FC<MyWorkTodayPanelProps> = ({ orders, onOp
               const key = `${t.orderId}-${t.taskId}`;
               const isDone = t.status === 'COMPLETED';
               return (
-                <div key={key} className="bg-[#F5F1F7]/50 border border-[#E8DFEA] rounded-xl p-3 flex items-center justify-between gap-2">
+                <div key={key} className="bg-[#F8FAFC]/50 border border-[#E2E8F0] rounded-[8px] p-3 flex items-center justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-bold text-[#70416F]">#{t.orderId}</span>
+                      <span className="text-xs font-bold text-[#1E293B]">#{t.orderId}</span>
                       {t.isOverdue && !isDone && (
                         <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#FFF0E6] text-[#EA7835] inline-flex items-center gap-0.5">
                           <AlertTriangle className="w-3 h-3" /> Overdue
@@ -277,8 +277,8 @@ export const MyWorkTodayPanel: React.FC<MyWorkTodayPanelProps> = ({ orders, onOp
                         </span>
                       )}
                     </div>
-                    <p className="text-xs font-semibold text-[#302936] truncate mt-0.5">{t.title}</p>
-                    <p className="text-[11px] text-[#77717D] truncate">
+                    <p className="text-xs font-semibold text-[#0F172A] truncate mt-0.5">{t.title}</p>
+                    <p className="text-[11px] text-[#475569] truncate">
                       {t.customerName || 'Order'} · {t.department} {t.dueDate ? `· Due ${t.dueDate}` : ''}
                     </p>
                   </div>
@@ -286,7 +286,7 @@ export const MyWorkTodayPanel: React.FC<MyWorkTodayPanelProps> = ({ orders, onOp
                     <button
                       type="button"
                       onClick={() => openOrderById(t.orderId)}
-                      className="p-1.5 rounded-lg border border-[#E8DFEA] bg-white text-[#302936] hover:bg-[#F0E8F2] cursor-pointer"
+                      className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F0E8F2] cursor-pointer"
                       title="Open Order"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -300,7 +300,7 @@ export const MyWorkTodayPanel: React.FC<MyWorkTodayPanelProps> = ({ orders, onOp
                         type="button"
                         disabled={busyKey === key}
                         onClick={() => markTaskDone(t)}
-                        className="px-2.5 py-1 rounded-lg bg-[#70416F] hover:bg-[#40233F] text-white text-[11px] font-semibold cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-[#1E293B] hover:bg-[#0F172A] text-white text-[11px] font-semibold cursor-pointer"
                       >
                         {busyKey === key ? '...' : 'Mark Done'}
                       </button>

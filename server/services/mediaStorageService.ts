@@ -166,6 +166,7 @@ export interface MediaMetadataDTO {
   checksum: string;
   storageType: string;
   visibility?: 'PUBLIC' | 'PRIVATE';
+  version?: number;
   uploadedAt: string;
   uploadedBy: string;
   branchId: string;
@@ -184,16 +185,18 @@ export interface MediaMetadataDTO {
 }
 
 export function toMediaDTO(doc: any): MediaMetadataDTO {
+  const version = Number(doc.version || 1);
   return {
     fileId: doc.fileId,
     fileKey: doc.fileKey || '',
-    url: `/api/media/${encodeURIComponent(doc.fileId)}`,
+    url: `/api/media/${encodeURIComponent(doc.fileId)}${version > 1 ? `?v=${version}` : ''}`,
     originalFilename: doc.originalFilename,
     mimeType: doc.mimeType,
     fileSize: doc.fileSize,
     checksum: doc.checksum,
     storageType: doc.storageType || 'FILESYSTEM',
     visibility: doc.visibility,
+    version,
     uploadedAt: doc.uploadedAt ? new Date(doc.uploadedAt).toISOString() : new Date().toISOString(),
     uploadedBy: doc.uploadedBy || 'SYSTEM',
     branchId: doc.branchId || 'BR-001',
@@ -372,6 +375,409 @@ export async function deleteMediaFromStorage(fileId: string): Promise<{ deleted:
 
   await prisma.mediaAsset.delete({ where: { fileId } });
   return { deleted: true };
+}
+
+const HISTORICAL_PROTECTED_CATEGORIES: ReadonlySet<string> = new Set([
+  'ORDER_REFERENCE',
+  'DESIGN_STUDIO',
+  'ATTACHMENT',
+  'INVENTORY_REFERENCE',
+]);
+
+function extractMediaIdsFromUnknown(value: unknown, out: string[]): void {
+  if (!value) return;
+  const serialized = typeof value === 'string' ? value : JSON.stringify(value);
+  const matches = serialized.match(/MED-[A-Z0-9-]+/g);
+  if (matches) {
+    for (const id of matches) {
+      out.push(id);
+    }
+  }
+}
+
+export interface MediaReferenceAuditReport {
+  auditedAt: string;
+  storageRoot: string;
+  totalAssets: number;
+  referencedCount: number;
+  missingOnDiskCount: number;
+  missingOnDisk: Array<{ fileId: string; fileKey: string; category: string; title: string }>;
+  brokenReferenceCount: number;
+  brokenReferences: Array<{ fileId: string; referencedBy: string[] }>;
+  duplicateChecksumGroupCount: number;
+  duplicateChecksumGroups: Array<{
+    checksum: string;
+    fileIds: string[];
+    titles: string[];
+    categories: string[];
+    fileSize: number;
+  }>;
+  safeOrphanCount: number;
+  safeOrphans: Array<{ fileId: string; fileKey: string; category: string; title: string; fileSize: number }>;
+  historicalUnreferencedCount: number;
+}
+
+/**
+ * Audits all MediaAsset records against filesystem binaries and database references
+ * across orders, catalog products, categories, collections, tailoring studio, and CMS.
+ */
+export async function auditMediaReferences(): Promise<MediaReferenceAuditReport> {
+  const prisma = getPrisma();
+  const storageRoot = resolveMediaStorageRoot();
+
+  const [
+    assets,
+    orderRefs,
+    productRefs,
+    categoryRefs,
+    collectionRefs,
+    galleryRefs,
+    catalogProducts,
+    siteContents,
+    garments,
+    fabrics,
+    designs,
+    works,
+  ] = await Promise.all([
+    prisma.mediaAsset.findMany({ where: { isDeleted: false }, orderBy: { uploadedAt: 'desc' } }),
+    prisma.orderReferenceMedia.findMany({ select: { mediaId: true } }),
+    prisma.productMedia.findMany({ select: { mediaId: true } }),
+    prisma.category.findMany({ select: { bannerMediaId: true, name: true } }),
+    prisma.collection.findMany({ select: { coverMediaId: true, bannerMediaId: true, mobileCoverMediaId: true, name: true } }),
+    prisma.productGalleryImage.findMany({ select: { mediaId: true, url: true } }),
+    prisma.catalogProduct.findMany({ select: { productId: true, mainImage: true, imagesJson: true } }),
+    prisma.siteContent.findMany({ select: { key: true, mediaFileIdsJson: true, dataJson: true } }),
+    prisma.tailoringGarment.findMany({ select: { imageUrl: true } }),
+    prisma.tailoringFabric.findMany({ select: { imageUrl: true } }),
+    prisma.tailoringDesign.findMany({ select: { imageUrl: true } }),
+    prisma.tailoringWork.findMany({ select: { imageUrl: true } }),
+  ]);
+
+  const assetMap = new Map<string, (typeof assets)[number]>();
+  for (const asset of assets) {
+    assetMap.set(asset.fileId, asset);
+  }
+
+  const referencedBy = new Map<string, Set<string>>();
+  const addRef = (mediaId: string | null | undefined, source: string) => {
+    const id = String(mediaId || '').trim();
+    if (!id) return;
+    if (!referencedBy.has(id)) referencedBy.set(id, new Set());
+    referencedBy.get(id)!.add(source);
+  };
+
+  for (const row of orderRefs) addRef(row.mediaId, 'OrderReferenceMedia');
+  for (const row of productRefs) addRef(row.mediaId, 'ProductMedia');
+  for (const row of categoryRefs) addRef(row.bannerMediaId, `Category:${row.name}`);
+  for (const row of collectionRefs) {
+    addRef(row.coverMediaId, `CollectionCover:${row.name}`);
+    addRef(row.bannerMediaId, `CollectionBanner:${row.name}`);
+    addRef(row.mobileCoverMediaId, `CollectionMobile:${row.name}`);
+  }
+  for (const row of galleryRefs) {
+    addRef(row.mediaId, 'ProductGalleryImage');
+    const found: string[] = [];
+    extractMediaIdsFromUnknown(row.url, found);
+    found.forEach((id) => addRef(id, 'ProductGalleryImage.url'));
+  }
+  for (const prod of catalogProducts) {
+    const found: string[] = [];
+    extractMediaIdsFromUnknown(prod.mainImage, found);
+    extractMediaIdsFromUnknown(prod.imagesJson, found);
+    found.forEach((id) => addRef(id, `CatalogProduct:${prod.productId}`));
+  }
+  for (const sc of siteContents) {
+    if (sc.key === 'MEDIA_REPLACEMENT_HISTORY' || sc.key === 'MEDIA_CLEANUP_HISTORY') continue;
+    const found: string[] = [];
+    extractMediaIdsFromUnknown(sc.mediaFileIdsJson, found);
+    extractMediaIdsFromUnknown(sc.dataJson, found);
+    found.forEach((id) => addRef(id, `SiteContent:${sc.key}`));
+  }
+  for (const row of garments) {
+    const found: string[] = [];
+    extractMediaIdsFromUnknown(row.imageUrl, found);
+    found.forEach((id) => addRef(id, 'TailoringGarment'));
+  }
+  for (const row of fabrics) {
+    const found: string[] = [];
+    extractMediaIdsFromUnknown(row.imageUrl, found);
+    found.forEach((id) => addRef(id, 'TailoringFabric'));
+  }
+  for (const row of designs) {
+    const found: string[] = [];
+    extractMediaIdsFromUnknown(row.imageUrl, found);
+    found.forEach((id) => addRef(id, 'TailoringDesign'));
+  }
+  for (const row of works) {
+    const found: string[] = [];
+    extractMediaIdsFromUnknown(row.imageUrl, found);
+    found.forEach((id) => addRef(id, 'TailoringWork'));
+  }
+
+  const missingOnDisk: MediaReferenceAuditReport['missingOnDisk'] = [];
+  const checksumGroups = new Map<string, (typeof assets)[number][]>();
+  const safeOrphans: MediaReferenceAuditReport['safeOrphans'] = [];
+  let historicalUnreferencedCount = 0;
+
+  for (const asset of assets) {
+    let exists = false;
+    try {
+      const fullPath = resolveSafeMediaPath(asset.fileKey);
+      exists = fs.existsSync(fullPath);
+    } catch {
+      exists = false;
+    }
+    if (!exists) {
+      missingOnDisk.push({
+        fileId: asset.fileId,
+        fileKey: asset.fileKey,
+        category: asset.category,
+        title: asset.title,
+      });
+    }
+
+    if (asset.checksum) {
+      if (!checksumGroups.has(asset.checksum)) checksumGroups.set(asset.checksum, []);
+      checksumGroups.get(asset.checksum)!.push(asset);
+    }
+
+    const isReferenced = referencedBy.has(asset.fileId);
+    if (!isReferenced) {
+      if (HISTORICAL_PROTECTED_CATEGORIES.has(asset.category)) {
+        historicalUnreferencedCount += 1;
+      } else {
+        safeOrphans.push({
+          fileId: asset.fileId,
+          fileKey: asset.fileKey,
+          category: asset.category,
+          title: asset.title,
+          fileSize: asset.fileSize,
+        });
+      }
+    }
+  }
+
+  const missingSet = new Set(missingOnDisk.map((m) => m.fileId));
+  const brokenReferences: MediaReferenceAuditReport['brokenReferences'] = [];
+  for (const [id, sources] of referencedBy.entries()) {
+    if (!assetMap.has(id) || missingSet.has(id)) {
+      brokenReferences.push({
+        fileId: id,
+        referencedBy: Array.from(sources),
+      });
+    }
+  }
+
+  const duplicateChecksumGroups: MediaReferenceAuditReport['duplicateChecksumGroups'] = [];
+  for (const [checksum, group] of checksumGroups.entries()) {
+    if (group.length > 1) {
+      duplicateChecksumGroups.push({
+        checksum,
+        fileIds: group.map((g) => g.fileId),
+        titles: group.map((g) => g.title || g.originalFilename),
+        categories: group.map((g) => g.category),
+        fileSize: group[0]?.fileSize || 0,
+      });
+    }
+  }
+
+  const referencedCount = assets.filter((a) => referencedBy.has(a.fileId)).length;
+
+  return {
+    auditedAt: new Date().toISOString(),
+    storageRoot,
+    totalAssets: assets.length,
+    referencedCount,
+    missingOnDiskCount: missingOnDisk.length,
+    missingOnDisk,
+    brokenReferenceCount: brokenReferences.length,
+    brokenReferences,
+    duplicateChecksumGroupCount: duplicateChecksumGroups.length,
+    duplicateChecksumGroups,
+    safeOrphanCount: safeOrphans.length,
+    safeOrphans,
+    historicalUnreferencedCount,
+  };
+}
+
+/**
+ * Replaces an existing MediaAsset binary in place, increments version (?v=N cache busting),
+ * updates SHA-256 checksum & ETag, removes the previous binary file, and records an audit entry.
+ */
+export async function replaceMediaBinaryInPlace(
+  fileId: string,
+  buffer: Buffer,
+  originalFilename: string,
+  actor = 'SYSTEM'
+): Promise<MediaMetadataDTO> {
+  if (!buffer || buffer.length === 0) {
+    throw new Error('Replacement image file is empty');
+  }
+  if (buffer.length > MAX_MEDIA_FILE_SIZE_BYTES) {
+    throw new Error('Replacement image exceeds maximum allowed size of 15 MB');
+  }
+
+  const detectedMime = detectImageMimeFromBytes(buffer);
+  if (!detectedMime) {
+    throw new Error('Invalid image file content: only real JPG, PNG, and WEBP binaries are accepted');
+  }
+
+  const prisma = getPrisma();
+  const existing = await prisma.mediaAsset.findUnique({ where: { fileId } });
+  if (!existing || existing.isDeleted) {
+    throw new Error(`MediaAsset "${fileId}" not found`);
+  }
+
+  const nextVersion = Number(existing.version || 1) + 1;
+  const checksum = crypto.createHash('sha256').update(buffer).digest('hex');
+  const category = (existing.category || 'ORDER_REFERENCE') as MediaCategoryType;
+  const folder = CATEGORY_SUBFOLDER[category] || 'attachments';
+  const dt = existing.uploadedAt ? new Date(existing.uploadedAt) : new Date();
+  const yyyy = String(dt.getUTCFullYear());
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
+  const ext = mimeToExtension(detectedMime);
+  const newFileKey = `${folder}/${yyyy}/${mm}/${fileId}_v${nextVersion}.${ext}`;
+
+  writeMediaBinaryAtomic(newFileKey, buffer, checksum);
+
+  const updated = await prisma.mediaAsset.update({
+    where: { fileId },
+    data: {
+      fileKey: newFileKey,
+      originalFilename: String(originalFilename || existing.originalFilename || `${fileId}.${ext}`).slice(0, 160),
+      mimeType: detectedMime,
+      fileSize: buffer.length,
+      checksum,
+      version: nextVersion,
+      uploadedBy: String(actor || existing.uploadedBy || 'SYSTEM').slice(0, 120),
+    },
+  });
+
+  if (existing.fileKey && existing.fileKey !== newFileKey) {
+    try {
+      const oldPath = resolveSafeMediaPath(existing.fileKey);
+      if (fs.existsSync(oldPath)) {
+        fs.unlinkSync(oldPath);
+      }
+    } catch (cleanupErr) {
+      console.warn('Old replaced media file cleanup warning:', cleanupErr);
+    }
+  }
+
+  try {
+    const historyRow = await prisma.siteContent.findUnique({ where: { key: 'MEDIA_REPLACEMENT_HISTORY' } });
+    const prevEntries = Array.isArray((historyRow?.dataJson as any)?.entries)
+      ? ((historyRow?.dataJson as any).entries as any[])
+      : [];
+    const nextEntries = [
+      {
+        fileId,
+        category: existing.category,
+        previousVersion: Number(existing.version || 1),
+        newVersion: nextVersion,
+        previousChecksum: existing.checksum,
+        newChecksum: checksum,
+        previousFileKey: existing.fileKey,
+        newFileKey,
+        replacedBy: actor || 'SYSTEM',
+        replacedAt: new Date().toISOString(),
+      },
+      ...prevEntries,
+    ].slice(0, 200);
+
+    await prisma.siteContent.upsert({
+      where: { key: 'MEDIA_REPLACEMENT_HISTORY' },
+      update: {
+        section: 'MEDIA_AUDIT',
+        title: 'Media Replacement Audit History',
+        dataJson: { entries: nextEntries },
+        isPublished: false,
+        updatedBy: String(actor || 'SYSTEM').slice(0, 80),
+      },
+      create: {
+        key: 'MEDIA_REPLACEMENT_HISTORY',
+        section: 'MEDIA_AUDIT',
+        title: 'Media Replacement Audit History',
+        dataJson: { entries: nextEntries },
+        isPublished: false,
+        updatedBy: String(actor || 'SYSTEM').slice(0, 80),
+      },
+    });
+  } catch (historyErr) {
+    console.warn('Failed to record MEDIA_REPLACEMENT_HISTORY entry:', historyErr);
+  }
+
+  return toMediaDTO(updated);
+}
+
+/**
+ * Safely audits and optionally soft-archives non-historical unreferenced media assets.
+ * Preserves all historical customer/order media and active product/CMS assets.
+ */
+export async function cleanupOrphanMediaAssets(options: {
+  dryRun?: boolean;
+  actor?: string;
+} = {}) {
+  const dryRun = options.dryRun !== false;
+  const actor = options.actor || 'SYSTEM';
+  const audit = await auditMediaReferences();
+  const archivedIds: string[] = [];
+
+  if (!dryRun && audit.safeOrphans.length > 0) {
+    const prisma = getPrisma();
+    for (const orphan of audit.safeOrphans) {
+      await prisma.mediaAsset.update({
+        where: { fileId: orphan.fileId },
+        data: { isDeleted: true },
+      });
+      archivedIds.push(orphan.fileId);
+    }
+
+    try {
+      const prevRow = await prisma.siteContent.findUnique({ where: { key: 'MEDIA_CLEANUP_HISTORY' } });
+      const prevEntries = Array.isArray((prevRow?.dataJson as any)?.entries)
+        ? ((prevRow?.dataJson as any).entries as any[])
+        : [];
+      const nextEntries = [
+        {
+          executedAt: new Date().toISOString(),
+          actor,
+          archivedCount: archivedIds.length,
+          archivedFileIds: archivedIds,
+        },
+        ...prevEntries,
+      ].slice(0, 50);
+      await prisma.siteContent.upsert({
+        where: { key: 'MEDIA_CLEANUP_HISTORY' },
+        update: {
+          section: 'MEDIA_AUDIT',
+          title: 'Media Orphan Cleanup History',
+          dataJson: { entries: nextEntries },
+          isPublished: false,
+          updatedBy: actor.slice(0, 80),
+        },
+        create: {
+          key: 'MEDIA_CLEANUP_HISTORY',
+          section: 'MEDIA_AUDIT',
+          title: 'Media Orphan Cleanup History',
+          dataJson: { entries: nextEntries },
+          isPublished: false,
+          updatedBy: actor.slice(0, 80),
+        },
+      });
+    } catch (err) {
+      console.warn('Failed to log MEDIA_CLEANUP_HISTORY:', err);
+    }
+  }
+
+  return {
+    dryRun,
+    safeOrphanCount: audit.safeOrphanCount,
+    archivedCount: archivedIds.length,
+    archivedFileIds: archivedIds,
+    preservedHistoricalUnreferenced: audit.historicalUnreferencedCount,
+    audit,
+  };
 }
 
 // Compatibility aliases for existing imports during transition

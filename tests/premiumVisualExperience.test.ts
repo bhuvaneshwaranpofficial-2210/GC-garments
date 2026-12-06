@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import { app, setTestDatabaseReadyOverride } from '../server/index';
-import { getPrisma, disconnectPrisma } from '../server/prisma';
+import { prisma, disconnectPrisma } from '../server/prisma';
 import { signAuthToken } from '../server/middleware/auth';
 
 const rawTestDbUrl = process.env.TEST_DATABASE_URL;
@@ -15,7 +15,6 @@ if (hasIsolatedTestDb && rawTestDbUrl) {
 }
 
 describe.skipIf(!hasIsolatedTestDb)('Phase 1 — Premium Collections, Editorial & Media Audit Suite', () => {
-  const prisma = getPrisma();
   const suffix = Date.now().toString().slice(-6);
   const adminToken = signAuthToken({
     userId: 'USR-ADMIN-VIS',

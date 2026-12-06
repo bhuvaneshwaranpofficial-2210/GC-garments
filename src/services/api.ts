@@ -223,7 +223,7 @@ export const api = {
   // Create order in MySQL with explicit error & idempotency reporting
   async createOrder(
     order: Order,
-    options?: { idempotencyKey?: string; isNewOrder?: boolean }
+    options?: { idempotencyKey?: string; isNewOrder?: boolean; requireCuttingOrderType?: boolean }
   ): Promise<OrderMutationApiResponse> {
     try {
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -237,6 +237,7 @@ export const api = {
           ...order,
           ...(options?.idempotencyKey ? { idempotencyKey: options.idempotencyKey } : {}),
           ...(options?.isNewOrder ? { isNewOrder: true } : {}),
+          ...(options?.requireCuttingOrderType ? { requireCuttingOrderType: true } : {}),
         }),
         signal: AbortSignal.timeout(10000),
       });
@@ -251,11 +252,18 @@ export const api = {
   },
 
   // Update existing order in MySQL via PUT /api/orders/:id (works for CUTTING, STITCHING, QC, DISPATCH, FRONT_DESK, ADMIN)
-  async updateOrder(orderId: string, order: Partial<Order>): Promise<OrderMutationApiResponse> {
+  async updateOrder(
+    orderId: string,
+    order: Partial<Order> & { expectedUpdatedAt?: string }
+  ): Promise<OrderMutationApiResponse & { code?: string; latestOrder?: Order }> {
     try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (order.expectedUpdatedAt) {
+        headers['X-Expected-Updated-At'] = String(order.expectedUpdatedAt);
+      }
       const res = await apiRequest<Order>(`${API_BASE}/orders/${encodeURIComponent(orderId)}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers,
         body: JSON.stringify(order),
         signal: AbortSignal.timeout(10000),
       });
@@ -264,7 +272,34 @@ export const api = {
       return {
         ok: false,
         status: err?.status || 0,
+        code: err?.details?.code,
+        latestOrder: err?.details?.latestOrder,
         error: err?.message || 'Failed to update order in MySQL',
+      };
+    }
+  },
+
+  // Classify historical unclassified order or reclassify with authorised confirmation + reason
+  async updateOrderCuttingType(
+    orderId: string,
+    payload: { cuttingOrderType: 'BLOUSE' | 'KURTHI'; reason?: string; confirmed?: boolean }
+  ): Promise<OrderMutationApiResponse> {
+    try {
+      const res = await apiRequest<Order>(
+        `${API_BASE}/orders/${encodeURIComponent(orderId)}/cutting-type`,
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(10000),
+        }
+      );
+      return { ok: true, order: res };
+    } catch (err: any) {
+      return {
+        ok: false,
+        status: err?.status || 0,
+        error: err?.message || 'Failed to update order workspace classification',
       };
     }
   },
@@ -422,9 +457,55 @@ export const api = {
       if (query) params.append('q', query);
       if (includeArchived) params.append('includeArchived', 'true');
       const url = `${API_BASE}/customers${params.toString() ? `?${params.toString()}` : ''}`;
-      const res = await fetch(url, { credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(8000) });
+      const res = await fetch(url, {
+        credentials: 'include',
+        headers: getAuthHeaders(),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(8000),
+      });
       if (!res.ok) return null;
       return await res.json();
+    } catch {
+      return null;
+    }
+  },
+
+  async getCustomersPaginated(opts: {
+    q?: string;
+    page?: number;
+    limit?: number;
+    includeArchived?: boolean;
+  } = {}): Promise<{
+    data: CustomerRecord[];
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  } | null> {
+    try {
+      const params = new URLSearchParams();
+      if (opts.q?.trim()) params.append('q', opts.q.trim());
+      params.append('page', String(Math.max(1, opts.page ?? 1)));
+      params.append('limit', String(Math.min(100, Math.max(1, opts.limit ?? 30))));
+      if (opts.includeArchived) params.append('includeArchived', 'true');
+      const res = await fetch(`${API_BASE}/customers?${params.toString()}`, {
+        credentials: 'include',
+        headers: getAuthHeaders(),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(8000),
+      });
+      if (!res.ok) return null;
+      const json = await res.json();
+      if (Array.isArray(json)) {
+        return {
+          data: json,
+          page: 1,
+          limit: json.length || 30,
+          total: json.length,
+          totalPages: 1,
+        };
+      }
+      return json;
     } catch {
       return null;
     }
@@ -722,22 +803,37 @@ export const api = {
   async recordPayment(data: {
     orderId: string;
     amount: number;
-    paymentType?: 'ADVANCE' | 'PARTIAL' | 'FINAL' | 'REFUND';
-    paymentMethod?: 'CASH' | 'UPI' | 'CARD' | 'BANK_TRANSFER';
+    paymentType?: 'ADVANCE' | 'PARTIAL' | 'FINAL' | 'REFUND' | 'ADJUSTMENT';
+    paymentMethod?: 'CASH' | 'UPI' | 'CARD' | 'BANK_TRANSFER' | 'OTHER';
     transactionReference?: string;
+    idempotencyKey?: string;
+    allowOverpayment?: boolean;
+    overpaymentReason?: string;
     notes?: string;
-  }): Promise<{ ok: boolean; payment?: any; totalPaid?: number; balance?: number; error?: string }> {
+  }): Promise<{ ok: boolean; payment?: any; totalPaid?: number; balance?: number; duplicatePrevented?: boolean; error?: string }> {
     try {
+      const idemKey =
+        data.idempotencyKey ||
+        `PAY-${data.orderId}-${Math.round(Number(data.amount || 0) * 100)}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const res = await fetch(`${API_BASE}/payments`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idemKey,
+        },
         credentials: 'include',
-        body: JSON.stringify(data),
-        signal: AbortSignal.timeout(6000),
+        body: JSON.stringify({ ...data, idempotencyKey: idemKey }),
+        signal: AbortSignal.timeout(8000),
       });
       const json = await res.json();
       if (!res.ok) return { ok: false, error: json.error || 'Payment failed' };
-      return { ok: true, payment: json.payment, totalPaid: json.totalPaid, balance: json.balance };
+      return {
+        ok: true,
+        payment: json.payment,
+        totalPaid: json.totalPaid,
+        balance: json.balance,
+        duplicatePrevented: Boolean(json.duplicatePrevented),
+      };
     } catch {
       return { ok: false, error: 'Network error recording payment' };
     }

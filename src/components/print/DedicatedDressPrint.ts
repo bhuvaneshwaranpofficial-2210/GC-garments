@@ -58,9 +58,9 @@ export function printDedicatedDressSheet(
       const convertedVal = conv[code] ?? conv[label] ?? '';
       return `
         <tr>
-          <td style="border:1px solid #302936;padding:8px 12px;font-weight:700;color:#302936;">${code} · ${label}</td>
-          <td style="border:1px solid #302936;padding:8px 12px;text-align:center;font-weight:800;color:#70416F;">${actualDisplay}</td>
-          <td style="border:1px solid #302936;padding:8px 12px;text-align:center;font-weight:800;color:#302936;">${convertedVal}</td>
+          <td style="border:1px solid #0F172A;padding:8px 12px;font-weight:700;color:#0F172A;">${code} · ${label}</td>
+          <td style="border:1px solid #0F172A;padding:8px 12px;text-align:center;font-weight:800;color:#1E293B;">${actualDisplay}</td>
+          <td style="border:1px solid #0F172A;padding:8px 12px;text-align:center;font-weight:800;color:#0F172A;">${convertedVal}</td>
         </tr>
       `;
     })
@@ -73,9 +73,9 @@ export function printDedicatedDressSheet(
         const convertedVal = conv[sl.code] ?? conv[sl.label] ?? '';
         return `
           <tr>
-            <td style="border:1px solid #302936;padding:7px 12px;font-weight:700;color:#302936;">${sl.code} · ${sl.label}</td>
-            <td style="border:1px solid #302936;padding:7px 12px;text-align:center;font-weight:800;color:#70416F;">${actualDisplay}</td>
-            <td style="border:1px solid #302936;padding:7px 12px;text-align:center;font-weight:800;color:#302936;">${convertedVal}</td>
+            <td style="border:1px solid #0F172A;padding:7px 12px;font-weight:700;color:#0F172A;">${sl.code} · ${sl.label}</td>
+            <td style="border:1px solid #0F172A;padding:7px 12px;text-align:center;font-weight:800;color:#1E293B;">${actualDisplay}</td>
+            <td style="border:1px solid #0F172A;padding:7px 12px;text-align:center;font-weight:800;color:#0F172A;">${convertedVal}</td>
           </tr>
         `;
       }).join('')
@@ -88,15 +88,15 @@ export function printDedicatedDressSheet(
   <title>${subOrderNo} - ${dressLabel}</title>
   <style>
     @page { size: A4 portrait; margin: 12mm; }
-    body { font-family: 'DM Sans', Arial, sans-serif; color: #302936; margin: 0; }
-    .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2.5px solid #70416F; padding-bottom: 10px; margin-bottom: 12px; }
-    .title { font-size: 16pt; font-weight: 900; color: #70416F; letter-spacing: 0.3px; }
-    .sub { font-size: 10.5pt; font-weight: 700; color: #302936; margin-top: 3px; }
-    .meta { display: grid; grid-template-columns: 1.5fr 0.9fr 1.1fr 1.1fr; gap: 10px; background: #F5F1F7; border: 1px solid #E8DFEA; padding: 10px 14px; border-radius: 4px; font-size: 10pt; margin-bottom: 14px; }
+    body { font-family: 'EB Garamond', Georgia, serif; color: #0F172A; margin: 0; }
+    .header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2.5px solid #1E293B; padding-bottom: 10px; margin-bottom: 12px; }
+    .title { font-size: 16pt; font-weight: 900; color: #1E293B; letter-spacing: 0.3px; }
+    .sub { font-size: 10.5pt; font-weight: 700; color: #0F172A; margin-top: 3px; }
+    .meta { display: grid; grid-template-columns: 1.5fr 0.9fr 1.1fr 1.1fr; gap: 10px; background: #F8FAFC; border: 1px solid #E2E8F0; padding: 10px 14px; border-radius: 4px; font-size: 10pt; margin-bottom: 14px; }
     table { width: 100%; border-collapse: collapse; font-size: 10pt; margin-bottom: 16px; }
-    th { background: #70416F; color: #FFFFFF; border: 1px solid #302936; padding: 8px 12px; text-align: left; font-size: 9.5pt; text-transform: uppercase; letter-spacing: 0.4px; }
-    .notes { border: 1.5px solid #302936; min-height: 75mm; padding: 10px 14px; font-size: 10pt; background: #FFFFFF; }
-    .notes-title { font-weight: 800; color: #70416F; font-size: 9.5pt; margin-bottom: 8px; text-transform: uppercase; border-bottom: 1px solid #E8DFEA; padding-bottom: 4px; }
+    th { background: #1E293B; color: #FFFFFF; border: 1px solid #0F172A; padding: 8px 12px; text-align: left; font-size: 9.5pt; text-transform: uppercase; letter-spacing: 0.4px; }
+    .notes { border: 1.5px solid #0F172A; min-height: 75mm; padding: 10px 14px; font-size: 10pt; background: #FFFFFF; }
+    .notes-title { font-weight: 800; color: #1E293B; font-size: 9.5pt; margin-bottom: 8px; text-transform: uppercase; border-bottom: 1px solid #E2E8F0; padding-bottom: 4px; }
   </style>
 </head>
 <body>

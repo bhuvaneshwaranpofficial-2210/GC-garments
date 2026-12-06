@@ -82,7 +82,18 @@ export default {
         'on-error-container': '#93000a',
       },
       fontFamily: {
-        sans: ['Inter', 'sans-serif'],
+        sans: ['"EB Garamond"', 'Garamond', '"Adobe Garamond Pro"', 'Georgia', 'serif'],
+        serif: ['"EB Garamond"', 'Garamond', '"Adobe Garamond Pro"', 'Georgia', 'serif'],
+        display: ['"EB Garamond"', 'Garamond', '"Adobe Garamond Pro"', 'Georgia', 'serif'],
+      },
+      fontSize: {
+        xs: ['0.9375rem', { lineHeight: '1.4rem' }],     // 15px (screen-legible EB Garamond)
+        sm: ['1.03125rem', { lineHeight: '1.5rem' }],    // 16.5px
+        base: ['1.125rem', { lineHeight: '1.65rem' }],   // 18px
+        lg: ['1.3125rem', { lineHeight: '1.8rem' }],     // 21px
+        xl: ['1.5rem', { lineHeight: '2rem' }],          // 24px
+        '2xl': ['1.75rem', { lineHeight: '2.2rem' }],    // 28px
+        '3xl': ['2.125rem', { lineHeight: '2.5rem' }],   // 34px
       },
       borderRadius: {
         DEFAULT: '0.25rem',

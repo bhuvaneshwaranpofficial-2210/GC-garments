@@ -1,0 +1,165 @@
+import { Request, Response } from 'express';
+import { prisma } from '../../prisma';
+import {
+  AuthenticatedRequest,
+  signAuthToken,
+  SESSION_COOKIE_NAME,
+} from '../../middleware/auth';
+import { issuePersistentSession } from '../../services/authSessionService';
+
+export const DEFAULT_PINCODES = [
+  { pinCode: '600001', area: 'Parrys / George Town', city: 'Chennai', district: 'Chennai', state: 'Tamil Nadu', active: true },
+  { pinCode: '600017', area: 'T. Nagar', city: 'Chennai', district: 'Chennai', state: 'Tamil Nadu', active: true },
+  { pinCode: '638001', area: 'Erode Fort', city: 'Erode', district: 'Erode', state: 'Tamil Nadu', active: true },
+  { pinCode: '641001', area: 'Town Hall', city: 'Coimbatore', district: 'Coimbatore', state: 'Tamil Nadu', active: true },
+  { pinCode: '636001', area: 'Salem Town', city: 'Salem', district: 'Salem', state: 'Tamil Nadu', active: true },
+  { pinCode: '625001', area: 'Madurai Main', city: 'Madurai', district: 'Madurai', state: 'Tamil Nadu', active: true },
+  { pinCode: '560001', area: 'MG Road', city: 'Bengaluru', district: 'Bengaluru Urban', state: 'Karnataka', active: true },
+  { pinCode: '500001', area: 'Abids', city: 'Hyderabad', district: 'Hyderabad', state: 'Telangana', active: true },
+  { pinCode: '400001', area: 'Fort', city: 'Mumbai', district: 'Mumbai', state: 'Maharashtra', active: true },
+  { pinCode: '110001', area: 'Connaught Place', city: 'New Delhi', district: 'New Delhi', state: 'Delhi', active: true },
+];
+
+export const DEFAULT_COD_CONFIG = {
+  enabled: false,
+  minOrderValue: 500,
+  maxOrderValue: 15000,
+  allowedPincodes: [] as string[],
+  restrictionNote: 'COD is disabled until delivery collection arrangements are activated.',
+};
+
+export const noCache = (_req: Request, res: Response, next: () => void) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  next();
+};
+
+export async function readJson<T>(key: string, fallback: T): Promise<T> {
+  try {
+    const row = await prisma.siteContent.findUnique({ where: { key } });
+    if (row?.dataJson !== undefined && row?.dataJson !== null) return row.dataJson as T;
+  } catch {}
+  return fallback;
+}
+
+export async function writeJson(key: string, section: string, title: string, data: unknown, actor = 'SYSTEM') {
+  try {
+    await prisma.siteContent.upsert({
+      where: { key },
+      update: { dataJson: data as any, updatedBy: actor },
+      create: { key, section, title, dataJson: data as any, updatedBy: actor },
+    });
+  } catch {
+    await prisma.siteContent.update({ where: { key }, data: { dataJson: data as any, updatedBy: actor } }).catch(() => {});
+  }
+}
+
+export function setCustomerCookie(res: Response, customer: any, rememberMe = false) {
+  const token = signAuthToken({
+    userId: customer.customerId,
+    username: customer.email || customer.primaryPhone,
+    fullName: customer.customerName,
+    role: 'CUSTOMER',
+    branchIds: [],
+    customerId: customer.customerId,
+    tokenVersion: customer.tokenVersion || 1,
+  });
+  res.cookie(SESSION_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    maxAge: rememberMe ? 30 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000,
+    path: '/',
+  });
+  return token;
+}
+
+export async function issueCustomerPersistentCookie(
+  req: Request,
+  res: Response,
+  customer: any,
+  rememberMe = true
+) {
+  const token = signAuthToken({
+    userId: customer.customerId,
+    username: customer.email || customer.primaryPhone,
+    fullName: customer.customerName,
+    role: 'CUSTOMER',
+    branchIds: [],
+    customerId: customer.customerId,
+    tokenVersion: customer.tokenVersion || 1,
+  });
+  return issuePersistentSession({
+    req,
+    res,
+    domain: 'CUSTOMER',
+    actorId: customer.customerId,
+    actorName: customer.customerName,
+    actorRole: 'CUSTOMER',
+    accessToken: token,
+    rememberMe,
+  });
+}
+
+export const sanitizeCustomer = (c: any) => ({
+  customerId: c.customerId,
+  customerName: c.customerName,
+  primaryPhone: c.primaryPhone,
+  email: c.email,
+  isActive: c.isActive,
+});
+
+export function createRequireCustomerSession(isDbConnected: () => boolean) {
+  return async (req: AuthenticatedRequest, res: Response, next: () => void) => {
+    const cid = req.user?.customerId;
+    if (!cid) return res.status(403).json({ error: 'Customer session required' });
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const cust = await prisma.commerceCustomer.findUnique({
+      where: { customerId: cid },
+      select: { isActive: true, tokenVersion: true },
+    });
+    if (!cust || !cust.isActive || cust.tokenVersion !== req.user?.tokenVersion) {
+      return res.status(401).json({ error: 'Session invalidated. Please sign in again.' });
+    }
+    return next();
+  };
+}
+
+export async function verifyCartAndPin(rawItems: any[], pinCode: string) {
+  const pincodes = await readJson<any[]>('COMMERCE_SERVICEABLE_PINCODES', DEFAULT_PINCODES);
+  const pinMatch = pincodes.find((p) => String(p.pinCode) === String(pinCode).trim() && p.active !== false);
+  if (!pinMatch) {
+    return { ok: false, status: 400, error: 'Sorry! We currently do not deliver to this PIN code.' };
+  }
+  if (!Array.isArray(rawItems) || rawItems.length === 0) {
+    return { ok: false, status: 400, error: 'Your shopping bag is empty.' };
+  }
+  const ids = Array.from(new Set(rawItems.map((i) => String(i.productId || '')).filter(Boolean)));
+  const products = await prisma.catalogProduct.findMany({
+    where: { productId: { in: ids }, publicationStatus: 'PUBLISHED', isActive: true },
+    include: { variants: true },
+  });
+  const byId = new Map(products.map((p) => [p.productId, p]));
+  let subtotal = 0;
+  const verifiedItems: any[] = [];
+  for (const r of rawItems) {
+    const p = byId.get(String(r.productId));
+    const qty = Math.floor(Number(r.quantity || 0));
+    if (!p || qty <= 0 || p.availability === 'OUT_OF_STOCK') {
+      return { ok: false, status: 409, error: `Item ${r.productId} is unavailable or out of stock.` };
+    }
+    const unitPrice = Number(p.price || 0);
+    subtotal += unitPrice * qty;
+    verifiedItems.push({
+      productId: p.productId,
+      sku: p.sku,
+      name: p.name,
+      category: p.categoryName,
+      size: String(r.size || 'Standard'),
+      color: String(r.color || ''),
+      quantity: qty,
+      unitPrice,
+      lineTotal: unitPrice * qty,
+    });
+  }
+  return { ok: true, subtotal, totalAmount: subtotal, verifiedItems, pinMatch };
+}

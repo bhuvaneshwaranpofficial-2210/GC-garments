@@ -8,6 +8,7 @@ import { CustomerSearchModal } from './components/CustomerSearchModal';
 import { OrderListModal } from './components/OrderListModal';
 import { Page1Customer } from './pages/Page1Customer';
 import { Page2Measurements } from './pages/Page2Measurements';
+import { Page3BillingPayment } from './pages/Page3BillingPayment';
 import { Page3Conversion } from './pages/Page3Conversion';
 import { Page4Printing } from './pages/Page4Printing';
 import { OrderDetailModal } from './components/OrderDetailModal';
@@ -36,17 +37,19 @@ const OrdersManagementView = lazy(() => import('./modules/orders/OrdersManagemen
 const OnlineOrdersManagementView = lazy(() => import('./modules/orders/OnlineOrdersManagementView').then(m => ({ default: m.OnlineOrdersManagementView })));
 const CommerceWorkspaceView = lazy(() => import('./modules/commerce/CommerceWorkspaceView').then(m => ({ default: m.CommerceWorkspaceView })));
 const IncomingCommerceWorkView = lazy(() => import('./modules/erp/IncomingCommerceWorkView').then(m => ({ default: m.IncomingCommerceWorkView })));
+const QrJobActionView = lazy(() => import('./components/QrJobActionView').then(m => ({ default: m.QrJobActionView })));
 
 import { StaffLoginPage, StaffUser } from './components/StaffLoginPage';
+import { CommerceLoginView, CommerceAdminUser } from './modules/commerce/CommerceLoginView';
+import { BrandLoader } from './components/BrandLoader';
+import { ErrorBoundary, ConnectionStatus } from './design-system';
 import { api } from './services/api';
 import { getDefaultModuleForRole, isModuleAllowedForRole } from './utils/rbac';
 import { ERP_MODULE_PATHS, isCommercePathname, isErpPathname, pathnameToErpModule } from './utils/seoConfig';
 import { buildStaffLoginUrl, resolvePostLoginDestination } from './utils/authRedirect';
 
 const PageLoader: React.FC = () => (
-  <div className="flex items-center justify-center p-12 text-sm font-semibold text-[#77717D]">
-    Loading module...
-  </div>
+  <BrandLoader variant="erp" label="Loading workspace..." />
 );
 
 const MainLayout: React.FC<{
@@ -65,6 +68,8 @@ const MainLayout: React.FC<{
     selectedDetailOrder, 
     setSelectedDetailOrder,
     setActiveModule,
+    canGoBack,
+    goBack,
     tailors,
     addTailor,
     updateTailor,
@@ -135,19 +140,20 @@ const MainLayout: React.FC<{
 
   // Reactive sidebar offset: 260px expanded, 76px collapsed (desktop only; mobile uses drawer overlay)
   const sidebarWidth = isDesktop ? (isSidebarCollapsed ? 76 : 260) : 0;
+  const defaultModule = getDefaultModuleForRole(staffUser.role);
 
   return (
-    <div className="min-h-screen flex bg-[#F5F1F7] text-[#302936]">
+    <div className="min-h-screen flex bg-[#F8FAFC] text-[#0F172A] management-shell erp-light">
       
       {/* Toast Alert */}
       {toastMessage && (
-        <div className="fixed top-20 right-4 sm:right-6 z-100 animate-in fade-in slide-in-from-top-4 duration-200">
-          <div className={`px-4 py-3 rounded-xl shadow-lg border flex items-center gap-2.5 font-bold text-[15px] ${
+        <div className="fixed top-20 right-4 sm:right-6 z-100 no-print animate-in fade-in slide-in-from-top-4 duration-200">
+          <div className={`px-4 py-3 rounded-[10px] shadow-lg border flex items-center gap-2.5 font-semibold text-sm ${
             toastMessage.type === 'success'
-              ? 'bg-[#16834A] text-white border-[#126C3C]'
+              ? 'bg-[#16A34A] text-white border-[#15803D]'
               : toastMessage.type === 'warning'
-              ? 'bg-[#D68B20] text-white border-[#B47417]'
-              : 'bg-[#70416F] text-white border-[#40233F]'
+              ? 'bg-[#D97706] text-white border-[#B45309]'
+              : 'bg-[#0F172A] text-white border-[#1E293B]'
           }`}>
             {toastMessage.type === 'success' && <CheckCircle className="w-5 h-5 flex-shrink-0" />}
             {toastMessage.type === 'warning' && <AlertTriangle className="w-5 h-5 flex-shrink-0" />}
@@ -175,12 +181,14 @@ const MainLayout: React.FC<{
         style={sidebarWidth > 0 ? { paddingLeft: `${sidebarWidth}px` } : undefined}
       >
         
-        {/* Top Header with Hamburger and Department Switcher */}
+        {/* Top Header with Hamburger, Back Button and Department Switcher */}
         <Header 
           onOpenSearch={() => setIsSearchOpen(true)} 
           onOpenOrders={() => setActiveModule('ORDERS')}
           onOpenDemo={() => setIsDemoOpen(true)}
           onToggleMobileMenu={() => setIsMobileSidebarOpen(prev => !prev)}
+          canGoBack={canGoBack || activeModule !== defaultModule}
+          onBack={() => goBack(defaultModule)}
         />
 
         {/* Content Container */}
@@ -216,7 +224,7 @@ const MainLayout: React.FC<{
               <CustomerManagementView />
             </main>
           ) : activeModule === 'TAILORS' ? (
-            <main className="flex-1 w-full min-w-0 p-4 sm:p-6 lg:p-8">
+            <main className="flex-1 w-full min-w-0">
               <TailorMasterView 
                 tailors={tailors}
                 onAddTailor={addTailor}
@@ -270,10 +278,11 @@ const MainLayout: React.FC<{
               {/* 2-Step Front Desk Pipeline Indicator */}
               <StepIndicator />
 
-              {/* Workflow Step Pages (Front Desk: Step 1 Customer & Order Entry, Step 2 Master Measurements) */}
+              {/* Workflow Step Pages (Front Desk: Step 1 Customer & Order Details, Step 2 Measurements, Step 3 Billing & Payment) */}
               <main className="flex-1 pb-44 pt-3 w-full">
                 {currentStep === 1 && <Page1Customer onOpenSearch={() => setIsSearchOpen(true)} />}
-                {currentStep >= 2 && <Page2Measurements />}
+                {currentStep === 2 && <Page2Measurements />}
+                {currentStep >= 3 && <Page3BillingPayment />}
               </main>
 
               {/* Sticky Bottom Actions Bar */}
@@ -334,9 +343,13 @@ export function App() {
   );
   const [staffUser, setStaffUser] = useState<StaffUser | null>(null);
   const [authChecked, setAuthChecked] = useState(false);
+  const [commerceUser, setCommerceUser] = useState<CommerceAdminUser | null>(null);
+  const [commerceAuthChecked, setCommerceAuthChecked] = useState(false);
+  const [currentPathname, setCurrentPathname] = useState(() => window.location.pathname);
 
   useEffect(() => {
     const onPopState = () => {
+      setCurrentPathname(window.location.pathname);
       setIsAdminMode(isErpPathname(window.location.pathname, window.location.search));
     };
     window.addEventListener('popstate', onPopState);
@@ -368,19 +381,45 @@ export function App() {
         setAuthChecked(true);
       }
     });
+    if (isCommercePathname(window.location.pathname)) {
+      fetch('/api/commerce/auth/me', { credentials: 'include' })
+        .then(async (r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (mounted) {
+            if (d?.user?.scope === 'COMMERCE_ADMIN') setCommerceUser(d.user);
+            setCommerceAuthChecked(true);
+          }
+        })
+        .catch(() => {
+          if (mounted) setCommerceAuthChecked(true);
+        });
+    } else {
+      setCommerceAuthChecked(true);
+    }
     return () => { mounted = false; };
   }, []);
 
-  // When an unauthenticated visitor opens a protected ERP route directly (e.g. /erp/cutting),
-  // redirect the URL cleanly to /staff/login?returnTo=%2Ferp%2Fcutting without losing their destination.
+  // When an unauthenticated visitor opens a protected route directly,
+  // redirect ERP routes to /staff/login and Commerce routes to /commerce/login independently.
   useEffect(() => {
-    if (!isAdminMode || !authChecked || staffUser) return;
+    if (!isAdminMode) return;
+    if (isCommercePathname(currentPathname)) {
+      if (commerceAuthChecked && !commerceUser && currentPathname !== '/commerce/login') {
+        window.history.replaceState({ commerceLogin: true }, '', '/commerce/login');
+        setCurrentPathname('/commerce/login');
+      } else if (commerceAuthChecked && commerceUser && currentPathname === '/commerce/login') {
+        window.history.replaceState({ commerce: true }, '', '/commerce/dashboard');
+        setCurrentPathname('/commerce/dashboard');
+      }
+      return;
+    }
+    if (!authChecked || staffUser) return;
     const currentPath = `${window.location.pathname}${window.location.search}`;
     if (window.location.pathname !== '/staff/login') {
       const loginUrl = buildStaffLoginUrl(currentPath);
       window.history.replaceState({ erpLogin: true }, '', loginUrl);
     }
-  }, [isAdminMode, authChecked, staffUser]);
+  }, [isAdminMode, currentPathname, authChecked, staffUser, commerceAuthChecked, commerceUser]);
 
   const handleStaffLoginSuccess = (user: StaffUser) => {
     const dest = resolvePostLoginDestination(user.role, window.location.search);
@@ -391,32 +430,83 @@ export function App() {
   const handleLogout = async () => {
     await api.logoutStaff();
     setStaffUser(null);
-    if (isAdminMode) {
+    if (isAdminMode && !isCommercePathname(currentPathname)) {
       window.history.replaceState({ erpLogin: true }, '', '/staff/login');
+      setCurrentPathname('/staff/login');
     }
   };
 
+  const handleCommerceLogout = async () => {
+    await fetch('/api/commerce/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+    setCommerceUser(null);
+    window.history.replaceState({ commerceLogin: true }, '', '/commerce/login');
+    setCurrentPathname('/commerce/login');
+  };
+
+  const [online, setOnline] = useState(() => (typeof navigator !== 'undefined' ? navigator.onLine : true));
+  useEffect(() => {
+    const onOn = () => setOnline(true);
+    const onOff = () => setOnline(false);
+    window.addEventListener('online', onOn);
+    window.addEventListener('offline', onOff);
+    return () => {
+      window.removeEventListener('online', onOn);
+      window.removeEventListener('offline', onOff);
+    };
+  }, []);
+
   return (
-    <OrderProvider isStaffAuthenticated={Boolean(staffUser)}>
+    <ErrorBoundary>
+      <ConnectionStatus online={online} />
+      <OrderProvider isStaffAuthenticated={Boolean(staffUser)}>
       {isAdminMode ? (
-        !authChecked ? (
-          <PageLoader />
+        isCommercePathname(currentPathname) ? (
+          !commerceAuthChecked ? (
+            <BrandLoader fullScreen variant="erp" label="Authenticating Commerce Workspace..." />
+          ) : !commerceUser || currentPathname === '/commerce/login' ? (
+            <CommerceLoginView
+              onLoginSuccess={(u) => {
+                setCommerceUser(u);
+                window.history.replaceState({ commerce: true }, '', '/commerce/dashboard');
+                setCurrentPathname('/commerce/dashboard');
+              }}
+              onSwitchToErp={() => {
+                const target = staffUser ? '/erp/dashboard' : '/staff/login';
+                window.history.pushState({}, '', target);
+                setCurrentPathname(target);
+              }}
+              onBackToPublic={openPublicWebsite}
+            />
+          ) : (
+            <Suspense fallback={<BrandLoader fullScreen variant="erp" label="Loading Commerce Console..." />}>
+              <CommerceWorkspaceView
+                staffName={commerceUser.fullName}
+                staffRole={commerceUser.role}
+                onSwitchToErp={() => {
+                  const target = staffUser ? '/erp/dashboard' : '/staff/login';
+                  window.history.pushState({}, '', target);
+                  setCurrentPathname(target);
+                }}
+                onOpenStorefront={openPublicWebsite}
+                onLogout={handleCommerceLogout}
+              />
+            </Suspense>
+          )
+        ) : !authChecked && window.location.pathname !== '/staff/login' ? (
+          <BrandLoader fullScreen variant="erp" label="Opening Giriraj ERP..." />
         ) : !staffUser ? (
           <StaffLoginPage
             onLoginSuccess={handleStaffLoginSuccess}
             onBackToPublic={openPublicWebsite}
           />
-        ) : isCommercePathname(window.location.pathname) ? (
+        ) : /^\/staff\/job\/([^/]+)/i.test(currentPathname) ? (
           <Suspense fallback={<PageLoader />}>
-            <CommerceWorkspaceView
-              staffName={staffUser.fullName}
-              staffRole={staffUser.role}
-              onSwitchToErp={() => {
+            <QrJobActionView
+              orderId={decodeURIComponent(currentPathname.match(/^\/staff\/job\/([^/]+)/i)![1])}
+              onBackToErp={() => {
                 window.history.pushState({}, '', '/erp/dashboard');
-                window.dispatchEvent(new PopStateEvent('popstate'));
+                setCurrentPathname('/erp/dashboard');
               }}
-              onOpenStorefront={openPublicWebsite}
-              onLogout={handleLogout}
             />
           </Suspense>
         ) : (
@@ -427,11 +517,12 @@ export function App() {
           />
         )
       ) : (
-        <Suspense fallback={<PageLoader />}>
+        <Suspense fallback={<BrandLoader fullScreen variant="public" label="Opening Giriraj Atelier..." />}>
           <PublicWebsite onOpenAdmin={openAdminPortal} />
         </Suspense>
       )}
     </OrderProvider>
+    </ErrorBoundary>
   );
 }
 

@@ -320,15 +320,15 @@ export const EcommerceManagementView: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-      <div className="bg-[#FFFFFF] border border-[#E8DFEA] rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-lg bg-[#70416F] text-[#FFFFFF] flex items-center justify-center">
+    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6">
+      <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-[8px] bg-[#0F172A] text-white flex items-center justify-center shrink-0">
             <Globe className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-2xl text-[#302936] leading-tight">E-Commerce Product Management</h1>
-            <p className="text-sm text-[#77717D]">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] leading-tight">E-Commerce Product Management</h1>
+            <p className="text-sm text-[#64748B]">
               Upload product galleries, configure structured variants, and publish directly to the storefront.
             </p>
           </div>
@@ -336,7 +336,7 @@ export const EcommerceManagementView: React.FC = () => {
         <button
           type="button"
           onClick={fetchCatalogAndEnquiries}
-          className="inline-flex items-center gap-2 px-4 py-2 bg-[#F5F1F7] border border-[#E8DFEA] text-sm font-medium text-[#302936] hover:border-[#70416F] rounded-lg cursor-pointer"
+          className="h-10 inline-flex items-center gap-2 px-4 bg-white border border-[#E2E8F0] text-sm font-semibold text-[#0F172A] hover:bg-[#F8FAFC] rounded-[8px] cursor-pointer"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           <span>Sync Storefront</span>
@@ -344,14 +344,14 @@ export const EcommerceManagementView: React.FC = () => {
       </div>
 
       {/* Tab Switcher */}
-      <div className="flex flex-wrap gap-2 border-b border-[#E8DFEA] pb-3">
+      <div className="flex flex-wrap gap-2 border-b border-[#E2E8F0] pb-3">
         <button
           type="button"
           onClick={() => setActiveTab('PRODUCTS')}
-          className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer transition-colors ${
+          className={`h-9 px-4 text-xs font-semibold uppercase tracking-wider rounded-[8px] cursor-pointer transition-colors ${
             activeTab === 'PRODUCTS'
-              ? 'bg-[#70416F] text-white'
-              : 'bg-white border border-[#E8DFEA] text-[#302936] hover:border-[#70416F]'
+              ? 'bg-[#2563EB] text-white'
+              : 'bg-white border border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC]'
           }`}
         >
           Product Catalogue &amp; Enquiries
@@ -359,10 +359,10 @@ export const EcommerceManagementView: React.FC = () => {
         <button
           type="button"
           onClick={() => setActiveTab('WEBSITE')}
-          className={`px-4 py-2 text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer transition-colors ${
+          className={`h-9 px-4 text-xs font-semibold uppercase tracking-wider rounded-[8px] cursor-pointer transition-colors ${
             activeTab === 'WEBSITE'
-              ? 'bg-[#70416F] text-white'
-              : 'bg-white border border-[#E8DFEA] text-[#302936] hover:border-[#70416F]'
+              ? 'bg-[#2563EB] text-white'
+              : 'bg-white border border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC]'
           }`}
         >
           Website Hero, Categories &amp; Banners
@@ -375,19 +375,19 @@ export const EcommerceManagementView: React.FC = () => {
         <>
 
       {errorMsg && (
-        <div className="p-3 bg-[#F5F1F7] border border-[#70416F] text-sm text-[#70416F] rounded-lg">
+        <div className="p-3 bg-[#F8FAFC] border border-[#1E293B] text-sm text-[#1E293B] rounded-lg">
           {errorMsg}
         </div>
       )}
 
       {/* Create / Edit Catalogue Item */}
-      <form onSubmit={handleSubmitProduct} className="bg-[#FFFFFF] border border-[#E8DFEA] rounded-xl p-6 space-y-5">
-        <div className="flex items-center justify-between border-b border-[#E8DFEA] pb-2">
-          <h2 className="text-base font-bold text-[#302936]">
+      <form onSubmit={handleSubmitProduct} className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-[8px] p-6 space-y-5">
+        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
+          <h2 className="text-base font-bold text-[#0F172A]">
             {editingId ? `Edit Product (${editingId})` : 'Create Storefront Product'}
           </h2>
           {editingId && (
-            <button type="button" onClick={resetForm} className="text-xs text-[#70416F] underline cursor-pointer">
+            <button type="button" onClick={resetForm} className="text-xs text-[#1E293B] underline cursor-pointer">
               Cancel Edit
             </button>
           )}
@@ -395,31 +395,31 @@ export const EcommerceManagementView: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-[#77717D] uppercase mb-1">Product Name</label>
+            <label className="block text-xs font-semibold text-[#475569] uppercase mb-1">Product Name</label>
             <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Silk Designer Blouse" className="w-full px-3 py-2" />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#77717D] uppercase mb-1">Unique SKU</label>
+            <label className="block text-xs font-semibold text-[#475569] uppercase mb-1">Unique SKU</label>
             <input type="text" value={sku} onChange={(e) => setSku(e.target.value)} placeholder="GCG-BLS-001" className="w-full px-3 py-2 uppercase" />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#77717D] uppercase mb-1">Category</label>
+            <label className="block text-xs font-semibold text-[#475569] uppercase mb-1">Category</label>
             <input type="text" value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Blouses" className="w-full px-3 py-2" />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#77717D] uppercase mb-1">Selling Price (₹)</label>
+            <label className="block text-xs font-semibold text-[#475569] uppercase mb-1">Selling Price (₹)</label>
             <input type="number" min={0} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="2500" className="w-full px-3 py-2" />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#77717D] uppercase mb-1">MRP (₹)</label>
+            <label className="block text-xs font-semibold text-[#475569] uppercase mb-1">MRP (₹)</label>
             <input type="number" min={0} value={mrp} onChange={(e) => setMrp(e.target.value)} placeholder="3200" className="w-full px-3 py-2" />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#77717D] uppercase mb-1">Internal Cost (₹)</label>
+            <label className="block text-xs font-semibold text-[#475569] uppercase mb-1">Internal Cost (₹)</label>
             <input type="number" min={0} value={costPrice} onChange={(e) => setCostPrice(e.target.value)} placeholder="1400" className="w-full px-3 py-2" />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#77717D] uppercase mb-1">Availability</label>
+            <label className="block text-xs font-semibold text-[#475569] uppercase mb-1">Availability</label>
             <select value={availability} onChange={(e) => setAvailability(e.target.value as ProductAvailability)} className="w-full px-3 py-2">
               <option value="MADE_TO_ORDER">MADE_TO_ORDER</option>
               <option value="IN_STOCK">IN_STOCK</option>
@@ -428,7 +428,7 @@ export const EcommerceManagementView: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#77717D] uppercase mb-1">Publication State</label>
+            <label className="block text-xs font-semibold text-[#475569] uppercase mb-1">Publication State</label>
             <select value={publicationStatus} onChange={(e) => setPublicationStatus(e.target.value as PublicationStatus)} className="w-full px-3 py-2">
               {PUBLICATION_STATES.map((st) => (
                 <option key={st} value={st}>{st}</option>
@@ -438,24 +438,24 @@ export const EcommerceManagementView: React.FC = () => {
         </div>
 
         {/* Multipart Image Uploader */}
-        <div className="p-4 bg-[#F5F1F7] border border-[#E8DFEA] rounded-lg space-y-3">
+        <div className="p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <div className="text-xs font-bold text-[#302936] uppercase">Product Image Gallery (JPEG / PNG / WebP, max 5MB)</div>
-              <div className="text-[11px] text-[#77717D]">Upload front, back, side, or detail views. Select primary image with ★.</div>
+              <div className="text-xs font-bold text-[#0F172A] uppercase">Product Image Gallery (JPEG / PNG / WebP, max 5MB)</div>
+              <div className="text-[11px] text-[#475569]">Upload front, back, side, or detail views. Select primary image with ★.</div>
             </div>
             <div className="flex items-center gap-2">
               <select
                 value={uploadAngle}
                 onChange={(e) => setUploadAngle(e.target.value as ImageAngle)}
-                className="px-2.5 py-1.5 text-xs bg-white border border-[#E8DFEA] rounded"
+                className="px-2.5 py-1.5 text-xs bg-white border border-[#E2E8F0] rounded"
               >
                 <option value="front">Front View</option>
                 <option value="back">Back View</option>
                 <option value="side">Side View</option>
                 <option value="detail">Detail View</option>
               </select>
-              <label className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#70416F] hover:bg-[#40233F] text-white text-xs font-medium rounded-lg cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#1E293B] hover:bg-[#0F172A] text-white text-xs font-medium rounded-lg cursor-pointer">
                 <Upload className="w-3.5 h-3.5" />
                 <span>{uploading ? 'Uploading...' : 'Upload Images'}</span>
                 <input
@@ -472,27 +472,27 @@ export const EcommerceManagementView: React.FC = () => {
           {imageGallery.length > 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
               {imageGallery.map((img, idx) => (
-                <div key={`${img.url}-${idx}`} className="bg-white border border-[#E8DFEA] rounded p-2 space-y-1.5">
-                  <div className="aspect-[4/5] bg-[#F5F1F7] overflow-hidden rounded">
+                <div key={`${img.url}-${idx}`} className="bg-white border border-[#E2E8F0] rounded p-2 space-y-1.5">
+                  <div className="aspect-[4/5] bg-[#F8FAFC] overflow-hidden rounded">
                     <img src={img.url} alt={img.angle} className="w-full h-full object-cover" />
                   </div>
-                  <div className="text-[10px] uppercase font-bold text-[#77717D] text-center">{img.angle}</div>
+                  <div className="text-[10px] uppercase font-bold text-[#475569] text-center">{img.angle}</div>
                   <div className="flex items-center justify-between gap-1">
                     <button
                       type="button"
                       onClick={() => setPrimaryImage(idx)}
                       title="Set as Primary Image"
-                      className={`p-1 rounded text-xs cursor-pointer ${img.isPrimary ? 'text-[#A78BAF]' : 'text-[#77717D]'}`}
+                      className={`p-1 rounded text-xs cursor-pointer ${img.isPrimary ? 'text-[#64748B]' : 'text-[#475569]'}`}
                     >
-                      <Star className={`w-3.5 h-3.5 ${img.isPrimary ? 'fill-[#A78BAF]' : ''}`} />
+                      <Star className={`w-3.5 h-3.5 ${img.isPrimary ? 'fill-[#64748B]' : ''}`} />
                     </button>
-                    <button type="button" onClick={() => moveImage(idx, -1)} className="p-1 text-[#77717D] cursor-pointer">
+                    <button type="button" onClick={() => moveImage(idx, -1)} className="p-1 text-[#475569] cursor-pointer">
                       <ArrowLeft className="w-3 h-3" />
                     </button>
-                    <button type="button" onClick={() => moveImage(idx, 1)} className="p-1 text-[#77717D] cursor-pointer">
+                    <button type="button" onClick={() => moveImage(idx, 1)} className="p-1 text-[#475569] cursor-pointer">
                       <ArrowRight className="w-3 h-3" />
                     </button>
-                    <button type="button" onClick={() => removeImage(idx)} className="p-1 text-[#70416F] cursor-pointer">
+                    <button type="button" onClick={() => removeImage(idx)} className="p-1 text-[#1E293B] cursor-pointer">
                       <Trash2 className="w-3 h-3" />
                     </button>
                   </div>
@@ -503,9 +503,9 @@ export const EcommerceManagementView: React.FC = () => {
         </div>
 
         {/* Structured Variants */}
-        <div className="p-4 bg-[#F5F1F7] border border-[#E8DFEA] rounded-lg space-y-3">
+        <div className="p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg space-y-3">
           <div className="flex items-center justify-between">
-            <div className="text-xs font-bold text-[#302936] uppercase">Structured Variants (SKU, Size, Colour, Stock, Price Adj.)</div>
+            <div className="text-xs font-bold text-[#0F172A] uppercase">Structured Variants (SKU, Size, Colour, Stock, Price Adj.)</div>
             <button
               type="button"
               onClick={() =>
@@ -514,7 +514,7 @@ export const EcommerceManagementView: React.FC = () => {
                   { sku: '', size: 'M', color: 'Ivory', stock: 5, availability: 'IN_STOCK', priceAdjustment: 0 },
                 ])
               }
-              className="text-xs font-semibold text-[#70416F] hover:underline cursor-pointer"
+              className="text-xs font-semibold text-[#1E293B] hover:underline cursor-pointer"
             >
               + Add Variant
             </button>
@@ -571,7 +571,7 @@ export const EcommerceManagementView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setVariants((prev) => prev.filter((_, i) => i !== idx))}
-                  className="text-xs text-[#70416F] hover:underline cursor-pointer"
+                  className="text-xs text-[#1E293B] hover:underline cursor-pointer"
                 >
                   Remove
                 </button>
@@ -582,16 +582,16 @@ export const EcommerceManagementView: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
           <div>
-            <label className="block text-xs font-semibold text-[#77717D] uppercase mb-1">Fabric &amp; Specifications</label>
+            <label className="block text-xs font-semibold text-[#475569] uppercase mb-1">Fabric &amp; Specifications</label>
             <input type="text" value={fabricNote} onChange={(e) => setFabricNote(e.target.value)} placeholder="Pure Kanjeevaram Silk with cotton lining" className="w-full px-3 py-2" />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#77717D] uppercase mb-1">Description</label>
+            <label className="block text-xs font-semibold text-[#475569] uppercase mb-1">Description</label>
             <input type="text" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Hand-finished silk blouse tailored to your measurements." className="w-full px-3 py-2" />
           </div>
           <button
             type="submit"
-            className="h-10 px-5 bg-[#70416F] hover:bg-[#40233F] text-[#FFFFFF] text-sm font-medium rounded-lg inline-flex items-center justify-center gap-2 cursor-pointer"
+            className="h-10 px-5 bg-[#1E293B] hover:bg-[#0F172A] text-[#FFFFFF] text-sm font-medium rounded-lg inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>{editingId ? 'Save Changes' : 'Save Product'}</span>
@@ -600,14 +600,14 @@ export const EcommerceManagementView: React.FC = () => {
       </form>
 
       {/* Catalogue Table */}
-      <div className="bg-[#FFFFFF] border border-[#E8DFEA] rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E8DFEA] flex items-center gap-2">
-          <Package className="w-4 h-4 text-[#70416F]" />
-          <h2 className="text-lg text-[#302936]">MySQL Product Catalogue ({products.length})</h2>
+      <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-[8px] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center gap-2">
+          <Package className="w-4 h-4 text-[#1E293B]" />
+          <h2 className="text-lg text-[#0F172A]">MySQL Product Catalogue ({products.length})</h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="bg-[#F5F1F7] text-xs uppercase text-[#77717D] border-b border-[#E8DFEA]">
+            <thead className="bg-[#F8FAFC] text-xs uppercase text-[#475569] border-b border-[#E2E8F0]">
               <tr>
                 <th className="py-3 px-4">Image</th>
                 <th className="py-3 px-4">SKU</th>
@@ -619,7 +619,7 @@ export const EcommerceManagementView: React.FC = () => {
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E8DFEA]">
+            <tbody className="divide-y divide-[#E2E8F0]">
               {(() => {
                 const evaluateReadiness = (p: CatalogueProduct) => {
                   const issues: string[] = [];
@@ -657,7 +657,7 @@ export const EcommerceManagementView: React.FC = () => {
                 return (
                   <>
                     <tr>
-                      <td colSpan={8} className="p-4 bg-[#F5F1F7]/40 border-b border-[#E8DFEA]">
+                      <td colSpan={8} className="p-4 bg-[#F8FAFC]/40 border-b border-[#E2E8F0]">
                         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mb-3">
                           {[
                             { id: 'ALL', label: 'Total Products', val: totalCount },
@@ -670,10 +670,10 @@ export const EcommerceManagementView: React.FC = () => {
                               key={kpi.id}
                               type="button"
                               onClick={() => setReviewFilter(kpi.id as any)}
-                              className={`p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                              className={`p-2.5 rounded-[8px] border text-left transition-colors cursor-pointer ${
                                 reviewFilter === kpi.id
-                                  ? 'bg-[#70416F] text-white border-[#70416F]'
-                                  : 'bg-white text-[#302936] border-[#E8DFEA] hover:bg-[#F0E8F2]'
+                                  ? 'bg-[#1E293B] text-white border-[#1E293B]'
+                                  : 'bg-white text-[#0F172A] border-[#E2E8F0] hover:bg-[#F0E8F2]'
                               }`}
                             >
                               <div className="text-[11px] uppercase font-bold opacity-80">{kpi.label}</div>
@@ -687,12 +687,12 @@ export const EcommerceManagementView: React.FC = () => {
                             value={reviewSearch}
                             onChange={(e) => setReviewSearch(e.target.value)}
                             placeholder="Search by name, SKU, category..."
-                            className="px-3 py-1.5 text-xs bg-white border border-[#E8DFEA] rounded-lg w-60"
+                            className="px-3 py-1.5 text-xs bg-white border border-[#E2E8F0] rounded-lg w-60"
                           />
                           <select
                             value={reviewCategory}
                             onChange={(e) => setReviewCategory(e.target.value)}
-                            className="px-3 py-1.5 text-xs bg-white border border-[#E8DFEA] rounded-lg"
+                            className="px-3 py-1.5 text-xs bg-white border border-[#E2E8F0] rounded-lg"
                           >
                             {categoryOptions.map((c) => (
                               <option key={c} value={c}>{c === 'ALL' ? 'All Categories' : c}</option>
@@ -706,7 +706,7 @@ export const EcommerceManagementView: React.FC = () => {
                                 setReviewCategory('ALL');
                                 setReviewSearch('');
                               }}
-                              className="text-xs font-semibold text-[#70416F] underline cursor-pointer"
+                              className="text-xs font-semibold text-[#1E293B] underline cursor-pointer"
                             >
                               Clear Filters
                             </button>
@@ -716,7 +716,7 @@ export const EcommerceManagementView: React.FC = () => {
                     </tr>
                     {filteredProducts.length === 0 ? (
                       <tr>
-                        <td colSpan={8} className="py-8 text-center text-sm text-[#77717D]">
+                        <td colSpan={8} className="py-8 text-center text-sm text-[#475569]">
                           No products match the selected review filter.
                         </td>
                       </tr>
@@ -725,20 +725,20 @@ export const EcommerceManagementView: React.FC = () => {
                         const { ready, issues } = evaluateReadiness(p);
                         const thumb = p.mainImage || (p.images && p.images[0]) || '';
                         return (
-                          <tr key={p.productId} className="hover:bg-[#F5F1F7]/60">
+                          <tr key={p.productId} className="hover:bg-[#F8FAFC]/60">
                             <td className="py-2.5 px-4">
                               {thumb ? (
-                                <img src={thumb} alt={p.name} className="w-10 h-12 object-cover rounded border border-[#E8DFEA]" />
+                                <img src={thumb} alt={p.name} className="w-10 h-12 object-cover rounded border border-[#E2E8F0]" />
                               ) : (
-                                <div className="w-10 h-12 bg-[#F5F1F7] border border-[#E8DFEA] rounded flex items-center justify-center text-[10px] text-[#D94B4B]">No Img</div>
+                                <div className="w-10 h-12 bg-[#F8FAFC] border border-[#E2E8F0] rounded flex items-center justify-center text-[10px] text-[#D94B4B]">No Img</div>
                               )}
                             </td>
-                            <td className="py-3 px-4 font-mono text-xs text-[#77717D]">{p.sku}</td>
-                            <td className="py-3 px-4 font-medium text-[#302936]">{p.name}</td>
-                            <td className="py-3 px-4 text-[#77717D]">{p.category}</td>
-                            <td className="py-3 px-4 font-medium text-[#302936]">
+                            <td className="py-3 px-4 font-mono text-xs text-[#475569]">{p.sku}</td>
+                            <td className="py-3 px-4 font-medium text-[#0F172A]">{p.name}</td>
+                            <td className="py-3 px-4 text-[#475569]">{p.category}</td>
+                            <td className="py-3 px-4 font-medium text-[#0F172A]">
                               ₹{Number(p.price).toFixed(2)}
-                              <span className="block text-[11px] text-[#77717D]">Cost: ₹{Number(p.costPrice || 0).toFixed(2)}</span>
+                              <span className="block text-[11px] text-[#475569]">Cost: ₹{Number(p.costPrice || 0).toFixed(2)}</span>
                             </td>
                             <td className="py-3 px-4">
                               {issues.length === 0 ? (
@@ -760,14 +760,14 @@ export const EcommerceManagementView: React.FC = () => {
                                 </div>
                               )}
                               {!ready && (
-                                <span className="block text-[10px] text-[#77717D] mt-0.5">Cannot publish yet</span>
+                                <span className="block text-[10px] text-[#475569] mt-0.5">Cannot publish yet</span>
                               )}
                             </td>
                             <td className="py-3 px-4">
                               <select
                                 value={p.publicationStatus}
                                 onChange={(e) => updatePublication(p.productId, e.target.value as PublicationStatus)}
-                                className="px-2 py-1 text-xs border border-[#E8DFEA] rounded bg-[#FFFFFF]"
+                                className="px-2 py-1 text-xs border border-[#E2E8F0] rounded bg-[#FFFFFF]"
                               >
                                 {PUBLICATION_STATES.map((st) => (
                                   <option key={st} value={st}>{st}</option>
@@ -775,10 +775,10 @@ export const EcommerceManagementView: React.FC = () => {
                               </select>
                             </td>
                             <td className="py-3 px-4 text-right space-x-2">
-                              <button type="button" onClick={() => handleEdit(p)} className="text-xs text-[#70416F] hover:underline inline-flex items-center gap-1 cursor-pointer">
+                              <button type="button" onClick={() => handleEdit(p)} className="text-xs text-[#1E293B] hover:underline inline-flex items-center gap-1 cursor-pointer">
                                 <Edit3 className="w-3.5 h-3.5" /> Edit
                               </button>
-                              <button type="button" onClick={() => handleArchive(p.productId)} className="text-xs text-[#77717D] hover:text-[#70416F] inline-flex items-center gap-1 cursor-pointer">
+                              <button type="button" onClick={() => handleArchive(p.productId)} className="text-xs text-[#475569] hover:text-[#1E293B] inline-flex items-center gap-1 cursor-pointer">
                                 <Archive className="w-3.5 h-3.5" /> Archive
                               </button>
                             </td>
@@ -795,23 +795,23 @@ export const EcommerceManagementView: React.FC = () => {
       </div>
 
       {/* Storefront Enquiries */}
-      <div className="bg-[#FFFFFF] border border-[#E8DFEA] rounded-xl overflow-hidden">
-        <div className="px-6 py-4 border-b border-[#E8DFEA] flex items-center gap-2">
-          <MessageSquare className="w-4 h-4 text-[#70416F]" />
-          <h2 className="text-lg text-[#302936]">Online Enquiries &amp; Bulk Requests ({enquiries.length})</h2>
+      <div className="bg-[#FFFFFF] border border-[#E2E8F0] rounded-[8px] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center gap-2">
+          <MessageSquare className="w-4 h-4 text-[#1E293B]" />
+          <h2 className="text-lg text-[#0F172A]">Online Enquiries &amp; Bulk Requests ({enquiries.length})</h2>
         </div>
         <div className="p-6">
           {enquiries.length === 0 ? (
-            <p className="text-sm text-[#77717D]">No pending online enquiries.</p>
+            <p className="text-sm text-[#475569]">No pending online enquiries.</p>
           ) : (
             <div className="space-y-3">
               {enquiries.map((enq: any, idx: number) => (
-                <div key={enq._id || idx} className="p-4 bg-[#F5F1F7] border border-[#E8DFEA] rounded-lg flex flex-wrap justify-between gap-3">
+                <div key={enq._id || idx} className="p-4 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg flex flex-wrap justify-between gap-3">
                   <div>
-                    <div className="text-sm font-semibold text-[#302936]">{enq.name || enq.organization || 'Customer'}</div>
-                    <div className="text-xs text-[#77717D]">{enq.phone || enq.email} — {enq.message || enq.requirements}</div>
+                    <div className="text-sm font-semibold text-[#0F172A]">{enq.name || enq.organization || 'Customer'}</div>
+                    <div className="text-xs text-[#475569]">{enq.phone || enq.email} — {enq.message || enq.requirements}</div>
                   </div>
-                  <span className="px-2.5 py-1 text-xs font-medium bg-[#FFFFFF] border border-[#E8DFEA] rounded text-[#70416F]">
+                  <span className="px-2.5 py-1 text-xs font-medium bg-[#FFFFFF] border border-[#E2E8F0] rounded text-[#1E293B]">
                     {enq.status || 'NEW'}
                   </span>
                 </div>

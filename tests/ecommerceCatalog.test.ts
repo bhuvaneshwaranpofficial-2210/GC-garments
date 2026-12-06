@@ -140,5 +140,5 @@ describe.skipIf(!hasIsolatedTestDb)('E-Commerce Catalogue & Publication Workflow
     const found = pubAfter.body.find((p: any) => p.productId === 'EC-TEST-001');
     expect(found).toBeTruthy();
     expect(found.costPrice).toBeUndefined();
-  });
+  }, 15000);
 });

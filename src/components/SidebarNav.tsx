@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useOrder, AppModule } from '../context/OrderContext';
 import { 
+  LayoutDashboard,
   TrendingUp, 
   Store, 
   BookOpen, 
@@ -30,6 +31,8 @@ import {
   LogOut
 } from 'lucide-react';
 import { isModuleAllowedForRole } from '../utils/rbac';
+import { getOrderPipelineBucket } from '../utils/pipelineStage';
+import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 
 interface SidebarNavProps {
   isMobileOpen: boolean;
@@ -90,84 +93,69 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
     };
   }, [isMobileOpen, onCloseMobile]);
 
-  // Compute live counts for badges
-  const cuttingCount = savedOrders.filter(o => o.status === 'IN_CUTTING' || o.status === 'READY_FOR_CUTTING' || o.cuttingDetails?.status === 'IN_CUTTING').length;
-  const stitchingCount = savedOrders.filter(o => o.status === 'IN_STITCHING').length;
-  const qcCount = savedOrders.filter(o => o.status === 'READY_FOR_QC' || o.status === 'IN_QC').length;
-  const dispatchCount = savedOrders.filter(o => o.status === 'READY_FOR_DISPATCH' || o.status === 'READY_FOR_TRIAL').length;
+  // Compute live counts using shared mutually exclusive pipeline bucket helper
+  const cuttingCount = savedOrders.filter(o => getOrderPipelineBucket(o) === 'CUTTING').length;
+  const stitchingCount = savedOrders.filter(o => getOrderPipelineBucket(o) === 'STITCHING').length;
+  const qcCount = savedOrders.filter(o => getOrderPipelineBucket(o) === 'QC').length;
+  const dispatchCount = savedOrders.filter(o => getOrderPipelineBucket(o) === 'DISPATCH').length;
 
   const NAV_ITEMS: NavItem[] = [
+    {
+      id: 'OVERVIEW',
+      label: 'Dashboard',
+      shortLabel: 'Dashboard',
+      icon: LayoutDashboard,
+      section: 'OVERVIEW'
+    },
     {
       id: 'CUSTOMERS',
       label: 'Customer Management',
       shortLabel: 'Customers',
       icon: UserCheck,
-      section: 'FRONT DESK'
+      section: 'CUSTOMERS'
     },
     {
       id: 'FRONT_DESK',
-      label: 'Order & Measurement Entry',
-      shortLabel: 'Order Entry',
-      icon: Store
+      label: 'New Orders',
+      shortLabel: 'New Orders',
+      icon: Store,
+      section: 'ORDER MANAGEMENT'
     },
     {
       id: 'ORDERS',
-      label: 'Existing Orders Book',
-      shortLabel: 'Orders',
+      label: 'Existing Order Book',
+      shortLabel: 'Order Book',
       icon: BookOpen,
       badge: savedOrders.length > 0 ? String(savedOrders.length) : undefined
-    },
-    {
-      id: 'CUTTING_DEPT',
-      label: 'Cutting / Admin Panel',
-      shortLabel: 'Cutting/Admin',
-      icon: Scissors,
-      section: 'CUTTING / ADMIN PANEL',
-      badge: cuttingCount > 0 ? String(cuttingCount) : undefined,
-      badgeColor: 'bg-[#70416F]'
     },
     {
       id: 'ONLINE_ORDERS',
       label: 'Online Orders',
       shortLabel: 'Online',
-      icon: ShoppingBag,
+      icon: ShoppingBag
     },
     {
       id: 'INCOMING_COMMERCE',
       label: 'Incoming E-commerce Work',
       shortLabel: 'Commerce Work',
-      icon: ShoppingBag,
+      icon: ShoppingBag
     },
     {
-      id: 'STITCHING_DEPT',
-      label: 'Stitching Management',
-      shortLabel: 'Stitching',
-      icon: Users,
-      badge: stitchingCount > 0 ? String(stitchingCount) : undefined,
-      badgeColor: 'bg-[#A78BAF]'
-    },
-    {
-      id: 'QC_DEPT',
-      label: 'Quality Control',
-      shortLabel: 'QC',
-      icon: ShieldCheck,
-      badge: qcCount > 0 ? String(qcCount) : undefined,
-      badgeColor: 'bg-[#70416F]'
+      id: 'CUTTING_DEPT',
+      label: 'Cutting Admin Panel',
+      shortLabel: 'Cutting',
+      icon: Scissors,
+      section: 'PRODUCTION',
+      badge: cuttingCount > 0 ? String(cuttingCount) : undefined,
+      badgeColor: 'bg-[#F8FAFC] text-[#0F172A]'
     },
     {
       id: 'DISPATCH_DEPT',
-      label: 'Dispatch Management',
-      shortLabel: 'Dispatch',
+      label: 'Front Desk (Dispatch)',
+      shortLabel: 'Front Desk',
       icon: Package,
       badge: dispatchCount > 0 ? String(dispatchCount) : undefined,
-      badgeColor: 'bg-purple-600'
-    },
-    {
-      id: 'INVENTORY',
-      label: 'Material Inventory',
-      shortLabel: 'Inventory',
-      icon: Boxes,
-      section: 'INVENTORY'
+      badgeColor: 'bg-teal-50 text-teal-800'
     },
     {
       id: 'TAILORS',
@@ -183,20 +171,8 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       icon: Building2
     },
     {
-      id: 'ECOMMERCE',
-      label: 'E-Commerce Management',
-      shortLabel: 'E-Commerce',
-      icon: LayoutGrid
-    },
-    {
-      id: 'WEBSITE_MANAGEMENT',
-      label: 'Website Management',
-      shortLabel: 'Website CMS',
-      icon: Globe
-    },
-    {
       id: 'ACCOUNTS',
-      label: 'Accounts & Payments',
+      label: 'Accounts & Finance',
       shortLabel: 'Accounts',
       icon: IndianRupee,
       section: 'FINANCE'
@@ -243,7 +219,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-40 bg-[#40233F] text-[#F5F1F7] border-r border-[#301930] flex flex-col transition-all duration-300 no-print ${
+        className={`fixed top-0 bottom-0 left-0 z-40 bg-[#0F172A] text-slate-100 border-r border-[#1E293B] flex flex-col transition-all duration-300 no-print ${
           // Mobile drawer classes
           isMobileOpen 
             ? 'translate-x-0 w-72 shadow-2xl' 
@@ -253,19 +229,31 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           isCollapsed ? 'lg:w-[76px]' : 'lg:w-[260px]'
         }`}
       >
+        {/* Permanent Workspace Switcher */}
+        <WorkspaceSwitcher
+          activeWorkspace="ERP"
+          collapsed={isCollapsed && !isMobileOpen}
+          onSwitchToErp={() => onCloseMobile()}
+          onSwitchToCommerce={() => {
+            onCloseMobile();
+            window.history.pushState({}, '', '/commerce/dashboard');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+          }}
+        />
+
         {/* Brand Header */}
-        <div className="h-16 px-4 flex items-center justify-between border-b border-white/15 bg-[#361D35]">
+        <div className="h-16 px-4 flex items-center justify-between border-b border-[#1E293B] bg-[#0F172A]">
           <div className="flex items-center gap-3 overflow-hidden">
-            <div className="w-9 h-9 rounded-full border border-[#B99A67] bg-[#70416F] text-white flex items-center justify-center font-bold text-xs shadow flex-shrink-0">
+            <div className="w-9 h-9 rounded-[8px] bg-[#2563EB] text-white flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-2xs">
               GCG
             </div>
             {(!isCollapsed || isMobileOpen) && (
               <div className="flex flex-col min-w-0">
-                <span className="text-[15px] font-bold text-white tracking-wide leading-tight truncate">
-                  GIRIRAJ ERP
+                <span className="text-[13px] font-bold text-white tracking-tight leading-tight truncate">
+                  GIRIRAJ CITY GARMENTS
                 </span>
-                <span className="text-[10px] text-[#A78BAF] font-semibold tracking-widest uppercase truncate">
-                  {staffRole ? `${staffRole} • Atelier` : 'Enterprise ERP'}
+                <span className="text-[11px] text-slate-400 font-medium uppercase truncate">
+                  {staffRole ? `${staffRole} · ERP` : 'Enterprise ERP'}
                 </span>
               </div>
             )}
@@ -275,7 +263,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           <button
             type="button"
             onClick={toggleCollapse}
-            className="hidden lg:flex w-7 h-7 rounded-md bg-[#523051] hover:bg-[#70416F] text-[#E8DDEC] items-center justify-center transition-all cursor-pointer"
+            className="hidden lg:flex w-8 h-8 rounded-[8px] bg-[#1E293B] hover:bg-slate-700 text-slate-200 border border-slate-700 items-center justify-center transition-all cursor-pointer"
             title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
           >
             {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
@@ -285,14 +273,14 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="lg:hidden w-8 h-8 rounded-lg bg-[#523051] text-white flex items-center justify-center cursor-pointer"
+            className="lg:hidden w-8 h-8 rounded-[8px] bg-[#1E293B] text-white flex items-center justify-center cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Quick Action: New Order Booking */}
-        <div className="p-3 border-b border-white/15">
+        <div className="p-3 border-b border-[#1E293B]">
           <button
             type="button"
             onClick={() => {
@@ -300,18 +288,18 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
               setActiveModule('FRONT_DESK');
               onCloseMobile();
             }}
-            className={`w-full py-2.5 rounded-lg bg-[#70416F] hover:bg-[#805A80] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer ${
+            className={`w-full h-10 rounded-[8px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-2xs ${
               isCollapsed && !isMobileOpen ? 'px-0' : 'px-3'
             }`}
             title="Book New Customer Order"
           >
             <PlusCircle className="w-4 h-4 flex-shrink-0" />
-            {(!isCollapsed || isMobileOpen) && <span>+ New Order</span>}
+            {(!isCollapsed || isMobileOpen) && <span>New Order</span>}
           </button>
         </div>
 
         {/* Main Navigation List */}
-        <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-1">
+        <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-0.5 bg-[#0F172A]">
           {NAV_ITEMS.filter((item) => !staffRole || isModuleAllowedForRole(staffRole, item.id)).map((item) => {
             const Icon = item.icon;
             const isActive = activeModule === item.id;
@@ -319,23 +307,23 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             return (
               <React.Fragment key={item.id}>
                 {item.section && (!isCollapsed || isMobileOpen) && (
-                  <div className="px-3 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#A78BAF]">
+                  <div className="px-3 pt-3.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-300">
                     {item.section}
                   </div>
                 )}
                 <button
                   type="button"
                   onClick={() => handleNavClick(item.id)}
-                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] transition-all group relative cursor-pointer ${
+                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-[8px] text-[13px] transition-all group relative cursor-pointer ${
                     isActive
-                      ? 'bg-[#70416F] text-white shadow-sm font-semibold'
-                      : 'text-white/85 hover:text-white hover:bg-white/10 font-medium'
+                      ? 'bg-[#1E293B] text-white font-semibold border-l-2 border-[#2563EB] shadow-2xs'
+                      : 'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white font-medium border-l-2 border-transparent'
                   } ${isCollapsed && !isMobileOpen ? 'justify-center px-0' : ''}`}
                   title={isCollapsed ? item.label : undefined}
                 >
                 <Icon 
                   className={`w-4 h-4 flex-shrink-0 transition-colors ${
-                    isActive ? 'text-white' : 'text-[#A78BAF] group-hover:text-white'
+                    isActive ? 'text-[#60A5FA]' : 'text-slate-400 group-hover:text-white'
                   }`} 
                 />
 
@@ -347,8 +335,10 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
                 {/* Badge indicator */}
                 {item.badge && (!isCollapsed || isMobileOpen) && (
-                  <span className={`text-[11px] font-semibold px-2 py-0.5 rounded bg-white/15 text-white tabular-nums ${
-                    item.badgeColor || ''
+                  <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-[6px] tabular-nums ${
+                    isActive
+                      ? 'bg-[#2563EB]/25 text-blue-200'
+                      : 'bg-[#1E293B] text-slate-300'
                   }`}>
                     {item.badge}
                   </span>
@@ -356,7 +346,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
                 {/* Collapsed Tooltip Hover */}
                 {isCollapsed && !isMobileOpen && (
-                  <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-[#40233F] text-white text-xs font-bold rounded-lg shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50 border border-white/20">
+                  <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-[#0F172A] border border-[#1E293B] text-white text-xs font-semibold rounded-[8px] shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
                     {item.label}
                     {item.badge && ` (${item.badge})`}
                   </div>
@@ -367,8 +357,8 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           })}
         </nav>
 
-        {/* Bottom Section: Database & Demo Station */}
-        <div className="p-3 border-t border-white/10 bg-[#40233F] space-y-2">
+        {/* Bottom Section: Database & Public Site */}
+        <div className="p-3 border-t border-[#1E293B] bg-[#0F172A] space-y-2">
           {/* Staff Sign Out Button */}
           {onLogout && (
             <button
@@ -377,12 +367,12 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 onLogout();
                 onCloseMobile();
               }}
-              className={`w-full py-2 rounded-lg bg-[#523051] hover:bg-[#70416F] text-[#F5F1F7] hover:text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              className={`w-full h-9 rounded-[8px] bg-[#1E293B] hover:bg-slate-700 text-slate-100 border border-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 isCollapsed && !isMobileOpen ? 'px-0' : 'px-3'
               }`}
               title="Sign Out of ERP"
             >
-              <LogOut className="w-3.5 h-3.5 flex-shrink-0" />
+              <LogOut className="w-3.5 h-3.5 flex-shrink-0 text-slate-300" />
               {(!isCollapsed || isMobileOpen) && <span>Sign Out</span>}
             </button>
           )}
@@ -395,32 +385,32 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 onOpenPublicWebsite();
                 onCloseMobile();
               }}
-              className={`w-full py-1.5 rounded-lg border border-white/15 hover:border-white/35 text-[#F5F1F7]/85 hover:text-white font-medium text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              className={`w-full h-9 rounded-[8px] bg-[#1E293B] border border-slate-700 hover:border-[#2563EB] text-slate-100 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 isCollapsed && !isMobileOpen ? 'px-0' : 'px-3'
               }`}
               title="View Public Website"
             >
-              <ExternalLink className="w-3.5 h-3.5 flex-shrink-0" />
+              <ExternalLink className="w-3.5 h-3.5 flex-shrink-0 text-slate-300" />
               {(!isCollapsed || isMobileOpen) && <span>View Public Website</span>}
             </button>
           )}
 
           {/* Database Health Pill */}
           <div 
-            className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs font-bold ${
+            className={`flex items-center gap-2 px-2.5 py-1.5 rounded-[8px] border text-xs font-semibold ${
               isConnected
-                ? 'bg-emerald-950/60 border-emerald-400/50 text-emerald-100'
-                : 'bg-amber-950/70 border-red-400/60 text-amber-200'
+                ? 'bg-emerald-950/60 border-emerald-700/60 text-emerald-300'
+                : 'bg-amber-950/60 border-amber-700/60 text-amber-300'
             } ${isCollapsed && !isMobileOpen ? 'justify-center px-0' : ''}`}
             title={isConnected ? `Connected to MySQL: ${dbStatus?.name}` : 'Storage: Offline'}
           >
             <Database className="w-3.5 h-3.5 flex-shrink-0" />
             {(!isCollapsed || isMobileOpen) && (
               <span className="truncate flex-1">
-                {isConnected ? 'MySQL Live' : 'Offline Fallback'}
+                {isConnected ? 'MariaDB Live' : 'Offline Fallback'}
               </span>
             )}
-            <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-red-400'}`} />
+            <span className={`erp-dot w-2 h-2 rounded-full flex-shrink-0 ${isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-red-400'}`} />
           </div>
         </div>
 

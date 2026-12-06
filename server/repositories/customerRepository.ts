@@ -86,7 +86,9 @@ export async function listCustomers(opts: {
     const pattern = `%${q}%`;
     const digits = q.replace(/\D/g, '');
     const digitPattern = `%${digits}%`;
-    const matchedRows = digits.length >= 4
+    const offset = Math.max(0, opts.offset ?? 0);
+    const limit = Math.max(1, opts.limit ?? 5000);
+    const allMatchedRows = digits.length >= 4
       ? await prisma.$queryRaw<Array<{ customer_id: string }>>`
           SELECT DISTINCT c.customer_id
           FROM customers c
@@ -101,7 +103,6 @@ export async function listCustomers(opts: {
               OR cp.normalized_10 COLLATE utf8mb4_unicode_ci LIKE ${digitPattern}
             )
           ORDER BY c.customer_id ASC
-          LIMIT ${opts.limit ?? 5000} OFFSET ${opts.offset ?? 0}
         `
       : await prisma.$queryRaw<Array<{ customer_id: string }>>`
           SELECT c.customer_id
@@ -115,18 +116,21 @@ export async function listCustomers(opts: {
               OR c.secondary_phone COLLATE utf8mb4_unicode_ci LIKE ${pattern}
             )
           ORDER BY c.customer_id ASC
-          LIMIT ${opts.limit ?? 5000} OFFSET ${opts.offset ?? 0}
         `;
-    const matchedIds = matchedRows.map((r) => r.customer_id);
-    if (matchedIds.length === 0) {
+    const total = allMatchedRows.length;
+    if (total === 0) {
       return { customers: [], total: 0 };
     }
+    const pageIds = allMatchedRows.slice(offset, offset + limit).map((r) => r.customer_id);
+    if (pageIds.length === 0) {
+      return { customers: [], total };
+    }
     const rows = await prisma.customer.findMany({
-      where: { customerId: { in: matchedIds } },
+      where: { customerId: { in: pageIds } },
       include: CUSTOMER_INCLUDE,
       orderBy: { customerId: 'asc' },
     });
-    return { customers: rows.map(toCustomerDTO), total: matchedIds.length };
+    return { customers: rows.map(toCustomerDTO), total };
   }
 
   const [rows, total] = await Promise.all([

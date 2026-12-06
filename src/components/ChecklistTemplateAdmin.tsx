@@ -180,18 +180,18 @@ export const ChecklistTemplateAdmin: React.FC = () => {
   );
 
   return (
-    <div className="bg-white rounded-2xl border border-[#E8DFEA] p-6 space-y-5 shadow-sm">
+    <div className="bg-white rounded-[8px] border border-[#E2E8F0] p-6 space-y-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-lg font-bold text-[#302936]">Checklist Template Administration</h3>
-          <p className="text-xs text-[#77717D]">
+          <h3 className="text-lg font-bold text-[#0F172A]">Checklist Template Administration</h3>
+          <p className="text-xs text-[#475569]">
             Configure department checklists by garment category. Existing order checklists remain historically intact.
           </p>
         </div>
         <select
           value={deptFilter}
           onChange={(e) => setDeptFilter(e.target.value)}
-          className="px-3 py-1.5 text-xs bg-white border border-[#E8DFEA] rounded-lg"
+          className="px-3 py-1.5 text-xs bg-white border border-[#E2E8F0] rounded-lg"
         >
           <option value="ALL">All Departments</option>
           {DEPARTMENTS.map((d) => (
@@ -200,20 +200,20 @@ export const ChecklistTemplateAdmin: React.FC = () => {
         </select>
       </div>
 
-      <form onSubmit={handleCreate} className="space-y-3 bg-[#F5F1F7] p-4 rounded-xl border border-[#E8DFEA]">
+      <form onSubmit={handleCreate} className="space-y-3 bg-[#F8FAFC] p-4 rounded-[8px] border border-[#E2E8F0]">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="Template name (e.g. Standard Cutting)"
-            className="px-3 py-2 text-sm bg-white border border-[#E8DFEA] rounded-lg"
+            className="px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg"
             required
           />
           <select
             value={department}
             onChange={(e) => setDepartment(e.target.value)}
-            className="px-3 py-2 text-sm bg-white border border-[#E8DFEA] rounded-lg"
+            className="px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg"
           >
             {DEPARTMENTS.map((d) => (
               <option key={d} value={d}>
@@ -224,7 +224,7 @@ export const ChecklistTemplateAdmin: React.FC = () => {
           <button
             type="submit"
             disabled={saving}
-            className="px-4 py-2 bg-[#70416F] hover:bg-[#40233F] text-white text-sm font-semibold rounded-lg inline-flex items-center justify-center gap-2 cursor-pointer"
+            className="px-4 py-2 bg-[#1E293B] hover:bg-[#0F172A] text-white text-sm font-semibold rounded-lg inline-flex items-center justify-center gap-2 cursor-pointer"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
             <span>Create Template</span>
@@ -233,19 +233,19 @@ export const ChecklistTemplateAdmin: React.FC = () => {
 
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-semibold text-[#302936]">Applicable Garment Categories</span>
+            <span className="font-semibold text-[#0F172A]">Applicable Garment Categories</span>
             <div className="space-x-2">
               <button
                 type="button"
                 onClick={() => setSelectedCategories(GARMENT_CATEGORIES)}
-                className="text-[#70416F] font-semibold hover:underline cursor-pointer"
+                className="text-[#1E293B] font-semibold hover:underline cursor-pointer"
               >
                 Select All
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedCategories([])}
-                className="text-[#77717D] hover:underline cursor-pointer"
+                className="text-[#475569] hover:underline cursor-pointer"
               >
                 Clear
               </button>
@@ -259,10 +259,10 @@ export const ChecklistTemplateAdmin: React.FC = () => {
                   key={cat}
                   type="button"
                   onClick={() => toggleCategory(cat)}
-                  className={`px-2.5 py-1 rounded-full text-xs font-semibold border cursor-pointer transition-colors ${
+                  className={`px-2.5 py-1 rounded-[6px] text-xs font-semibold border cursor-pointer transition-colors ${
                     checked
-                      ? 'bg-[#70416F] text-white border-[#70416F]'
-                      : 'bg-white text-[#302936] border-[#E8DFEA] hover:bg-[#F0E8F2]'
+                      ? 'bg-[#1E293B] text-white border-[#1E293B]'
+                      : 'bg-white text-[#0F172A] border-[#E2E8F0] hover:bg-[#F0E8F2]'
                   }`}
                 >
                   {cat}
@@ -277,29 +277,29 @@ export const ChecklistTemplateAdmin: React.FC = () => {
           onChange={(e) => setTaskInput(e.target.value)}
           placeholder="Enter one task per line..."
           rows={3}
-          className="w-full px-3 py-2 text-sm bg-white border border-[#E8DFEA] rounded-lg"
+          className="w-full px-3 py-2 text-sm bg-white border border-[#E2E8F0] rounded-lg"
         />
       </form>
 
       {loading ? (
-        <div className="text-sm text-[#77717D] flex items-center gap-2">
+        <div className="text-sm text-[#475569] flex items-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin" /> Loading templates...
         </div>
       ) : visibleTemplates.length === 0 ? (
-        <p className="text-sm text-[#77717D]">No custom checklist templates found.</p>
+        <p className="text-sm text-[#475569]">No custom checklist templates found.</p>
       ) : (
         <div className="space-y-3">
           {visibleTemplates.map((tpl) => (
-            <div key={tpl.templateId} className="border border-[#E8DFEA] rounded-xl p-4 space-y-3">
+            <div key={tpl.templateId} className="border border-[#E2E8F0] rounded-[8px] p-4 space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-bold text-sm text-[#302936]">{tpl.name}</span>
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F0E8F2] text-[#70416F]">
+                  <span className="font-bold text-sm text-[#0F172A]">{tpl.name}</span>
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#F0E8F2] text-[#1E293B]">
                     {tpl.department}
                   </span>
-                  <span className="text-[11px] text-[#77717D]">v{tpl.version}</span>
+                  <span className="text-[11px] text-[#475569]">v{tpl.version}</span>
                   {tpl.garmentCategories?.map((c) => (
-                    <span key={c} className="text-[10px] px-2 py-0.5 rounded-full bg-[#F5F1F7] border border-[#E8DFEA] text-[#302936]">
+                    <span key={c} className="text-[10px] px-2 py-0.5 rounded-[5px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A]">
                       {c}
                     </span>
                   ))}
@@ -329,11 +329,11 @@ export const ChecklistTemplateAdmin: React.FC = () => {
               </div>
 
               {tpl.tasks.length > 0 && (
-                <div className="divide-y divide-[#E8DFEA] border border-[#E8DFEA] rounded-lg bg-[#F5F1F7]/40">
+                <div className="divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-lg bg-[#F8FAFC]/40">
                   {tpl.tasks.map((task, idx) => (
                     <div key={`${task.taskId}-${idx}`} className="px-3 py-1.5 flex items-center justify-between text-xs">
-                      <span className="text-[#302936] font-medium">
-                        <span className="text-[#77717D] mr-2">{idx + 1}.</span>
+                      <span className="text-[#0F172A] font-medium">
+                        <span className="text-[#475569] mr-2">{idx + 1}.</span>
                         {task.title}
                       </span>
                       <div className="flex items-center gap-1">

@@ -29,7 +29,7 @@ export function buildNeckHeightGuideSVG(): string {
       : '';
   const imgUrl = `${origin}${NECK_HEIGHT_GUIDE_URL}`;
 
-  return `<div style="width:100%;display:flex;justify-content:center;background:#FFFFFF;border-top:1px solid #E3DBD0;padding-top:6px;margin-top:6px;">
+  return `<div style="width:100%;display:flex;justify-content:center;background:#FFFFFF;border-top:1px solid #E8E4DC;padding-top:6px;margin-top:6px;">
   <img
     src="${imgUrl}"
     alt="FRONT NECK HEIGHT (20) and BACK NECK HEIGHT (21) Measurement Guide"
@@ -76,7 +76,7 @@ export const LongDressIllustration: React.FC<LongDressIllustrationProps> = ({
 
   return (
     <div
-      className="bg-white rounded-2xl border border-[#E7E5E4] p-2 sm:p-3 shadow-xs flex flex-col items-center gap-2"
+      className="bg-white rounded-[8px] border border-[#E8E4DC] p-2 sm:p-3 shadow-xs flex flex-col items-center gap-2"
       data-active-code={code || undefined}
     >
       <img
@@ -90,9 +90,9 @@ export const LongDressIllustration: React.FC<LongDressIllustrationProps> = ({
         dangerouslySetInnerHTML={{ __html: buildNeckHeightGuideSVG() }}
       />
       {code && (
-        <div className="mt-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#7B1113]/10 text-[#7B1113] text-xs font-bold">
+        <div className="mt-1 inline-flex items-center gap-1.5 px-3 py-1 rounded-[5px] bg-[#171717]/10 text-[#171717] text-xs font-bold">
           <span>Active Reference:</span>
-          <span className="px-1.5 py-0.5 rounded bg-[#7B1113] text-white font-black">{code}</span>
+          <span className="px-1.5 py-0.5 rounded bg-[#171717] text-white font-black">{code}</span>
         </div>
       )}
     </div>

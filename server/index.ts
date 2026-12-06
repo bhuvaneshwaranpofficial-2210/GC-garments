@@ -23,6 +23,20 @@ import { createErpRouter } from './routes/erpRoutes';
 import { createCmsRouter } from './routes/cmsRoutes';
 import { createCommerceRouter } from './routes/commerceRoutes';
 import { createCommerceOpsRouter } from './routes/commerceOpsRoutes';
+import { createCommerceAuthRouter } from './routes/commerceAuthRoutes';
+import { createSeoGrowthRouter } from './routes/seoGrowthRoutes';
+import { createReadyToWearRouter } from './routes/readyToWearRoutes';
+import { createTailoringWorkflowRouter } from './routes/tailoringWorkflowRoutes';
+import { createProductionWorkflowRouter } from './routes/productionWorkflowRoutes';
+import { createErpAnalyticsRouter } from './routes/erpAnalyticsRoutes';
+import { createSessionRouter } from './routes/sessionRoutes';
+import { registerCustomerImportRoutes } from './routes/customerImportRoutes';
+import { registerTailorWageRoutes } from './routes/tailorWageRoutes';
+import { ensureAuthSessionsTable } from './services/authSessionService';
+import { invalidatePublicCache } from './services/publicCacheService';
+import { startSprint3Scheduler } from './services/prioritySchedulerService';
+import { createCustomerAuthCheckoutRouter } from './routes/customerAuthCheckoutRoutes';
+import { traceIdMiddleware, centralErrorHandler } from './middleware/errorHandler';
 import { createMediaRouter, createLegacyMediaFallbackHandler } from './routes/mediaRoutes';
 import {
   getPermanentRedirectTarget,
@@ -32,8 +46,8 @@ import {
   generateMcpServerCard,
   serveSpaWithSeo,
 } from './services/seoService';
-import { syncProductionJobsForOrder } from './services/productionJobService';
-import { validateAndPrepareOrderMutation } from './services/orderMutationService';
+import { syncProductionJobsForOrder, syncProductionJobProgressFromOrder } from './services/productionJobService';
+import { normalizeCuttingOrderType, validateAndPrepareOrderMutation } from './services/orderMutationService';
 import {
   listCustomers,
   findCustomerById,
@@ -48,6 +62,7 @@ import {
   findOrderByIdempotencyKey,
   allocateNextBillNumber,
   upsertOrderRecord,
+  updateOrderCuttingTypeRecord,
   deleteOrderRecord,
 } from './repositories/orderRepository';
 
@@ -174,11 +189,35 @@ app.use('/api', (req: Request, res: Response, next) => {
   next();
 });
 
+app.use(traceIdMiddleware);
+app.use('/api', (req: Request, res: Response, next) => {
+  if (
+    ['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) &&
+    /\/(cms|site-content|storefront|catalog|catalogue|products|media|categories|collections|editorial|editorials|homepage|banners|faqs|policies|tailoring)/.test(
+      req.path
+    )
+  ) {
+    res.on('finish', () => {
+      if (res.statusCode >= 200 && res.statusCode < 400) invalidatePublicCache();
+    });
+  }
+  next();
+});
 app.use('/api/media', createMediaRouter(() => isDatabaseReady()));
+app.use('/api', createCustomerAuthCheckoutRouter(() => isDatabaseReady()));
 app.use('/api', createErpRouter(() => isDatabaseReady()));
 app.use('/api', createCmsRouter(() => isDatabaseReady()));
+app.use('/api', createCommerceAuthRouter(() => isDatabaseReady()));
 app.use('/api', createCommerceRouter(() => isDatabaseReady()));
 app.use('/api', createCommerceOpsRouter(() => isDatabaseReady()));
+app.use('/api', createSeoGrowthRouter(() => isDatabaseReady()));
+app.use('/api', createReadyToWearRouter(() => isDatabaseReady()));
+app.use('/api', createTailoringWorkflowRouter(() => isDatabaseReady()));
+app.use('/api', createProductionWorkflowRouter(() => isDatabaseReady()));
+app.use('/api', createErpAnalyticsRouter(() => isDatabaseReady()));
+app.use('/api', createSessionRouter(() => isDatabaseReady()));
+registerCustomerImportRoutes(app, () => isDatabaseReady());
+registerTailorWageRoutes(app, () => isDatabaseReady());
 app.get(/^\/(assets\/fashion|images)\/.+/, createLegacyMediaFallbackHandler(() => isDatabaseReady()));
 
 // Initialize Prisma MariaDB/MySQL connection
@@ -192,7 +231,9 @@ async function initDatabase() {
   }
 
   try {
+    assertProductionAuthSafety();
     await connectToDatabase();
+    await ensureAuthSessionsTable();
     await seedCoreRbacAndDefaults();
 
     const prisma = getPrisma();
@@ -364,7 +405,7 @@ app.get('/api/orders', requireAuth, requireStaff, requirePermission('read'), asy
 
   try {
     const prisma = getPrisma();
-    const { q, status, branchId, orderSource, fromDate, toDate } = req.query;
+    const { q, status, branchId, orderSource, cuttingOrderType, fromDate, toDate } = req.query;
     const where: any = {};
     const allowedBranches = getAllowedBranchIds(req.user!);
     if (allowedBranches) {
@@ -387,6 +428,15 @@ app.get('/api/orders', requireAuth, requireStaff, requirePermission('read'), asy
       where.orderSource = orderSource;
     }
 
+    if (cuttingOrderType && typeof cuttingOrderType === 'string') {
+      const normalizedFilter = cuttingOrderType.trim().toUpperCase();
+      if (normalizedFilter === 'BLOUSE' || normalizedFilter === 'KURTHI') {
+        where.cuttingOrderType = normalizedFilter;
+      } else if (normalizedFilter === 'UNCLASSIFIED') {
+        where.cuttingOrderType = null;
+      }
+    }
+
     if (fromDate && typeof fromDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fromDate)) {
       where.orderDateStr = { ...(where.orderDateStr || {}), gte: fromDate };
     }
@@ -395,16 +445,27 @@ app.get('/api/orders', requireAuth, requireStaff, requirePermission('read'), asy
     }
 
     if (q && typeof q === 'string' && q.trim()) {
-      const search = q.trim();
-      where.OR = [
-        { id: { contains: search } },
-        { serialNumber: { contains: search } },
-        { billNumber: { contains: search } },
-        { customerNameSnap: { contains: search } },
-        { customerPhoneSnap: { contains: search } },
-        { rawCustomerId: { contains: search } },
-        { oldRNo: { contains: search } },
-      ];
+      const pattern = `%${q.trim()}%`;
+      const matched = await prisma.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM orders
+        WHERE id COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+           OR serial_number COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+           OR bill_number COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+           OR customer_name_snap COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+           OR customer_phone_snap COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+           OR raw_customer_id COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+           OR old_r_no COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+           OR COALESCE(CAST(cutting_order_type AS CHAR), '') COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+      `;
+      if (matched.length === 0) {
+        if (req.query.page) {
+          const page = Math.max(1, parseInt(String(req.query.page), 10) || 1);
+          const limit = Math.min(100, Math.max(1, parseInt(String(req.query.limit || '25'), 10) || 25));
+          return res.json({ data: [], page, limit, total: 0, totalPages: 0 });
+        }
+        return res.json([]);
+      }
+      where.id = { in: matched.map((r) => r.id) };
     }
 
     if (req.query.page) {
@@ -629,8 +690,27 @@ app.put('/api/orders/:id', requireAuth, requireStaff, requirePermission('update'
       return res.status(403).json({ error: 'Forbidden: Order belongs to another branch' });
     }
 
+    const expectedUpdatedAt = String(
+      req.body?.expectedUpdatedAt || req.headers['x-expected-updated-at'] || ''
+    ).trim();
+    if (expectedUpdatedAt && existing.updatedAt) {
+      const expectedMs = Date.parse(expectedUpdatedAt);
+      const actualMs = new Date(existing.updatedAt).getTime();
+      if (Number.isFinite(expectedMs) && Number.isFinite(actualMs) && Math.abs(actualMs - expectedMs) > 1000) {
+        return res.status(409).json({
+          error: 'Order was updated by another user or device. Please refresh to load the latest data before saving.',
+          code: 'ORDER_CONFLICT',
+          latestUpdatedAt: existing.updatedAt,
+          latestOrder: existing,
+        });
+      }
+    }
+
+    const payloadBody = { ...(req.body || {}) };
+    delete payloadBody.expectedUpdatedAt;
+
     const actor = req.user?.username || 'STAFF';
-    const check = validateAndPrepareOrderMutation({ ...req.body, id: req.params.id }, existing as any, actor);
+    const check = validateAndPrepareOrderMutation({ ...payloadBody, id: req.params.id }, existing as any, actor);
     if (!check.valid || !check.sanitizedOrder) {
       return res.status(400).json({ error: check.error || 'Invalid order update' });
     }
@@ -647,9 +727,58 @@ app.put('/api/orders/:id', requireAuth, requireStaff, requirePermission('update'
     if (!updated) {
       return res.status(404).json({ error: 'Order not found' });
     }
+    await syncProductionJobProgressFromOrder(updated as any).catch((err) => {
+      console.error('[PUT /api/orders/:id] ProductionJob sync warning:', err);
+    });
     res.json(updated);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+app.patch('/api/orders/:id/cutting-type', requireAuth, requireStaff, requirePermission('update'), async (req: AuthenticatedRequest, res: Response) => {
+  if (!isDatabaseReady()) {
+    return res.status(503).json({ error: 'Database disconnected. Classification update failed.' });
+  }
+
+  try {
+    const id = String(req.params.id || '').trim();
+    const typeCheck = normalizeCuttingOrderType(req.body?.cuttingOrderType);
+    if (!typeCheck.ok || !typeCheck.value) {
+      return res.status(400).json({ error: 'cuttingOrderType must be BLOUSE or KURTHI.' });
+    }
+
+    const existing = await findOrderById(id);
+    if (!existing) {
+      return res.status(404).json({ error: 'Order not found' });
+    }
+    if (!canAccessBranch(req.user!, existing.branchId || 'BR-001')) {
+      return res.status(403).json({ error: 'Forbidden: Order belongs to another branch' });
+    }
+
+    const existingType = existing.cuttingOrderType === 'BLOUSE' || existing.cuttingOrderType === 'KURTHI'
+      ? existing.cuttingOrderType
+      : null;
+    const reason = String(req.body?.reason || '').trim();
+    const confirmed = req.body?.confirmed === true;
+
+    if (existingType && existingType !== typeCheck.value) {
+      if (!confirmed || !reason) {
+        return res.status(400).json({
+          error: 'Changing an already classified order requires explicit confirmation and a reason.',
+        });
+      }
+    }
+
+    const actor = req.user?.username || 'STAFF';
+    const role = req.user?.role || 'STAFF';
+    const updated = await updateOrderCuttingTypeRecord(id, typeCheck.value, actor, role, reason);
+    if (!updated) {
+      return res.status(404).json({ error: 'Order not found' });
+    }
+    return res.json(updated);
+  } catch (error: any) {
+    return res.status(500).json({ error: error.message });
   }
 });
 
@@ -695,15 +824,25 @@ app.get('/api/customers/search', requireAuth, requireStaff, requirePermission('r
       return res.json(recent.map(toOrderDTO));
     }
 
-    where.OR = [
-      { customerNameSnap: { contains: query } },
-      { customerPhoneSnap: { contains: query } },
-      { rawCustomerId: { contains: query } },
-      { oldRNo: { contains: query } },
-      { id: { contains: query } },
-    ];
+    const pattern = `%${query}%`;
+    const matchedOrderRows = await prisma.$queryRaw<Array<{ id: string }>>`
+      SELECT o.id
+      FROM orders o
+      WHERE o.customer_name_snap COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+        OR o.customer_phone_snap COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+        OR o.raw_customer_id COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+        OR o.old_r_no COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+        OR o.id COLLATE utf8mb4_unicode_ci LIKE ${pattern}
+      ORDER BY o.updated_at DESC
+      LIMIT 250
+    `;
+    const orderIds = matchedOrderRows.map((r) => r.id);
+    if (orderIds.length === 0) return res.json([]);
     const matches = await prisma.order.findMany({
-      where,
+      where: {
+        id: { in: orderIds },
+        ...(allowedBranches ? { branchId: { in: allowedBranches } } : {}),
+      },
       include: ORDER_INCLUDE,
       orderBy: { updatedAt: 'desc' },
       take: 100,
@@ -1233,8 +1372,11 @@ app.use(async (req: Request, res: Response, next) => {
   next();
 });
 
+app.use(centralErrorHandler);
+
 if (process.env.NODE_ENV !== 'test') {
   const server = app.listen(PORT, '0.0.0.0', () => {
+    startSprint3Scheduler();
     console.log(`====================================================`);
     console.log(`GIRIRAJ GARMENTS ERP BACKEND SERVER (PRISMA + MARIADB)`);
     console.log(`Listening on http://0.0.0.0:${PORT}`);

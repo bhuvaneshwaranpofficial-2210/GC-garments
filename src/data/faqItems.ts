@@ -40,4 +40,24 @@ export const GCG_FAQ_ITEMS: FaqEntry[] = [
     q: 'What are the payment and delivery policies?',
     a: 'Orders support advance confirmation with transparent balance tracking prior to store pickup or dispatch. Each garment undergoes quality inspection before handover.',
   },
+  {
+    q: 'Can I order a saree with custom blouse stitching together?',
+    a: 'Yes. Many Giriraj City Garments sarees can be paired with custom blouse tailoring. Select your preferred saree and choose Guided Custom Tailoring to specify neckline, sleeve length, padding, and lining.',
+  },
+  {
+    q: 'What is the difference between Ready-to-Ship and Made-to-Order garments?',
+    a: 'Ready-to-Ship styles are pre-crafted in standard boutique sizes for faster dispatch, while Made-to-Order garments are cut and stitched specifically to your selected measurements and styling notes.',
+  },
+  {
+    q: 'How should I choose between standard sizes and custom measurements for Kurthis and Anarkalis?',
+    a: 'If you fall between standard sizes or prefer tailored bust, waist, hip, and length proportions, choose Made-to-Order custom fit and submit your exact measurements in inches or centimetres.',
+  },
+  {
+    q: 'Do you offer festive, bridal trousseau, and group bulk stitching?',
+    a: 'Yes. Brides, families, and boutiques can request coordinated festive sets, bridal blouse ensembles, and uniform ethnic wear through our Bridal & Bulk Enquiry page.',
+  },
+  {
+    q: 'How do I care for handloom silk sarees, organza dupattas, and embroidered Anarkalis?',
+    a: 'We recommend dry cleaning for silk sarees, zari-embroidered blouses, and heavy festive anarkalis, storing garments in breathable cotton covers away from direct sunlight.',
+  },
 ];

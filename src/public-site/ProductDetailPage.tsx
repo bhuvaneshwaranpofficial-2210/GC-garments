@@ -7,6 +7,10 @@ import {
   ChevronDown,
   ChevronUp,
   ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  ChevronLeft,
+  ChevronRight,
   X,
   Check,
   Scissors,
@@ -15,6 +19,7 @@ import {
   Mail,
   MessageCircle,
   Truck,
+  Star,
 } from 'lucide-react';
 import type { CatalogItem } from './ShopPage';
 import { ProductCard } from './ProductCard';
@@ -46,6 +51,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const [loading, setLoading] = useState(true);
   const [activeImage, setActiveImage] = useState('');
   const [zoomOpen, setZoomOpen] = useState(false);
+  const [zoomScale, setZoomScale] = useState(1);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
   const [quantity, setQuantity] = useState(1);
@@ -55,11 +61,21 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const [reviews, setReviews] = useState<any[]>([]);
   const [avgRating, setAvgRating] = useState<number>(0);
   const [reviewRating, setReviewRating] = useState<number>(5);
+  const [hoverRating, setHoverRating] = useState<number>(0);
   const [reviewTitle, setReviewTitle] = useState('');
   const [reviewComment, setReviewComment] = useState('');
   const [reviewMsg, setReviewMsg] = useState<string | null>(null);
   const [pincode, setPincode] = useState('');
-  const [pincodeChecked, setPincodeChecked] = useState(false);
+  const [pincodeResult, setPincodeResult] = useState<{
+    serviceable: boolean;
+    message: string;
+    area?: string;
+    city?: string;
+    state?: string;
+    codAvailable?: boolean;
+    estimatedDays?: string;
+  } | null>(null);
+  const [checkingPincode, setCheckingPincode] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -202,7 +218,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
   if (loading) {
     return (
-      <div className="max-w-[1280px] mx-auto px-5 py-20 text-center text-sm text-[#625C57]">
+      <div className="max-w-[1280px] mx-auto px-5 py-20 text-center text-sm text-[#777777]">
         Loading product details...
       </div>
     );
@@ -211,8 +227,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   if (!product) {
     return (
       <div className="max-w-[1280px] mx-auto px-5 py-20 text-center space-y-4">
-        <h1 className="font-luxury-serif text-3xl text-[#292625]">Product Unavailable</h1>
-        <p className="text-sm text-[#625C57]">This product may have been unpublished or moved.</p>
+        <h1 className="font-luxury-serif text-3xl text-[#242424]">Product Unavailable</h1>
+        <p className="text-sm text-[#777777]">This product may have been unpublished or moved.</p>
         <button type="button" onClick={onBackToShop} className="btn-luxury-primary cursor-pointer">
           Back to Collections
         </button>
@@ -231,12 +247,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   const variants = product.variants || [];
   const activeVariant = variants[selectedVariantIdx];
   const unitPrice = Number(product.price || 0) + Number(activeVariant?.priceAdjustment || 0);
-  const isOutOfStock = activeVariant ? activeVariant.stock <= 0 : false;
+  const isOutOfStock = product.availability === 'OUT_OF_STOCK' || (activeVariant ? activeVariant.stock <= 0 : false);
+  const isCustomQuote = unitPrice <= 0;
   const variantNote = activeVariant ? `Size: ${activeVariant.size} · Color: ${activeVariant.color}` : '';
   const isWishlisted = wishlist.includes(product.id);
 
   const handleAdd = () => {
-    if (isOutOfStock) return;
+    if (isOutOfStock || isCustomQuote) return;
     onAddToCart({ ...product, price: unitPrice }, variantNote, quantity);
     setAddedFeedback(true);
     setTimeout(() => setAddedFeedback(false), 1800);
@@ -247,110 +264,150 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       <button
         type="button"
         onClick={onBackToShop}
-        className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#571B2A] mb-6 cursor-pointer"
+        className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[#171717] mb-6 cursor-pointer"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>Back to {product.category}</span>
       </button>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-        {/* Gallery (Aza-inspired 2-column editorial grid when multiple images exist) */}
+        {/* Gallery: Vertical thumbnails on the left + Large main image on the right */}
         <div className="lg:col-span-7 space-y-4">
-          {galleryImages.length > 1 ? (
-            <div className="grid grid-cols-2 gap-3">
-              {galleryImages.map((url, idx) => (
-                <div
-                  key={`${url}-${idx}`}
-                  onClick={() => {
-                    setActiveImage(url);
-                    setZoomOpen(true);
-                  }}
-                  className="relative aspect-[3/4] bg-[#DED5CA]/30 border border-[#DED5CA] overflow-hidden cursor-zoom-in group"
-                >
-                  <img
-                    src={url}
-                    alt={`${product.name} view ${idx + 1}`}
-                    loading={idx > 1 ? 'lazy' : 'eager'}
-                    className="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300"
-                  />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="relative aspect-[3/4] bg-[#DED5CA]/30 border border-[#DED5CA] overflow-hidden">
-              {activeImage ? (
+          <div className="flex flex-col-reverse sm:flex-row gap-3.5 items-start">
+            {galleryImages.length > 1 && (
+              <div className="flex sm:flex-col gap-2.5 w-full sm:w-20 md:w-24 overflow-x-auto sm:overflow-y-auto sm:max-h-[640px] shrink-0 pb-1 sm:pb-0">
+                {galleryImages.map((url, idx) => {
+                  const isSelected = (activeImage || galleryImages[0]) === url;
+                  return (
+                    <button
+                      key={`${url}-${idx}`}
+                      type="button"
+                      onClick={() => setActiveImage(url)}
+                      aria-label={`View image ${idx + 1}`}
+                      className={`relative w-16 sm:w-full aspect-[3/4] shrink-0 bg-[#E8E4DC]/30 overflow-hidden cursor-pointer transition-all ${
+                        isSelected
+                          ? 'border-2 border-[#171717] ring-2 ring-[#171717]/25'
+                          : 'border border-[#E8E4DC] opacity-75 hover:opacity-100 hover:border-[#171717]/60'
+                      }`}
+                    >
+                      <img
+                        src={url}
+                        alt={`${product.name} thumbnail ${idx + 1}`}
+                        loading={idx > 2 ? 'lazy' : 'eager'}
+                        onError={(e) => {
+                          const target = e.currentTarget;
+                          if (!target.dataset.fallbackApplied) {
+                            target.dataset.fallbackApplied = '1';
+                            target.src = '/assets/fashion/hero/hero-fashion-group-4k.webp';
+                          }
+                        }}
+                        className="w-full h-full object-cover object-top"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div
+              onClick={() => {
+                if (activeImage || galleryImages[0]) {
+                  if (!activeImage && galleryImages[0]) setActiveImage(galleryImages[0]);
+                  setZoomScale(1);
+                  setZoomOpen(true);
+                }
+              }}
+              className="flex-1 w-full relative aspect-[3/4] max-h-[660px] bg-[#E8E4DC]/30 border border-[#E8E4DC] overflow-hidden cursor-zoom-in group"
+            >
+              {activeImage || galleryImages[0] ? (
                 <img
-                  src={activeImage}
+                  src={activeImage || galleryImages[0]}
                   alt={product.name}
-                  onClick={() => setZoomOpen(true)}
-                  className="w-full h-full object-cover object-top cursor-zoom-in"
+                  onError={(e) => {
+                    const target = e.currentTarget;
+                    if (!target.dataset.fallbackApplied) {
+                      target.dataset.fallbackApplied = '1';
+                      target.src =
+                        'data:image/svg+xml;utf8,' +
+                        encodeURIComponent(
+                          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800"><rect width="600" height="800" fill="#F7F5EF"/><rect x="24" y="24" width="552" height="752" fill="none" stroke="#C8B88A" stroke-width="2"/><text x="300" y="385" text-anchor="middle" font-family="Georgia,serif" font-size="24" fill="#242424" letter-spacing="4">GIRIRAJ CITY GARMENTS</text><text x="300" y="420" text-anchor="middle" font-family="Georgia,serif" font-size="14" fill="#777777" letter-spacing="2">BESPOKE COUTURE PREVIEW UNAVAILABLE</text></svg>'
+                        );
+                    }
+                  }}
+                  className="w-full h-full object-cover object-top group-hover:scale-[1.02] transition-transform duration-300"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-sm text-[#625C57]">
+                <div className="w-full h-full flex items-center justify-center text-base text-[#777777]">
                   No Image Available
                 </div>
               )}
-              {activeImage && (
+              {(activeImage || galleryImages[0]) && (
                 <button
                   type="button"
-                  onClick={() => setZoomOpen(true)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!activeImage && galleryImages[0]) setActiveImage(galleryImages[0]);
+                    setZoomScale(1);
+                    setZoomOpen(true);
+                  }}
                   aria-label="Zoom image"
-                  className="absolute bottom-3 right-3 p-2.5 bg-white/90 border border-[#DED5CA] text-[#292625] hover:text-[#571B2A] cursor-pointer"
+                  className="absolute bottom-3.5 right-3.5 px-3 py-2 bg-white/95 border border-[#E8E4DC] text-[#242424] hover:text-[#171717] text-xs font-semibold flex items-center gap-1.5 shadow-sm cursor-pointer"
                 >
                   <ZoomIn className="w-4 h-4" />
+                  <span>Click to Zoom</span>
                 </button>
               )}
             </div>
-          )}
-          <p className="text-[11px] uppercase tracking-[0.16em] text-[#625C57]">
+          </div>
+          <p className="text-xs sm:text-sm uppercase tracking-[0.14em] text-[#777777]">
             Home / New Arrivals / {product.category} / {product.name}
           </p>
         </div>
 
-        {/* Product Info (Aza-inspired sticky right panel) */}
+        {/* Product Info (Sticky right panel with larger readable typography) */}
         <div className="lg:col-span-5 lg:sticky lg:top-20 h-fit space-y-5">
-          <div className="border-b border-[#DED5CA] pb-4 space-y-2">
+          <div className="border-b border-[#E8E4DC] pb-4 space-y-2.5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] uppercase tracking-[0.18em] text-[#571B2A] font-semibold">
+              <span className="text-xs sm:text-sm uppercase tracking-[0.18em] text-[#171717] font-semibold">
                 {product.category}
               </span>
-              <span className="text-[11px] text-[#625C57] tabular-nums">
+              <span className="text-xs sm:text-sm text-[#777777] tabular-nums">
                 {product.sku ? `Item ID: ${product.sku}` : ''}
               </span>
             </div>
-            <h1 className="font-luxury-serif text-2xl sm:text-3xl text-[#292625] leading-snug">
+            <h1 className="font-luxury-serif text-3xl sm:text-4xl text-[#242424] leading-snug">
               {product.name}
             </h1>
-            <div className="flex items-baseline gap-2.5 pt-1">
-              <span className="text-2xl font-bold text-[#292625] tabular-nums">
+            <div className="flex items-baseline gap-3 pt-1">
+              <span className="text-3xl sm:text-4xl font-bold text-[#242424] tabular-nums">
                 {unitPrice > 0 ? `₹${unitPrice.toLocaleString('en-IN')}` : 'Custom Quote'}
               </span>
               {product.mrp && product.mrp > unitPrice && unitPrice > 0 && (
                 <>
-                  <span className="text-sm text-[#625C57] line-through tabular-nums">
+                  <span className="text-base text-[#777777] line-through tabular-nums">
                     ₹{product.mrp.toLocaleString('en-IN')}
                   </span>
-                  <span className="text-xs font-bold text-emerald-700">
+                  <span className="text-sm font-bold text-[#171717]">
                     {Math.round(((product.mrp - unitPrice) / product.mrp) * 100)}% OFF
                   </span>
                 </>
               )}
             </div>
-            <p className="text-[11px] text-[#625C57]">Inclusive of all taxes</p>
+            <p className="text-sm text-[#777777]">Inclusive of all taxes</p>
           </div>
 
           {/* Bespoke Design Studio / Custom Fit Banner Card */}
           {product.customizable && (
-            <div className="border border-[#DED5CA] bg-[#F8F5EF]/70 p-3.5 rounded-sm flex items-center justify-between gap-3">
+            <div className="border border-[#E8E4DC] bg-[#F7F5EF]/70 p-4 rounded-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-sm bg-white border border-[#DED5CA] flex items-center justify-center text-[#571B2A] shrink-0">
-                  <Scissors className="w-4 h-4" />
+                <div className="w-11 h-11 rounded-sm bg-white border border-[#E8E4DC] flex items-center justify-center text-[#171717] shrink-0">
+                  <Scissors className="w-5 h-5" />
                 </div>
                 <div className="min-w-0">
-                  <span className="inline-block text-[10px] font-bold uppercase tracking-wider text-emerald-700">
+                  <span className="inline-block text-xs font-bold uppercase tracking-wider text-[#171717]">
                     Bespoke Atelier
                   </span>
-                  <p className="text-xs text-[#292625] font-medium truncate">
+                  <p className="text-sm text-[#242424] font-medium truncate">
                     Customize neckline, sleeves &amp; fit
                   </p>
                 </div>
@@ -358,7 +415,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               <button
                 type="button"
                 onClick={onCustomizeInStudio}
-                className="px-3.5 py-1.5 bg-white border border-[#292625] hover:border-[#571B2A] text-[#292625] hover:text-[#571B2A] text-xs font-semibold rounded-sm shrink-0 cursor-pointer transition-colors"
+                className="w-full sm:w-auto px-4 py-2 bg-white border border-[#242424] hover:border-[#171717] text-[#242424] hover:text-[#171717] text-sm font-semibold rounded-sm shrink-0 cursor-pointer transition-colors text-center"
               >
                 Book Custom Fit
               </button>
@@ -369,15 +426,15 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           {variants.length > 0 && (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[#292625]">
+                <span className="text-sm font-bold text-[#242424]">
                   Select Size
                 </span>
                 <button
                   type="button"
                   onClick={() => setSizeGuideOpen(true)}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#571B2A] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#171717] hover:underline cursor-pointer"
                 >
-                  <Ruler className="w-3.5 h-3.5" />
+                  <Ruler className="w-4 h-4" />
                   <span>Size guide</span>
                 </button>
               </div>
@@ -390,12 +447,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                       type="button"
                       disabled={disabled}
                       onClick={() => setSelectedVariantIdx(idx)}
-                      className={`min-w-[44px] px-3.5 py-2 text-xs font-semibold border rounded-sm transition-colors ${
+                      className={`min-w-[48px] px-4 py-2 text-sm font-semibold border rounded-sm transition-colors ${
                         disabled
-                          ? 'border-[#E3DBD0] text-[#A8A29E] line-through cursor-not-allowed bg-[#F8F5EF]'
+                          ? 'border-[#E8E4DC] text-[#777777] line-through cursor-not-allowed bg-[#F7F5EF]'
                           : selectedVariantIdx === idx
-                          ? 'border-[#571B2A] bg-[#571B2A] text-white cursor-pointer'
-                          : 'border-[#DED5CA] bg-white text-[#292625] hover:border-[#571B2A] cursor-pointer'
+                          ? 'border-[#171717] bg-[#171717] text-white cursor-pointer'
+                          : 'border-[#E8E4DC] bg-white text-[#242424] hover:border-[#171717] cursor-pointer'
                       }`}
                     >
                       {v.size} {v.color && v.color !== 'Standard' ? `· ${v.color}` : ''}
@@ -409,104 +466,185 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           {/* Quantity & Dual Primary CTAs */}
           <div className="space-y-3 pt-1">
             <div className="flex items-center gap-3">
-              <span className="text-xs font-semibold text-[#625C57]">Qty</span>
-              <div className="flex items-center border border-[#DED5CA] bg-white rounded-sm">
+              <span className="text-sm font-semibold text-[#777777]">Qty</span>
+              <div className="flex items-center border border-[#E8E4DC] bg-white rounded-sm">
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  className="px-3 py-1.5 text-sm font-bold cursor-pointer"
+                  className="px-3.5 py-2 text-base font-bold cursor-pointer"
                 >
                   -
                 </button>
-                <span className="px-4 py-1.5 text-sm font-bold tabular-nums">{quantity}</span>
+                <span className="px-4 py-2 text-base font-bold tabular-nums">{quantity}</span>
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => q + 1)}
-                  className="px-3 py-1.5 text-sm font-bold cursor-pointer"
+                  className="px-3.5 py-2 text-base font-bold cursor-pointer"
                 >
                   +
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-              <button
-                type="button"
-                disabled={isOutOfStock}
-                onClick={handleAdd}
-                className="sm:col-span-6 py-3 px-4 bg-[#571B2A] hover:bg-[#3E111E] text-white text-xs font-bold uppercase tracking-wider rounded-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
-              >
-                {addedFeedback ? <Check className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4" />}
-                <span>{isOutOfStock ? 'Out of Stock' : addedFeedback ? 'Added' : 'Add To Cart'}</span>
-              </button>
-              <button
-                type="button"
-                disabled={isOutOfStock}
-                onClick={() => onBuyNow({ ...product, price: unitPrice }, variantNote, quantity)}
-                className="sm:col-span-4 py-3 px-4 bg-white border border-[#292625] hover:border-[#571B2A] text-[#292625] hover:text-[#571B2A] text-xs font-bold uppercase tracking-wider rounded-sm cursor-pointer disabled:opacity-50 transition-colors"
-              >
-                Buy Now
-              </button>
-              <button
-                type="button"
-                onClick={() => onToggleWishlist(product.id)}
-                aria-label="Toggle wishlist"
-                className={`sm:col-span-2 py-3 border rounded-sm flex items-center justify-center cursor-pointer ${
-                  isWishlisted ? 'border-[#571B2A] text-[#571B2A] bg-[#571B2A]/5' : 'border-[#DED5CA] text-[#625C57]'
-                }`}
-              >
-                <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#571B2A]' : ''}`} />
-              </button>
-            </div>
+            {isCustomQuote ? (
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => (onCustomizeInStudio ? onCustomizeInStudio() : onContactSupport?.())}
+                  className="sm:col-span-6 py-3.5 px-4 bg-[#171717] hover:bg-[#0D0D0D] text-white text-sm font-bold uppercase tracking-wider rounded-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                >
+                  <Scissors className="w-4 h-4" />
+                  <span>Book Custom Fit</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onContactSupport}
+                  className="sm:col-span-4 py-3.5 px-4 bg-white border border-[#242424] hover:border-[#171717] text-[#242424] hover:text-[#171717] text-sm font-bold uppercase tracking-wider rounded-sm cursor-pointer transition-colors"
+                >
+                  Request Quote
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onToggleWishlist(product.id)}
+                  aria-label="Toggle wishlist"
+                  className={`sm:col-span-2 py-3.5 border rounded-sm flex items-center justify-center cursor-pointer ${
+                    isWishlisted ? 'border-[#171717] text-[#171717] bg-[#171717]/5' : 'border-[#E8E4DC] text-[#777777]'
+                  }`}
+                >
+                  <Heart className={`w-5 h-5 ${isWishlisted ? 'fill-[#171717]' : ''}`} />
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                <button
+                  type="button"
+                  disabled={isOutOfStock}
+                  onClick={handleAdd}
+                  className="sm:col-span-6 py-3.5 px-4 bg-[#171717] hover:bg-[#0D0D0D] text-white text-sm font-bold uppercase tracking-wider rounded-sm flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 transition-colors"
+                >
+                  {addedFeedback ? <Check className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4" />}
+                  <span>{isOutOfStock ? 'Out of Stock' : addedFeedback ? 'Added' : 'Add To Cart'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={isOutOfStock}
+                  onClick={() => onBuyNow({ ...product, price: unitPrice }, variantNote, quantity)}
+                  className="sm:col-span-4 py-3.5 px-4 bg-white border border-[#242424] hover:border-[#171717] text-[#242424] hover:text-[#171717] text-sm font-bold uppercase tracking-wider rounded-sm cursor-pointer disabled:opacity-50 transition-colors"
+                >
+                  Buy Now
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onToggleWishlist(product.id)}
+                  aria-label="Toggle wishlist"
+                  className={`sm:col-span-2 py-3.5 border rounded-sm flex items-center justify-center cursor-pointer ${
+                    isWishlisted ? 'border-[#171717] text-[#171717] bg-[#171717]/5' : 'border-[#E8E4DC] text-[#777777]'
+                  }`}
+                >
+                  <Heart className={`w-5 h-5 ${isWishlisted ? 'fill-[#171717]' : ''}`} />
+                </button>
+              </div>
+            )}
           </div>
 
-          {/* Delivery Pincode Check */}
-          <div className="border border-[#DED5CA] bg-white rounded-sm p-3.5 space-y-2.5">
+          {/* Delivery Pincode Check (Real Serviceability API) */}
+          <div className="border border-[#E8E4DC] bg-white rounded-sm p-4 space-y-2.5">
             <form
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
-                if (/^\d{6}$/.test(pincode.trim())) setPincodeChecked(true);
+                const clean = pincode.trim();
+                if (!/^\d{6}$/.test(clean)) {
+                  setPincodeResult({ serviceable: false, message: 'Please enter a valid 6-digit PIN code.' });
+                  return;
+                }
+                setCheckingPincode(true);
+                try {
+                  const res = await fetch('/api/serviceability/check', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pinCode: clean }),
+                  });
+                  const data = await res.json();
+                  setPincodeResult({
+                    serviceable: Boolean(data.serviceable),
+                    message:
+                      data.message ||
+                      (data.serviceable
+                        ? 'Great! Delivery is available in your area.'
+                        : 'Sorry! We currently do not deliver to this PIN code.'),
+                    area: data.area,
+                    city: data.city,
+                    state: data.state,
+                    codAvailable: Boolean(data.codAvailable),
+                    estimatedDays: data.estimatedDays || '5–7 business days',
+                  });
+                } catch {
+                  setPincodeResult({ serviceable: false, message: 'Unable to check serviceability right now.' });
+                } finally {
+                  setCheckingPincode(false);
+                }
               }}
-              className="flex items-center gap-2 border-b border-[#E3DBD0] pb-2"
+              className="flex items-center gap-2 border-b border-[#E8E4DC] pb-2.5"
             >
-              <MapPin className="w-4 h-4 text-[#571B2A] shrink-0" />
+              <MapPin className="w-4 h-4 text-[#171717] shrink-0" />
               <input
                 type="text"
                 maxLength={6}
                 value={pincode}
                 onChange={(e) => {
                   setPincode(e.target.value.replace(/\D/g, ''));
-                  setPincodeChecked(false);
+                  setPincodeResult(null);
                 }}
                 placeholder="Enter 6-digit PIN code"
-                className="flex-1 text-xs text-[#292625] focus:outline-none tabular-nums"
+                className="flex-1 text-sm text-[#242424] focus:outline-none tabular-nums"
               />
-              <button type="submit" className="text-xs font-bold text-[#571B2A] hover:underline cursor-pointer">
-                Check
+              <button
+                type="submit"
+                disabled={checkingPincode}
+                className="text-sm font-bold text-[#171717] hover:underline cursor-pointer disabled:opacity-50"
+              >
+                {checkingPincode ? 'Checking...' : 'Check'}
               </button>
             </form>
-            <div className="space-y-1.5 text-xs text-[#625C57]">
-              <div className="flex items-center gap-2">
-                <Truck className="w-3.5 h-3.5 text-[#571B2A] shrink-0" />
-                <span>
-                  {pincodeChecked
-                    ? `Estimated Dispatch to ${pincode}: 5–7 business days (Ready-to-Ship)`
-                    : 'Standard Delivery: 5–7 business days across India'}
-                </span>
+            <div className="space-y-1.5 text-sm text-[#777777]">
+              <div className="flex items-start gap-2">
+                <Truck className="w-4 h-4 text-[#171717] shrink-0 mt-0.5" />
+                <div>
+                  <span className={pincodeResult ? (pincodeResult.serviceable ? 'text-[#171717] font-semibold' : 'text-red-700 font-semibold') : ''}>
+                    {pincodeResult
+                      ? pincodeResult.message
+                      : isCustomQuote
+                        ? 'Made to Order: 7–10 business days dispatch across serviceable PINs'
+                        : 'Standard Delivery: 5–7 business days across India'}
+                  </span>
+                  {pincodeResult?.serviceable && (
+                    <div className="text-xs text-[#64748B] mt-1 flex flex-wrap items-center gap-2">
+                      {(pincodeResult.area || pincodeResult.city) && (
+                        <span>
+                          {[pincodeResult.area, pincodeResult.city, pincodeResult.state].filter(Boolean).join(', ')}
+                        </span>
+                      )}
+                      <span>• Est: {isCustomQuote ? '7–10 business days (Made to Order)' : (pincodeResult.estimatedDays || '5–7 business days')}</span>
+                      <span className="font-semibold text-[#171717]">
+                        • {isCustomQuote ? 'Custom Quote (Payment on Hold)' : pincodeResult.codAvailable ? 'COD Available' : 'Prepaid Only'}
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
-              {product.customizable && (
+              {(product.customizable || isCustomQuote) && (
                 <div className="flex items-center gap-2">
-                  <Scissors className="w-3.5 h-3.5 text-[#B99A67] shrink-0" />
-                  <span>Custom Tailored Fit: 7–10 business days workshop turnaround</span>
+                  <Scissors className="w-4 h-4 text-[#C8B88A] shrink-0" />
+                  <span>Made to Order / Custom Tailored Fit: 7–10 business days workshop turnaround</span>
                 </div>
               )}
             </div>
           </div>
 
           {/* Shop with Confidence */}
-          <div className="border-t border-b border-[#E3DBD0] py-4 space-y-2.5">
-            <p className="text-xs font-bold text-[#292625]">Shop with Confidence</p>
-            <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-xs text-[#625C57]">
+          <div className="border-t border-b border-[#E8E4DC] py-4 space-y-2.5">
+            <p className="text-sm font-bold text-[#242424]">Shop with Confidence</p>
+            <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-sm text-[#777777]">
               <span>&bull; Bespoke Tailoring Atelier</span>
               <span>&bull; 4-Stage Quality Check</span>
               <span>&bull; Authentic Craftsmanship</span>
@@ -515,56 +653,56 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           </div>
 
           {/* Product Details & Shipping Accordions */}
-          <div className="divide-y divide-[#E3DBD0] border-b border-[#E3DBD0]">
-            <div className="py-3">
+          <div className="divide-y divide-[#E8E4DC] border-b border-[#E8E4DC]">
+            <div className="py-3.5">
               <button
                 type="button"
                 onClick={() => setOpenAccordion(openAccordion === 'description' ? '' : 'description')}
-                className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#292625] cursor-pointer"
+                className="w-full flex items-center justify-between text-sm font-bold uppercase tracking-wider text-[#242424] cursor-pointer"
               >
                 <span>Product Details</span>
                 {openAccordion === 'description' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
               </button>
               {openAccordion === 'description' && (
                 <div className="mt-3 space-y-4">
-                  <p className="text-xs text-[#625C57] leading-relaxed">
+                  <p className="text-sm sm:text-base text-[#777777] leading-relaxed">
                     {product.description || 'Handcrafted in our heritage atelier with precision finishing.'}
                   </p>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs border-t border-[#E3DBD0] pt-3">
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm border-t border-[#E8E4DC] pt-3">
                     <div>
-                      <span className="text-[#625C57] block">Category</span>
-                      <strong className="text-[#292625]">{product.category}</strong>
+                      <span className="text-[#777777] block">Category</span>
+                      <strong className="text-[#242424]">{product.category}</strong>
                     </div>
                     <div>
-                      <span className="text-[#625C57] block">Availability</span>
-                      <strong className="text-[#292625]">
+                      <span className="text-[#777777] block">Availability</span>
+                      <strong className="text-[#242424]">
                         {product.availability === 'IN_STOCK' ? 'Ready to Ship' : 'Made to Order'}
                       </strong>
                     </div>
                     {(product.fabric || product.fabricNote) && (
                       <div>
-                        <span className="text-[#625C57] block">Fabric</span>
-                        <strong className="text-[#292625]">{product.fabric || product.fabricNote}</strong>
+                        <span className="text-[#777777] block">Fabric</span>
+                        <strong className="text-[#242424]">{product.fabric || product.fabricNote}</strong>
                       </div>
                     )}
                     {product.occasion && (
                       <div>
-                        <span className="text-[#625C57] block">Occasion</span>
-                        <strong className="text-[#292625]">{product.occasion}</strong>
+                        <span className="text-[#777777] block">Occasion</span>
+                        <strong className="text-[#242424]">{product.occasion}</strong>
                       </div>
                     )}
                     {product.embellishment && (
                       <div>
-                        <span className="text-[#625C57] block">Work / Embellishment</span>
-                        <strong className="text-[#292625]">{product.embellishment}</strong>
+                        <span className="text-[#777777] block">Work / Embellishment</span>
+                        <strong className="text-[#242424]">{product.embellishment}</strong>
                       </div>
                     )}
                     <div>
-                      <span className="text-[#625C57] block">Custom Fit</span>
-                      <strong className="text-[#292625]">{product.customizable ? 'Available' : 'Standard'}</strong>
+                      <span className="text-[#777777] block">Custom Fit</span>
+                      <strong className="text-[#242424]">{product.customizable ? 'Available' : 'Standard'}</strong>
                     </div>
                   </div>
-                  <div className="bg-[#F8F5EF] border border-[#DED5CA] p-2.5 text-[11px] text-[#625C57]">
+                  <div className="bg-[#F7F5EF] border border-[#E8E4DC] p-2.5 text-[11px] text-[#777777]">
                     <strong>Disclaimer:</strong> Actual colour may vary slightly due to photographic lighting and handcrafted dyeing.
                   </div>
                 </div>
@@ -575,13 +713,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               <button
                 type="button"
                 onClick={() => setOpenAccordion(openAccordion === 'delivery' ? '' : 'delivery')}
-                className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#292625] cursor-pointer"
+                className="w-full flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[#242424] cursor-pointer"
               >
                 <span>Shipping &amp; Returns</span>
                 {openAccordion === 'delivery' ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
               </button>
               {openAccordion === 'delivery' && (
-                <p className="text-xs text-[#625C57] mt-2 leading-relaxed">
+                <p className="text-xs text-[#777777] mt-2 leading-relaxed">
                   Dispatched from our studio after 4-stage quality inspection. Custom-tailored pieces are eligible for complimentary fit alterations at our atelier.
                 </p>
               )}
@@ -590,30 +728,30 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
           {/* Customer Support Quick Actions */}
           <div className="space-y-2 pt-1">
-            <p className="text-xs font-bold text-[#292625]">Customer Support</p>
+            <p className="text-xs font-bold text-[#242424]">Customer Support</p>
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={onContactSupport}
-                className="py-2 px-2 border border-[#DED5CA] hover:border-[#571B2A] rounded-sm text-[11px] font-semibold text-[#292625] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="py-2 px-2 border border-[#E8E4DC] hover:border-[#171717] rounded-sm text-[11px] font-semibold text-[#242424] inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <MessageCircle className="w-3.5 h-3.5 text-[#571B2A]" />
+                <MessageCircle className="w-3.5 h-3.5 text-[#171717]" />
                 <span>Chat</span>
               </button>
               <button
                 type="button"
                 onClick={onContactSupport}
-                className="py-2 px-2 border border-[#DED5CA] hover:border-[#571B2A] rounded-sm text-[11px] font-semibold text-[#292625] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="py-2 px-2 border border-[#E8E4DC] hover:border-[#171717] rounded-sm text-[11px] font-semibold text-[#242424] inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <Phone className="w-3.5 h-3.5 text-[#571B2A]" />
+                <Phone className="w-3.5 h-3.5 text-[#171717]" />
                 <span>Call Atelier</span>
               </button>
               <button
                 type="button"
                 onClick={onContactSupport}
-                className="py-2 px-2 border border-[#DED5CA] hover:border-[#571B2A] rounded-sm text-[11px] font-semibold text-[#292625] inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="py-2 px-2 border border-[#E8E4DC] hover:border-[#171717] rounded-sm text-[11px] font-semibold text-[#242424] inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <Mail className="w-3.5 h-3.5 text-[#571B2A]" />
+                <Mail className="w-3.5 h-3.5 text-[#171717]" />
                 <span>Email Us</span>
               </button>
             </div>
@@ -622,30 +760,30 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
       </div>
 
       {/* Customer Reviews */}
-      <div className="mt-14 pt-10 border-t border-[#E3DBD0] grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="mt-14 pt-10 border-t border-[#E8E4DC] grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-7 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="font-luxury-serif text-2xl text-[#292625]">Customer Reviews</h2>
+            <h2 className="font-luxury-serif text-2xl text-[#242424]">Customer Reviews</h2>
             {reviews.length > 0 && (
-              <span className="text-xs font-bold text-[#571B2A]">
+              <span className="text-xs font-bold text-[#171717]">
                 {avgRating} / 5 ({reviews.length} {reviews.length === 1 ? 'review' : 'reviews'})
               </span>
             )}
           </div>
           {reviews.length === 0 ? (
-            <p className="text-sm text-[#625C57]">No approved reviews yet for this piece.</p>
+            <p className="text-sm text-[#777777]">No approved reviews yet for this piece.</p>
           ) : (
             <div className="space-y-3">
               {reviews.map((rev) => (
-                <div key={rev.reviewId} className="bg-white border border-[#E3DBD0] p-4 space-y-1">
+                <div key={rev.reviewId} className="bg-white border border-[#E8E4DC] p-4 space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="font-bold text-[#292625]">{rev.customerDisplayName}</span>
-                    <span className="text-[#B99A67] font-bold">{'★'.repeat(rev.rating)}</span>
+                    <span className="font-bold text-[#242424]">{rev.customerDisplayName}</span>
+                    <span className="text-[#C8B88A] font-bold">{'★'.repeat(rev.rating)}</span>
                   </div>
-                  {rev.title && <p className="text-sm font-semibold text-[#292625]">{rev.title}</p>}
-                  <p className="text-xs text-[#625C57]">{rev.comment}</p>
+                  {rev.title && <p className="text-sm font-semibold text-[#242424]">{rev.title}</p>}
+                  <p className="text-xs text-[#777777]">{rev.comment}</p>
                   {rev.verifiedPurchase && (
-                    <span className="inline-block text-[10px] uppercase tracking-wider font-bold text-emerald-700">
+                    <span className="inline-block text-[10px] uppercase tracking-wider font-bold text-[#171717]">
                       Verified Purchase
                     </span>
                   )}
@@ -654,23 +792,48 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             </div>
           )}
         </div>
-        <form onSubmit={handleReviewSubmit} className="lg:col-span-5 bg-white border border-[#E3DBD0] p-5 space-y-3 h-fit">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-[#571B2A]">Write a Review</h3>
-          <select
-            value={reviewRating}
-            onChange={(e) => setReviewRating(Number(e.target.value))}
-            className="w-full px-3 py-2 text-xs border border-[#DED5CA] bg-white"
-          >
-            {[5, 4, 3, 2, 1].map((n) => (
-              <option key={n} value={n}>{n} Star{n > 1 ? 's' : ''}</option>
-            ))}
-          </select>
+        <form onSubmit={handleReviewSubmit} className="lg:col-span-5 bg-white border border-[#E8E4DC] p-5 space-y-3 h-fit">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-[#171717]">Write a Review</h3>
+          <div className="space-y-1.5">
+            <span className="block text-xs font-semibold text-[#777777]">Your Rating</span>
+            <div
+              className="flex items-center gap-1.5"
+              onMouseLeave={() => setHoverRating(0)}
+              role="radiogroup"
+              aria-label="Select star rating"
+            >
+              {[1, 2, 3, 4, 5].map((star) => {
+                const active = (hoverRating || reviewRating) >= star;
+                return (
+                  <button
+                    key={star}
+                    type="button"
+                    role="radio"
+                    aria-checked={reviewRating === star}
+                    aria-label={`${star} Star${star > 1 ? 's' : ''}`}
+                    onMouseEnter={() => setHoverRating(star)}
+                    onClick={() => setReviewRating(star)}
+                    className="p-1 cursor-pointer transition-transform hover:scale-110"
+                  >
+                    <Star
+                      className={`w-6 h-6 transition-colors ${
+                        active ? 'fill-[#C8B88A] text-[#C8B88A]' : 'text-[#E8E4DC] fill-transparent'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+              <span className="ml-2 text-xs font-semibold text-[#242424] tabular-nums">
+                {hoverRating || reviewRating} / 5 Stars
+              </span>
+            </div>
+          </div>
           <input
             type="text"
             value={reviewTitle}
             onChange={(e) => setReviewTitle(e.target.value)}
             placeholder="Review headline (optional)"
-            className="w-full px-3 py-2 text-xs border border-[#DED5CA]"
+            className="w-full px-3 py-2 text-xs border border-[#E8E4DC]"
           />
           <textarea
             required
@@ -678,19 +841,19 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
             value={reviewComment}
             onChange={(e) => setReviewComment(e.target.value)}
             placeholder="Share your experience with the fabric and fit..."
-            className="w-full px-3 py-2 text-xs border border-[#DED5CA]"
+            className="w-full px-3 py-2 text-xs border border-[#E8E4DC]"
           />
-          <button type="submit" className="w-full py-2.5 bg-[#571B2A] text-white text-xs font-bold uppercase tracking-wider cursor-pointer">
+          <button type="submit" className="w-full py-2.5 bg-[#171717] text-white text-xs font-bold uppercase tracking-wider cursor-pointer">
             Submit Review
           </button>
-          {reviewMsg && <p className="text-xs text-[#571B2A] font-medium">{reviewMsg}</p>}
+          {reviewMsg && <p className="text-xs text-[#171717] font-medium">{reviewMsg}</p>}
         </form>
       </div>
 
       {/* Recently Viewed Products */}
       {recentlyViewedProducts.length > 0 && (
-        <div className="mt-14 pt-10 border-t border-[#E3DBD0]">
-          <h2 className="font-luxury-serif text-2xl text-[#292625] mb-6">Recently Viewed</h2>
+        <div className="mt-14 pt-10 border-t border-[#E8E4DC]">
+          <h2 className="font-luxury-serif text-2xl text-[#242424] mb-6">Recently Viewed</h2>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
             {recentlyViewedProducts.map((rv) => (
               <ProductCard
@@ -708,8 +871,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
 
       {/* Related Products */}
       {related.length > 0 && (
-        <div className="mt-16 pt-10 border-t border-[#E3DBD0]">
-          <h2 className="font-luxury-serif text-2xl text-[#292625] mb-6">Similar Items</h2>
+        <div className="mt-16 pt-10 border-t border-[#E8E4DC]">
+          <h2 className="font-luxury-serif text-2xl text-[#242424] mb-6">Similar Items</h2>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
             {related.map((rel) => (
               <ProductCard
@@ -725,103 +888,180 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
         </div>
       )}
 
-      {/* Mobile Sticky Purchase Bar */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-[#E3DBD0] px-4 py-3 flex items-center justify-between gap-3">
-        <div>
-          <span className="text-xs text-[#625C57] block">Price</span>
-          <span className="text-base font-bold text-[#571B2A]">
-            {unitPrice > 0 ? `₹${unitPrice.toLocaleString('en-IN')}` : 'Custom Quote'}
-          </span>
-        </div>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            disabled={isOutOfStock}
-            onClick={handleAdd}
-            className="px-4 py-2.5 bg-[#571B2A] text-white text-xs font-bold uppercase cursor-pointer"
-          >
-            Add to Bag
-          </button>
-          <button
-            type="button"
-            disabled={isOutOfStock}
-            onClick={() => onBuyNow({ ...product, price: unitPrice }, variantNote, quantity)}
-            className="px-4 py-2.5 border border-[#571B2A] text-[#571B2A] text-xs font-bold uppercase cursor-pointer"
-          >
-            Buy Now
-          </button>
-        </div>
-      </div>
-
-      {/* Zoom Modal */}
+      {/* Floating Lightbox Modal with Zoom In / Zoom Out / Reset / Close */}
       {zoomOpen && activeImage && (
-        <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
-          <button
-            type="button"
-            onClick={() => setZoomOpen(false)}
-            className="absolute top-5 right-5 p-2 bg-white text-[#292625] cursor-pointer"
+        <div
+          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 sm:p-6"
+          onClick={() => {
+            setZoomOpen(false);
+            setZoomScale(1);
+          }}
+        >
+          <div
+            className="relative bg-white rounded-sm shadow-2xl border border-[#E8E4DC] w-full max-w-4xl h-[88vh] flex flex-col overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
           >
-            <X className="w-5 h-5" />
-          </button>
-          <img src={activeImage} alt={product.name} className="max-h-[90vh] max-w-full object-contain" />
+            {/* Floating Zoom & Close Controls */}
+            <div className="absolute top-4 right-4 z-20 flex items-center gap-1.5 bg-white/95 backdrop-blur-sm p-1.5 rounded-sm border border-[#E8E4DC] shadow-md">
+              <button
+                type="button"
+                onClick={() => setZoomScale((s) => Math.max(0.5, Number((s - 0.25).toFixed(2))))}
+                disabled={zoomScale <= 0.5}
+                aria-label="Zoom out"
+                title="Zoom out"
+                className="p-2 bg-white border border-[#E8E4DC] text-[#242424] hover:border-[#171717] hover:text-[#171717] disabled:opacity-40 rounded-sm cursor-pointer"
+              >
+                <ZoomOut className="w-4 h-4" />
+              </button>
+              <span className="px-2.5 py-1.5 text-xs font-bold text-[#242424] tabular-nums min-w-[52px] text-center bg-white border border-[#E8E4DC] rounded-sm">
+                {Math.round(zoomScale * 100)}%
+              </span>
+              <button
+                type="button"
+                onClick={() => setZoomScale((s) => Math.min(3, Number((s + 0.25).toFixed(2))))}
+                disabled={zoomScale >= 3}
+                aria-label="Zoom in"
+                title="Zoom in"
+                className="p-2 bg-white border border-[#E8E4DC] text-[#242424] hover:border-[#171717] hover:text-[#171717] disabled:opacity-40 rounded-sm cursor-pointer"
+              >
+                <ZoomIn className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setZoomScale(1)}
+                aria-label="Reset zoom"
+                title="Reset zoom"
+                className="p-2 bg-white border border-[#E8E4DC] text-[#242424] hover:border-[#171717] hover:text-[#171717] rounded-sm cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setZoomOpen(false);
+                  setZoomScale(1);
+                }}
+                aria-label="Close lightbox"
+                title="Close"
+                className="ml-1 p-2 bg-[#171717] text-white hover:bg-[#0D0D0D] rounded-sm cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Scrollable / Zoomable Image Viewport */}
+            <div className="relative flex-1 overflow-auto bg-[#F7F5EF]/40 flex items-center justify-center p-4">
+              {galleryImages.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Previous image"
+                    onClick={() => {
+                      const idx = galleryImages.indexOf(activeImage);
+                      const prevIdx = idx <= 0 ? galleryImages.length - 1 : idx - 1;
+                      setActiveImage(galleryImages[prevIdx]);
+                      setZoomScale(1);
+                    }}
+                    className="fixed sm:absolute left-3 top-1/2 -translate-y-1/2 z-10 p-2.5 bg-white/95 border border-[#E8E4DC] text-[#242424] hover:text-[#171717] shadow-md rounded-[6px] cursor-pointer"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Next image"
+                    onClick={() => {
+                      const idx = galleryImages.indexOf(activeImage);
+                      const nextIdx = idx >= galleryImages.length - 1 ? 0 : idx + 1;
+                      setActiveImage(galleryImages[nextIdx]);
+                      setZoomScale(1);
+                    }}
+                    className="fixed sm:absolute right-3 top-1/2 -translate-y-1/2 z-10 p-2.5 bg-white/95 border border-[#E8E4DC] text-[#242424] hover:text-[#171717] shadow-md rounded-[6px] cursor-pointer"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </>
+              )}
+
+              <img
+                src={activeImage}
+                alt={product.name}
+                style={{ transform: `scale(${zoomScale})`, transformOrigin: 'center center' }}
+                className="max-h-full max-w-full object-contain transition-transform duration-200 select-none"
+              />
+            </div>
+          </div>
         </div>
       )}
 
       {/* Size Guide Modal */}
       {sizeGuideOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white border border-[#E3DBD0] max-w-md w-full p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E3DBD0] pb-3">
-              <h3 className="font-luxury-serif text-xl text-[#292625]">Size Guide ({product.category})</h3>
+          <div className="bg-white border border-[#E8E4DC] max-w-md w-full p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E8E4DC] pb-3">
+              <h3 className="font-luxury-serif text-xl text-[#242424]">Size Guide ({product.category})</h3>
               <button type="button" onClick={() => setSizeGuideOpen(false)} className="cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <p className="text-xs text-[#625C57]">
+            <p className="text-xs text-[#777777]">
               Standard Indian tailoring measurements in inches. For custom fit, use Tailoring Services.
             </p>
-            <table className="w-full text-xs border-collapse border border-[#E3DBD0]">
+            <table className="w-full text-xs border-collapse border border-[#E8E4DC]">
               <thead>
-                <tr className="bg-[#F8F5EF]">
-                  <th className="border border-[#E3DBD0] p-2">Size</th>
-                  <th className="border border-[#E3DBD0] p-2">Bust</th>
-                  <th className="border border-[#E3DBD0] p-2">Waist</th>
+                <tr className="bg-[#F7F5EF]">
+                  <th className="border border-[#E8E4DC] p-2">Size</th>
+                  <th className="border border-[#E8E4DC] p-2">Bust</th>
+                  <th className="border border-[#E8E4DC] p-2">Waist</th>
                 </tr>
               </thead>
               <tbody>
-                <tr><td className="border border-[#E3DBD0] p-2 text-center font-bold">S</td><td className="border border-[#E3DBD0] p-2 text-center">34&quot;</td><td className="border border-[#E3DBD0] p-2 text-center">28&quot;</td></tr>
-                <tr><td className="border border-[#E3DBD0] p-2 text-center font-bold">M</td><td className="border border-[#E3DBD0] p-2 text-center">36&quot;</td><td className="border border-[#E3DBD0] p-2 text-center">30&quot;</td></tr>
-                <tr><td className="border border-[#E3DBD0] p-2 text-center font-bold">L</td><td className="border border-[#E3DBD0] p-2 text-center">38&quot;</td><td className="border border-[#E3DBD0] p-2 text-center">32&quot;</td></tr>
-                <tr><td className="border border-[#E3DBD0] p-2 text-center font-bold">XL</td><td className="border border-[#E3DBD0] p-2 text-center">40&quot;</td><td className="border border-[#E3DBD0] p-2 text-center">34&quot;</td></tr>
+                <tr><td className="border border-[#E8E4DC] p-2 text-center font-bold">S</td><td className="border border-[#E8E4DC] p-2 text-center">34&quot;</td><td className="border border-[#E8E4DC] p-2 text-center">28&quot;</td></tr>
+                <tr><td className="border border-[#E8E4DC] p-2 text-center font-bold">M</td><td className="border border-[#E8E4DC] p-2 text-center">36&quot;</td><td className="border border-[#E8E4DC] p-2 text-center">30&quot;</td></tr>
+                <tr><td className="border border-[#E8E4DC] p-2 text-center font-bold">L</td><td className="border border-[#E8E4DC] p-2 text-center">38&quot;</td><td className="border border-[#E8E4DC] p-2 text-center">32&quot;</td></tr>
+                <tr><td className="border border-[#E8E4DC] p-2 text-center font-bold">XL</td><td className="border border-[#E8E4DC] p-2 text-center">40&quot;</td><td className="border border-[#E8E4DC] p-2 text-center">34&quot;</td></tr>
               </tbody>
             </table>
           </div>
         </div>
       )}
       {/* Mobile Sticky Purchase Bar */}
-      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#DED5CA] px-4 py-3 flex items-center justify-between gap-3 shadow-lg">
-        <div>
-          <p className="text-xs text-[#625C57] truncate max-w-[140px]">{product.name}</p>
-          <p className="text-sm font-bold text-[#292625]">
-            {product.price && product.price > 0 ? `₹${product.price.toLocaleString('en-IN')}` : 'Custom Quote'}
+      <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#E8E4DC] px-3 py-2.5 flex items-center justify-between gap-2 shadow-lg">
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] text-[#777777] truncate">{product.name}</p>
+          <p className="text-sm font-bold text-[#242424] whitespace-nowrap tabular-nums">
+            {unitPrice > 0 ? `₹${unitPrice.toLocaleString('en-IN')}` : 'Custom Quote'}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onAddToCart(product, undefined, quantity)}
-            className="px-4 py-2.5 bg-[#571B2A] text-white text-xs font-bold uppercase tracking-wider cursor-pointer"
-          >
-            Add to Bag
-          </button>
-          <button
-            type="button"
-            onClick={() => onBuyNow(product, undefined, quantity)}
-            className="px-4 py-2.5 border border-[#571B2A] text-[#571B2A] text-xs font-bold uppercase tracking-wider cursor-pointer"
-          >
-            Buy Now
-          </button>
-        </div>
+        {isCustomQuote ? (
+          <div className="shrink-0 flex items-center">
+            <button
+              type="button"
+              onClick={() => (onCustomizeInStudio ? onCustomizeInStudio() : onContactSupport?.())}
+              className="px-3 py-2.5 bg-[#171717] text-white text-[11px] font-bold uppercase tracking-wide whitespace-nowrap cursor-pointer"
+            >
+              Book Custom Fit
+            </button>
+          </div>
+        ) : (
+          <div className="shrink-0 flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={isOutOfStock}
+              onClick={handleAdd}
+              className="px-3 py-2.5 bg-[#171717] text-white text-[11px] font-bold uppercase tracking-wide whitespace-nowrap cursor-pointer disabled:opacity-50"
+            >
+              {isOutOfStock ? 'Out of Stock' : 'Add to Bag'}
+            </button>
+            <button
+              type="button"
+              disabled={isOutOfStock}
+              onClick={() => onBuyNow({ ...product, price: unitPrice }, variantNote, quantity)}
+              className="px-3 py-2.5 border border-[#171717] text-[#171717] text-[11px] font-bold uppercase tracking-wide whitespace-nowrap cursor-pointer disabled:opacity-50"
+            >
+              Buy Now
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

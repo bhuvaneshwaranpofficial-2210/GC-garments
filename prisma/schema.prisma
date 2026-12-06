@@ -242,9 +242,10 @@ model Order {
   id                String      @id @db.VarChar(48)
   serialNumber      String      @default("") @map("serial_number") @db.VarChar(48)
   branchId          String      @default("BR-001") @map("branch_id") @db.VarChar(32)
-  idempotencyKey    String?     @unique @map("idempotency_key") @db.VarChar(120)
-  orderSource       OrderSource @default(OFFLINE) @map("order_source")
-  status            String      @default("NEW") @db.VarChar(32)
+  idempotencyKey    String?           @unique @map("idempotency_key") @db.VarChar(120)
+  orderSource       OrderSource       @default(OFFLINE) @map("order_source")
+  cuttingOrderType  CuttingOrderType? @map("cutting_order_type")
+  status            String            @default("NEW") @db.VarChar(32)
   orderStatus       String      @default("CONFIRMED") @map("order_status") @db.VarChar(32)
   productionStatus  String      @default("AWAITING_CUTTING") @map("production_status") @db.VarChar(32)
   fulfillmentStatus String      @default("NOT_READY") @map("fulfillment_status") @db.VarChar(32)
@@ -321,12 +322,18 @@ model Order {
   @@index([orderSource, createdAt])
   @@index([orderDateStr])
   @@index([dueDateStr])
+  @@index([cuttingOrderType])
   @@map("orders")
 }
 
 enum OrderSource {
   ONLINE
   OFFLINE
+}
+
+enum CuttingOrderType {
+  BLOUSE
+  KURTHI
 }
 
 enum PayStatus {
@@ -1750,10 +1757,54 @@ model CommerceGatewaySettlement {
   grossAmount    Decimal  @default(0) @map("gross_amount") @db.Decimal(12, 2)
   feeAmount      Decimal  @default(0) @map("fee_amount") @db.Decimal(12, 2)
   netSettled     Decimal  @default(0) @map("net_settled") @db.Decimal(12, 2)
-  status         String   @default("PENDING") @db.VarChar(24)
+  status         String   @default("PENDING") @map("status") @db.VarChar(24)
   settledAt      DateTime @default(now()) @map("settled_at")
   referenceNotes String   @default("") @map("reference_notes") @db.VarChar(255)
 
   @@index([status, settledAt])
   @@map("commerce_gateway_settlements")
+}
+
+model CommerceAdminUser {
+  adminId         String    @id @map("admin_id") @db.VarChar(48)
+  username        String    @unique @db.VarChar(160)
+  email           String    @unique @db.VarChar(160)
+  fullName        String    @map("full_name") @db.VarChar(160)
+  passwordHash    String    @map("password_hash") @db.VarChar(255)
+  roleCode        String    @default("COMMERCE_SUPER_ADMIN") @map("role_code") @db.VarChar(40)
+  permissionsJson Json?     @map("permissions_json")
+  isActive        Boolean   @default(true) @map("is_active")
+  tokenVersion    Int       @default(0) @map("token_version")
+  lastLoginAt     DateTime? @map("last_login_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  @@index([roleCode, isActive])
+  @@map("commerce_admin_users")
+}
+
+model AuthSession {
+  id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  sessionId         String    @unique @map("session_id") @db.VarChar(64)
+  actorType         String    @map("actor_type") @db.VarChar(24)
+  actorId           String    @map("actor_id") @db.VarChar(64)
+  refreshTokenHash  String    @unique @map("refresh_token_hash") @db.VarChar(64)
+  tokenFamilyId     String    @map("token_family_id") @db.VarChar(64)
+  deviceLabel       String    @default("Web Browser") @map("device_label") @db.VarChar(120)
+  userAgent         String    @default("") @map("user_agent") @db.VarChar(255)
+  firstIp           String    @default("") @map("first_ip") @db.VarChar(64)
+  lastIp            String    @default("") @map("last_ip") @db.VarChar(64)
+  isTrustedDevice   Boolean   @default(false) @map("is_trusted_device")
+  isTrustedCounter  Boolean   @default(false) @map("is_trusted_counter")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  lastActiveAt      DateTime  @default(now()) @map("last_active_at")
+  expiresAt         DateTime  @map("expires_at")
+  absoluteExpiresAt DateTime  @map("absolute_expires_at")
+  revokedAt         DateTime? @map("revoked_at")
+  revokeReason      String    @default("") @map("revoke_reason") @db.VarChar(80)
+
+  @@index([actorType, actorId, revokedAt])
+  @@index([tokenFamilyId])
+  @@index([expiresAt])
+  @@map("auth_sessions")
 }

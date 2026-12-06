@@ -1,308 +1,655 @@
-import React from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import { useOrder } from '../../context/OrderContext';
 import { Order } from '../../types/order';
 import { MyWorkTodayPanel } from '../../components/MyWorkTodayPanel';
+import { ErpPageHeader } from '../../components/erp-ui/ErpDesignSystem';
 import {
   BookOpen,
   UserCheck,
   Scissors,
   IndianRupee,
   Plus,
-  ArrowRight,
   Clock,
   AlertTriangle,
   CheckCircle2,
   Package,
   ShieldCheck,
-  Users,
+  TrendingUp,
+  TrendingDown,
+  Minus,
+  RefreshCw,
+  ShoppingBag,
+  Calendar,
+  Building2,
+  Zap,
+  Mail,
 } from 'lucide-react';
 
 interface ManagementOverviewDashboardProps {
   onOpenOrder: (order: Order) => void;
 }
 
+const PERIOD_OPTIONS = [
+  { id: 'TODAY', label: 'Today' },
+  { id: 'YESTERDAY', label: 'Yesterday' },
+  { id: 'THIS_WEEK', label: 'This Week' },
+  { id: 'PREVIOUS_WEEK', label: 'Previous Week' },
+  { id: 'THIS_MONTH', label: 'This Month' },
+  { id: 'PREVIOUS_MONTH', label: 'Previous Month' },
+  { id: 'THIS_QUARTER', label: 'This Quarter' },
+  { id: 'PREVIOUS_QUARTER', label: 'Previous Quarter' },
+  { id: 'THIS_YEAR', label: 'This Year' },
+  { id: 'PREVIOUS_YEAR', label: 'Previous Year' },
+  { id: 'CUSTOM', label: 'Custom Range' },
+] as const;
+
+interface DeltaMetric {
+  value: number;
+  previousValue: number;
+  diff: number;
+  pctChange: number | null;
+  zeroBaseline: boolean;
+  displayChange: string;
+  trend: 'up' | 'down' | 'flat';
+  sentiment: 'positive' | 'negative' | 'neutral';
+}
+
+const KpiDeltaCard: React.FC<{
+  title: string;
+  metric: DeltaMetric | null;
+  isCurrency?: boolean;
+  onClick?: () => void;
+  subtitle?: string;
+}> = ({ title, metric, isCurrency, onClick, subtitle }) => {
+  const val = metric?.value ?? 0;
+  const prev = metric?.previousValue ?? 0;
+  const diff = metric?.diff ?? 0;
+  const fmt = (n: number) => (isCurrency ? `₹${Math.round(n).toLocaleString('en-IN')}` : n.toLocaleString('en-IN'));
+
+  const badgeClass =
+    metric?.sentiment === 'positive'
+      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+      : metric?.sentiment === 'negative'
+        ? 'bg-red-50 text-red-800 border-red-200'
+        : 'bg-slate-100 text-slate-700 border-slate-200';
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="text-left bg-white hover:bg-[#F8FAFC] rounded-[10px] border border-[#E2E8F0] p-4 transition-colors cursor-pointer flex flex-col justify-between gap-2 min-w-0 overflow-hidden"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] leading-snug">{title}</span>
+        {metric && (
+          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] border text-[11px] font-semibold whitespace-nowrap shrink-0 ${badgeClass}`}>
+            {metric.trend === 'up' ? (
+              <TrendingUp className="w-3 h-3 shrink-0" />
+            ) : metric.trend === 'down' ? (
+              <TrendingDown className="w-3 h-3 shrink-0" />
+            ) : (
+              <Minus className="w-3 h-3 shrink-0" />
+            )}
+            <span>{metric.displayChange}</span>
+          </span>
+        )}
+      </div>
+      <div className="text-2xl font-bold text-[#0F172A] tabular-nums">{metric ? fmt(val) : '—'}</div>
+      <div className="text-[11px] text-[#64748B] font-medium leading-snug break-words">
+        {metric
+          ? `Prev: ${fmt(prev)} · Diff: ${diff > 0 ? '+' : ''}${fmt(diff)}`
+          : subtitle || 'Data unavailable'}
+      </div>
+    </button>
+  );
+};
+
 export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardProps> = ({
   onOpenOrder,
 }) => {
-  const {
-    savedOrders,
-    customers,
-    setActiveModule,
-    createNewOrder,
-  } = useOrder();
+  const { savedOrders, setActiveModule, createNewOrder, showToast } = useOrder();
 
-  const totalOrders = savedOrders.length;
-  const totalCustomers = customers.length;
+  const [period, setPeriod] = useState<string>('THIS_MONTH');
+  const [customStart, setCustomStart] = useState<string>('');
+  const [customEnd, setCustomEnd] = useState<string>('');
+  const [branchId, setBranchId] = useState<string>('ALL');
+  const [analytics, setAnalytics] = useState<any>(null);
+  const [loadingBi, setLoadingBi] = useState<boolean>(false);
+  const [automationRunning, setAutomationRunning] = useState<boolean>(false);
 
-  const bookedCount = savedOrders.filter(
-    (o) => o.status === 'NEW' || o.status === 'READY_FOR_CUTTING'
-  ).length;
-  const cuttingCount = savedOrders.filter(
-    (o) => o.status === 'IN_CUTTING' || o.cuttingDetails?.status === 'IN_CUTTING'
-  ).length;
-  const stitchingCount = savedOrders.filter((o) => o.status === 'IN_STITCHING').length;
-  const qcCount = savedOrders.filter(
-    (o) => o.status === 'READY_FOR_QC' || o.status === 'IN_QC'
-  ).length;
-  const dispatchCount = savedOrders.filter(
-    (o) => o.status === 'READY_FOR_DISPATCH' || o.status === 'READY_FOR_TRIAL'
-  ).length;
+  const loadAnalytics = useCallback(async () => {
+    setLoadingBi(true);
+    try {
+      const token = localStorage.getItem('giriraj_staff_token');
+      const qs = new URLSearchParams({ period, branchId });
+      if (period === 'CUSTOM' && customStart) qs.set('startDate', customStart);
+      if (period === 'CUSTOM' && customEnd) qs.set('endDate', customEnd);
+      const res = await fetch(`/api/erp/analytics/dashboard?${qs.toString()}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include',
+        cache: 'no-store',
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.ok) setAnalytics(data);
+      }
+    } catch {
+      // Fallback handled cleanly below
+    } finally {
+      setLoadingBi(false);
+    }
+  }, [period, branchId, customStart, customEnd]);
 
-  const inProgressCount = cuttingCount + stitchingCount + qcCount + dispatchCount;
-  const outstandingBalance = savedOrders.reduce(
-    (sum, o) => sum + Math.max(0, o.billing?.balanceAmount || 0),
-    0
-  );
+  useEffect(() => {
+    void loadAnalytics();
+  }, [loadAnalytics, savedOrders.length]);
 
-  const urgentOrders = savedOrders.filter(
-    (o) =>
-      (o.billing?.priority === 'Express' || o.billing?.priority === 'Urgent') &&
-      o.status !== 'DELIVERED'
-  );
+  const handleRunPriorityRecalc = async () => {
+    setAutomationRunning(true);
+    try {
+      const token = localStorage.getItem('giriraj_staff_token');
+      const res = await fetch('/api/erp/automation/priority-recalculate', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        credentials: 'include',
+        body: JSON.stringify({ force: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok) {
+        showToast(
+          `Priority scan: ${data.evaluatedCount ?? 0} orders evaluated, ${data.changedCount ?? 0} escalated, ${data.alertsCreated ?? 0} alerts`,
+          'success'
+        );
+        void loadAnalytics();
+      } else {
+        showToast(data?.error || 'Could not run priority recalculation', 'warning');
+      }
+    } finally {
+      setAutomationRunning(false);
+    }
+  };
 
+  const handleSendDailySummary = async () => {
+    setAutomationRunning(true);
+    try {
+      const token = localStorage.getItem('giriraj_staff_token');
+      const res = await fetch('/api/erp/automation/daily-summary', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        credentials: 'include',
+        body: JSON.stringify({}),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok) {
+        showToast(
+          `Daily digest processed for ${data.dispatches?.length || 0} manager recipient(s)`,
+          'success'
+        );
+      } else {
+        showToast(data?.error || 'Could not send daily summary', 'warning');
+      }
+    } finally {
+      setAutomationRunning(false);
+    }
+  };
+
+  const kpis = analytics?.kpis;
+  const charts = analytics?.charts;
+  const bi = analytics?.businessIntelligence;
   const recentOrders = [...savedOrders]
     .sort((a, b) => new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime())
     .slice(0, 6);
 
-  return (
-    <div className="p-4 sm:p-6 lg:p-8 space-y-6 max-w-[1600px] mx-auto">
-      {/* Clean Enterprise Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-[#302936] tracking-tight">
-            Business &amp; Operations Overview
-          </h2>
-          <p className="text-sm text-[#77717D] mt-0.5">
-            Real-time order pipeline, customer registry, and financial summary
-          </p>
-        </div>
+  const maxDailyOrders = Math.max(1, ...(charts?.dailyOrderTrends || []).map((d: any) => d.orders || 0));
+  const maxWeeklyRev = Math.max(1, ...(charts?.weeklyRevenueTrends || []).map((w: any) => w.revenue || 0));
+  const maxMonthlyCol = Math.max(1, ...(charts?.monthlyCollectionTrends || []).map((m: any) => Math.max(m.collections || 0, m.revenue || 0)));
 
-        <div className="flex items-center gap-2.5 flex-wrap">
-          <button
-            type="button"
-            onClick={() => setActiveModule('CUSTOMERS')}
-            className="px-4 py-2 rounded-lg bg-white hover:bg-[#F5F1F7] text-[#302936] border border-[#E8DFEA] text-sm font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
-          >
-            <UserCheck className="w-4 h-4 text-[#70416F]" />
-            <span>Customer Details</span>
-          </button>
+  return (
+    <div className="px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6 max-w-[1600px] mx-auto">
+      <ErpPageHeader
+        title="Executive Business Intelligence"
+        description={
+          analytics?.period
+            ? `${analytics.period.label} vs ${analytics.period.previousLabel} · Timezone: ${analytics.period.timezone}`
+            : 'Real-time order pipeline, financial health, production workload, and branch performance'
+        }
+        secondaryActions={
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleRunPriorityRecalc}
+              disabled={automationRunning}
+              className="h-10 px-3.5 rounded-[8px] bg-white hover:bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Zap className="w-3.5 h-3.5 text-[#2563EB]" />
+              <span>Run Priority Check</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleSendDailySummary}
+              disabled={automationRunning}
+              className="h-10 px-3.5 rounded-[8px] bg-white hover:bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Mail className="w-3.5 h-3.5 text-[#2563EB]" />
+              <span>Dispatch Summary</span>
+            </button>
+          </div>
+        }
+        primaryAction={
           <button
             type="button"
             onClick={() => {
               createNewOrder();
               setActiveModule('FRONT_DESK');
             }}
-            className="px-4 py-2 rounded-lg bg-[#70416F] hover:bg-[#40233F] text-white text-sm font-semibold flex items-center gap-1.5 shadow-sm cursor-pointer transition-colors"
+            className="h-10 px-4 rounded-[8px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
           >
             <Plus className="w-4 h-4" />
             <span>New Order</span>
           </button>
-        </div>
-      </div>
+        }
+      />
 
-      {/* My Work Today & Overdue Alerts */}
-      <MyWorkTodayPanel orders={savedOrders} onOpenOrder={onOpenOrder} />
-
-      {/* 4 Clean KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        <button
-          type="button"
-          onClick={() => setActiveModule('ORDERS')}
-          className="text-left bg-white rounded-xl border border-[#E8DFEA] hover:border-[#E8DFEA] p-5 transition-all cursor-pointer group"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#77717D]">
-              Total Orders
-            </span>
-            <BookOpen className="w-4 h-4 text-[#805A80] group-hover:text-[#70416F]" />
+      {/* Reporting Period Selector & Quick Action Bar */}
+      <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 flex-wrap">
+            <Calendar className="w-4 h-4 text-[#1E293B]" />
+            <span className="text-xs font-bold uppercase text-[#475569]">Reporting Period (IST):</span>
+            {PERIOD_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setPeriod(opt.id)}
+                className={`h-9 px-3 rounded-[8px] text-xs font-bold cursor-pointer transition-colors ${
+                  period === opt.id
+                    ? 'bg-[#0F172A] text-white'
+                    : 'bg-[#F8FAFC] hover:bg-[#E2E8F0] text-[#0F172A] border border-[#E2E8F0]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
-          <p className="text-3xl font-bold text-[#302936] tabular-nums mt-2">{totalOrders}</p>
-          <p className="text-xs text-[#77717D] mt-1 flex items-center gap-1">
-            <span>View Order Management</span>
-            <ArrowRight className="w-3 h-3" />
-          </p>
-        </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveModule('CUSTOMERS')}
-          className="text-left bg-white rounded-xl border border-[#E8DFEA] hover:border-[#E8DFEA] p-5 transition-all cursor-pointer group"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#77717D]">
-              Registered Customers
-            </span>
-            <UserCheck className="w-4 h-4 text-[#805A80] group-hover:text-[#70416F]" />
-          </div>
-          <p className="text-3xl font-bold text-[#302936] tabular-nums mt-2">{totalCustomers}</p>
-          <p className="text-xs text-[#77717D] mt-1 flex items-center gap-1">
-            <span>Manage Customer Profiles</span>
-            <ArrowRight className="w-3 h-3" />
-          </p>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveModule('CUTTING_DEPT')}
-          className="text-left bg-white rounded-xl border border-[#E8DFEA] hover:border-[#E8DFEA] p-5 transition-all cursor-pointer group"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#77717D]">
-              Orders In Production
-            </span>
-            <Scissors className="w-4 h-4 text-[#805A80] group-hover:text-[#70416F]" />
-          </div>
-          <p className="text-3xl font-bold text-[#302936] tabular-nums mt-2">{inProgressCount}</p>
-          <p className="text-xs text-[#77717D] mt-1 flex items-center gap-1">
-            <span>Cutting, Stitching, QC &amp; Dispatch</span>
-            <ArrowRight className="w-3 h-3" />
-          </p>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveModule('ACCOUNTS')}
-          className="text-left bg-white rounded-xl border border-[#E8DFEA] hover:border-[#E8DFEA] p-5 transition-all cursor-pointer group"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#77717D]">
-              Outstanding Balance
-            </span>
-            <IndianRupee className="w-4 h-4 text-[#805A80] group-hover:text-[#70416F]" />
-          </div>
-          <p className="text-3xl font-bold text-[#70416F] tabular-nums mt-2">
-            ₹{outstandingBalance.toLocaleString('en-IN')}
-          </p>
-          <p className="text-xs text-[#77717D] mt-1 flex items-center gap-1">
-            <span>Open Accounts Ledger</span>
-            <ArrowRight className="w-3 h-3" />
-          </p>
-        </button>
-      </div>
-
-      {/* Production Pipeline Summary */}
-      <div className="bg-white rounded-xl border border-[#E8DFEA] p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-bold text-[#302936] uppercase tracking-wider">
-            Production Workflow Pipeline
-          </h3>
-          <span className="text-xs text-slate-400 font-medium">Live Counts</span>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          {[
-            { label: '01. Booked', count: bookedCount, mod: 'ORDERS' as const, icon: BookOpen },
-            { label: '02. Cutting', count: cuttingCount, mod: 'CUTTING_DEPT' as const, icon: Scissors },
-            { label: '03. Stitching', count: stitchingCount, mod: 'STITCHING_DEPT' as const, icon: Users },
-            { label: '04. Quality Control', count: qcCount, mod: 'QC_DEPT' as const, icon: ShieldCheck },
-            { label: '05. Dispatch', count: dispatchCount, mod: 'DISPATCH_DEPT' as const, icon: Package },
-          ].map((stage) => (
-            <button
-              key={stage.label}
-              type="button"
-              onClick={() => setActiveModule(stage.mod)}
-              className="text-left p-4 rounded-lg bg-[#F5F1F7] hover:bg-slate-100 border border-[#E8DFEA] transition-colors cursor-pointer"
+          <div className="flex items-center gap-2">
+            <Building2 className="w-4 h-4 text-[#475569]" />
+            <select
+              value={branchId}
+              onChange={(e) => setBranchId(e.target.value)}
+              aria-label="Filter by Branch"
+              className="h-9 px-3 rounded-[8px] border border-[#E2E8F0] bg-white text-xs font-bold text-[#0F172A]"
             >
-              <div className="flex items-center justify-between text-xs font-semibold text-[#77717D]">
-                <span>{stage.label}</span>
-                <stage.icon className="w-3.5 h-3.5 text-slate-400" />
-              </div>
-              <p className="text-2xl font-bold text-[#302936] mt-2">{stage.count}</p>
-              <span className="text-[11px] text-[#77717D]">Orders</span>
+              <option value="ALL">All Permitted Branches</option>
+              {(analytics?.allowedBranches || []).map((b: any) => (
+                <option key={b.branchId} value={b.branchId}>
+                  {b.name} ({b.branchId})
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => loadAnalytics()}
+              className="h-9 w-9 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#E2E8F0] flex items-center justify-center cursor-pointer"
+              title="Refresh BI Analytics"
+            >
+              <RefreshCw className={`w-4 h-4 text-[#0F172A] ${loadingBi ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
+        </div>
+
+        {period === 'CUSTOM' && (
+          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#E2E8F0]">
+            <label className="text-xs font-bold text-[#475569]">From:</label>
+            <input
+              type="date"
+              value={customStart}
+              onChange={(e) => setCustomStart(e.target.value)}
+              className="h-9 px-3 rounded-[8px] border border-[#E2E8F0] text-xs"
+            />
+            <label className="text-xs font-bold text-[#475569]">To:</label>
+            <input
+              type="date"
+              value={customEnd}
+              onChange={(e) => setCustomEnd(e.target.value)}
+              className="h-9 px-3 rounded-[8px] border border-[#E2E8F0] text-xs"
+            />
+          </div>
+        )}
+
+        {/* Quick Actions */}
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E2E8F0]">
+          <span className="text-[11px] font-bold uppercase text-[#475569] mr-1">Quick Actions:</span>
+          {[
+            { label: 'Order Book', icon: BookOpen, action: () => setActiveModule('ORDERS') },
+            { label: 'Overdue Orders', icon: AlertTriangle, action: () => setActiveModule('ORDERS') },
+            { label: 'Pending QC', icon: ShieldCheck, action: () => setActiveModule('QC_DEPT') },
+            { label: 'Outstanding Payments', icon: IndianRupee, action: () => setActiveModule('ACCOUNTS') },
+            { label: 'Online Orders', icon: ShoppingBag, action: () => setActiveModule('ONLINE_ORDERS') },
+          ].map((qa) => (
+            <button
+              key={qa.label}
+              type="button"
+              onClick={qa.action}
+              className="h-8 px-3 rounded-[8px] bg-[#F8FAFC] hover:bg-[#1E293B] hover:text-white border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <qa.icon className="w-3.5 h-3.5" />
+              <span>{qa.label}</span>
             </button>
           ))}
         </div>
       </div>
 
-      {/* 2-Column Operational Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Recent Orders */}
-        <div className="lg:col-span-8 bg-white rounded-xl border border-[#E8DFEA] overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#E8DFEA] flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#302936]">Recent Orders</h3>
-            <button
-              type="button"
-              onClick={() => setActiveModule('ORDERS')}
-              className="text-xs font-semibold text-[#70416F] hover:underline cursor-pointer"
-            >
-              View All Orders
-            </button>
+      {/* Order Metrics */}
+      {kpis && (
+        <div className="space-y-4">
+          <div>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#475569] mb-2.5">Order Metrics</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+              <KpiDeltaCard title="Total Orders" metric={kpis.orders.totalOrders} onClick={() => setActiveModule('ORDERS')} />
+              <KpiDeltaCard title="New Orders" metric={kpis.orders.newOrders} onClick={() => setActiveModule('ORDERS')} />
+              <KpiDeltaCard title="Active Orders" metric={kpis.orders.activeOrders} onClick={() => setActiveModule('ORDERS')} />
+              <KpiDeltaCard title="Completed" metric={kpis.orders.completedOrders} onClick={() => setActiveModule('ORDERS')} />
+              <KpiDeltaCard title="Delivered" metric={kpis.orders.deliveredOrders} onClick={() => setActiveModule('DISPATCH_DEPT')} />
+              <KpiDeltaCard title="Pending" metric={kpis.orders.pendingOrders} onClick={() => setActiveModule('ORDERS')} />
+              <KpiDeltaCard title="Cancelled" metric={kpis.orders.cancelledOrders} onClick={() => setActiveModule('ORDERS')} />
+              <KpiDeltaCard title="Overdue" metric={kpis.orders.overdueOrders} onClick={() => setActiveModule('ORDERS')} />
+            </div>
           </div>
 
-          <div className="divide-y divide-slate-100">
-            {recentOrders.length === 0 ? (
-              <div className="p-8 text-center text-sm text-[#77717D]">No orders recorded yet.</div>
-            ) : (
-              recentOrders.map((ord) => (
-                <div
-                  key={ord.id}
-                  onClick={() => onOpenOrder(ord)}
-                  className="px-5 py-3.5 hover:bg-[#F5F1F7] flex items-center justify-between gap-4 cursor-pointer transition-colors"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-[#302936] truncate">
-                      {ord.customer.customerName}{' '}
-                      <span className="text-xs font-semibold text-slate-400 ml-1">
-                        #{ord.customer.billNumber || ord.id}
-                      </span>
-                    </p>
-                    <p className="text-xs text-[#77717D] mt-0.5">
-                      ID: {ord.customer.customerId} · Date: {ord.customer.date}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3 flex-shrink-0">
-                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-[#302936]">
-                      {ord.status.replace(/_/g, ' ')}
-                    </span>
-                    <span className="text-sm font-bold text-[#302936]">
-                      ₹{ord.billing?.grandTotal || 0}
-                    </span>
-                  </div>
-                </div>
-              ))
-            )}
+          <div>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#475569] mb-2.5">Financial Metrics</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              <KpiDeltaCard title="Total Order Value" metric={kpis.financial.totalOrderValue} isCurrency onClick={() => setActiveModule('ACCOUNTS')} />
+              <KpiDeltaCard title="Eligible Revenue" metric={kpis.financial.revenue} isCurrency onClick={() => setActiveModule('REPORTS')} />
+              <KpiDeltaCard title="Collections" metric={kpis.financial.collections} isCurrency onClick={() => setActiveModule('ACCOUNTS')} />
+              <KpiDeltaCard title="Expenses" metric={kpis.financial.expenses} isCurrency onClick={() => setActiveModule('ACCOUNTS')} />
+              <KpiDeltaCard title="Outstanding" metric={kpis.financial.outstandingBalance} isCurrency onClick={() => setActiveModule('ACCOUNTS')} />
+              <KpiDeltaCard
+                title="Operating Surplus"
+                metric={kpis.financial.profit}
+                isCurrency
+                subtitle={kpis.financial.profitNote}
+                onClick={() => setActiveModule('ACCOUNTS')}
+              />
+            </div>
+          </div>
+
+          <div>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#475569] mb-2.5">Production Metrics</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+              <KpiDeltaCard title="In Cutting" metric={kpis.production.inCutting} onClick={() => setActiveModule('CUTTING_DEPT')} />
+              <KpiDeltaCard title="In Stitching" metric={kpis.production.inStitching} onClick={() => setActiveModule('STITCHING_DEPT')} />
+              <KpiDeltaCard title="Ready for QC" metric={kpis.production.readyForQc} onClick={() => setActiveModule('QC_DEPT')} />
+              <KpiDeltaCard title="QC Rejections" metric={kpis.production.qcRejections} onClick={() => setActiveModule('QC_DEPT')} />
+              <KpiDeltaCard title="Rework Orders" metric={kpis.production.reworkOrders} onClick={() => setActiveModule('QC_DEPT')} />
+              <KpiDeltaCard title="Ready for Delivery" metric={kpis.production.readyForDelivery} onClick={() => setActiveModule('DISPATCH_DEPT')} />
+            </div>
           </div>
         </div>
+      )}
 
-        {/* Attention Required */}
-        <div className="lg:col-span-4 bg-white rounded-xl border border-[#E8DFEA] overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#E8DFEA] flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#302936] flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-600" />
-              <span>Attention Required</span>
-            </h3>
-            <span className="text-xs font-semibold text-[#77717D]">{urgentOrders.length} Urgent</span>
-          </div>
+      {/* Executive Business Health Overview */}
+      {bi?.businessHealthSummary && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {bi.businessHealthSummary.map((item: any) => (
+            <div key={item.question} className="bg-white rounded-[10px] border border-[#E2E8F0] p-4 space-y-1.5">
+              <p className="text-xs font-bold text-[#475569] uppercase">{item.question}</p>
+              <p className="text-sm font-bold text-[#0F172A]">{item.answer}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
-          <div className="p-4 space-y-2.5">
-            {urgentOrders.length === 0 ? (
-              <div className="py-8 text-center text-sm text-[#77717D] flex flex-col items-center gap-2">
-                <CheckCircle2 className="w-6 h-6 text-emerald-600" />
-                <span>No urgent/express orders pending.</span>
-              </div>
-            ) : (
-              urgentOrders.slice(0, 5).map((ord) => (
-                <button
-                  key={ord.id}
-                  type="button"
-                  onClick={() => onOpenOrder(ord)}
-                  className="w-full text-left p-3 rounded-lg bg-[#F5F1F7]/70 hover:bg-[#F5F1F7] border border-[#A78BAF] transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-amber-900">
-                      {ord.customer.billNumber || ord.id}
-                    </span>
-                    <span className="text-[11px] font-bold text-[#70416F] flex items-center gap-1">
-                      <Clock className="w-3 h-3" /> {ord.billing?.priority}
-                    </span>
+      {/* 10 Real-Database Visualisations */}
+      {charts && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* 1 & 10. Daily Order & Overdue Trends */}
+          <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#0F172A]">1 &amp; 10. Daily Orders &amp; Overdue Trend (14d)</h3>
+              <span className="text-xs text-[#475569]">Slate = Orders · Amber = Overdue</span>
+            </div>
+            <div className="flex items-end gap-1.5 h-36 pt-4">
+              {(charts.dailyOrderTrends || []).map((d: any) => (
+                <div key={d.date} className="flex-1 flex flex-col items-center gap-1 group" title={`${d.date}: ${d.orders} orders, ${d.overdue} overdue`}>
+                  <div className="w-full flex items-end justify-center gap-0.5 h-24">
+                    <div
+                      className="w-2.5 bg-[#0F172A] rounded-t-[3px]"
+                      style={{ height: `${Math.max(4, Math.round((d.orders / maxDailyOrders) * 100))}%` }}
+                    />
+                    {d.overdue > 0 && (
+                      <div
+                        className="w-1.5 bg-red-600 rounded-t-[3px]"
+                        style={{ height: `${Math.max(8, Math.round((d.overdue / maxDailyOrders) * 100))}%` }}
+                      />
+                    )}
                   </div>
-                  <p className="text-sm font-semibold text-[#302936] mt-0.5">
-                    {ord.customer.customerName}
-                  </p>
-                </button>
-              ))
-            )}
+                  <span className="text-[9px] text-[#475569] rotate-0">{d.date.slice(8)}</span>
+                </div>
+              ))}
+            </div>
           </div>
+
+          {/* 2. Weekly Revenue Trends */}
+          <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#0F172A]">2. Weekly Revenue Trends (8w)</h3>
+              <span className="text-xs text-[#475569]">Eligible Order Value (INR)</span>
+            </div>
+            <div className="space-y-2">
+              {(charts.weeklyRevenueTrends || []).map((w: any) => (
+                <div key={w.weekStart} className="flex items-center gap-3 text-xs">
+                  <span className="w-20 font-mono text-[#475569] shrink-0">{w.weekStart}</span>
+                  <div className="flex-1 h-4 bg-[#F8FAFC] rounded-[4px] overflow-hidden border border-[#E2E8F0]">
+                    <div
+                      className="h-full bg-[#1E293B]"
+                      style={{ width: `${Math.round((w.revenue / maxWeeklyRev) * 100)}%` }}
+                    />
+                  </div>
+                  <span className="w-24 text-right font-bold text-[#0F172A]">₹{Math.round(w.revenue).toLocaleString('en-IN')}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 3. Monthly Collection Trends */}
+          <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#0F172A]">3. Monthly Collection vs Revenue Trends (6m)</h3>
+              <span className="text-xs text-[#475569]">Calendar Months</span>
+            </div>
+            <div className="space-y-2.5">
+              {(charts.monthlyCollectionTrends || []).map((m: any) => (
+                <div key={m.month} className="space-y-1 text-xs">
+                  <div className="flex justify-between font-semibold text-[#0F172A]">
+                    <span>{m.month}</span>
+                    <span>Collected ₹{Math.round(m.collections).toLocaleString('en-IN')} / Billed ₹{Math.round(m.revenue).toLocaleString('en-IN')}</span>
+                  </div>
+                  <div className="h-3 bg-[#F8FAFC] rounded-[4px] overflow-hidden border border-[#E2E8F0]">
+                    <div
+                      className="h-full bg-emerald-600"
+                      style={{ width: `${Math.round((m.collections / maxMonthlyCol) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 4 & 6. Production Stage & Department Workload */}
+          <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 space-y-4">
+            <h3 className="text-sm font-bold text-[#0F172A]">4 &amp; 6. Department Workload &amp; Production Stages</h3>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              {(charts.departmentWorkload || []).map((d: any) => (
+                <button
+                  key={d.department}
+                  type="button"
+                  onClick={() => setActiveModule('ORDERS')}
+                  className="p-3 rounded-[10px] bg-[#F8FAFC] hover:bg-[#E2E8F0] border border-[#E2E8F0] text-left cursor-pointer"
+                >
+                  <span className="text-[11px] font-bold text-[#475569] block">{d.department}</span>
+                  <strong className="text-xl font-black text-[#0F172A]">{d.count}</strong>
+                </button>
+              ))}
+            </div>
+            <div className="pt-2 border-t border-[#E2E8F0] flex flex-wrap gap-1.5">
+              {(charts.ordersByProductionStage || []).slice(0, 8).map((st: any) => (
+                <span key={st.stage} className="px-2.5 py-1 rounded-[8px] bg-[#F1F5F9] text-xs font-semibold text-[#0F172A]">
+                  {st.stage}: <strong>{st.count}</strong>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* 7 & 8 & 9. Category Performance, Payment Methods & Delivery Performance */}
+          <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 space-y-4">
+            <h3 className="text-sm font-bold text-[#0F172A]">7. Garment Category Performance</h3>
+            <div className="space-y-2">
+              {(charts.garmentCategoryPerformance || []).length === 0 ? (
+                <p className="text-xs text-[#475569]">No garment category records in selected period.</p>
+              ) : (
+                charts.garmentCategoryPerformance.slice(0, 6).map((cat: any) => (
+                  <div key={cat.category} className="flex items-center justify-between text-xs py-1.5 border-b border-slate-100">
+                    <span className="font-bold text-[#0F172A]">{cat.category}</span>
+                    <span className="text-[#475569]">{cat.units} pcs · <strong>₹{Math.round(cat.revenue).toLocaleString('en-IN')}</strong></span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 space-y-4">
+            <h3 className="text-sm font-bold text-[#0F172A]">8 &amp; 9. Payment Methods &amp; Delivery Performance</h3>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-3 rounded-[10px] bg-[#F8FAFC] border border-[#E2E8F0]">
+                <span className="text-[#475569] block">On-Time Delivery Rate</span>
+                <strong className="text-lg font-black text-[#0F172A]">
+                  {charts.deliveryPerformance?.onTimeRatePct !== null
+                    ? `${charts.deliveryPerformance.onTimeRatePct}%`
+                    : 'No completed deliveries'}
+                </strong>
+                <span className="block text-[11px] text-[#475569] mt-0.5">
+                  On-Time: {charts.deliveryPerformance?.onTime ?? 0} · Late: {charts.deliveryPerformance?.late ?? 0}
+                </span>
+              </div>
+              <div className="p-3 rounded-[10px] bg-[#F8FAFC] border border-[#E2E8F0]">
+                <span className="text-[#475569] block">QC First-Pass / Retention</span>
+                <strong className="text-lg font-black text-[#0F172A]">
+                  {bi?.productionEfficiency?.qcFirstPassRatePct !== null
+                    ? `${bi.productionEfficiency.qcFirstPassRatePct}% QC`
+                    : '—'}
+                </strong>
+                <span className="block text-[11px] text-[#475569] mt-0.5">
+                  Repeat Customers: {bi?.customerRetention?.repeatPurchaseRatePct !== null ? `${bi.customerRetention.repeatPurchaseRatePct}%` : '—'}
+                </span>
+              </div>
+            </div>
+            <div className="space-y-1.5 text-xs">
+              {(charts.paymentMethodDistribution || []).length === 0 ? (
+                <p className="text-[#475569]">No verified payments in selected period.</p>
+              ) : (
+                charts.paymentMethodDistribution.map((pm: any) => (
+                  <div key={pm.method} className="flex items-center justify-between py-1 border-b border-slate-100">
+                    <span className="font-bold text-[#0F172A]">{pm.method} ({pm.count} txns)</span>
+                    <strong className="text-[#0F172A]">₹{Math.round(pm.amount).toLocaleString('en-IN')}</strong>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 5. Branch Comparison Table (RBAC Scoped) */}
+      {charts?.branchPerformance && (
+        <div className="bg-white rounded-[10px] border border-[#E2E8F0] overflow-x-auto">
+          <div className="p-5 border-b border-[#E2E8F0] flex items-center justify-between">
+            <h3 className="text-sm font-bold text-[#0F172A] uppercase">5. Branch Performance Comparison (RBAC Scoped)</h3>
+            <span className="text-xs text-[#475569]">{charts.branchPerformance.length} visible branch(es)</span>
+          </div>
+          <table className="w-full text-left border-collapse text-sm">
+            <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-bold uppercase text-[#475569]">
+              <tr>
+                <th className="py-3 px-4">Branch</th>
+                <th className="py-3 px-4">Orders</th>
+                <th className="py-3 px-4">Revenue</th>
+                <th className="py-3 px-4">Collections</th>
+                <th className="py-3 px-4">Pending Workload</th>
+                <th className="py-3 px-4">Completed</th>
+                <th className="py-3 px-4">On-Time Delivery</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E2E8F0]">
+              {charts.branchPerformance.map((br: any) => (
+                <tr key={br.branchId} className="hover:bg-[#F8FAFC]">
+                  <td className="py-3 px-4 font-bold text-[#0F172A]">{br.branchName} ({br.branchId})</td>
+                  <td className="py-3 px-4">{br.orders}</td>
+                  <td className="py-3 px-4 font-semibold">₹{Math.round(br.revenue).toLocaleString('en-IN')}</td>
+                  <td className="py-3 px-4 font-semibold text-emerald-700">₹{Math.round(br.collections).toLocaleString('en-IN')}</td>
+                  <td className="py-3 px-4">{br.pendingWorkload}</td>
+                  <td className="py-3 px-4">{br.completedOrders}</td>
+                  <td className="py-3 px-4">{br.onTimeDeliveryPct !== null ? `${br.onTimeDeliveryPct}%` : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Existing Daily Operations Panel */}
+      <MyWorkTodayPanel orders={savedOrders} onOpenOrder={onOpenOrder} />
+
+      {/* Recent Orders */}
+      <div className="bg-white rounded-[10px] border border-[#E2E8F0] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
+          <h3 className="text-sm font-bold text-[#0F172A]">Recent Orders</h3>
+          <button
+            type="button"
+            onClick={() => setActiveModule('ORDERS')}
+            className="text-xs font-semibold text-[#1E293B] hover:underline cursor-pointer"
+          >
+            View All Orders
+          </button>
+        </div>
+        <div className="divide-y divide-slate-100">
+          {recentOrders.length === 0 ? (
+            <div className="p-8 text-center text-sm text-[#475569]">No orders recorded yet.</div>
+          ) : (
+            recentOrders.map((ord) => (
+              <div
+                key={ord.id}
+                onClick={() => onOpenOrder(ord)}
+                className="px-5 py-3.5 hover:bg-[#F8FAFC] flex items-center justify-between gap-4 cursor-pointer transition-colors"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-[#0F172A] truncate">
+                    {ord.customer.customerName}{' '}
+                    <span className="text-xs font-semibold text-slate-400 ml-1">
+                      #{ord.customer.billNumber || ord.id}
+                    </span>
+                  </p>
+                  <p className="text-xs text-[#475569] mt-0.5">
+                    ID: {ord.customer.customerId} · Date: {ord.customer.date}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 flex-shrink-0">
+                  <span className="text-xs font-semibold px-2.5 py-1 rounded-[8px] bg-slate-100 text-[#0F172A]">
+                    {ord.status.replace(/_/g, ' ')}
+                  </span>
+                  <span className="text-sm font-bold text-[#0F172A]">
+                    ₹{ord.billing?.grandTotal || 0}
+                  </span>
+                </div>
+              </div>
+            ))
+          )}
         </div>
       </div>
     </div>

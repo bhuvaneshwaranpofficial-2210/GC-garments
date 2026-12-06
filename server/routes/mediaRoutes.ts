@@ -24,6 +24,9 @@ import {
   deleteMediaFromStorage,
   writeMediaBinaryAtomic,
   detectImageMimeFromBytes,
+  auditMediaReferences,
+  replaceMediaBinaryInPlace,
+  cleanupOrphanMediaAssets,
   toMediaDTO,
   type MediaCategoryType,
 } from '../services/mediaStorageService';
@@ -196,6 +199,79 @@ export function createMediaRouter(isDbConnected: () => boolean) {
           res.status(201).json({ ok: true, fileId, fileKey: doc.fileKey, sha256: actualSha, bytes: file.buffer.length });
         } catch (restoreErr: any) {
           res.status(500).json({ ok: false, error: restoreErr?.message || 'Restore failed' });
+        }
+      });
+    }
+  );
+
+  // Authoritative media reference & duplicate audit (SUPER_ADMIN / OWNER)
+  router.get(
+    '/admin/audit',
+    requireAuth,
+    requireStaff,
+    async (req: AuthenticatedRequest, res: Response) => {
+      if (!req.user || !['SUPER_ADMIN', 'OWNER'].includes(req.user.role)) {
+        return res.status(403).json({ error: 'Forbidden: SUPER_ADMIN or OWNER required' });
+      }
+      if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable.' });
+      try {
+        const audit = await auditMediaReferences();
+        return res.json({ ok: true, audit });
+      } catch (err: any) {
+        return res.status(500).json({ ok: false, error: err?.message || 'Media audit failed' });
+      }
+    }
+  );
+
+  // Non-destructive soft-archive cleanup for non-historical unreferenced assets (dryRun defaults to true)
+  router.post(
+    '/admin/cleanup-orphans',
+    requireAuth,
+    requireStaff,
+    async (req: AuthenticatedRequest, res: Response) => {
+      if (!req.user || !['SUPER_ADMIN', 'OWNER'].includes(req.user.role)) {
+        return res.status(403).json({ error: 'Forbidden: SUPER_ADMIN or OWNER required' });
+      }
+      if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable.' });
+      try {
+        const dryRun = req.body?.dryRun !== false;
+        const result = await cleanupOrphanMediaAssets({
+          dryRun,
+          actor: req.user.username || req.user.userId || 'STAFF',
+        });
+        return res.json({ ok: true, ...result });
+      } catch (err: any) {
+        return res.status(500).json({ ok: false, error: err?.message || 'Orphan cleanup failed' });
+      }
+    }
+  );
+
+  // Authoritative in-place media replacement (increments version & ?v=N cache buster, replaces binary atomically)
+  router.post(
+    '/admin/:fileId/replace',
+    requireAuth,
+    requireStaff,
+    requirePermission('update'),
+    (req: AuthenticatedRequest, res: Response) => {
+      if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable.' });
+      memoryUpload.single('image')(req as any, res as any, async (err: any) => {
+        if (err) return res.status(400).json({ ok: false, error: err.message || 'Upload error' });
+        const file = (req as any).file as Express.Multer.File | undefined;
+        if (!file || !file.buffer) {
+          return res.status(400).json({ ok: false, error: 'Replacement image file ("image") is required.' });
+        }
+        try {
+          const media = await replaceMediaBinaryInPlace(
+            String(req.params.fileId || '').trim(),
+            file.buffer,
+            file.originalname,
+            req.user?.username || req.user?.userId || 'STAFF'
+          );
+          return res.json({ ok: true, media });
+        } catch (replaceErr: any) {
+          const msg = replaceErr?.message || 'Media replacement failed';
+          const status = msg.includes('not found') ? 404 : msg.includes('Invalid') ? 400 : 500;
+          return res.status(status).json({ ok: false, error: msg });
         }
       });
     }
@@ -581,11 +657,21 @@ export function createMediaRouter(isDbConnected: () => boolean) {
           }
         }
 
+        const etag = `"${meta.checksum}"`;
+        const cacheControl = PUBLIC_MEDIA_CATEGORIES.has(meta.category)
+          ? 'public, max-age=300, must-revalidate'
+          : 'private, max-age=3600';
+
+        res.setHeader('ETag', etag);
+        res.setHeader('Cache-Control', cacheControl);
+        res.setHeader('X-Content-Type-Options', 'nosniff');
+
+        if (req.headers['if-none-match'] === etag) {
+          return res.status(304).end();
+        }
+
         res.setHeader('Content-Type', meta.mimeType);
         res.setHeader('Content-Length', String(buffer.length));
-        res.setHeader('ETag', `"${meta.checksum}"`);
-        res.setHeader('Cache-Control', PUBLIC_MEDIA_CATEGORIES.has(meta.category) ? 'public, max-age=86400' : 'private, max-age=3600');
-        res.setHeader('X-Content-Type-Options', 'nosniff');
         res.send(buffer);
       } catch (err: any) {
         res.status(500).json({ error: err?.message || 'Failed to retrieve image' });

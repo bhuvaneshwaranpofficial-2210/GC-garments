@@ -83,7 +83,7 @@ export function buildGarmentConversionHTML(
   options?: { mode?: 'BLOUSE' | 'KURTHI'; includeReferenceImages?: boolean }
 ): string {
   const isKurthi = options?.mode === 'KURTHI';
-  const accentColor = isKurthi ? '#1D4ED8' : '#70416F';
+  const accentColor = isKurthi ? '#1D4ED8' : '#1E293B';
   const tableAccent = isKurthi ? '#1D4ED8' : '#1e3a5f';
   const sheetTitle = isKurthi
     ? 'GIRIRAJ CITY GARMENTS — KURTHI &amp; OTHER DRESSES CONVERSION SHEET'
@@ -292,9 +292,9 @@ export function buildGarmentConversionHTML(
             </div>
           </div>
 
-          <!-- Kurthi Tops (Actual Heights) Row -->
+          <!-- Kurthi Tops (+2 Converted Heights) Row -->
           <div style="display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:4px;">
-            <span style="font-size:8.5pt;font-weight:900;color:#1D4ED8;letter-spacing:0.4px;">TOPS (ACTUAL HEIGHTS)</span>
+            <span style="font-size:8.5pt;font-weight:900;color:#1D4ED8;letter-spacing:0.4px;">TOPS (+2 CONVERTED HEIGHTS)</span>
             <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;">
               ${[
                 { label: 'GT', val: sheet.kurthi_conv_gt },
@@ -309,9 +309,9 @@ export function buildGarmentConversionHTML(
             </div>
           </div>
 
-          <!-- Kurthi Sleeves (Actual / Top-Left Box) Row -->
+          <!-- Kurthi Sleeves (+2 Converted / Top-Left Box) Row -->
           <div style="display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:2px;">
-            <span style="font-size:8.5pt;font-weight:900;color:#1D4ED8;letter-spacing:0.4px;">SLEEVES (ACTUAL / TOP-LEFT)</span>
+            <span style="font-size:8.5pt;font-weight:900;color:#1D4ED8;letter-spacing:0.4px;">SLEEVES (+2 CONVERTED / TOP-LEFT BOX)</span>
             <div style="display:flex;gap:8px;justify-content:center;">
               ${[
                 { label: 'S1', val: sheet.kurthi_conv_s1 },

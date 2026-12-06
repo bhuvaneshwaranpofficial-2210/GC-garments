@@ -52,7 +52,7 @@ export const PublicBottomWearSelector: React.FC<PublicBottomWearSelectorProps> =
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-4">
+    <div className="bg-white border border-slate-200 rounded-[8px] p-4 shadow-xs space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-sm font-bold text-slate-900 uppercase">Bottom Wear Selection</h3>
@@ -66,14 +66,14 @@ export const PublicBottomWearSelector: React.FC<PublicBottomWearSelectorProps> =
       </div>
 
       {maxReached && (
-        <div className="flex items-center gap-2 p-2.5 bg-[#F8F5EF] border border-[#B99A67] rounded-lg text-xs text-[#571B2A]">
+        <div className="flex items-center gap-2 p-2.5 bg-[#F7F5EF] border border-[#C8B88A] rounded-lg text-xs text-[#171717]">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>Maximum of 5 bottom-wear types selected.</span>
         </div>
       )}
 
       {error && (
-        <div className="p-2 bg-[#F8F5EF] border border-[#571B2A] rounded-lg text-xs text-[#571B2A]">
+        <div className="p-2 bg-[#F7F5EF] border border-[#171717] rounded-lg text-xs text-[#171717]">
           {error}
         </div>
       )}
@@ -147,7 +147,7 @@ export const PublicBottomWearSelector: React.FC<PublicBottomWearSelectorProps> =
               <button
                 type="button"
                 onClick={() => handleRemove(idx)}
-                className="inline-flex items-center gap-1 text-xs text-[#571B2A] hover:text-[#3E111E] font-medium"
+                className="inline-flex items-center gap-1 text-xs text-[#171717] hover:text-[#0D0D0D] font-medium"
               >
                 <Trash2 className="w-3.5 h-3.5" /> Remove
               </button>

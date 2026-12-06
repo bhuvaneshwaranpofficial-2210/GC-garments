@@ -16,6 +16,8 @@ function buildMariaDbAdapter(databaseUrl?: string): PrismaMariaDb {
     password: decodeURIComponent(parsed.password),
     database,
     connectionLimit: Number(process.env.PRISMA_POOL_LIMIT || 3),
+    idleTimeout: Number(process.env.PRISMA_IDLE_TIMEOUT_MS || 30000),
+    minimumIdle: Number(process.env.PRISMA_MIN_IDLE || 1),
     connectTimeout: Number(process.env.PRISMA_CONNECT_TIMEOUT_MS || 10000),
     acquireTimeout: Number(process.env.PRISMA_ACQUIRE_TIMEOUT_MS || 15000),
     allowPublicKeyRetrieval: true,

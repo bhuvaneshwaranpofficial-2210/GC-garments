@@ -1,0 +1,50 @@
+export type WorkspaceTheme = 'erp' | 'commerce';
+
+export const WORKSPACE_THEMES = {
+  erp: {
+    name: 'Walk-in ERP',
+    primary: '#2563EB',
+    primaryHover: '#1D4ED8',
+    secondary: '#1E293B',
+    muted: '#64748B',
+    background: '#F8FAFC',
+    surface: '#FFFFFF',
+    card: '#FFFFFF',
+    sidebar: '#0F172A',
+    border: '#E2E8F0',
+    text: '#0F172A',
+    textMuted: '#64748B',
+    primaryBtn: 'bg-[#2563EB] hover:bg-[#1D4ED8] text-white',
+    secondaryBtn: 'bg-white hover:bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0]',
+    ring: 'focus:ring-[#2563EB]/25 focus:border-[#2563EB]',
+  },
+  commerce: {
+    name: 'E-Commerce Management',
+    primary: '#B99A67',
+    deep: '#111318',
+    accent: '#B99A67',
+    background: '#111318',
+    surface: '#1D212A',
+    elevated: '#252A35',
+    sidebar: '#171A21',
+    border: '#303642',
+    text: '#E8EAF0',
+    textMuted: '#929AAA',
+    primaryBtn: 'bg-[#B99A67] hover:bg-[#C7AD83] text-[#111318]',
+    secondaryBtn: 'bg-[#252A35] hover:bg-[#303642] text-[#E8EAF0] border border-[#303642]',
+    ring: 'focus:ring-[#B99A67]/30 focus:border-[#B99A67]',
+  },
+} as const;
+
+export const SPACING_SCALE = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  base: 16,
+  lg: 20,
+  xl: 24,
+  '2xl': 32,
+  '3xl': 40,
+  '4xl': 48,
+  '5xl': 64,
+} as const;

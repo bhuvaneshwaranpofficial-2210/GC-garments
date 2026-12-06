@@ -1,45 +1,226 @@
+@import './tokens.css';
 @import './erp-theme.css';
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --gcg-burgundy: #571B2A;
-  --gcg-dark-burgundy: #3E111E;
-  --gcg-ivory: #F8F5EF;
-  --gcg-white: #FFFFFF;
-  --gcg-champagne: #B99A67;
-  --gcg-charcoal: #292625;
-  --gcg-warm-gray: #4A4440;
-  --gcg-taupe: #DED5CA;
-  --gcg-border: #E3DBD0;
+.management-shell,
+.management-shell *,
+.luxury-root,
+.luxury-root * {
+  font-family: var(--font-primary) !important;
+}
+
+.management-shell h1 {
+  font-family: var(--font-heading) !important;
+  letter-spacing: -0.01em;
+}
+
+.management-shell h2,
+.management-shell h3,
+.management-shell h4 {
+  font-family: var(--font-heading) !important;
+}
+
+.management-shell .font-black,
+.management-shell .font-extrabold {
+  font-weight: 700 !important;
+}
+
+.commerce-dark {
+  background-color: var(--commerce-bg);
+  color: var(--commerce-text);
+  font-family: var(--font-primary);
+}
+
+.commerce-dark .bg-white,
+.commerce-dark .bg-\[\#FFFFFF\] {
+  background-color: var(--commerce-card) !important;
+  color: var(--commerce-text);
+}
+
+.commerce-dark .bg-\[\#FAF8F6\],
+.commerce-dark .bg-\[\#F8F5EF\],
+.commerce-dark .bg-\[\#F6F5F7\],
+.commerce-dark .bg-\[\#F8FAFC\],
+.commerce-dark .bg-\[\#F8F5F7\],
+.commerce-dark .bg-slate-50,
+.commerce-dark .bg-gray-50,
+.commerce-dark .bg-gray-100,
+.commerce-dark .hover\:bg-gray-50:hover,
+.commerce-dark .hover\:bg-slate-50:hover {
+  background-color: var(--commerce-elevated) !important;
+  color: var(--commerce-text);
+}
+
+.commerce-dark .border-\[\#E6DFD3\],
+.commerce-dark .border-\[\#EAE6E1\],
+.commerce-dark .border-\[\#DED5CA\],
+.commerce-dark .border-\[\#E4DEE8\],
+.commerce-dark .border-\[\#E2E8F0\] {
+  border-color: var(--commerce-border) !important;
+}
+
+.commerce-dark .text-\[\#292625\],
+.commerce-dark .text-\[\#181615\],
+.commerce-dark .text-\[\#29252D\],
+.commerce-dark .text-\[\#0F172A\],
+.commerce-dark .text-\[\#4A4642\],
+.commerce-dark .text-\[\#4A4440\],
+.commerce-dark .text-slate-900,
+.commerce-dark .text-slate-800,
+.commerce-dark .text-slate-700,
+.commerce-dark .text-gray-900,
+.commerce-dark .text-gray-800,
+.commerce-dark .text-gray-700,
+.commerce-dark .text-black {
+  color: var(--commerce-text) !important;
+}
+
+.commerce-dark .bg-emerald-50 {
+  background-color: var(--accent-green-bg) !important;
+  color: var(--accent-green) !important;
+  border-color: rgba(74, 222, 128, 0.3) !important;
+}
+
+.commerce-dark .bg-amber-50 {
+  background-color: var(--accent-yellow-bg) !important;
+  color: var(--accent-yellow) !important;
+  border-color: rgba(251, 191, 36, 0.3) !important;
+}
+
+.commerce-dark .bg-red-50 {
+  background-color: var(--accent-red-bg) !important;
+  color: var(--accent-red) !important;
+  border-color: rgba(251, 113, 133, 0.3) !important;
+}
+
+.commerce-dark .bg-blue-50 {
+  background-color: var(--accent-blue-bg) !important;
+  color: var(--accent-blue) !important;
+  border-color: rgba(96, 165, 250, 0.3) !important;
+}
+
+.commerce-dark .bg-\[\#B99A67\],
+.commerce-dark .bg-\[\#A78BFA\],
+.commerce-dark .bg-\[\#1E293B\],
+.commerce-dark .bg-\[\#571B2A\] {
+  color: #11131B !important;
+}
+
+.commerce-dark .text-\[\#6E6A66\],
+.commerce-dark .text-\[\#625C57\],
+.commerce-dark .text-\[\#686070\],
+.commerce-dark .text-\[\#475569\],
+.commerce-dark .text-\[\#8E8984\],
+.commerce-dark .text-\[\#7C746D\],
+.commerce-dark .text-slate-600,
+.commerce-dark .text-slate-500,
+.commerce-dark .text-slate-400,
+.commerce-dark .text-gray-600,
+.commerce-dark .text-gray-500,
+.commerce-dark .text-gray-400 {
+  color: var(--commerce-secondary) !important;
+}
+
+.commerce-dark .bg-\[\#1E293B\],
+.commerce-dark .bg-\[\#571B2A\] {
+  background-color: var(--accent-purple) !important;
+  color: #11131B !important;
+}
+
+.commerce-dark .text-\[\#1E293B\],
+.commerce-dark .text-\[\#571B2A\] {
+  color: var(--accent-purple) !important;
+}
+
+.commerce-dark input:not([type="checkbox"]):not([type="radio"]),
+.commerce-dark select,
+.commerce-dark textarea {
+  background-color: var(--commerce-input) !important;
+  color: var(--commerce-text) !important;
+  border-color: var(--commerce-border) !important;
+  border-radius: 8px;
+}
+
+.commerce-dark input:not([type="checkbox"]):not([type="radio"]):focus,
+.commerce-dark select:focus,
+.commerce-dark textarea:focus {
+  border-color: var(--accent-purple) !important;
+  box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.2) !important;
+}
+
+/* Walk-in ERP Light Theme: maintain crisp WCAG-compliant Slate hierarchy */
+.erp-light {
+  color: #0F172A;
+}
+
+.erp-light .text-\[\#292625\],
+.erp-light .text-\[\#4A4642\],
+.erp-light .text-\[\#343A40\] {
+  color: #0F172A !important;
+}
+
+.erp-light .text-\[\#6E6A66\],
+.erp-light .text-\[\#625C57\],
+.erp-light .text-\[\#686070\],
+.erp-light .text-\[\#8E8984\],
+.erp-light .text-\[\#69727D\] {
+  color: #475569 !important;
+}
+
+/* Upgrade faint slate-400 / gray-400 labels on light ERP cards to readable Slate 600 (#475569),
+   while preserving crisp light text inside dark headers and sidebar panels */
+.erp-light .text-slate-400,
+.erp-light .text-gray-400,
+.erp-light .text-\[\#94A3B8\] {
+  color: #475569;
+}
+
+.erp-light aside .text-slate-400,
+.erp-light aside .text-gray-400,
+.erp-light [class*="bg-[#0F172A]"] .text-slate-400,
+.erp-light [class*="bg-[#1E293B]"] .text-slate-400 {
+  color: #CBD5E1 !important;
+}
+
+.erp-light .opacity-60,
+.erp-light .opacity-70,
+.erp-light .opacity-75 {
+  opacity: 0.92 !important;
 }
 
 @layer base {
+  html, body, button, input, textarea, select, table {
+    font-family: var(--font-primary);
+  }
+
   html, body {
     margin: 0;
     padding: 0;
-    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background-color: #F5F1F7;
-    color: #302936;
+    font-family: var(--font-primary);
+    background-color: #F8FAFC;
+    color: #0F172A;
     font-size: 16px;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
   }
 
   h1, h2, .erp-serif-heading {
-    font-family: 'DM Serif Display', Georgia, serif;
+    font-family: var(--font-heading);
   }
 
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select,
   textarea {
-    font-size: 0.9375rem;
-    min-height: 40px;
+    font-size: 1rem;
+    min-height: var(--input-height, 42px);
+    padding-left: var(--input-padding-x, 13px);
+    padding-right: var(--input-padding-x, 13px);
     background-color: #FFFFFF;
-    border: 1px solid #DED5CA;
-    color: #292625;
-    border-radius: 4px;
+    border: 1px solid var(--input-border, #DADDE2);
+    color: #242424;
+    border-radius: var(--input-radius, 6px);
     transition: border-color 150ms ease, box-shadow 150ms ease;
   }
 
@@ -47,8 +228,8 @@
   select:focus,
   textarea:focus {
     outline: none;
-    border-color: #70416F;
-    box-shadow: 0 0 0 2px rgba(112, 65, 111, 0.14);
+    border-color: #1E293B;
+    box-shadow: 0 0 0 2px rgba(30, 41, 59, 0.14);
   }
 
   a:focus-visible,
@@ -96,6 +277,47 @@
   .print-only {
     display: none !important;
   }
+
+  /* Screen-only EB Garamond legibility floor (compensates for Garamond's smaller x-height
+     across ERP, Commerce & Storefront without affecting @media print A4 slips & invoices) */
+  .text-\[8px\],
+  .text-\[9px\],
+  .text-\[10px\] {
+    font-size: 14.5px !important;
+    line-height: 1.4 !important;
+  }
+
+  .text-\[11px\] {
+    font-size: 15px !important;
+    line-height: 1.45 !important;
+  }
+
+  .text-\[12px\] {
+    font-size: 15.5px !important;
+    line-height: 1.45 !important;
+  }
+
+  .text-\[13px\] {
+    font-size: 16px !important;
+    line-height: 1.5 !important;
+  }
+
+  .text-\[14px\] {
+    font-size: 16.5px !important;
+    line-height: 1.5 !important;
+  }
+
+  /* Keep print preview containers exact if shown on screen */
+  .print-slip-container .text-\[8px\],
+  .print-slip-container .text-\[9px\],
+  .print-slip-container .text-\[10px\],
+  .print-slip-container .text-\[11px\],
+  .print-slip-container .text-\[12px\],
+  .print-slip-container .text-\[13px\],
+  .print-slip-container .text-\[14px\] {
+    font-size: revert !important;
+    line-height: revert !important;
+  }
 }
 
 /* Custom subtle scrollbars */
@@ -112,4 +334,125 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
+}
+
+/* GCG Enterprise SaaS ERP Design Tokens */
+.management-shell {
+  font-family: var(--font-primary);
+  background-color: #F8FAFC;
+  color: #0F172A;
+  line-height: 1.5;
+}
+
+/* Zero-specificity default table th styling so dark headers with text-white never lose contrast */
+:where(.management-shell table th) {
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #334155;
+  padding: 12px 14px;
+}
+
+/* Explicit high-contrast safeguard for dark table headers across all ERP modules */
+.management-shell thead.text-white th,
+.management-shell tr.text-white th,
+.management-shell tr[class*="bg-[#0F172A]"] th,
+.management-shell tr[class*="bg-[#1E293B]"] th,
+.management-shell tr[class*="bg-[#1e3a5f]"] th,
+.management-shell tr[class*="bg-blue-700"] th {
+  color: #FFFFFF !important;
+}
+
+:where(.management-shell table td) {
+  font-size: 16.5px;
+  padding: 12px 14px;
+}
+
+.management-shell table tbody tr:hover {
+  background-color: rgba(241, 245, 249, 0.75);
+}
+
+/* Giriraj City Garments Animated Brand Logo Loader */
+@keyframes gcgLogoDraw {
+  0% {
+    stroke-dashoffset: 420;
+    opacity: 0.35;
+  }
+  55% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  85% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -420;
+    opacity: 0.4;
+  }
+}
+
+@keyframes gcgLogoBreath {
+  0%, 100% {
+    transform: scale(0.97);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+}
+
+@keyframes gcgOrbitSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes gcgShimmerSlide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+.gcg-logo-path {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 0;
+  animation: gcgLogoDraw 2.8s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+}
+
+.gcg-logo-path-delayed {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 0;
+  animation: gcgLogoDraw 2.8s cubic-bezier(0.45, 0, 0.25, 1) 0.35s infinite;
+}
+
+.gcg-logo-crest {
+  animation: gcgLogoBreath 2.6s ease-in-out infinite;
+}
+
+.gcg-logo-orbit {
+  animation: gcgOrbitSpin 2.4s linear infinite;
+}
+
+.gcg-loader-bar-fill {
+  animation: gcgShimmerSlide 1.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gcg-logo-path,
+  .gcg-logo-path-delayed,
+  .gcg-logo-crest,
+  .gcg-logo-orbit,
+  .gcg-loader-bar-fill {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
 }

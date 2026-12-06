@@ -72,8 +72,8 @@ export const Page3Conversion: React.FC = () => {
   return (
     <div className="w-full flex flex-col gap-4 py-1">
       {Array.isArray((order as any).bottomWearRecords) && (order as any).bottomWearRecords.length > 0 && (
-        <div className="bg-white rounded-xl border border-[#E8DFEA] shadow-xs p-3.5">
-          <div className="text-xs font-bold text-[#302936] uppercase tracking-wide mb-2">
+        <div className="bg-white rounded-[8px] border border-[#E2E8F0] shadow-xs p-3.5">
+          <div className="text-xs font-bold text-[#0F172A] uppercase tracking-wide mb-2">
             Selected Bottom Wear (Retrieved from Page 1)
           </div>
           <div className="flex flex-wrap gap-2">
@@ -85,17 +85,17 @@ export const Page3Conversion: React.FC = () => {
               return (
                 <div
                   key={idx}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E8DFEA] bg-[#F5F1F7] text-xs font-semibold text-[#302936]"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-[#0F172A]"
                 >
                   {bwColors.map((hex: string, cIdx: number) => (
                     <span
                       key={cIdx}
-                      className="w-3 h-3 rounded-full border border-[#E8DFEA]"
+                      className="w-3 h-3 rounded-full border border-[#E2E8F0]"
                       style={{ backgroundColor: String(hex).toLowerCase() }}
                     />
                   ))}
                   <span>{bw.type}</span>
-                  <span className="text-[#77717D]">— {bwColors.join(', ')}</span>
+                  <span className="text-[#475569]">— {bwColors.join(', ')}</span>
                   <span className="px-1.5 py-0.5 bg-slate-200 rounded text-[11px]">Qty {bw.quantity}</span>
                 </div>
               );
@@ -104,16 +104,16 @@ export const Page3Conversion: React.FC = () => {
         </div>
       )}
       {/* Header */}
-      <div className="bg-white rounded-xl border border-[#E8DFEA] shadow-xs p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-[8px] border border-[#E2E8F0] shadow-xs p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-lg bg-[#70416F]/10 flex items-center justify-center text-[#70416F]">
+          <div className="w-9 h-9 rounded-lg bg-[#1E293B]/10 flex items-center justify-center text-[#1E293B]">
             <RefreshCw className="w-4 h-4 stroke-[2.5]" />
           </div>
           <div>
             <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider block leading-none">
               Page 3 — Auto-Filled Dress Conversion
             </span>
-            <h2 className="text-base sm:text-lg font-black text-[#70416F] leading-tight mt-0.5">
+            <h2 className="text-base sm:text-lg font-black text-[#1E293B] leading-tight mt-0.5">
               Ordered Material &amp; Measurement Conversion ({unit.toUpperCase()})
             </h2>
           </div>
@@ -123,7 +123,7 @@ export const Page3Conversion: React.FC = () => {
           {selectedDresses.map((d) => (
             <span
               key={d.id}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#70416F]/10 text-[#70416F] text-xs font-bold"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#1E293B]/10 text-[#1E293B] text-xs font-bold"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>{d.label} (Qty: {d.quantity})</span>
@@ -133,7 +133,7 @@ export const Page3Conversion: React.FC = () => {
       </div>
 
       {selectedDresses.length === 0 && (
-        <div className="bg-[#F5F1F7] border border-[#A78BAF] rounded-xl p-4 text-xs font-semibold text-amber-800">
+        <div className="bg-[#F8FAFC] border border-[#64748B] rounded-[8px] p-4 text-xs font-semibold text-amber-800">
           No dress types selected on Page 1 yet. Select dress types on Page 1 to auto-fill their conversion measurements here.
         </div>
       )}
@@ -148,12 +148,12 @@ export const Page3Conversion: React.FC = () => {
           return (
             <div
               key={rule.id}
-              className="bg-white rounded-xl border border-[#E8DFEA] shadow-xs p-4 sm:p-5 flex flex-col gap-3"
+              className="bg-white rounded-[8px] border border-[#E2E8F0] shadow-xs p-4 sm:p-5 flex flex-col gap-3"
             >
-              <div className="flex items-center justify-between border-b border-[#E8DFEA] pb-2">
+              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
                 <div className="flex items-center gap-2">
-                  <Scissors className="w-4 h-4 text-[#70416F]" />
-                  <h3 className="text-sm font-black text-[#70416F] uppercase">
+                  <Scissors className="w-4 h-4 text-[#1E293B]" />
+                  <h3 className="text-sm font-black text-[#1E293B] uppercase">
                     {rule.title}
                   </h3>
                 </div>
@@ -166,12 +166,12 @@ export const Page3Conversion: React.FC = () => {
                 {resolvedFields.map((f) => (
                   <div
                     key={f.code}
-                    className="bg-[#F5F1F7] px-2.5 py-2 rounded-lg border border-[#E8DFEA] flex items-center justify-between gap-2 text-xs"
+                    className="bg-[#F8FAFC] px-2.5 py-2 rounded-lg border border-[#E2E8F0] flex items-center justify-between gap-2 text-xs"
                   >
-                    <span className="text-[#77717D] font-bold truncate">
+                    <span className="text-[#475569] font-bold truncate">
                       {f.code}. {f.label}
                     </span>
-                    <span className="font-black text-[#70416F] whitespace-nowrap">
+                    <span className="font-black text-[#1E293B] whitespace-nowrap">
                       {f.value ? `${f.value} ${unit}` : '—'}
                     </span>
                   </div>
@@ -179,8 +179,8 @@ export const Page3Conversion: React.FC = () => {
               </div>
 
               {rule.includeAllSleeves && (
-                <div className="pt-2 border-t border-[#E8DFEA]">
-                  <span className="text-[11px] font-black text-[#77717D] uppercase block mb-1.5">
+                <div className="pt-2 border-t border-[#E2E8F0]">
+                  <span className="text-[11px] font-black text-[#475569] uppercase block mb-1.5">
                     19 · All Sleeve Categories (SL1–SL5)
                   </span>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
@@ -189,10 +189,10 @@ export const Page3Conversion: React.FC = () => {
                       return (
                         <div
                           key={sl.code}
-                          className="bg-[#F5F1F7] px-2 py-1 rounded border border-[#E8DFEA] flex justify-between text-[11px]"
+                          className="bg-[#F8FAFC] px-2 py-1 rounded border border-[#E2E8F0] flex justify-between text-[11px]"
                         >
-                          <span className="font-semibold text-[#77717D]">{sl.code}</span>
-                          <span className="font-black text-[#302936]">
+                          <span className="font-semibold text-[#475569]">{sl.code}</span>
+                          <span className="font-black text-[#0F172A]">
                             {val ? `${val} ${unit}` : '—'}
                           </span>
                         </div>

@@ -9,6 +9,7 @@ import {
   requireStaff,
   requirePermission,
 } from '../middleware/auth';
+import { requireCommerceOrErpStaff } from '../middleware/commerceAuth';
 import { prisma } from '../prisma';
 import {
   MAX_MEDIA_FILE_SIZE_BYTES,
@@ -17,6 +18,7 @@ import {
   toMediaDTO,
   type MediaCategoryType,
 } from '../services/mediaStorageService';
+import { getPublicCache, setPublicCache, invalidatePublicCache } from '../services/publicCacheService';
 
 function requireCmsAdmin(req: AuthenticatedRequest, res: Response, next: () => void) {
   if (!req.user || (req.user.role !== 'SUPER_ADMIN' && req.user.role !== 'OWNER')) {
@@ -90,25 +92,25 @@ export const DEFAULT_CATEGORIES = [
 ];
 
 export const DEFAULT_HOMEPAGE_SECTIONS = [
-  { id: 'sec-hero', type: 'HERO_BANNER', title: 'Hero Banner', subtitle: 'Primary editorial carousel', displayOrder: 0, enabled: true, status: 'PUBLISHED', bgStyle: 'burgundy' },
+  { id: 'sec-hero', type: 'HERO_BANNER', title: 'Hero Banner', subtitle: 'Primary editorial carousel', displayOrder: 0, enabled: true, status: 'PUBLISHED', bgStyle: 'black' },
   { id: 'sec-categories', type: 'CATEGORY_SHOWCASE', title: 'Signature Categories', subtitle: 'Eight iconic silhouettes', displayOrder: 1, enabled: true, status: 'PUBLISHED', bgStyle: 'ivory' },
   { id: 'sec-collections', type: 'FEATURED_COLLECTIONS', title: 'Featured Collections', subtitle: 'Curated seasonal & bridal edits', displayOrder: 2, enabled: true, status: 'PUBLISHED', bgStyle: 'white' },
   { id: 'sec-arrivals', type: 'NEW_ARRIVALS', title: 'New Arrivals', subtitle: 'Fresh from the atelier', displayOrder: 3, enabled: true, status: 'PUBLISHED', bgStyle: 'ivory' },
   { id: 'sec-trending', type: 'TRENDING_PRODUCTS', title: 'Trending Pieces', subtitle: 'Most requested silhouettes', displayOrder: 4, enabled: false, status: 'DRAFT', bgStyle: 'white' },
-  { id: 'sec-promo', type: 'PROMOTIONAL_BANNER', title: 'Promotional Spotlight', subtitle: 'Seasonal & festive campaigns', displayOrder: 5, enabled: true, status: 'PUBLISHED', bgStyle: 'burgundy' },
+  { id: 'sec-promo', type: 'PROMOTIONAL_BANNER', title: 'Promotional Spotlight', subtitle: 'Seasonal & festive campaigns', displayOrder: 5, enabled: true, status: 'PUBLISHED', bgStyle: 'black' },
   { id: 'sec-editorial', type: 'EDITORIAL_SHOWCASE', title: 'Atelier Journal & Editorial', subtitle: 'Craft stories & lookbooks', displayOrder: 6, enabled: true, status: 'PUBLISHED', bgStyle: 'ivory' },
   { id: 'sec-brand-story', type: 'BRAND_STORY', title: 'Heritage Atelier', subtitle: 'Tailoring Craftsmanship Meets Contemporary Design', description: 'Every garment at Giriraj City Garments is cut and finished by experienced master tailors.', ctaText: 'Our Story', ctaLink: '/about', displayOrder: 7, enabled: true, status: 'PUBLISHED', bgStyle: 'ivory' },
-  { id: 'sec-tailoring', type: 'TAILORING_PROMOTION', title: 'Bespoke Tailoring Service', subtitle: 'Your Style. Your Design. Your Perfect Fit.', description: 'Create garments that reflect your personality with saved measurement profiles.', ctaText: 'Book Guided Tailoring', ctaLink: '/custom-tailoring', displayOrder: 8, enabled: true, status: 'PUBLISHED', bgStyle: 'burgundy' },
+  { id: 'sec-tailoring', type: 'TAILORING_PROMOTION', title: 'Bespoke Tailoring Service', subtitle: 'Your Style. Your Design. Your Perfect Fit.', description: 'Create garments that reflect your personality with saved measurement profiles.', ctaText: 'Book Guided Tailoring', ctaLink: '/custom-tailoring', displayOrder: 8, enabled: true, status: 'PUBLISHED', bgStyle: 'black' },
   { id: 'sec-testimonials', type: 'TESTIMONIALS', title: 'Client Testimonials', subtitle: 'Trusted by generations of patrons', displayOrder: 9, enabled: false, status: 'DRAFT', bgStyle: 'white' },
-  { id: 'sec-newsletter', type: 'NEWSLETTER', title: 'Atelier List', subtitle: 'Join for private previews & festive launches', displayOrder: 10, enabled: true, status: 'PUBLISHED', bgStyle: 'burgundy' },
+  { id: 'sec-newsletter', type: 'NEWSLETTER', title: 'Atelier List', subtitle: 'Join for private previews & festive launches', displayOrder: 10, enabled: true, status: 'PUBLISHED', bgStyle: 'black' },
 ];
 
 export const DEFAULT_ANNOUNCEMENTS = [
   {
     id: 'ann-1',
-    text: 'YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.',
-    bgColor: '#3E111E',
-    textColor: '#F8F5EF',
+    text: 'Elegance in Every Stitch',
+    bgColor: '#0D0D0D',
+    textColor: '#C8B88A',
     link: '/custom-tailoring',
     startDate: '',
     endDate: '',
@@ -260,6 +262,9 @@ export function createCmsRouter(isDbConnected: () => boolean) {
       return res.json({ categories: DEFAULT_CATEGORIES });
     }
     try {
+      const cached = getPublicCache<any>('public:categories');
+      if (cached) return res.json(cached);
+
       const rows = await prisma.category.findMany({
         where: { isActive: true },
         include: { bannerMedia: true },
@@ -275,11 +280,13 @@ export function createCmsRouter(isDbConnected: () => boolean) {
         subtitle: c.subtitle,
         description: c.description,
         bannerMediaId: c.bannerMediaId,
-        image: c.bannerMedia ? `/api/media/${c.bannerMedia.fileId}` : (DEFAULT_CATEGORIES.find((d) => d.name.toLowerCase() === c.name.toLowerCase())?.image || '/assets/fashion/categories/cat-kurthi.webp'),
+        image: c.bannerMedia ? `/api/media/${c.bannerMedia.fileId}${c.bannerMedia.version > 1 ? `?v=${c.bannerMedia.version}` : ''}` : (DEFAULT_CATEGORIES.find((d) => d.name.toLowerCase() === c.name.toLowerCase())?.image || '/assets/fashion/categories/cat-kurthi.webp'),
         displayOrder: c.displayOrder,
         isActive: c.isActive,
       }));
-      res.json({ categories });
+      const payload = { categories };
+      setPublicCache('public:categories', payload);
+      res.json(payload);
     } catch {
       res.json({ categories: DEFAULT_CATEGORIES });
     }
@@ -433,7 +440,9 @@ export function createCmsRouter(isDbConnected: () => boolean) {
       });
     }
     try {
-      const [heroRaw, secRaw, promoRaw, edRaw, annRaw, navRaw, settingsObj, catRows, colRows] = await Promise.all([
+      const cachedHome = getPublicCache<any>('public:homepage');
+      if (cachedHome) return res.json(cachedHome);
+      const [heroRaw, secRaw, promoRaw, edRaw, annRaw, navRaw, settingsObj, catRows, colRows, storefrontRow] = await Promise.all([
         readSiteContentArray(SITE_CONTENT_KEYS.HERO_SLIDES, DEFAULT_HERO_SLIDES),
         readSiteContentArray(SITE_CONTENT_KEYS.HOMEPAGE_SECTIONS, DEFAULT_HOMEPAGE_SECTIONS),
         readSiteContentArray(SITE_CONTENT_KEYS.PROMO_BANNERS, []),
@@ -452,26 +461,56 @@ export function createCmsRouter(isDbConnected: () => boolean) {
           },
           orderBy: { displayOrder: 'asc' },
         }),
+        prisma.siteContent.findUnique({ where: { key: 'STOREFRONT_HOME' } }).catch(() => null),
       ]);
 
-      const heroSlides = heroRaw.filter((s) => isWithinSchedule(s, now)).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+      const sfData = (storefrontRow?.dataJson && typeof storefrontRow.dataJson === 'object' ? storefrontRow.dataJson : null) as Record<string, any> | null;
+      const rawHeroSlides = heroRaw.filter((s) => isWithinSchedule(s, now)).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+      const baseSlides = rawHeroSlides.length > 0 ? rawHeroSlides : [...DEFAULT_HERO_SLIDES];
+      const heroSlides = baseSlides.map((slide, idx) => {
+        if (idx === 0 && sfData?.hero?.imageUrl && String(sfData.hero.imageUrl).startsWith('/api/media/') && (!slide.desktopImage || String(slide.desktopImage).startsWith('/assets/fashion/'))) {
+          return {
+            ...slide,
+            desktopImage: sfData.hero.imageUrl,
+            mobileImage: sfData.hero.imageUrl,
+            eyebrow: sfData.hero.eyebrow || slide.eyebrow,
+            heading: sfData.hero.titleLine1 || slide.heading,
+            titleAccent: sfData.hero.titleAccent || slide.titleAccent,
+            buttonText: sfData.hero.primaryCtaLabel || slide.buttonText,
+            secondaryButtonText: sfData.hero.secondaryCtaLabel || slide.secondaryButtonText,
+          };
+        }
+        return slide;
+      });
       const sections = secRaw.filter((s) => s.enabled !== false && isWithinSchedule(s, now)).sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
       const promotions = promoRaw.filter((p) => isWithinSchedule(p, now)).sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
       const editorials = edRaw.filter((e) => isWithinSchedule(e, now)).sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
       const announcements = annRaw.filter((a) => isWithinSchedule({ status: a.active ? 'PUBLISHED' : 'ARCHIVED', startDate: a.startDate, endDate: a.endDate }, now)).sort((a, b) => (a.priority ?? 0) - (b.priority ?? 0));
       const navigation = navRaw.filter((n) => n.enabled !== false && isSafeNavHref(n.href)).sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
 
-      const categories = catRows.length > 0
+      const sfCatMap = new Map<string, any>(
+        Array.isArray(sfData?.categories)
+          ? sfData!.categories.map((sc: any) => [String(sc?.title || sc?.id || '').toLowerCase(), sc])
+          : []
+      );
+      const rawCategories = catRows.length > 0
         ? catRows.map((c) => ({
             id: c.id,
             name: c.name,
             slug: c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
             subtitle: c.subtitle,
             description: c.description,
-            image: c.bannerMedia ? `/api/media/${c.bannerMedia.fileId}` : (DEFAULT_CATEGORIES.find((d) => d.name.toLowerCase() === c.name.toLowerCase())?.image || '/assets/fashion/categories/cat-kurthi.webp'),
+            image: c.bannerMedia ? `/api/media/${c.bannerMedia.fileId}${c.bannerMedia.version > 1 ? `?v=${c.bannerMedia.version}` : ''}` : (DEFAULT_CATEGORIES.find((d) => d.name.toLowerCase() === c.name.toLowerCase())?.image || '/assets/fashion/categories/cat-kurthi.webp'),
             displayOrder: c.displayOrder,
           }))
         : DEFAULT_CATEGORIES;
+      const categories = rawCategories.map((c) => {
+        const sc = sfCatMap.get(String(c.name || '').toLowerCase());
+        if (sc?.image && String(sc.image).startsWith('/api/media/') && (!c.image || String(c.image).startsWith('/assets/fashion/'))) {
+          return { ...c, image: sc.image };
+        }
+        return c;
+      });
 
       const collections = colRows.map((c) => ({
         id: c.id,
@@ -486,7 +525,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
         products: c.products.map((p) => ({ ...p, price: Number(p.price) })),
       }));
 
-      res.json({
+      const homePayload = {
         heroSlides: heroSlides.length > 0 ? heroSlides : DEFAULT_HERO_SLIDES,
         sections,
         categories,
@@ -496,7 +535,9 @@ export function createCmsRouter(isDbConnected: () => boolean) {
         announcements: announcements.length > 0 ? announcements : DEFAULT_ANNOUNCEMENTS,
         navigation: navigation.length > 0 ? navigation : DEFAULT_NAVIGATION,
         settings: settingsObj,
-      });
+      };
+      setPublicCache('public:homepage', homePayload);
+      res.json(homePayload);
     } catch {
       res.json({
         heroSlides: DEFAULT_HERO_SLIDES,
@@ -513,7 +554,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
   });
 
   // ── 2. ADMIN OVERVIEW & AUDIT ──────────────────────────────────────────────
-  router.get('/admin/cms/overview', requireAuth, requireStaff, requireCmsAdmin, async (_req: AuthenticatedRequest, res: Response) => {
+  router.get('/admin/cms/overview', requireCommerceOrErpStaff, requireCmsAdmin, async (_req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const [catCount, colCount, mediaCount, prodCount, heroSlides, promoBanners, editorials, siteContents, recentLogs] = await Promise.all([
@@ -568,7 +609,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
   });
 
   // ── 3. ADMIN SITE CONTENT (HERO, SECTIONS, PROMOS, EDITORIALS, NAV, SEO) ──
-  router.get('/admin/site-content', requireAuth, requireStaff, requireCmsAdmin, async (_req: AuthenticatedRequest, res: Response) => {
+  router.get('/admin/site-content', requireCommerceOrErpStaff, requireCmsAdmin, async (_req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const [heroSlides, sections, promotions, editorials, announcements, navigation, seoPages, settings, rawRows] = await Promise.all([
@@ -633,7 +674,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
     });
   }
 
-  router.post('/admin/site-content', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/admin/site-content', requireCommerceOrErpStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const { key, section, title, dataJson, isPublished = true } = req.body || {};
@@ -660,7 +701,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
     }
   });
 
-  router.put('/admin/site-content/:id', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  router.put('/admin/site-content/:id', requireCommerceOrErpStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const key = String(req.params.id);
@@ -689,7 +730,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
   });
 
   // ── 4. ADMIN CATEGORY MANAGER (EXTENDS PRISMA Category) ────────────────────
-  router.get('/admin/categories', requireAuth, requireStaff, requireCmsAdmin, async (_req: AuthenticatedRequest, res: Response) => {
+  router.get('/admin/categories', requireCommerceOrErpStaff, requireCmsAdmin, async (_req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       let rows = await prisma.category.findMany({
@@ -734,7 +775,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
     }
   });
 
-  router.post('/admin/categories', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/admin/categories', requireCommerceOrErpStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const { name, subtitle = '', description = '', bannerMediaId = null, displayOrder = 0, isActive = true } = req.body || {};
@@ -773,7 +814,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
     }
   });
 
-  router.put('/admin/categories/reorder', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  router.put('/admin/categories/reorder', requireCommerceOrErpStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const orderedIds: string[] = Array.isArray(req.body?.orderedIds) ? req.body.orderedIds : [];
@@ -788,7 +829,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
     }
   });
 
-  router.put('/admin/categories/:id', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  router.put('/admin/categories/:id', requireCommerceOrErpStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const id = String(req.params.id);
@@ -825,7 +866,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
     }
   });
 
-  router.delete('/admin/categories/:id', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  router.delete('/admin/categories/:id', requireCommerceOrErpStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const id = String(req.params.id);
@@ -845,7 +886,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
   });
 
   // ── 5. ADMIN COLLECTION MANAGER (EXTENDS PRISMA Collection) ────────────────
-  router.get('/admin/collections', requireAuth, requireStaff, requireCmsAdmin, async (_req: AuthenticatedRequest, res: Response) => {
+  router.get('/admin/collections', requireCommerceOrErpStaff, requireCmsAdmin, async (_req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const rows = await prisma.collection.findMany({
@@ -871,7 +912,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
     }
   });
 
-  router.post('/admin/collections', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/admin/collections', requireCommerceOrErpStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const {
@@ -923,7 +964,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
     }
   });
 
-  router.put('/admin/collections/reorder', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  router.put('/admin/collections/reorder', requireCommerceOrErpStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const orderedIds: string[] = Array.isArray(req.body?.orderedIds) ? req.body.orderedIds.map(String) : [];
@@ -938,7 +979,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
     }
   });
 
-  router.put('/admin/collections/:id', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  router.put('/admin/collections/:id', requireCommerceOrErpStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const id = String(req.params.id);
@@ -991,7 +1032,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
   });
 
   // ── 5B. ADMIN EDITORIAL MANAGER (USES SiteContent EDITORIALS KEY) ───────────
-  router.get('/admin/editorials', requireAuth, requireStaff, requireCmsAdmin, async (_req: AuthenticatedRequest, res: Response) => {
+  router.get('/admin/editorials', requireCommerceOrErpStaff, requireCmsAdmin, async (_req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const list = await readSiteContentArray(SITE_CONTENT_KEYS.EDITORIALS, []);
     res.json({
@@ -999,7 +1040,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
     });
   });
 
-  router.post('/admin/editorials', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/admin/editorials', requireCommerceOrErpStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const list = await readSiteContentArray(SITE_CONTENT_KEYS.EDITORIALS, []);
     const b = req.body || {};
@@ -1046,7 +1087,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
     res.status(201).json({ editorial: item });
   });
 
-  router.put('/admin/editorials/reorder', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  router.put('/admin/editorials/reorder', requireCommerceOrErpStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const orderedIds: string[] = Array.isArray(req.body?.orderedIds) ? req.body.orderedIds.map(String) : [];
     const list = await readSiteContentArray(SITE_CONTENT_KEYS.EDITORIALS, []);
@@ -1063,7 +1104,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
     res.json({ ok: true, editorials: next });
   });
 
-  router.put('/admin/editorials/:id', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  router.put('/admin/editorials/:id', requireCommerceOrErpStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const id = String(req.params.id);
     const list = await readSiteContentArray(SITE_CONTENT_KEYS.EDITORIALS, []);
@@ -1080,7 +1121,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
     res.json({ editorial: updated });
   });
 
-  router.delete('/admin/editorials/:id', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  router.delete('/admin/editorials/:id', requireCommerceOrErpStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const id = String(req.params.id);
     const list = await readSiteContentArray(SITE_CONTENT_KEYS.EDITORIALS, []);
@@ -1094,7 +1135,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
   });
 
   // ── 5C. PRODUCT IMAGE QUALITY AUDIT REPORT ─────────────────────────────────
-  router.get('/admin/media/audit', requireAuth, requireStaff, requireCmsAdmin, async (_req: AuthenticatedRequest, res: Response) => {
+  router.get('/admin/media/audit', requireCommerceOrErpStaff, requireCmsAdmin, async (_req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const [products, mediaAssets] = await Promise.all([
@@ -1184,7 +1225,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
   });
 
   // ── 6. CENTRAL MEDIA LIBRARY (DB + STATIC DISCOVERY + SHA-256 DEDUP + USAGE) ─
-  router.get('/admin/media', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  router.get('/admin/media', requireCommerceOrErpStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const q = String(req.query.q || '').trim().toLowerCase();
@@ -1248,7 +1289,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
     }
   });
 
-  router.post('/admin/media/upload', requireAuth, requireStaff, requireCmsAdmin, (req: AuthenticatedRequest, res: Response) => {
+  router.post('/admin/media/upload', requireCommerceOrErpStaff, requireCmsAdmin, (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     memoryUpload.single('image')(req as any, res as any, async (err: any) => {
       if (err) return res.status(400).json({ error: err.message || 'Upload failed' });
@@ -1281,7 +1322,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
     });
   });
 
-  router.delete('/admin/media/:fileId', requireAuth, requireStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
+  router.delete('/admin/media/:fileId', requireCommerceOrErpStaff, requireCmsAdmin, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const fileId = String(req.params.fileId);

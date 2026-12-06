@@ -220,3 +220,127 @@ export async function syncProductionJobsForOrder(input: CreateJobsForOrderInput)
 
   return results;
 }
+
+/**
+ * Synchronizes existing ProductionJob rows (or creates missing ones for active orders)
+ * when an Order transitions across Cutting -> Stitching -> QC -> Dispatch -> Delivered.
+ */
+export async function syncProductionJobProgressFromOrder(order: Record<string, any>): Promise<void> {
+  if (!order || !order.id) return;
+  const prisma = getPrisma();
+  const orderId = String(order.id);
+  const status = String(order.status || 'NEW').toUpperCase();
+  if (status === 'CANCELLED') return;
+
+  const existingJobs = await prisma.productionJob.findMany({ where: { orderId } });
+
+  if (existingJobs.length === 0) {
+    const items = Array.isArray(order.garmentQuantities)
+      ? order.garmentQuantities
+      : Array.isArray(order.items)
+        ? order.items.map((it: any) => ({
+            id: it.id,
+            category: it.category || '',
+            label: it.itemName || it.category || 'Garment',
+            quantity: Number(it.quantity || 1),
+          }))
+        : [];
+    if (items.length > 0 && status !== 'DELIVERED') {
+      await syncProductionJobsForOrder({
+        orderId,
+        customerId: String(order.customer?.customerId || order.customerId || ''),
+        customerName: String(order.customer?.customerName || 'Customer'),
+        dueDate: String(order.billing?.dueDate || order.dueDateStr || ''),
+        priority: (order.billing?.priority || order.priority || 'Normal') as any,
+        measurements: (order.measurements || order.measurementsJson || {}) as any,
+        garmentQuantities: items,
+        conversionRecords: (order.conversionRecords || order.conversionJson || {}) as any,
+        bottomWearRecords: (order.bottomWearRecords || order.bottomWearJson || []) as any,
+      });
+    }
+  }
+
+  const jobs = await prisma.productionJob.findMany({ where: { orderId } });
+  if (jobs.length === 0) return;
+
+  const specs: any[] = Array.isArray(order.garmentSpecs) ? order.garmentSpecs : [];
+  const reworkSpec = specs.find((s) => s?.qcDetails?.status === 'REWORK_REQUIRED');
+  const allQcPassed =
+    specs.length > 0 && specs.every((s) => s?.qcDetails?.status === 'PASSED');
+
+  let nextDept: 'FRONT_DESK' | 'CUTTING' | 'STITCHING' | 'QC' | 'DISPATCH' = 'CUTTING';
+  let nextProdStatus: ProductionStageStatus = 'AWAITING_CUTTING';
+  let nextFulfillment: FulfillmentStageStatus = 'NOT_READY';
+
+  if (status === 'DELIVERED' || order.dispatchDetails?.isDelivered) {
+    nextDept = 'DISPATCH';
+    nextProdStatus = 'QC_APPROVED';
+    nextFulfillment = 'DELIVERED';
+  } else if (
+    ['READY_FOR_DISPATCH', 'READY_FOR_TRIAL', 'COMPLETED'].includes(status) ||
+    allQcPassed
+  ) {
+    nextDept = 'DISPATCH';
+    nextProdStatus = 'QC_APPROVED';
+    nextFulfillment = 'READY_FOR_PICKUP';
+  } else if (reworkSpec) {
+    nextDept = reworkSpec.qcDetails?.reworkDepartment === 'Cutting' ? 'CUTTING' : 'STITCHING';
+    nextProdStatus = 'REWORK';
+    nextFulfillment = 'NOT_READY';
+  } else if (['READY_FOR_QC', 'IN_QC'].includes(status)) {
+    nextDept = 'QC';
+    nextProdStatus = 'AWAITING_QC';
+    nextFulfillment = 'NOT_READY';
+  } else if (['IN_STITCHING', 'CUTTING_COMPLETED'].includes(status) || order.cuttingDetails?.status === 'CUTTING_COMPLETED') {
+    nextDept = 'STITCHING';
+    const hasAssignedTailor = specs.some((s) => Boolean(s?.stitchingDetails?.tailorName));
+    nextProdStatus = hasAssignedTailor ? 'STITCHING' : 'AWAITING_STITCHING';
+    nextFulfillment = 'NOT_READY';
+  } else if (status === 'IN_CUTTING' || order.cuttingDetails?.status === 'IN_CUTTING') {
+    nextDept = 'CUTTING';
+    nextProdStatus = 'CUTTING';
+    nextFulfillment = 'NOT_READY';
+  }
+
+  const assignedTailor =
+    specs.find((s) => s?.stitchingDetails?.tailorName)?.stitchingDetails?.tailorName || '';
+  const dueDate = String(order.billing?.dueDate || order.dueDateStr || '');
+  const priority = String(order.billing?.priority || order.priority || 'Normal');
+
+  for (const job of jobs) {
+    const needsUpdate =
+      job.assignedDepartment !== nextDept ||
+      job.productionStatus !== nextProdStatus ||
+      job.fulfillmentStatus !== nextFulfillment ||
+      (assignedTailor && job.assignedEmployee !== assignedTailor);
+
+    if (!needsUpdate) continue;
+
+    const transitions: any[] = Array.isArray(job.transitionHistoryJson)
+      ? [...(job.transitionHistoryJson as any[])]
+      : [];
+    if (job.productionStatus !== nextProdStatus || job.fulfillmentStatus !== nextFulfillment) {
+      transitions.push({
+        fromStatus: job.productionStatus,
+        toStatus: nextProdStatus,
+        department: nextDept,
+        actor: 'OrderSync',
+        timestamp: new Date().toISOString(),
+        note: `Synced from Order status ${status}`,
+      });
+    }
+
+    await prisma.productionJob.update({
+      where: { jobId: job.jobId },
+      data: {
+        assignedDepartment: nextDept,
+        productionStatus: nextProdStatus,
+        fulfillmentStatus: nextFulfillment,
+        ...(assignedTailor && { assignedEmployee: assignedTailor }),
+        ...(dueDate && { dueDate }),
+        ...(priority && { priority }),
+        transitionHistoryJson: transitions,
+      },
+    });
+  }
+}

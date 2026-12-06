@@ -35,14 +35,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     >
       <div className="absolute inset-0 bg-black/50 backdrop-blur-[1px]" onClick={onClose} />
       <div
-        className={`relative w-full max-w-md bg-[#F8F5EF] h-full flex flex-col border-l border-[#E3DBD0] shadow-2xl transition-transform duration-300 ease-out ${
+        className={`relative w-full max-w-md bg-[#F7F5EF] h-full flex flex-col border-l border-[#E8E4DC] shadow-2xl transition-transform duration-300 ease-out ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
-        <div className="px-5 py-4 bg-white border-b border-[#E3DBD0] flex items-center justify-between">
+        <div className="px-5 py-4 bg-white border-b border-[#E8E4DC] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <ShoppingBag className="w-5 h-5 text-[#571B2A]" />
-            <h2 className="font-luxury-serif text-xl text-[#292625]">
+            <ShoppingBag className="w-5 h-5 text-[#171717]" />
+            <h2 className="font-luxury-serif text-xl text-[#242424]">
               Shopping Bag ({cart.reduce((s, e) => s + (e.quantity || 1), 0)})
             </h2>
           </div>
@@ -50,7 +50,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close shopping bag"
-            className="p-1.5 text-[#625C57] hover:text-[#292625] cursor-pointer"
+            className="p-1.5 text-[#777777] hover:text-[#242424] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -59,8 +59,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {cart.length === 0 ? (
             <div className="text-center py-16 space-y-4">
-              <ShoppingBag className="w-10 h-10 text-[#A8A29E] mx-auto" />
-              <p className="text-sm text-[#625C57]">Your shopping bag is empty.</p>
+              <ShoppingBag className="w-10 h-10 text-[#777777] mx-auto" />
+              <p className="text-sm text-[#777777]">Your shopping bag is empty.</p>
               <button
                 type="button"
                 onClick={() => {
@@ -79,20 +79,20 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               return (
                 <div
                   key={idx}
-                  className="bg-white border border-[#E3DBD0] p-3.5 flex gap-3.5 items-start"
+                  className="bg-white border border-[#E8E4DC] p-3.5 flex gap-3.5 items-start"
                 >
                   {entry.item.imageUrl ? (
                     <img
                       src={entry.item.imageUrl}
                       alt={entry.item.name}
-                      className="w-16 h-20 object-cover border border-[#E3DBD0] flex-shrink-0"
+                      className="w-16 h-20 object-cover border border-[#E8E4DC] flex-shrink-0"
                     />
                   ) : (
-                    <div className="w-16 h-20 bg-[#DED5CA]/40 border border-[#E3DBD0] flex-shrink-0" />
+                    <div className="w-16 h-20 bg-[#E8E4DC]/40 border border-[#E8E4DC] flex-shrink-0" />
                   )}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="font-luxury-serif text-sm text-[#292625] truncate">
+                      <p className="font-luxury-serif text-sm text-[#242424] truncate">
                         {entry.item.name}
                       </p>
                       <button
@@ -104,18 +104,18 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
-                    <p className="text-xs text-[#625C57] mt-0.5">
+                    <p className="text-xs text-[#777777] mt-0.5">
                       ₹{unitPrice.toLocaleString('en-IN')} each
                     </p>
                     {entry.notes && (
-                      <p className="text-[11px] text-[#571B2A] mt-0.5 truncate">{entry.notes}</p>
+                      <p className="text-[11px] text-[#171717] mt-0.5 truncate">{entry.notes}</p>
                     )}
                     <div className="flex items-center justify-between mt-3">
-                      <div className="flex items-center border border-[#E3DBD0]">
+                      <div className="flex items-center border border-[#E8E4DC]">
                         <button
                           type="button"
                           onClick={() => onUpdateQuantity(idx, Math.max(1, entry.quantity - 1))}
-                          className="px-2.5 py-1 text-xs font-bold hover:bg-[#F8F5EF] cursor-pointer"
+                          className="px-2.5 py-1 text-xs font-bold hover:bg-[#F7F5EF] cursor-pointer"
                         >
                           -
                         </button>
@@ -123,12 +123,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         <button
                           type="button"
                           onClick={() => onUpdateQuantity(idx, entry.quantity + 1)}
-                          className="px-2.5 py-1 text-xs font-bold hover:bg-[#F8F5EF] cursor-pointer"
+                          className="px-2.5 py-1 text-xs font-bold hover:bg-[#F7F5EF] cursor-pointer"
                         >
                           +
                         </button>
                       </div>
-                      <span className="text-sm font-bold text-[#292625]">
+                      <span className="text-sm font-bold text-[#242424]">
                         ₹{lineTotal.toLocaleString('en-IN')}
                       </span>
                     </div>
@@ -140,10 +140,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         </div>
 
         {cart.length > 0 && (
-          <div className="p-5 bg-white border-t border-[#E3DBD0] space-y-3">
-            <div className="flex items-center justify-between text-base font-bold text-[#292625]">
+          <div className="p-5 bg-white border-t border-[#E8E4DC] space-y-3">
+            <div className="flex items-center justify-between text-base font-bold text-[#242424]">
               <span>Subtotal</span>
-              <span className="text-[#571B2A]">₹{subtotal.toLocaleString('en-IN')}</span>
+              <span className="text-[#171717]">₹{subtotal.toLocaleString('en-IN')}</span>
             </div>
             <button
               type="button"

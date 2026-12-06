@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giriraj City Garments — Stage 5 Phase 0 Master Report</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+    body {
+      font-family: "EB Garamond", Georgia, serif;
+      background: #F8FAFC;
+      color: #0F172A;
+      margin: 0;
+      padding: 32px 20px;
+      font-size: 17px;
+      line-height: 1.55;
+    }
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 36px 40px;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+    }
+    h1 { font-size: 32px; color: #0F172A; border-bottom: 2px solid #0F172A; padding-bottom: 10px; margin-top: 28px; }
+    h2 { font-size: 24px; color: #1E293B; margin-top: 28px; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; }
+    h3 { font-size: 20px; color: #0F172A; margin-top: 20px; }
+    blockquote {
+      background: #F8FAFC;
+      border-left: 4px solid #2563EB;
+      padding: 12px 16px;
+      margin: 16px 0;
+      color: #1E293B;
+      border-radius: 0 8px 8px 0;
+    }
+    code {
+      font-family: Consolas, monospace;
+      font-size: 14px;
+      background: #F1F5F9;
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: #0F172A;
+    }
+    a { color: #2563EB; text-decoration: none; font-weight: 600; }
+    a:hover { text-decoration: underline; }
+    .table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid #E2E8F0; border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 15.5px; }
+    thead th { background: #0F172A; color: #FFFFFF; padding: 11px 12px; font-weight: 700; text-transform: uppercase; font-size: 13.5px; letter-spacing: 0.03em; }
+    tbody td { padding: 10px 12px; border-top: 1px solid #E2E8F0; vertical-align: top; }
+    tbody tr:nth-child(even) { background: #F8FAFC; }
+    hr { border: none; border-top: 2px solid #E2E8F0; margin: 32px 0; }
+    ul, ol { padding-left: 24px; }
+    li { margin-bottom: 6px; }
+    @media print {
+      body { background: #FFF; padding: 0; font-size: 12pt; }
+      .container { border: none; box-shadow: none; padding: 0; max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>GIRIRAJ CITY GARMENTS — STAGE 5 PHASE 0 MASTER COMBINED REPORT</h1>
+<blockquote>Consolidated single-file report uniting: <strong>(1) Current State Audit</strong>, <strong>(2) Root Cause Analysis</strong>, and <strong>(3) Implementation Plan &amp; Prioritised Rollout Sequence</strong>.</blockquote>
+<hr />
+<h1>GIRIRAJ CITY GARMENTS — STAGE 5 CURRENT STATE AUDIT (PHASE 0)</h1>
+<blockquote><strong>Audit Scope &amp; Rules:</strong> Phase 0 strictly read-only inspection across <code>e:\Garments</code> repository, Prisma schema &amp; migrations, Stage 4 Master Report, and <a href="file:///e:/Garments/GCG_COMPLETE_BROWSER_WORKFLOW_AUDIT_AND_ROADMAP.md" target="_blank" rel="noopener">GCG_COMPLETE_BROWSER_WORKFLOW_AUDIT_AND_ROADMAP.md</a>. <strong>Zero source-code edits, database writes, migrations, real payment calls, or production deployments were performed during this audit pass.</strong></blockquote>
+<blockquote><strong>Environments Audited:</strong></blockquote>
+<blockquote>- <strong>Live Production:</strong> <code>https://girirajcitygarments.com/</code> (verified via Stage 4 Browser Audit)</blockquote>
+<blockquote>- <strong>Local Staging:</strong> <code>http://localhost:3000/</code> (Vite <code>6.4.6</code>) + <code>http://localhost:5000/</code> (Express <code>5.3.0</code> + Prisma <code>7.10.1</code> + MariaDB)</blockquote>
+<hr />
+<h2>1. Repository &amp; Project Structure Audit</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Layer</th>
+<th>Technology &amp; Key Files Verified</th>
+<th>Responsibility</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>Build &amp; Tooling</strong></td>
+<td><a href="file:///e:/Garments/package.json" target="_blank" rel="noopener">package.json</a> — React <code>18.3.1</code>, Vite <code>6.4.6</code>, TypeScript <code>5.7.2</code>, Tailwind CSS <code>3.4.16</code>, Express <code>5.3.0</code>, Prisma <code>7.10.1</code>, Vitest <code>5.1.1</code></td>
+<td>Full-stack monorepo (<code>npm run dev:all</code>, <code>npm run build</code>, <code>npm test</code> via <code>--no-file-parallelism</code>)</td>
+</tr>
+<tr>
+<td><strong>Database &amp; Schema</strong></td>
+<td><a href="file:///e:/Garments/prisma/schema.prisma" target="_blank" rel="noopener">prisma/schema.prisma</a> (<code>1,810</code> lines, MySQL/MariaDB), <a href="file:///e:/Garments/prisma/seed.ts" target="_blank" rel="noopener">prisma/seed.ts</a>, 3 migrations (<code>20261202000001_init</code>, <code>20261202000002_fulltext_indexes</code>, <code>20261206000003_auth_sessions</code>)</td>
+<td>Multi-branch ERP + E-Commerce relational data model (<code>Branch</code>, <code>StaffUser</code>, <code>Role</code>, <code>Customer</code>, <code>Order</code>, <code>Payment</code>, <code>ProductionJob</code>, <code>Tailor</code>, <code>CatalogProduct</code>, <code>CommerceOrder</code>, <code>ActivityLog</code>, <code>MediaAsset</code>)</td>
+</tr>
+<tr>
+<td><strong>Backend API</strong></td>
+<td><a href="file:///e:/Garments/server/index.ts" target="_blank" rel="noopener">server/index.ts</a>, <a href="file:///e:/Garments/server/routes/erpRoutes.ts" target="_blank" rel="noopener">server/routes/erpRoutes.ts</a>, <a href="file:///e:/Garments/server/routes/erpAnalyticsRoutes.ts" target="_blank" rel="noopener">server/routes/erpAnalyticsRoutes.ts</a>, <a href="file:///e:/Garments/server/routes/sessionRoutes.ts" target="_blank" rel="noopener">server/routes/sessionRoutes.ts</a>, <a href="file:///e:/Garments/server/routes/customer/checkoutRoutes.ts" target="_blank" rel="noopener">server/routes/customer/checkoutRoutes.ts</a></td>
+<td>3 isolated cookie domains (<code>gcg_staff_session</code>, <code>gcg_commerce_session</code>, customer OTP/session), Prisma transaction integrity, BI/GST analytics, media streaming</td>
+</tr>
+<tr>
+<td><strong>Backend Services</strong></td>
+<td><a href="file:///e:/Garments/server/services/paymentIntegrityService.ts" target="_blank" rel="noopener">paymentIntegrityService.ts</a>, <a href="file:///e:/Garments/server/services/erpAnalyticsService.ts" target="_blank" rel="noopener">erpAnalyticsService.ts</a>, <a href="file:///e:/Garments/server/services/productionJobService.ts" target="_blank" rel="noopener">productionJobService.ts</a>, <a href="file:///e:/Garments/server/services/orderMutationService.ts" target="_blank" rel="noopener">orderMutationService.ts</a>, <a href="file:///e:/Garments/server/services/mediaStorageService.ts" target="_blank" rel="noopener">mediaStorageService.ts</a>, <a href="file:///e:/Garments/server/services/whatsappBusinessService.ts" target="_blank" rel="noopener">whatsappBusinessService.ts</a></td>
+<td>Row-locked payment recording, reconciliation analytics, production job sync, persistent file-system media vault, Meta Cloud WhatsApp notifier</td>
+</tr>
+<tr>
+<td><strong>Frontend ERP (18 Modules)</strong></td>
+<td><a href="file:///e:/Garments/src/App.tsx" target="_blank" rel="noopener">src/App.tsx</a>, <a href="file:///e:/Garments/src/context/OrderContext.tsx" target="_blank" rel="noopener">OrderContext.tsx</a>, <a href="file:///e:/Garments/src/pages/Page1Customer.tsx" target="_blank" rel="noopener">Page1Customer.tsx</a>, <a href="file:///e:/Garments/src/pages/Page3BillingPayment.tsx" target="_blank" rel="noopener">Page3BillingPayment.tsx</a>, <a href="file:///e:/Garments/src/modules/cutting/CuttingDashboard.tsx" target="_blank" rel="noopener">CuttingDashboard.tsx</a>, <a href="file:///e:/Garments/src/modules/cutting/CuttingOrderDetailPage.tsx" target="_blank" rel="noopener">CuttingOrderDetailPage.tsx</a>, <a href="file:///e:/Garments/src/modules/stitching/StitchingDashboard.tsx" target="_blank" rel="noopener">StitchingDashboard.tsx</a>, <a href="file:///e:/Garments/src/modules/qc/QCDashboard.tsx" target="_blank" rel="noopener">QCDashboard.tsx</a>, <a href="file:///e:/Garments/src/modules/dispatch/DispatchDashboard.tsx" target="_blank" rel="noopener">DispatchDashboard.tsx</a>, <a href="file:///e:/Garments/src/modules/accounts/AccountsView.tsx" target="_blank" rel="noopener">AccountsView.tsx</a>, <a href="file:///e:/Garments/src/modules/reports/ReportsView.tsx" target="_blank" rel="noopener">ReportsView.tsx</a></td>
+<td>Front Desk (<code>BLOUSE</code>/<code>KURTHI</code>), Cutting conversion &amp; A4/A6 slips, Stitching, QC, Dispatch, Accounts, Reports, Tailor Master, Inventory, Settings</td>
+</tr>
+<tr>
+<td><strong>Public Storefront</strong></td>
+<td><a href="file:///e:/Garments/src/public-site/PublicWebsite.tsx" target="_blank" rel="noopener">PublicWebsite.tsx</a>, <a href="file:///e:/Garments/src/public-site/HomePage.tsx" target="_blank" rel="noopener">HomePage.tsx</a>, <a href="file:///e:/Garments/src/public-site/ProductDetailPage.tsx" target="_blank" rel="noopener">ProductDetailPage.tsx</a>, <a href="file:///e:/Garments/src/public-site/CheckoutPage.tsx" target="_blank" rel="noopener">CheckoutPage.tsx</a>, <a href="file:///e:/Garments/src/utils/seoConfig.ts" target="_blank" rel="noopener">seoConfig.ts</a></td>
+<td>Public luxury catalogue (<code>44/45</code> items published), PDP PIN check, Razorpay/COD/Draft checkout, bespoke tailoring wizard (<code>/custom-tailoring</code>), tracking, customer account</td>
+</tr>
+</tbody></table></div>
+<hr />
+<h2>2. Complete Issue-by-Issue Audit &amp; Evidence Table</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>ID &amp; Issue</th>
+<th>Stage 4 Report Finding</th>
+<th>Current Source-Code Evidence</th>
+<th>API / DB Dependencies &amp; Reproduction Steps</th>
+<th>Severity</th>
+<th>Current Status</th>
+<th>Recommended Fix / Next Action</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>P0-1 Overpayment &amp; Duplicate Payment (<code>#021226001</code>)</strong></td>
+<td>Staging: Order <code>#021226001</code> (<code>₹650</code> bill) had two <code>₹650 FINAL/UPI</code> rows (<code>₹1,300</code> total collected).</td>
+<td>Fixed in <a href="file:///e:/Garments/server/services/paymentIntegrityService.ts" target="_blank" rel="noopener">paymentIntegrityService.ts</a> (<code>recordVerifiedOrderPayment</code> uses MariaDB <code>FOR UPDATE</code> row lock, <code>Idempotency-Key</code> + <code>P2002</code> guard, <code>AMOUNT_EXCEEDS_BALANCE</code> <code>400</code>, <code>ORDER_ALREADY_PAID</code> <code>409</code>), wired into <a href="file:///e:/Garments/server/routes/erpRoutes.ts" target="_blank" rel="noopener">erpRoutes.ts</a> &amp; <a href="file:///e:/Garments/server/routes/erpAnalyticsRoutes.ts" target="_blank" rel="noopener">erpAnalyticsRoutes.ts</a>. UI disables collection in <a href="file:///e:/Garments/src/modules/accounts/AccountsView.tsx#L290-L315" target="_blank" rel="noopener">AccountsView.tsx</a> &amp; <a href="file:///e:/Garments/src/modules/orders/OrdersManagementView.tsx" target="_blank" rel="noopener">OrdersManagementView.tsx</a>.</td>
+<td><strong>API:</strong> <code>POST /api/payments</code>, <code>POST /api/erp/orders/:id/collect-payment</code>. <strong>DB:</strong> <code>orders</code>, <code>payments</code> (<code>#021226001</code> historical rows untouched). <strong>Repro:</strong> Submit payment twice or &gt; remaining balance -&gt; blocked (<code>409</code>/<code>400</code>); <code>#021226001</code> shows disabled <code>Settled</code> button.</td>
+<td><strong>P0 Critical</strong></td>
+<td><strong>Already fixed (Local Staging)</strong> · <strong>Requires owner/business decision</strong> (<code>#021226001</code> refund note)</td>
+<td>Deploy verified Stage 5 backend/frontend build to production upon approval; decide accounting action on historical <code>#021226001</code> <code>₹650</code> excess.</td>
+</tr>
+<tr>
+<td><strong>P0-2 Reconciliation Blind Spot (<code>0 Mismatch</code>)</strong></td>
+<td>Staging: <code>/erp/accounts</code> showed <code>0 Mismatch</code> despite <code>₹1,300</code> paid on <code>₹650</code> bill (<code>#021226001</code>).</td>
+<td>Fixed in <a href="file:///e:/Garments/server/services/erpAnalyticsService.ts" target="_blank" rel="noopener">erpAnalyticsService.ts</a> (<code>OVERPAYMENT_EXCEEDS_TOTAL</code>, <code>TX_SUM_MISMATCH</code>, <code>BALANCE_EQUATION_MISMATCH</code>, 60s rapid duplicate flags) and <a href="file:///e:/Garments/src/modules/accounts/AccountsView.tsx" target="_blank" rel="noopener">AccountsView.tsx</a>.</td>
+<td><strong>API:</strong> <code>GET /api/erp/analytics/finance</code>. <strong>DB:</strong> <code>orders</code>, <code>payments</code>. <strong>Repro:</strong> Open <code>/erp/accounts</code> -&gt; <code>Reconciliation (1 Mismatch)</code> flags <code>#021226001</code>.</td>
+<td><strong>P0 Critical</strong></td>
+<td><strong>Already fixed (Local Staging)</strong> · <strong>Requires production verification</strong></td>
+<td>Verify Reconciliation output on production ledger after approved deploy.</td>
+</tr>
+<tr>
+<td><strong>P0-3 Security Events API <code>HTTP 500</code></strong></td>
+<td>Staging: <code>/erp/settings</code> failed calling <code>GET /api/erp/security/events</code> (<code>500</code>).</td>
+<td>Fixed in <a href="file:///e:/Garments/server/routes/sessionRoutes.ts" target="_blank" rel="noopener">sessionRoutes.ts</a> (<code>BigInt</code> <code>ActivityLog.id</code> serialized as <code>String(e.id)</code> + <code>limit</code>/<code>offset</code> bounds + <code>try/catch</code>).</td>
+<td><strong>API:</strong> <code>GET /api/erp/security/events</code>. <strong>DB:</strong> <code>activity_logs</code> (<code>BIGINT</code> PK, <code>290+</code> rows). <strong>Repro:</strong> Open <code>/erp/settings</code> -&gt; previously threw <code>BigInt</code> JSON serialization <code>500</code>, now <code>200 OK</code>.</td>
+<td><strong>P0 Critical</strong></td>
+<td><strong>Already fixed (Local Staging)</strong> · <strong>Requires production verification</strong></td>
+<td>Include updated server build in approved production rollout.</td>
+</tr>
+<tr>
+<td><strong>P0-4 Concurrent Order Save Overwrite</strong></td>
+<td>Cross-device edits on <code>PUT /api/orders/:id</code> silently overwrote newer changes.</td>
+<td>Fixed in <a href="file:///e:/Garments/server/index.ts#L693-L707" target="_blank" rel="noopener">server/index.ts</a> (<code>expectedUpdatedAt</code> / <code>X-Expected-Updated-At</code> check returning <code>HTTP 409 ORDER_CONFLICT</code>) + <a href="file:///e:/Garments/src/context/OrderContext.tsx" target="_blank" rel="noopener">OrderContext.tsx</a> auto-refresh.</td>
+<td><strong>API:</strong> <code>PUT /api/orders/:id</code>. <strong>DB:</strong> <code>orders.updated_at</code>. <strong>Repro:</strong> Send stale <code>expectedUpdatedAt</code> -&gt; returns <code>409 ORDER_CONFLICT</code> + <code>latestOrder</code>.</td>
+<td><strong>P0 High</strong></td>
+<td><strong>Already fixed (Local Staging)</strong></td>
+<td>Verify cross-device warning banner behavior in production post-deploy.</td>
+</tr>
+<tr>
+<td><strong>P0-5 <code>/api/commerce/auth/me</code> Polling Noise on ERP</strong></td>
+<td><code>/erp/*</code> triggered unwanted <code>401</code> fetches to <code>/api/commerce/auth/me</code>.</td>
+<td>Fixed in <a href="file:///e:/Garments/src/App.tsx#L384-L398" target="_blank" rel="noopener">src/App.tsx</a> (<code>isCommercePathname(window.location.pathname)</code> gate).</td>
+<td><strong>API:</strong> <code>GET /api/commerce/auth/me</code>. <strong>Repro:</strong> Open <code>/erp/dashboard</code> -&gt; <code>0</code> calls to <code>/api/commerce/auth/me</code>.</td>
+<td><strong>P1 High</strong></td>
+<td><strong>Already fixed (Local Staging)</strong></td>
+<td>Verify network trace in production <code>/erp/*</code> post-deploy.</td>
+</tr>
+<tr>
+<td><strong>P0-6 Storefront Broken Image Fallbacks &amp; Media Vault</strong></td>
+<td>Missing image assets risked broken icons; media storage must avoid deploy folders (<code>hbuilds</code>/<code>public_html</code>).</td>
+<td><a href="file:///e:/Garments/server/services/mediaStorageService.ts#L51-L68" target="_blank" rel="noopener">mediaStorageService.ts</a> already blocks <code>hbuilds</code>/<code>public_html</code> paths; <a href="file:///e:/Garments/src/public-site/ProductDetailPage.tsx" target="_blank" rel="noopener">ProductDetailPage.tsx</a> and <a href="file:///e:/Garments/src/public-site/ProductCard.tsx" target="_blank" rel="noopener">ProductCard.tsx</a> now enforce <code>onError</code> fallbacks.</td>
+<td><strong>API:</strong> <code>GET /api/media/:id</code>. <strong>DB:</strong> <code>media_assets</code> + <code>MEDIA_STORAGE_ROOT</code>. <strong>Repro:</strong> Trigger broken thumbnail URL -&gt; graceful SVG/fallback renders without broken icon.</td>
+<td><strong>P0 High</strong></td>
+<td><strong>Already fixed (Local Staging)</strong> · <strong>Requires production verification</strong></td>
+<td>Confirm production <code>MEDIA_STORAGE_ROOT</code> env points outside <code>hbuilds</code>/<code>public_html</code> during rollout.</td>
+</tr>
+<tr>
+<td><strong>P1-1 Production Pipeline Desync (<code>Cutting</code> / <code>Stitching</code> / <code>QC</code> / <code>Dispatch</code> / <code>Reports</code> / <code>ProductionJob</code>)</strong></td>
+<td>Staging: Uncut <code>NEW</code> order <code>#061226001</code> leaked into Stitching, QC, and Dispatch Ready while Reports disagreed with Dashboard and <code>ProductionJobsPanel</code>.</td>
+<td>Fixed via <a href="file:///e:/Garments/src/utils/pipelineStage.ts" target="_blank" rel="noopener">pipelineStage.ts</a>, <a href="file:///e:/Garments/src/modules/stitching/StitchingDashboard.tsx" target="_blank" rel="noopener">StitchingDashboard.tsx</a>, <a href="file:///e:/Garments/src/modules/qc/QCDashboard.tsx" target="_blank" rel="noopener">QCDashboard.tsx</a>, <a href="file:///e:/Garments/src/modules/dispatch/DispatchDashboard.tsx" target="_blank" rel="noopener">DispatchDashboard.tsx</a>, <a href="file:///e:/Garments/src/modules/reports/ReportsView.tsx" target="_blank" rel="noopener">ReportsView.tsx</a>, <a href="file:///e:/Garments/src/components/SidebarNav.tsx" target="_blank" rel="noopener">SidebarNav.tsx</a>, <a href="file:///e:/Garments/server/services/erpAnalyticsService.ts#L547-L558" target="_blank" rel="noopener">erpAnalyticsService.ts</a>, and <code>syncProductionJobProgressFromOrder</code> (<a href="file:///e:/Garments/server/services/productionJobService.ts#L228-L350" target="_blank" rel="noopener">productionJobService.ts</a>).</td>
+<td><strong>API:</strong> <code>PUT /api/orders/:id</code>, <code>GET /api/production-jobs</code>, <code>GET /api/erp/analytics/dashboard</code>. <strong>DB:</strong> <code>orders</code>, <code>production_jobs</code>. <strong>Repro:</strong> Uncut <code>NEW</code> <code>#061226001</code> now appears ONLY in Cutting (<code>In Cutting: 1</code>), <code>0</code> in Stitching/QC, <code>1</code> in Dispatch (<code>#021226001</code>), matching <code>Reports</code> (<code>1</code>/<code>0</code>/<code>0</code>/<code>1</code>).</td>
+<td><strong>P1 High</strong></td>
+<td><strong>Already fixed (Local Staging)</strong></td>
+<td>Monitor <code>production_jobs</code> backfill when historical orders progress on production.</td>
+</tr>
+<tr>
+<td><strong>P1-2 Pre-Checked QC Defaults &amp; Bypassed Dispatch QC Gate</strong></td>
+<td>Staging: All 5 QC checkboxes defaulted <code>true</code> + decision <code>PASSED</code>; Dispatch allowed handing over uninspected <code>NEW</code> orders.</td>
+<td>Fixed in <a href="file:///e:/Garments/src/modules/qc/QCInspectionModal.tsx#L32-L90" target="_blank" rel="noopener">QCInspectionModal.tsx</a> (all 5 checks default <code>false</code>, decision <code>''</code>, mandatory inspector name) &amp; <a href="file:///e:/Garments/src/modules/dispatch/DispatchHandoverModal.tsx#L38-L120" target="_blank" rel="noopener">DispatchHandoverModal.tsx</a> (<code>QC Gate Blocked</code> banner &amp; disabled handover button if <code>getOrderQcSummary(order).passed === false</code>).</td>
+<td><strong>API:</strong> <code>PUT /api/orders/:id</code>. <strong>Repro:</strong> Open QC audit on <code>#021226001</code> -&gt; all 5 checkboxes unchecked, <code>Confirm Pass QC</code> disabled; open Dispatch Handover on <code>#061226001</code> -&gt; <code>QC Gate Blocked</code> disables confirm.</td>
+<td><strong>P1 High</strong></td>
+<td><strong>Already fixed (Local Staging)</strong></td>
+<td>Train QC &amp; counter dispatch staff on mandatory checkpoint verification prior to handover.</td>
+</tr>
+<tr>
+<td><strong>P1-3 Tailor Master Dual Badge &amp; Missing <code>&lt;h1&gt;</code></strong></td>
+<td>Inactive tailors (<code>T-001</code>..<code>T-004</code>) showed <code>Available</code> + <code>Deactivated</code>; <code>/erp/tailors</code> lacked <code>&lt;h1&gt;</code>.</td>
+<td>Fixed in <a href="file:///e:/Garments/src/modules/stitching/TailorMasterView.tsx#L140-L155" target="_blank" rel="noopener">TailorMasterView.tsx</a> (<code>&lt;h1&gt;Master Tailors Directory&lt;/h1&gt;</code>) &amp; lines <code>287–305</code> (<code>!tailor.active</code> renders only <code>Deactivated</code>).</td>
+<td><strong>DB:</strong> <code>tailors</code> (<code>T-001</code>..<code>T-004</code> <code>active: false</code> preserved). <strong>Repro:</strong> Open <code>/erp/tailors</code> -&gt; shows heading and single <code>Deactivated</code> badge.</td>
+<td><strong>P1 Medium</strong></td>
+<td><strong>Already fixed (Local Staging)</strong> · <strong>Requires owner/business decision</strong> (<code>T-001</code>..<code>T-004</code> reactivation)</td>
+<td>Owner decides when to reactivate <code>T-001</code>..<code>T-004</code> in UI; no DB rewrite.</td>
+</tr>
+<tr>
+<td><strong>P1-4 Front Desk Quick Customer Modal, Duplicate CTA &amp; Cutting UX</strong></td>
+<td>No inline customer registration in Front Desk; duplicate <code>New Order</code> button on Dashboard; Cutting lacked type chips, SLA chips &amp; jump bar.</td>
+<td>Fixed in <a href="file:///e:/Garments/src/pages/Page1Customer.tsx" target="_blank" rel="noopener">Page1Customer.tsx</a> (<code>Quick Register Customer</code> modal with duplicate check), <a href="file:///e:/Garments/src/pages/Page3BillingPayment.tsx" target="_blank" rel="noopener">Page3BillingPayment.tsx</a> (rate presets), <a href="file:///e:/Garments/src/modules/overview/ManagementOverviewDashboard.tsx" target="_blank" rel="noopener">ManagementOverviewDashboard.tsx</a>, <a href="file:///e:/Garments/src/modules/cutting/CuttingDashboard.tsx" target="_blank" rel="noopener">CuttingDashboard.tsx</a> (<code>BLOUSE</code>/<code>KURTHI</code>/<code>Unclassified</code> chips + <code>computeSlaAging</code>), and <a href="file:///e:/Garments/src/modules/cutting/CuttingOrderDetailPage.tsx" target="_blank" rel="noopener">CuttingOrderDetailPage.tsx</a> (sticky jump bar).</td>
+<td><strong>API:</strong> <code>POST /api/customers</code>. <strong>DB:</strong> <code>customers</code> (<code>4,234</code> rows). <strong>Repro:</strong> Click <code>Quick Register Customer</code> in <code>/erp/front-desk</code> -&gt; opens modal without clearing order draft.</td>
+<td><strong>P1 Medium</strong></td>
+<td><strong>Already fixed (Local Staging)</strong></td>
+<td>Complete &amp; verified in local staging; schedule for production deploy.</td>
+</tr>
+<tr>
+<td><strong>P1-5 Storefront PIN Metadata, Checkout Clarity, Legacy Route 404s &amp; Mobile Hero</strong></td>
+<td><code>/login</code>, <code>/register</code>, <code>/tailoring/appointment</code> gave 404; PDP PIN omitted COD/ETA; Checkout copy said &quot;Payment On Hold&quot; unconditionally.</td>
+<td>Fixed in <a href="file:///e:/Garments/server/routes/customer/checkoutRoutes.ts#L15-L56" target="_blank" rel="noopener">checkoutRoutes.ts</a> (<code>GET /api/checkout/config</code>, extended <code>POST /api/serviceability/check</code>), <a href="file:///e:/Garments/src/public-site/ProductDetailPage.tsx" target="_blank" rel="noopener">ProductDetailPage.tsx</a>, <a href="file:///e:/Garments/src/public-site/CheckoutPage.tsx" target="_blank" rel="noopener">CheckoutPage.tsx</a>, <a href="file:///e:/Garments/src/utils/seoConfig.ts" target="_blank" rel="noopener">seoConfig.ts</a>, and <a href="file:///e:/Garments/src/public-site/HomePage.tsx" target="_blank" rel="noopener">HomePage.tsx</a>.</td>
+<td><strong>API:</strong> <code>/api/serviceability/check</code>, <code>/api/checkout/config</code>. <strong>DB:</strong> <code>site_content</code> (<code>COMMERCE_SERVICEABLE_PINCODES</code>, <code>COMMERCE_COD_CONFIG</code>). <strong>Repro:</strong> Visit <code>/login</code>, <code>/register</code>, <code>/tailoring/appointment</code> -&gt; redirect without 404; PDP PIN <code>600001</code> shows <code>Chennai</code> + <code>7–10 business days (Made to Order)</code>.</td>
+<td><strong>P1 High</strong></td>
+<td><strong>Already fixed (Local Staging)</strong> · <strong>Requires production verification</strong></td>
+<td>Note: Live production currently still returns <code>404</code> on <code>/login</code>, <code>/register</code>, <code>/tailoring/appointment</code> until updated <code>dist/</code> is deployed.</td>
+</tr>
+<tr>
+<td><strong>P2-1 Global ERP UI/UX (<code>OrderSummaryStrip</code>, Font Scale, Dispatch/QC Table Fit, Branch Sync, Stale Drafts)</strong></td>
+<td>Inconsistent summaries across modals, small EB Garamond labels (<code>10–11px</code>), Dispatch/QC table edge clipping at <code>1440px</code>, stale <code>251126000</code> draft.</td>
+<td>Fixed via <a href="file:///e:/Garments/src/components/OrderSummaryStrip.tsx" target="_blank" rel="noopener">OrderSummaryStrip.tsx</a>, <a href="file:///e:/Garments/tailwind.config.js#L89-L97" target="_blank" rel="noopener">tailwind.config.js</a> (<code>xs: 15px</code>..<code>3xl: 34px</code>), <a href="file:///e:/Garments/src/styles/index.css#L281-L369" target="_blank" rel="noopener">src/styles/index.css</a>, <a href="file:///e:/Garments/src/components/ProductionJobsPanel.tsx" target="_blank" rel="noopener">ProductionJobsPanel.tsx</a>, <a href="file:///e:/Garments/src/modules/qc/QCDashboard.tsx" target="_blank" rel="noopener">QCDashboard.tsx</a>, <a href="file:///e:/Garments/src/modules/dispatch/DispatchDashboard.tsx" target="_blank" rel="noopener">DispatchDashboard.tsx</a>, <a href="file:///e:/Garments/src/modules/orders/OrdersManagementView.tsx" target="_blank" rel="noopener">OrdersManagementView.tsx</a> (<code>BR-001</code>/<code>BR-002</code>), and <a href="file:///e:/Garments/src/context/OrderContext.tsx" target="_blank" rel="noopener">OrderContext.tsx</a> (<code>251126000</code> stale cleanup).</td>
+<td><strong>UI Verification (<code>1440×900</code>, <code>1280×800</code>, <code>390×844</code>):</strong> <code>0px</code> page overflow everywhere; Dispatch &amp; QC tables <code>tableFitsWrapper: true</code> (<code>1401.60px === 1401.60px</code>).</td>
+<td><strong>P2 Medium</strong></td>
+<td><strong>Already fixed (Local Staging)</strong></td>
+<td>Verified visually and via CSS/DOM box metrics in staging.</td>
+</tr>
+<tr>
+<td><strong>OBS-1 Storefront <code>price: 0</code> (<code>Custom Quote</code>), Empty Inventory (<code>0</code> rows), WATI Sandbox Integration</strong></td>
+<td><code>45/45</code> catalogue items priced <code>0</code> (<code>Custom Quote</code>); inventory empty; WhatsApp server service currently wired to Meta Cloud API (<code>whatsappBusinessService.ts</code>).</td>
+<td>Verified in <a href="file:///e:/Garments/server/services/whatsappBusinessService.ts#L21-L108" target="_blank" rel="noopener">whatsappBusinessService.ts</a> (uses <code>WHATSAPP_API_TOKEN</code> + <code>graph.facebook.com</code>); WATI v3 credentials tested read-only (<code>GET /channels</code> -&gt; <code>200</code>, <code>+919486248123</code> <code>SANDBOX_NOT_JOINED</code> <code>400</code>).</td>
+<td><strong>DB:</strong> <code>catalog_products</code> (<code>45</code> at <code>0</code>), <code>inventory_items</code> (<code>0</code>).</td>
+<td><strong>Business / Integration</strong></td>
+<td><strong>Requires owner/business decision</strong></td>
+<td>Keep <code>Custom Quote</code> until retail SKUs priced; wire WATI v3 into <a href="file:///e:/Garments/server/services/whatsappBusinessService.ts" target="_blank" rel="noopener">whatsappBusinessService.ts</a> once approved and sandbox opt-in is done.</td>
+</tr>
+</tbody></table></div>
+<hr />
+<h2>3. Live Production vs Local Staging Differences</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Surface / Capability</th>
+<th>Live Production (<code>https://girirajcitygarments.com/</code>)</th>
+<th>Local Staging (<code>http://localhost:3000/</code>)</th>
+<th>Notes / Verification Status</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>Stage 5 Codebase (P0–P2 Fixes + Typography Scale)</strong></td>
+<td>Not yet deployed (running prior bundle)</td>
+<td>Deployed &amp; verified (<code>40/40</code> Vitest files, <code>tsc</code>/<code>vite build</code>, multi-viewport Browser QA)</td>
+<td><strong>Requires production verification</strong> after approved deployment.</td>
+</tr>
+<tr>
+<td><strong><code>/login</code>, <code>/register</code>, <code>/tailoring/appointment</code></strong></td>
+<td>Currently returns <code>404 · Page Not Found</code></td>
+<td>Redirects seamlessly to <code>/account</code> and <code>/custom-tailoring</code></td>
+<td>Fixed cleanly in <a href="file:///e:/Garments/src/utils/seoConfig.ts" target="_blank" rel="noopener">seoConfig.ts</a>; pending deploy.</td>
+</tr>
+<tr>
+<td><strong><code>/commerce/dashboard</code> &amp; Commerce Admin</strong></td>
+<td>Returns <code>HTTP 404</code> on live origin</td>
+<td>Active behind isolated <code>gcg_commerce_session</code> (<code>HTTP 401</code> unauthenticated)</td>
+<td><strong>Requires owner decision</strong> on whether <code>/commerce/*</code> routes are exposed on main production domain.</td>
+</tr>
+<tr>
+<td><strong>Payment Gateway (<code>Razorpay</code>)</strong></td>
+<td>Must verify production <code>.env</code> credentials</td>
+<td>Staging <code>.env</code> has no live Razorpay keys (<code>paymentOnHold: true</code> via <code>/api/checkout/config</code>)</td>
+<td>Safe Checkout Draft + COD path verified without real charges.</td>
+</tr>
+<tr>
+<td><strong>ERP Security Events (<code>GET /api/erp/security/events</code>)</strong></td>
+<td>Needs verification on production server</td>
+<td><code>200 OK</code> (serialized <code>BigInt</code> IDs, <code>Recent Security Events (60)</code>)</td>
+<td>Pending Stage 5 rollout.</td>
+</tr>
+<tr>
+<td><strong>Media Vault (<code>MEDIA_STORAGE_ROOT</code>)</strong></td>
+<td>Hostinger persistent directory outside <code>hbuilds</code>/<code>public_html</code></td>
+<td>Local <code>.local_private_media</code> + <code>MediaAsset</code> MariaDB metadata</td>
+<td>Guardrail enforced in <a href="file:///e:/Garments/server/services/mediaStorageService.ts#L51-L68" target="_blank" rel="noopener">mediaStorageService.ts</a>.</td>
+</tr>
+</tbody></table></div>
+<hr />
+<h1>GIRIRAJ CITY GARMENTS — STAGE 5 ROOT CAUSE ANALYSIS (PHASE 0)</h1>
+<p>This report documents the technical root causes, affected files, API/database dependencies, reproduction steps, severity, and verified local-staging resolutions (plus remaining production rollout actions) for all issues audited in <strong>Phase 0</strong>.</p>
+<hr />
+<h2>1. Duplicate Payment &amp; Overpayment (<code>#021226001</code>: ₹1,300 Collected on ₹650 Bill)</h2>
+<ul>
+<li><strong>Severity:</strong> <code>P0 Critical</code></li>
+<li><strong>Affected Files:</strong> <a href="file:///e:/Garments/server/services/paymentIntegrityService.ts" target="_blank" rel="noopener">paymentIntegrityService.ts</a>, <a href="file:///e:/Garments/server/routes/erpRoutes.ts" target="_blank" rel="noopener">erpRoutes.ts</a>, <a href="file:///e:/Garments/server/routes/erpAnalyticsRoutes.ts" target="_blank" rel="noopener">erpAnalyticsRoutes.ts</a>, <a href="file:///e:/Garments/src/modules/accounts/AccountsView.tsx" target="_blank" rel="noopener">AccountsView.tsx</a>, <a href="file:///e:/Garments/src/modules/orders/OrdersManagementView.tsx" target="_blank" rel="noopener">OrdersManagementView.tsx</a>, <a href="file:///e:/Garments/src/components/OrderSummaryBillingPanel.tsx" target="_blank" rel="noopener">OrderSummaryBillingPanel.tsx</a>, <a href="file:///e:/Garments/src/services/api.ts" target="_blank" rel="noopener">api.ts</a></li>
+<li><strong>API / DB Dependencies:</strong> <code>POST /api/payments</code>, <code>POST /api/erp/orders/:id/collect-payment</code>; <code>orders</code>, <code>payments</code>, <code>activity_logs</code> tables.</li>
+<li><strong>Technical Root Cause:</strong></li>
+</ul>
+<ol>
+<li>Both payment collection endpoints inserted <code>Payment</code> rows without locking the parent <code>orders</code> row inside <code>prisma.$transaction</code>, allowing two rapid requests (<code>310 ms</code> apart on <code>#021226001</code>) to both read a non-zero remaining balance and commit.</li>
+<li>Neither API nor UI enforced <code>amount &lt;= remainingBalance</code> or blocked payment buttons when <code>balanceAmount &lt;= 0</code>.</li>
+</ol>
+<ul>
+<li><strong>Reproduction Steps (Pre-Fix):</strong> Submit two rapid <code>POST /api/payments</code> requests (<code>₹650</code>, <code>UPI</code>, <code>FINAL</code>) for a <code>₹650</code> order, or open <code>#021226001</code> in Accounts/Orders Drawer and submit another payment.</li>
+<li><strong>Verified Local-Staging Resolution:</strong> <code>recordVerifiedOrderPayment</code> uses MariaDB <code>SELECT ... FOR UPDATE</code>, <code>Idempotency-Key</code> deduplication + <code>P2002</code> handling, <code>(provider, transactionReference)</code> duplicate rejection, and balance caps (<code>HTTP 400 AMOUNT_EXCEEDS_BALANCE</code> / <code>HTTP 409 ORDER_ALREADY_PAID</code>); UI buttons lock as <code>Settled</code>. Historical <code>#021226001</code> rows remain preserved untouched.</li>
+</ul>
+<h2>2. Finance Reconciliation False Negative (<code>0 Mismatch</code>)</h2>
+<ul>
+<li><strong>Severity:</strong> <code>P0 Critical</code></li>
+<li><strong>Affected Files:</strong> <a href="file:///e:/Garments/server/services/erpAnalyticsService.ts" target="_blank" rel="noopener">erpAnalyticsService.ts</a>, <a href="file:///e:/Garments/src/modules/accounts/AccountsView.tsx" target="_blank" rel="noopener">AccountsView.tsx</a></li>
+<li><strong>API / DB Dependencies:</strong> <code>GET /api/erp/analytics/finance</code>; <code>orders</code> (<code>grand_total</code>, <code>amount_paid</code>, <code>balance_amount</code>), <code>payments</code> (<code>amount</code>, <code>created_at</code>).</li>
+<li><strong>Technical Root Cause:</strong> <code>getFinanceAndGstAnalytics()</code> checked <code>txSum !== amountPaid</code> and <code>Math.max(0, grandTotal - amountPaid) !== balanceAmount</code>. Because duplicate rows inflated both <code>txSum</code> and <code>amountPaid</code> to <code>1300</code> while clamping <code>balanceAmount</code> to <code>0</code>, excess payments over <code>grandTotal</code> passed undetected.</li>
+<li><strong>Reproduction Steps (Pre-Fix):</strong> Inspect <code>/erp/accounts</code> -&gt; <code>Reconciliation</code> with <code>#021226001</code> in DB -&gt; showed <code>0 Mismatch</code>.</li>
+<li><strong>Verified Local-Staging Resolution:</strong> Added <code>OVERPAYMENT_EXCEEDS_TOTAL</code> (<code>txSum &gt; grandTotal</code> or <code>amountPaid &gt; grandTotal</code>), rapid 60-second duplicate checks, and overall variance metrics; <code>/erp/accounts</code> accurately surfaces <code>Reconciliation (1 Mismatch)</code>.</li>
+</ul>
+<h2>3. <code>/api/erp/security/events</code> HTTP 500 Serialization Crash</h2>
+<ul>
+<li><strong>Severity:</strong> <code>P0 Critical</code></li>
+<li><strong>Affected Files:</strong> <a href="file:///e:/Garments/server/routes/sessionRoutes.ts" target="_blank" rel="noopener">sessionRoutes.ts</a>, <a href="file:///e:/Garments/prisma/schema.prisma" target="_blank" rel="noopener">prisma/schema.prisma</a></li>
+<li><strong>API / DB Dependencies:</strong> <code>GET /api/erp/security/events</code>; <code>activity_logs.id</code> (<code>BigInt @id @default(autoincrement())</code>).</li>
+<li><strong>Technical Root Cause:</strong> Express <code>res.json()</code> serialized raw Prisma <code>ActivityLog</code> rows containing <code>BigInt</code> primary keys, throwing <code>TypeError: Do not know how to serialize a BigInt</code>.</li>
+<li><strong>Reproduction Steps (Pre-Fix):</strong> Open <code>/erp/settings</code> as authenticated staff -&gt; <code>GET /api/erp/security/events</code> returned <code>500</code>.</li>
+<li><strong>Verified Local-Staging Resolution:</strong> Serialized <code>id: String(e.id)</code> and <code>createdAt: e.createdAt.toISOString()</code> with pagination and <code>try/catch</code>, returning <code>200 OK</code> (<code>Recent Security Events (60)</code>).</li>
+</ul>
+<h2>4. Optimistic Order Concurrency &amp; Spurious <code>/api/commerce/auth/me</code> Polling</h2>
+<ul>
+<li><strong>Severity:</strong> <code>P1 High</code></li>
+<li><strong>Affected Files:</strong> <a href="file:///e:/Garments/server/index.ts#L693-L707" target="_blank" rel="noopener">server/index.ts</a>, <a href="file:///e:/Garments/src/context/OrderContext.tsx" target="_blank" rel="noopener">OrderContext.tsx</a>, <a href="file:///e:/Garments/src/App.tsx#L384-L398" target="_blank" rel="noopener">src/App.tsx</a></li>
+<li><strong>API / DB Dependencies:</strong> <code>PUT /api/orders/:id</code> (<code>orders.updated_at</code>), <code>GET /api/commerce/auth/me</code>.</li>
+<li><strong>Technical Root Cause:</strong> <code>PUT /api/orders/:id</code> accepted updates without timestamp verification, and <code>App.tsx</code> queried <code>/api/commerce/auth/me</code> on mount even on <code>/erp/*</code> URLs.</li>
+<li><strong>Reproduction Steps:</strong> Concurrent save on two browsers overwrote newer stage changes; visiting <code>/erp/*</code> logged an extraneous <code>401</code> to <code>/api/commerce/auth/me</code>.</li>
+<li><strong>Verified Local-Staging Resolution:</strong> <code>expectedUpdatedAt</code> returns <code>HTTP 409 ORDER_CONFLICT</code> with <code>latestOrder</code>; <code>App.tsx</code> gates commerce auth polling to <code>isCommercePathname(window.location.pathname)</code>.</li>
+</ul>
+<h2>5. Production Pipeline Desynchronisation &amp; Missing <code>ProductionJob</code> State Sync</h2>
+<ul>
+<li><strong>Severity:</strong> <code>P1 High</code></li>
+<li><strong>Affected Files:</strong> <a href="file:///e:/Garments/src/utils/pipelineStage.ts" target="_blank" rel="noopener">pipelineStage.ts</a>, <a href="file:///e:/Garments/server/services/productionJobService.ts" target="_blank" rel="noopener">productionJobService.ts</a>, <a href="file:///e:/Garments/server/index.ts" target="_blank" rel="noopener">server/index.ts</a>, <a href="file:///e:/Garments/server/services/erpAnalyticsService.ts" target="_blank" rel="noopener">erpAnalyticsService.ts</a>, <a href="file:///e:/Garments/src/modules/stitching/StitchingDashboard.tsx" target="_blank" rel="noopener">StitchingDashboard.tsx</a>, <a href="file:///e:/Garments/src/modules/qc/QCDashboard.tsx" target="_blank" rel="noopener">QCDashboard.tsx</a>, <a href="file:///e:/Garments/src/modules/dispatch/DispatchDashboard.tsx" target="_blank" rel="noopener">DispatchDashboard.tsx</a>, <a href="file:///e:/Garments/src/modules/reports/ReportsView.tsx" target="_blank" rel="noopener">ReportsView.tsx</a>, <a href="file:///e:/Garments/src/components/SidebarNav.tsx" target="_blank" rel="noopener">SidebarNav.tsx</a></li>
+<li><strong>API / DB Dependencies:</strong> <code>PUT /api/orders/:id</code>, <code>GET /api/production-jobs</code>, <code>GET /api/erp/analytics/dashboard</code>; <code>orders</code>, <code>production_jobs</code>.</li>
+<li><strong>Technical Root Cause:</strong></li>
+</ul>
+<ol>
+<li>Each department queue filtered <code>savedOrders</code> differently (<code>DispatchDashboard</code> showed <code>ord.status !== 'DELIVERED'</code> under Ready; <code>QCDashboard</code> and <code>StitchingDashboard</code> flattened uncut <code>NEW</code> orders).</li>
+<li><code>ReportsView</code> excluded <code>NEW</code> from Cutting and <code>READY_FOR_DISPATCH</code> from Completed/Ready, whereas <code>erpAnalyticsService</code> used <code>.includes('CUTTING')</code> (matching <code>CUTTING_COMPLETED</code>).</li>
+<li><code>PUT /api/orders/:id</code> did not propagate stage changes back to <code>production_jobs</code>.</li>
+</ol>
+<ul>
+<li><strong>Reproduction Steps (Pre-Fix):</strong> Create a <code>NEW</code> order (<code>#061226001</code>) -&gt; check Cutting (<code>1</code>), Stitching (<code>#061226001</code> shown), QC (<code>#061226001</code> shown), Dispatch Ready (<code>#061226001</code> shown), and Reports (<code>0</code>).</li>
+<li><strong>Verified Local-Staging Resolution:</strong> Unified mutually exclusive stage filters in <a href="file:///e:/Garments/src/utils/pipelineStage.ts" target="_blank" rel="noopener">pipelineStage.ts</a> + backend alignment + <code>syncProductionJobProgressFromOrder()</code> on <code>PUT /api/orders/:id</code>. Verified <code>Cutting: 1</code>, <code>Stitching: 0</code>, <code>QC: 0</code>, <code>Dispatch Ready: 1</code>, <code>Reports: 1 / 0 / 0 / 1</code>.</li>
+</ul>
+<h2>6. QC Auto-Pass Risk, Dispatch QC Bypass &amp; Tailor Dual-Badge Defect</h2>
+<ul>
+<li><strong>Severity:</strong> <code>P1 High</code></li>
+<li><strong>Affected Files:</strong> <a href="file:///e:/Garments/src/modules/qc/QCInspectionModal.tsx" target="_blank" rel="noopener">QCInspectionModal.tsx</a>, <a href="file:///e:/Garments/src/modules/dispatch/DispatchHandoverModal.tsx" target="_blank" rel="noopener">DispatchHandoverModal.tsx</a>, <a href="file:///e:/Garments/src/modules/stitching/TailorMasterView.tsx" target="_blank" rel="noopener">TailorMasterView.tsx</a></li>
+<li><strong>API / DB Dependencies:</strong> <code>PUT /api/orders/:id</code>, <code>GET /api/tailors</code>; <code>orders</code>, <code>tailors</code> (<code>T-001</code>..<code>T-004</code> <code>active: false</code>).</li>
+<li><strong>Technical Root Cause:</strong> <code>QCInspectionModal</code> initialized all 5 checkboxes with <code>?? true</code> and defaulted <code>decision</code> to <code>'PASSED'</code>; <code>DispatchHandoverModal</code> did not verify QC status; <code>TailorMasterView</code> rendered <code>availability</code> (<code>Available</code>) even when <code>!tailor.active</code>.</li>
+<li><strong>Verified Local-Staging Resolution:</strong> Fresh QC audits default all 5 checks <code>false</code> with empty decision; Dispatch blocks uninspected handover (<code>QC Gate Blocked</code>); <code>/erp/tailors</code> shows <code>&lt;h1&gt;Master Tailors Directory&lt;/h1&gt;</code> and only <code>Deactivated</code> when inactive.</li>
+</ul>
+<h2>7. Media Storage Guardrails, Storefront Route 404s, Checkout Clarity &amp; Global ERP Typography</h2>
+<ul>
+<li><strong>Severity:</strong> <code>P1 High</code> / <code>P2 Medium</code></li>
+<li><strong>Affected Files:</strong> <a href="file:///e:/Garments/server/services/mediaStorageService.ts" target="_blank" rel="noopener">mediaStorageService.ts</a>, <a href="file:///e:/Garments/src/public-site/ProductDetailPage.tsx" target="_blank" rel="noopener">ProductDetailPage.tsx</a>, <a href="file:///e:/Garments/src/public-site/ProductCard.tsx" target="_blank" rel="noopener">ProductCard.tsx</a>, <a href="file:///e:/Garments/server/routes/customer/checkoutRoutes.ts" target="_blank" rel="noopener">checkoutRoutes.ts</a>, <a href="file:///e:/Garments/src/public-site/CheckoutPage.tsx" target="_blank" rel="noopener">CheckoutPage.tsx</a>, <a href="file:///e:/Garments/src/utils/seoConfig.ts" target="_blank" rel="noopener">seoConfig.ts</a>, <a href="file:///e:/Garments/src/public-site/HomePage.tsx" target="_blank" rel="noopener">HomePage.tsx</a>, <a href="file:///e:/Garments/tailwind.config.js" target="_blank" rel="noopener">tailwind.config.js</a>, <a href="file:///e:/Garments/src/styles/index.css" target="_blank" rel="noopener">src/styles/index.css</a>, <a href="file:///e:/Garments/src/components/OrderSummaryStrip.tsx" target="_blank" rel="noopener">OrderSummaryStrip.tsx</a>, <a href="file:///e:/Garments/src/components/ProductionJobsPanel.tsx" target="_blank" rel="noopener">ProductionJobsPanel.tsx</a></li>
+<li><strong>API / DB Dependencies:</strong> <code>/api/serviceability/check</code>, <code>/api/checkout/config</code>, <code>/api/media/:id</code>; <code>site_content</code>, <code>media_assets</code>.</li>
+<li><strong>Technical Root Cause:</strong> Missing <code>onError</code> fallbacks on secondary/PDP images; <code>/login</code>, <code>/register</code>, <code>/tailoring/appointment</code> absent from <code>parsePublicRoute</code>; <code>/api/serviceability/check</code> omitted <code>codAvailable</code>/turnaround ETA; <code>CheckoutPage</code> hardcoded static hold text; EB Garamond x-height made <code>10–13px</code> labels and <code>.management-shell table td</code> appear visually small/cramped.</li>
+<li><strong>Verified Local-Staging Resolution:</strong> Route aliases redirect cleanly without 404s; PDP PIN <code>600001</code> returns verified <code>Chennai</code> area + COD/Made-to-Order status; global screen-only typography floor (<code>xs: 15px</code>..<code>3xl: 34px</code>, <code>[8px–14px]</code> scaled <code>14.5px–16.5px</code>) and zero-specificity table cell styles eliminate table clipping (<code>tableFitsWrapper: true</code> at <code>1440×900</code>). Live production requires bundle deployment to reflect these fixes.</li>
+</ul>
+<hr />
+<h1>GIRIRAJ CITY GARMENTS — STAGE 5 IMPLEMENTATION PLAN &amp; PRIORITISED SEQUENCE (PHASE 0 HANDOFF)</h1>
+<blockquote><strong>Phase 0 Strict Boundary Notice:</strong> This document reflects the <strong>Phase 0 read-only audit</strong> state. No production deployment, database schema change, migration, real payment test, or record deletion has been executed. Further actions await explicit owner approval.</blockquote>
+<hr />
+<h2>Prioritised Implementation &amp; Rollout Sequence</h2>
+<h3>Tier 1 — Completed &amp; Verified in Local Staging (Pending Production Release)</h3>
+<p>All engineering fixes for P0–P2 codebase defects have been implemented and verified in local staging (<code>40/40</code> Vitest suites, <code>231/231</code> tests, <code>npx tsc --noEmit</code>, <code>npm run build</code>, and multi-viewport Browser QA at <code>1440×900</code>, <code>1280×800</code>, <code>390×844</code>):</p>
+<ol>
+<li><strong>Priority 0 — Financial Integrity &amp; Concurrency:</strong></li>
+</ol>
+<ul>
+<li>MariaDB <code>FOR UPDATE</code> transactional payment locking, idempotency, reference replay rejection, and balance caps in <a href="file:///e:/Garments/server/services/paymentIntegrityService.ts" target="_blank" rel="noopener">paymentIntegrityService.ts</a>, <a href="file:///e:/Garments/server/routes/erpRoutes.ts" target="_blank" rel="noopener">erpRoutes.ts</a>, <a href="file:///e:/Garments/server/routes/erpAnalyticsRoutes.ts" target="_blank" rel="noopener">erpAnalyticsRoutes.ts</a>, <a href="file:///e:/Garments/src/modules/accounts/AccountsView.tsx" target="_blank" rel="noopener">AccountsView.tsx</a>, <a href="file:///e:/Garments/src/modules/orders/OrdersManagementView.tsx" target="_blank" rel="noopener">OrdersManagementView.tsx</a>.</li>
+<li>Finance reconciliation <code>OVERPAYMENT_EXCEEDS_TOTAL</code> surfacing <code>#021226001</code> cleanly in <a href="file:///e:/Garments/server/services/erpAnalyticsService.ts" target="_blank" rel="noopener">erpAnalyticsService.ts</a>.</li>
+<li><code>BigInt</code> serialization fix on <code>GET /api/erp/security/events</code> in <a href="file:///e:/Garments/server/routes/sessionRoutes.ts" target="_blank" rel="noopener">sessionRoutes.ts</a>.</li>
+<li><code>HTTP 409 ORDER_CONFLICT</code> optimistic locking on <code>PUT /api/orders/:id</code> in <a href="file:///e:/Garments/server/index.ts" target="_blank" rel="noopener">server/index.ts</a> + scoped <code>/api/commerce/auth/me</code> in <a href="file:///e:/Garments/src/App.tsx" target="_blank" rel="noopener">src/App.tsx</a>.</li>
+</ul>
+<ol>
+<li><strong>Priority 1 — Production Workflow, QC Safety &amp; Front Desk:</strong></li>
+</ol>
+<ul>
+<li>Shared stage filtering (<a href="file:///e:/Garments/src/utils/pipelineStage.ts" target="_blank" rel="noopener">pipelineStage.ts</a>) + backend <code>syncProductionJobProgressFromOrder</code> (<a href="file:///e:/Garments/server/services/productionJobService.ts" target="_blank" rel="noopener">productionJobService.ts</a>) synced across Cutting, Stitching, QC, Dispatch, Sidebar, Dashboard, and Reports.</li>
+<li>Unchecked-by-default QC checkpoints (<a href="file:///e:/Garments/src/modules/qc/QCInspectionModal.tsx" target="_blank" rel="noopener">QCInspectionModal.tsx</a>) &amp; Dispatch QC Gate (<a href="file:///e:/Garments/src/modules/dispatch/DispatchHandoverModal.tsx" target="_blank" rel="noopener">DispatchHandoverModal.tsx</a>).</li>
+<li>Tailor Master <code>&lt;h1&gt;</code> + single <code>Deactivated</code> badge (<a href="file:///e:/Garments/src/modules/stitching/TailorMasterView.tsx" target="_blank" rel="noopener">TailorMasterView.tsx</a>), Front Desk inline <code>Quick Register Customer</code> (<a href="file:///e:/Garments/src/pages/Page1Customer.tsx" target="_blank" rel="noopener">Page1Customer.tsx</a>), rate presets (<a href="file:///e:/Garments/src/pages/Page3BillingPayment.tsx" target="_blank" rel="noopener">Page3BillingPayment.tsx</a>), and Cutting type filters / SLA aging / sticky jump bar (<a href="file:///e:/Garments/src/modules/cutting/CuttingDashboard.tsx" target="_blank" rel="noopener">CuttingDashboard.tsx</a>, <a href="file:///e:/Garments/src/modules/cutting/CuttingOrderDetailPage.tsx" target="_blank" rel="noopener">CuttingOrderDetailPage.tsx</a>).</li>
+</ul>
+<ol>
+<li><strong>Priority 1 — Storefront &amp; Checkout:</strong></li>
+</ol>
+<ul>
+<li><code>GET /api/checkout/config</code> + extended <code>POST /api/serviceability/check</code> (<a href="file:///e:/Garments/server/routes/customer/checkoutRoutes.ts" target="_blank" rel="noopener">checkoutRoutes.ts</a>), <a href="file:///e:/Garments/src/public-site/ProductDetailPage.tsx" target="_blank" rel="noopener">ProductDetailPage.tsx</a>, <a href="file:///e:/Garments/src/public-site/CheckoutPage.tsx" target="_blank" rel="noopener">CheckoutPage.tsx</a>, legacy route aliases (<code>/login</code>, <code>/register</code>, <code>/tailoring/appointment</code> in <a href="file:///e:/Garments/src/utils/seoConfig.ts" target="_blank" rel="noopener">seoConfig.ts</a>), and mobile hero layout (<a href="file:///e:/Garments/src/public-site/HomePage.tsx" target="_blank" rel="noopener">HomePage.tsx</a>).</li>
+</ul>
+<ol>
+<li><strong>Priority 2 — Global ERP UI/UX &amp; Readability:</strong></li>
+</ol>
+<ul>
+<li>Reusable <a href="file:///e:/Garments/src/components/OrderSummaryStrip.tsx" target="_blank" rel="noopener">OrderSummaryStrip.tsx</a>, upgraded EB Garamond screen scale (<a href="file:///e:/Garments/tailwind.config.js" target="_blank" rel="noopener">tailwind.config.js</a>, <a href="file:///e:/Garments/src/styles/index.css" target="_blank" rel="noopener">src/styles/index.css</a>, <a href="file:///e:/Garments/src/components/ProductionJobsPanel.tsx" target="_blank" rel="noopener">ProductionJobsPanel.tsx</a>), zero-clipping QC/Dispatch tables (<a href="file:///e:/Garments/src/modules/qc/QCDashboard.tsx" target="_blank" rel="noopener">QCDashboard.tsx</a>, <a href="file:///e:/Garments/src/modules/dispatch/DispatchDashboard.tsx" target="_blank" rel="noopener">DispatchDashboard.tsx</a>), branch sync (<code>BR-001</code>/<code>BR-002</code>), and stale <code>251126000</code> local draft cleanup (<a href="file:///e:/Garments/src/context/OrderContext.tsx" target="_blank" rel="noopener">OrderContext.tsx</a>).</li>
+</ul>
+<hr />
+<h3>Tier 2 — Pending Owner / Business Decisions (Awaiting Explicit Approval)</h3>
+<ol>
+<li><strong>Historical <code>#021226001</code> Excess Payment (<code>₹650</code>):</strong> Issue refund / credit note or annotate accounting adjustment in Accounts (historical DB rows preserved intact).</li>
+<li><strong>Catalogue Pricing (<code>45/45</code> items at <code>price: 0</code>):</strong> Remain <code>Custom Quote</code> (<code>7–10 business days Made to Order</code>) until prices are curated in <code>/erp/products</code> or Commerce Admin.</li>
+<li><strong>Tailors <code>T-001</code>..<code>T-004</code> Reactivation:</strong> Kept <code>active: false</code> per existing MariaDB state; reactivate from <code>/erp/tailors</code> if they return to floor capacity.</li>
+<li><strong>Payment Gateway &amp; WATI WhatsApp Integration:</strong> Confirm live Razorpay credentials, COD policy, and whether WATI API v3 (<code>live-mt-server.wati.io/api/ext/v3</code>) should be integrated alongside Meta Cloud API in <a href="file:///e:/Garments/server/services/whatsappBusinessService.ts" target="_blank" rel="noopener">whatsappBusinessService.ts</a> once sandbox opt-in (<code>+1 479-802-4855</code>) is completed.</li>
+<li>**Production Commerce Workspace (<code>/commerce/*</code>):** Decide whether live production serves <code>/commerce/*</code> directly (currently returns <code>404</code> on live origin) alongside <code>/erp/*</code>.</li>
+</ol>
+<hr />
+<h3>Tier 3 — Approved Production Deployment Plan (Hold Until Sign-Off)</h3>
+<ol>
+<li><strong>Step 1 — Backup First:</strong> Snapshot <code>u728224207_City_garments</code> MariaDB database + verify <code>MEDIA_STORAGE_ROOT</code> persistent path outside <code>hbuilds</code>/<code>public_html</code>.</li>
+<li><strong>Step 2 — Non-Destructive Code Deployment:</strong> Build &amp; upload <code>dist/</code>, <code>server/</code>, <code>prisma/</code>, <code>package.json</code>, run <code>npx prisma generate</code> (zero destructive migrations), and restart production Node process.</li>
+<li><strong>Step 3 — Production Smoke Verification:</strong> Verify <code>/api/health</code>, <code>/api/checkout/config</code>, <code>/products</code> PIN <code>600001</code>, <code>/login</code> -&gt; <code>/account</code>, <code>/tailoring/appointment</code> -&gt; <code>/custom-tailoring</code>, <code>/erp/settings</code> Security Events (<code>200</code>), and <code>/erp/accounts</code> Reconciliation.</li>
+</ol>
+<p><strong>Awaiting your approval</strong> before taking any Tier 2 configuration changes or Tier 3 production rollout steps.</p>
+  </div>
+</body>
+</html>

@@ -67,7 +67,31 @@ export async function seedSuperAdminFromEnv() {
     update: {},
     create: { userId, branchId: 'BR-001' },
   });
-  console.log(`Seeded SUPER_ADMIN account for ${adminEmail}`);
+
+  // Also seed independent E-Commerce Management Super Admin in commerce_admin_users
+  const commerceAdminId = `CADM-SUPER-${Date.now().toString(36).toUpperCase()}`;
+  const existingCommerce = await prisma.commerceAdminUser.findFirst({
+    where: { OR: [{ email: adminEmail }, { username: adminEmail }] },
+  });
+  await prisma.commerceAdminUser.upsert({
+    where: { adminId: existingCommerce?.adminId || commerceAdminId },
+    update: {
+      email: adminEmail,
+      passwordHash,
+      roleCode: 'COMMERCE_SUPER_ADMIN',
+      isActive: true,
+    },
+    create: {
+      adminId: existingCommerce?.adminId || commerceAdminId,
+      username: adminEmail,
+      email: adminEmail,
+      fullName: 'Commerce Super Admin',
+      passwordHash,
+      roleCode: 'COMMERCE_SUPER_ADMIN',
+      isActive: true,
+    },
+  });
+  console.log(`Seeded SUPER_ADMIN & COMMERCE_SUPER_ADMIN accounts for ${adminEmail}`);
 }
 
 export async function seedCoreRbacAndDefaults() {

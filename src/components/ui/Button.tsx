@@ -14,18 +14,18 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-[#70416F] hover:bg-[#40233F] text-white border border-transparent shadow-xs',
-  secondary: 'bg-[#F5F1F7] hover:bg-[#E8DDEC]/60 text-[#302936] border border-[#E8DFEA]',
-  outline: 'bg-white hover:bg-[#F5F1F7] text-[#70416F] border border-[#70416F]',
-  ghost: 'bg-transparent hover:bg-[#F5F1F7] text-[#302936] border border-transparent',
-  destructive: 'bg-rose-600 hover:bg-rose-700 text-white border border-transparent shadow-xs',
-  link: 'bg-transparent text-[#70416F] hover:text-[#40233F] underline-offset-4 hover:underline border border-transparent px-0',
+  primary: 'bg-[#1E293B] hover:bg-[#0F172A] text-white border border-transparent shadow-2xs',
+  secondary: 'bg-[#F8FAFC] hover:bg-[#E2E8F0]/70 text-[#0F172A] border border-[#E2E8F0]',
+  outline: 'bg-white hover:bg-[#F8FAFC] text-[#1E293B] border border-[#1E293B]',
+  ghost: 'bg-transparent hover:bg-[#F8FAFC] text-[#0F172A] border border-transparent',
+  destructive: 'bg-rose-600 hover:bg-rose-700 text-white border border-transparent shadow-2xs',
+  link: 'bg-transparent text-[#1E293B] hover:text-[#0F172A] underline-offset-4 hover:underline border border-transparent px-0',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-xs gap-1.5 rounded-lg',
-  md: 'h-9 px-4 text-xs sm:text-sm gap-2 rounded-lg',
-  lg: 'h-11 px-5 text-sm gap-2 rounded-xl',
+  sm: 'h-9 px-3.5 text-xs gap-1.5 rounded-[8px]',
+  md: 'h-10 px-4 text-xs sm:text-sm gap-2 rounded-[8px]',
+  lg: 'h-11 px-5 text-sm gap-2 rounded-[8px]',
 };
 
 export const Button: React.FC<ButtonProps> = ({
@@ -47,7 +47,7 @@ export const Button: React.FC<ButtonProps> = ({
       type={type}
       disabled={isDisabled}
       aria-busy={loading || undefined}
-      className={`inline-flex items-center justify-center font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#70416F] ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
+      className={`inline-flex items-center justify-center font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E293B] ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
       {...rest}
     >
       {loading ? <Loader2 className="w-4 h-4 animate-spin shrink-0" /> : leftIcon}
@@ -64,9 +64,9 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
 }
 
 const ICON_SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'w-8 h-8 rounded-lg',
-  md: 'w-9 h-9 rounded-lg',
-  lg: 'w-11 h-11 rounded-xl',
+  sm: 'w-[34px] h-[34px] rounded-[8px]',
+  md: 'w-9 h-9 rounded-[8px]',
+  lg: 'w-[38px] h-[38px] rounded-[8px]',
 };
 
 export const IconButton: React.FC<IconButtonProps> = ({
@@ -82,7 +82,7 @@ export const IconButton: React.FC<IconButtonProps> = ({
     type={type}
     aria-label={label}
     title={label}
-    className={`inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#70416F] ${VARIANT_CLASSES[variant]} ${ICON_SIZE_CLASSES[size]} ${className}`}
+    className={`inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E293B] ${VARIANT_CLASSES[variant]} ${ICON_SIZE_CLASSES[size]} ${className}`}
     {...rest}
   >
     {children}

@@ -1,0 +1,10 @@
+url,pageType,seoTitle,metaDescription,primaryKeyword,indexable
+"/",Homepage,"Women's Ethnic Wear & Custom Tailoring | Giriraj City Garments","Explore women's ethnic wear at Giriraj City Garments. Shop sarees, Anarkali styles, kurtis, fashionable tops and bespoke tailoring for your unique style.","womens ethnic wear",true
+"/shop",Catalogue,"Shop Sarees, Kurthis, Anarkalis & Ethnic Wear | Giriraj City Garments","Browse published sarees, kurthis, anarkalis, gagra sets, skirt tops and custom-fit Indian ethnic wear.","indian ethnic wear",true
+"/collections/saree",Category,"Saree Collection | Giriraj City Garments","Classic silk and festive sarees paired with bespoke blouse tailoring.","silk saree",true
+"/collections/anarkali-frock",Category,"Anarkali & Frock Collection | Giriraj City Garments","Royal floor-length Anarkalis and Frocks tailored to your exact measurements.","anarkali dress",true
+"/collections/kurthi",Category,"Kurthi & Kurti Collection | Giriraj City Garments","Everyday and festive Indian Kurthis with custom-fit tailoring options.","kurthi",true
+"/collections/gagra-top",Category,"Gagra & Ghagra Top Collection | Giriraj City Garments","Festive and bridal Gagra Top ensembles crafted with precision tailoring.","gagra top",true
+"/custom-tailoring",Service,"Bespoke Ladies Tailoring & Custom Fit | Giriraj City Garments","Book custom tailoring with saved master measurements and guided fit.","custom tailoring",true
+"/design-studio",Studio,"Custom Design Studio | Giriraj City Garments","Design your neckline, sleeves, fabric and fit in the GCG Design Studio.","custom garment design",true
+"/faq",AEO,"Frequently Asked Questions | Giriraj City Garments","Direct answers on sarees, anarkalis, kurtis, sizing, and bespoke tailoring at Giriraj City Garments.","ethnic wear faq",true

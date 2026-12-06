@@ -26,7 +26,7 @@ export const DesignSystemPreview: React.FC = () => {
   const [page, setPage] = useState(1);
 
   return (
-    <div className="p-6 space-y-6 bg-[#F5F1F7] min-h-screen">
+    <div className="p-6 space-y-6 bg-[#F8FAFC] min-h-screen">
       <PageHeader
         title="Giriraj Design System Preview"
         subtitle="Developer-only component library harness"
@@ -96,7 +96,7 @@ export const DesignSystemPreview: React.FC = () => {
       </div>
 
       <Modal isOpen={modalOpen} onClose={() => setModalOpen(false)} title="Sample Modal">
-        <p className="text-sm text-[#77717D]">Press Escape or click outside to close.</p>
+        <p className="text-sm text-[#475569]">Press Escape or click outside to close.</p>
       </Modal>
       <ConfirmationDialog
         isOpen={confirmOpen}

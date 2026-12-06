@@ -1,20 +1,14 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { TailorProfile, TailorSpecialization } from '../../types/stitching';
 import {
   Users,
   PlusCircle,
   Edit2,
   Phone,
-  Briefcase,
-  IndianRupee,
-  CheckCircle2,
-  XCircle,
   Search,
-  Filter,
   X,
-  UserCheck,
-  UserX,
-  Clock
+  Activity,
+  Building2,
 } from 'lucide-react';
 
 interface TailorMasterViewProps {
@@ -53,6 +47,25 @@ export const TailorMasterView: React.FC<TailorMasterViewProps> = ({
   const [formRate, setFormRate] = useState<number>(250);
   const [formAvailability, setFormAvailability] = useState<'Available' | 'Busy' | 'On Leave'>('Available');
   const [formNotes, setFormNotes] = useState('');
+  const [capacityData, setCapacityData] = useState<{ tailors: any[]; branchWorkload: any[] } | null>(null);
+  const [branchFilter, setBranchFilter] = useState('ALL');
+  const [deptFilter, setDeptFilter] = useState('ALL');
+
+  useEffect(() => {
+    const token = localStorage.getItem('giriraj_staff_token');
+    const qs = new URLSearchParams({ branchId: branchFilter, department: deptFilter });
+    fetch(`/api/erp/analytics/production-capacity?${qs.toString()}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: 'include',
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.ok) setCapacityData({ tailors: d.tailors || [], branchWorkload: d.branchWorkload || [] });
+      })
+      .catch(() => {});
+  }, [branchFilter, deptFilter, tailors.length]);
+
+  const capacityMap = new Map<string, any>((capacityData?.tailors || []).map((t) => [t.tailorId, t]));
 
   const handleOpenAdd = () => {
     setEditingTailor(null);
@@ -125,21 +138,32 @@ export const TailorMasterView: React.FC<TailorMasterViewProps> = ({
   });
 
   return (
-    <div className="space-y-6">
-      
+    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6">
+      <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A]">Master Tailors Directory</h1>
+          <p className="text-sm text-[#64748B] mt-0.5">
+            Branch staffing profiles, active availability, piece-rate defaults, and live capacity tracking
+          </p>
+        </div>
+        <span className="px-3 py-1 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#0F172A]">
+          Active Tailors: {tailors.filter((t) => t.active).length} / {tailors.length}
+        </span>
+      </div>
+
       {/* Action Bar: Search, Specialization Filter & Add Tailor Button */}
-      <div className="bg-white rounded-2xl border border-[#E8DFEA] p-4 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+      <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-4 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
         
         <div className="flex-1 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           {/* Search Box */}
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+            <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               placeholder="Search by Tailor Name, Phone, ID..."
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E8DFEA] text-sm font-semibold bg-[#F5F1F7] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#70416F]"
+              className="w-full h-10 !pl-10 pr-4 rounded-[8px] border border-[#E2E8F0] text-sm font-medium bg-[#F8FAFC] focus:bg-white focus:outline-none focus:border-[#2563EB]"
             />
           </div>
 
@@ -147,12 +171,33 @@ export const TailorMasterView: React.FC<TailorMasterViewProps> = ({
           <select
             value={selectedSpecialization}
             onChange={e => setSelectedSpecialization(e.target.value)}
-            className="p-2.5 rounded-xl border border-[#E8DFEA] text-xs font-bold bg-white text-[#302936] focus:outline-none focus:ring-2 focus:ring-[#70416F]"
+            className="h-10 px-3 rounded-[8px] border border-[#E2E8F0] text-xs font-semibold bg-white text-[#0F172A]"
           >
             <option value="ALL">All Specializations</option>
             {SPECIALIZATIONS.map(spec => (
               <option key={spec} value={spec}>{spec}</option>
             ))}
+          </select>
+
+          <select
+            value={branchFilter}
+            onChange={(e) => setBranchFilter(e.target.value)}
+            className="h-10 px-3 rounded-[8px] border border-[#E2E8F0] text-xs font-semibold bg-white text-[#0F172A]"
+          >
+            <option value="ALL">All Branches</option>
+            {(capacityData?.branchWorkload || []).map((bw) => (
+              <option key={bw.branchId} value={bw.branchId}>{bw.branchName} ({bw.branchId})</option>
+            ))}
+          </select>
+
+          <select
+            value={deptFilter}
+            onChange={(e) => setDeptFilter(e.target.value)}
+            className="h-10 px-3 rounded-[8px] border border-[#E2E8F0] text-xs font-semibold bg-white text-[#0F172A]"
+          >
+            <option value="ALL">All Departments</option>
+            <option value="STITCHING">Stitching</option>
+            <option value="CUTTING">Cutting</option>
           </select>
         </div>
 
@@ -160,27 +205,69 @@ export const TailorMasterView: React.FC<TailorMasterViewProps> = ({
         <button
           type="button"
           onClick={handleOpenAdd}
-          className="h-11 px-5 rounded-xl bg-[#70416F] hover:bg-[#0f635d] text-white font-black text-sm flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer whitespace-nowrap"
+          className="h-10 px-4 rounded-[8px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-sm inline-flex items-center justify-center gap-2 shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
         >
-          <PlusCircle className="w-5 h-5" />
-          <span>+ Add Master Tailor</span>
+          <PlusCircle className="w-4 h-4" />
+          <span>Add Master Tailor</span>
         </button>
 
       </div>
 
+      {/* Branch Workload Comparison Strip */}
+      {capacityData?.branchWorkload && capacityData.branchWorkload.length > 0 && (
+        <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-4 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold uppercase text-[#0F172A] flex items-center gap-1.5">
+              <Building2 className="w-4 h-4 text-[#1E293B]" /> Branch Workload Comparison (No Automatic Reassignment)
+            </h3>
+            <span className="text-[11px] text-[#475569]">Category-adjusted effort metrics</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs border-collapse">
+              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
+                <tr>
+                  <th className="p-2.5">Branch</th>
+                  <th className="p-2.5">Total Active</th>
+                  <th className="p-2.5">Pending Cutting</th>
+                  <th className="p-2.5">Pending Stitching</th>
+                  <th className="p-2.5">QC Pending</th>
+                  <th className="p-2.5">Rework</th>
+                  <th className="p-2.5">Overdue</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2E8F0]">
+                {capacityData.branchWorkload.map((bw) => (
+                  <tr key={bw.branchId}>
+                    <td className="p-2.5 font-bold text-[#0F172A]">{bw.branchName} ({bw.branchId})</td>
+                    <td className="p-2.5 font-bold">{bw.totalActiveWork}</td>
+                    <td className="p-2.5">{bw.pendingCutting}</td>
+                    <td className="p-2.5">{bw.pendingStitching}</td>
+                    <td className="p-2.5">{bw.qcPending}</td>
+                    <td className="p-2.5 text-amber-700 font-bold">{bw.rework}</td>
+                    <td className="p-2.5 text-red-700 font-bold">{bw.overdueProduction}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {/* Tailor Profiles Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredTailors.map(tailor => (
+        {filteredTailors.map(tailor => {
+          const cap = capacityMap.get(tailor.id);
+          return (
           <div
             key={tailor.id}
-            className={`bg-white rounded-2xl border-2 p-5 shadow-sm space-y-4 transition-all ${
+            className={`bg-white rounded-[10px] border-2 p-5 shadow-sm space-y-4 transition-all ${
               !tailor.active
-                ? 'opacity-60 border-[#E8DFEA] bg-[#F5F1F7]'
+                ? 'opacity-60 border-[#E2E8F0] bg-[#F8FAFC]'
                 : tailor.availability === 'Busy'
                 ? 'border-amber-300'
                 : tailor.availability === 'On Leave'
                 ? 'border-red-300'
-                : 'border-[#E8DFEA] hover:border-[#70416F]'
+                : 'border-[#E2E8F0] hover:border-[#1E293B]'
             }`}
           >
             {/* Header: Name, ID, Availability Badge */}
@@ -189,68 +276,99 @@ export const TailorMasterView: React.FC<TailorMasterViewProps> = ({
                 <span className="text-xs font-mono font-bold text-slate-400 block">
                   {tailor.id}
                 </span>
-                <h3 className="text-lg font-black text-[#70416F]">
+                <h3 className="text-lg font-black text-[#1E293B]">
                   {tailor.name}
                 </h3>
-                <span className="inline-block mt-0.5 px-2.5 py-0.5 rounded-md text-xs font-black bg-[#70416F]/10 text-[#70416F] uppercase">
+                <span className="inline-block mt-0.5 px-2.5 py-0.5 rounded-md text-xs font-black bg-[#1E293B]/10 text-[#1E293B] uppercase">
                   {tailor.specialization}
                 </span>
               </div>
 
               <div className="text-right space-y-1">
-                <span className={`inline-block px-2.5 py-1 rounded-full text-xs font-black uppercase ${
-                  tailor.availability === 'Available'
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : tailor.availability === 'Busy'
-                    ? 'bg-amber-100 text-amber-800'
-                    : 'bg-red-100 text-red-800'
-                }`}>
-                  {tailor.availability}
-                </span>
-                {!tailor.active && (
-                  <span className="block text-[10px] font-bold text-slate-400 uppercase">
+                {!tailor.active ? (
+                  <span className="inline-block px-2.5 py-1 rounded-[8px] text-xs font-bold uppercase bg-slate-200 text-slate-700 border border-slate-300">
                     Deactivated
+                  </span>
+                ) : (
+                  <span className={`inline-block px-2.5 py-1 rounded-[8px] text-xs font-black uppercase ${
+                    tailor.availability === 'Available'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : tailor.availability === 'Busy'
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-red-100 text-red-800'
+                  }`}>
+                    {tailor.availability}
                   </span>
                 )}
               </div>
             </div>
 
             {/* Metrics & Details */}
-            <div className="grid grid-cols-2 gap-2 bg-[#F5F1F7] p-3 rounded-xl border border-[#E8DFEA] text-xs">
+            <div className="grid grid-cols-2 gap-2 bg-[#F8FAFC] p-3 rounded-[10px] border border-[#E2E8F0] text-xs">
               <div>
                 <span className="text-slate-400 font-bold uppercase text-[10px] block">Default Rate</span>
-                <strong className="text-base font-black text-[#302936]">
+                <strong className="text-base font-black text-[#0F172A]">
                   ₹{tailor.defaultPieceRate}
                 </strong>
-                <span className="text-[#77717D] font-medium text-[11px] block">per finished piece</span>
+                <span className="text-[#475569] font-medium text-[11px] block">per finished piece</span>
               </div>
 
               <div>
                 <span className="text-slate-400 font-bold uppercase text-[10px] block">Experience</span>
-                <strong className="text-base font-black text-[#302936]">
+                <strong className="text-base font-black text-[#0F172A]">
                   {tailor.experienceYears} Years
                 </strong>
-                <span className="text-[#77717D] font-medium text-[11px] block">Bespoke cutting & fit</span>
+                <span className="text-[#475569] font-medium text-[11px] block">Bespoke cutting & fit</span>
               </div>
             </div>
 
             {/* Contact info */}
-            <div className="flex items-center gap-2 text-xs font-bold text-[#302936]">
-              <Phone className="w-3.5 h-3.5 text-[#70416F]" />
+            <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A]">
+              <Phone className="w-3.5 h-3.5 text-[#1E293B]" />
               <a href={`tel:${tailor.phone}`} className="hover:underline">
                 +91 {tailor.phone}
               </a>
             </div>
 
+            {/* Sprint 3 Capacity & Workload Analytics */}
+            {cap && (
+              <div className="bg-[#F8FAFC] p-3 rounded-[10px] border border-[#E2E8F0] space-y-2 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold uppercase text-[#475569] flex items-center gap-1">
+                    <Activity className="w-3.5 h-3.5" /> Capacity Workload
+                  </span>
+                  <span className={`px-2 py-0.5 rounded-[8px] text-[10px] font-black uppercase ${
+                    cap.workloadStatus === 'OVERLOADED' ? 'bg-red-100 text-red-800' :
+                    cap.workloadStatus === 'HIGH' ? 'bg-amber-100 text-amber-800' :
+                    cap.workloadStatus === 'NORMAL' ? 'bg-blue-100 text-blue-800' :
+                    'bg-emerald-100 text-emerald-800'
+                  }`}>
+                    {cap.workloadStatus} ({cap.utilizationPct}%)
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-1.5 text-[11px] text-[#0F172A]">
+                  <div>Active: <strong>{cap.activeAssignments}</strong></div>
+                  <div>Done: <strong>{cap.completedAssignments}</strong></div>
+                  <div className={cap.overdueWork > 0 ? 'text-red-700 font-bold' : ''}>Overdue: <strong>{cap.overdueWork}</strong></div>
+                  <div>QC Rej: <strong>{cap.qcRejections}</strong></div>
+                  <div>Rework: <strong>{cap.reworkCount}</strong></div>
+                  <div>Effort: <strong>{cap.workloadLabel}</strong></div>
+                </div>
+                {cap.avgCompletionHours !== null && (
+                  <div className="text-[11px] text-[#475569]">Avg Turnaround: <strong>{cap.avgCompletionHours} hrs</strong></div>
+                )}
+              </div>
+            )}
+
             {/* Notes if any */}
             {tailor.notes && (
-              <p className="text-xs text-[#77717D] italic bg-[#F5F1F7]/50 p-2 rounded-lg border border-[#A78BAF]">
+              <p className="text-xs text-[#475569] italic bg-[#F8FAFC]/50 p-2 rounded-lg border border-[#64748B]">
                 "{tailor.notes}"
               </p>
             )}
 
             {/* Action buttons */}
-            <div className="pt-2 border-t border-[#E8DFEA] flex items-center justify-between">
+            <div className="pt-2 border-t border-[#E2E8F0] flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => onUpdateTailor(tailor.id, { active: !tailor.active })}
@@ -264,7 +382,7 @@ export const TailorMasterView: React.FC<TailorMasterViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleOpenEdit(tailor)}
-                className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#302936] text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0F172A] text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
               >
                 <Edit2 className="w-3.5 h-3.5" />
                 <span>Edit Profile</span>
@@ -272,16 +390,17 @@ export const TailorMasterView: React.FC<TailorMasterViewProps> = ({
             </div>
 
           </div>
-        ))}
+          );
+        })}
 
         {filteredTailors.length === 0 && (
-          <div className="col-span-full py-12 text-center bg-white rounded-2xl border border-dashed border-[#E8DFEA] text-[#77717D]">
+          <div className="col-span-full py-12 text-center bg-white rounded-[8px] border border-dashed border-[#E2E8F0] text-[#475569]">
             <Users className="w-12 h-12 text-slate-300 mx-auto mb-2" />
             <p className="text-base font-bold">No master tailors found matching your search.</p>
             <button
               type="button"
               onClick={handleOpenAdd}
-              className="mt-3 text-sm font-black text-[#70416F] hover:underline"
+              className="mt-3 text-sm font-black text-[#1E293B] hover:underline"
             >
               + Register New Master Tailor
             </button>
@@ -292,53 +411,53 @@ export const TailorMasterView: React.FC<TailorMasterViewProps> = ({
       {/* Add / Edit Tailor Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-60 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-[#E8DFEA] space-y-4">
+          <div className="bg-white rounded-[12px] max-w-lg w-full p-6 shadow-2xl border border-[#E2E8F0] space-y-4">
             
-            <div className="flex items-center justify-between border-b border-[#E8DFEA] pb-3">
-              <h3 className="text-lg font-black text-[#70416F]">
+            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+              <h3 className="text-lg font-black text-[#1E293B]">
                 {editingTailor ? 'Edit Master Tailor Profile' : 'Register New Master Tailor'}
               </h3>
               <button
                 type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="text-slate-400 hover:text-[#302936]"
+                className="text-slate-400 hover:text-[#0F172A]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="flex flex-col gap-4 text-xs font-bold text-[#302936]">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-4 text-xs font-bold text-[#0F172A]">
               
               <div className="w-full flex flex-col gap-1.5">
-                <label className="text-[13px] font-black text-[#302936]">Tailor Full Name *</label>
+                <label className="text-[13px] font-black text-[#0F172A]">Tailor Full Name *</label>
                 <input
                   type="text"
                   required
                   value={formName}
                   onChange={e => setFormName(e.target.value)}
                   placeholder="e.g. Murugan Master"
-                  className="w-full p-3 rounded-xl border border-[#E8DFEA] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#70416F] bg-white"
+                  className="w-full p-3 rounded-[10px] border border-[#E2E8F0] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#1E293B] bg-white"
                 />
               </div>
 
               <div className="w-full flex flex-col gap-1.5">
-                <label className="text-[13px] font-black text-[#302936]">Phone Number *</label>
+                <label className="text-[13px] font-black text-[#0F172A]">Phone Number *</label>
                 <input
                   type="tel"
                   required
                   value={formPhone}
                   onChange={e => setFormPhone(e.target.value)}
                   placeholder="e.g. 98401 54321"
-                  className="w-full p-3 rounded-xl border border-[#E8DFEA] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#70416F] bg-white"
+                  className="w-full p-3 rounded-[10px] border border-[#E2E8F0] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#1E293B] bg-white"
                 />
               </div>
 
               <div className="w-full flex flex-col gap-1.5">
-                <label className="text-[13px] font-black text-[#302936]">Specialization</label>
+                <label className="text-[13px] font-black text-[#0F172A]">Specialization</label>
                 <select
                   value={formSpec}
                   onChange={e => setFormSpec(e.target.value as TailorSpecialization)}
-                  className="w-full p-3 rounded-xl border border-[#E8DFEA] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#70416F] bg-white"
+                  className="w-full p-3 rounded-[10px] border border-[#E2E8F0] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#1E293B] bg-white"
                 >
                   {SPECIALIZATIONS.map(s => (
                     <option key={s} value={s}>{s}</option>
@@ -347,34 +466,34 @@ export const TailorMasterView: React.FC<TailorMasterViewProps> = ({
               </div>
 
               <div className="w-full flex flex-col gap-1.5">
-                <label className="text-[13px] font-black text-[#302936]">Experience (Years)</label>
+                <label className="text-[13px] font-black text-[#0F172A]">Experience (Years)</label>
                 <input
                   type="number"
                   min="0"
                   value={formExp}
                   onChange={e => setFormExp(Number(e.target.value) || 0)}
-                  className="w-full p-3 rounded-xl border border-[#E8DFEA] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#70416F] bg-white"
+                  className="w-full p-3 rounded-[10px] border border-[#E2E8F0] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#1E293B] bg-white"
                 />
               </div>
 
               <div className="w-full flex flex-col gap-1.5">
-                <label className="text-[13px] font-black text-[#302936]">Default Piece Rate (₹)</label>
+                <label className="text-[13px] font-black text-[#0F172A]">Default Piece Rate (₹)</label>
                 <input
                   type="number"
                   min="0"
                   step="10"
                   value={formRate}
                   onChange={e => setFormRate(Number(e.target.value) || 0)}
-                  className="w-full p-3 rounded-xl border border-[#E8DFEA] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#70416F] bg-white"
+                  className="w-full p-3 rounded-[10px] border border-[#E2E8F0] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#1E293B] bg-white"
                 />
               </div>
 
               <div className="w-full flex flex-col gap-1.5">
-                <label className="text-[13px] font-black text-[#302936]">Availability Status</label>
+                <label className="text-[13px] font-black text-[#0F172A]">Availability Status</label>
                 <select
                   value={formAvailability}
                   onChange={e => setFormAvailability(e.target.value as any)}
-                  className="w-full p-3 rounded-xl border border-[#E8DFEA] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#70416F] bg-white"
+                  className="w-full p-3 rounded-[10px] border border-[#E2E8F0] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#1E293B] bg-white"
                 >
                   <option value="Available">Available</option>
                   <option value="Busy">Busy</option>
@@ -383,27 +502,27 @@ export const TailorMasterView: React.FC<TailorMasterViewProps> = ({
               </div>
 
               <div className="w-full flex flex-col gap-1.5">
-                <label className="text-[13px] font-black text-[#302936]">Craftsmanship Notes / Specialty</label>
+                <label className="text-[13px] font-black text-[#0F172A]">Craftsmanship Notes / Specialty</label>
                 <textarea
                   rows={2}
                   value={formNotes}
                   onChange={e => setFormNotes(e.target.value)}
                   placeholder="e.g. Master in bridal padded blouses and Aari neck piping."
-                  className="w-full p-3 rounded-xl border border-[#E8DFEA] text-sm font-normal focus:outline-none focus:ring-2 focus:ring-[#70416F] bg-white"
+                  className="w-full p-3 rounded-[10px] border border-[#E2E8F0] text-sm font-normal focus:outline-none focus:ring-2 focus:ring-[#1E293B] bg-white"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E8DFEA]">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E2E8F0]">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#302936] text-sm font-black cursor-pointer transition-colors"
+                  className="px-5 py-2.5 rounded-[8px] bg-slate-100 hover:bg-slate-200 text-[#0F172A] text-sm font-black cursor-pointer transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2.5 rounded-xl bg-[#70416F] hover:bg-[#10655e] text-white text-sm font-black shadow-md cursor-pointer transition-colors"
+                  className="px-6 py-2.5 rounded-[8px] bg-[#1E293B] hover:bg-[#10655e] text-white text-sm font-black shadow-md cursor-pointer transition-colors"
                 >
                   {editingTailor ? 'Save Changes' : 'Register Tailor'}
                 </button>

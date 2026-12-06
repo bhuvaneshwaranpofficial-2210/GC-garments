@@ -105,12 +105,15 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 }
 
 export function signAuthToken(payload: AuthPayload): string {
-  return jwt.sign(payload, getJwtSecret(), { expiresIn: '24h' });
+  const ttl = (process.env.ACCESS_TOKEN_TTL || '20m') as jwt.SignOptions['expiresIn'];
+  return jwt.sign(payload, getJwtSecret(), { expiresIn: ttl });
 }
 
 export function verifyAuthToken(token: string): AuthPayload | null {
   try {
-    return jwt.verify(token, getJwtSecret()) as AuthPayload;
+    const decoded = jwt.verify(token, getJwtSecret()) as any;
+    if (!decoded || decoded.scope === 'COMMERCE_ADMIN') return null;
+    return decoded as AuthPayload;
   } catch {
     return null;
   }
@@ -141,9 +144,35 @@ export function isDevAuthBypassEnabled(): boolean {
 }
 
 export function assertProductionAuthSafety(): void {
-  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_DEV_AUTH_BYPASS === 'true') {
+  if (process.env.NODE_ENV !== 'production') return;
+  if (process.env.ALLOW_DEV_AUTH_BYPASS === 'true') {
     throw new Error(
       'FATAL SECURITY ERROR: ALLOW_DEV_AUTH_BYPASS cannot be enabled when NODE_ENV=production.'
+    );
+  }
+  const jwtSecret = String(process.env.JWT_SECRET || '').trim();
+  const commerceSecret = String(process.env.COMMERCE_JWT_SECRET || '').trim();
+  if (
+    !jwtSecret ||
+    jwtSecret === 'giriraj_dev_jwt_secret_change_in_production' ||
+    jwtSecret.length < 32
+  ) {
+    throw new Error(
+      'FATAL SECURITY ERROR: Strong non-default JWT_SECRET (min 32 chars) is required in production.'
+    );
+  }
+  if (
+    !commerceSecret ||
+    commerceSecret === 'giriraj_commerce_jwt_secret_change_in_production' ||
+    commerceSecret.length < 32
+  ) {
+    throw new Error(
+      'FATAL SECURITY ERROR: Strong non-default COMMERCE_JWT_SECRET (min 32 chars) is required in production.'
+    );
+  }
+  if (jwtSecret === commerceSecret) {
+    throw new Error(
+      'FATAL SECURITY ERROR: JWT_SECRET and COMMERCE_JWT_SECRET must be independent distinct secrets in production.'
     );
   }
 }
@@ -157,25 +186,48 @@ const DEFAULT_BYPASS_ADMIN: AuthPayload = {
   tokenVersion: 1,
 };
 
-export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+function resolveRefreshDomainForRequest(req: Request): 'CUSTOMER' | 'ERP_STAFF' {
+  const url = String(req.originalUrl || req.path || '');
+  const isCustomerPath =
+    url.startsWith('/api/customer') ||
+    url.startsWith('/api/cart') ||
+    url.startsWith('/api/checkout') ||
+    url.startsWith('/api/payment');
+  if (isCustomerPath && req.cookies?.gcg_customer_refresh) return 'CUSTOMER';
+  if (!isCustomerPath && req.cookies?.gcg_erp_refresh) return 'ERP_STAFF';
+  if (req.cookies?.gcg_customer_refresh) return 'CUSTOMER';
+  return 'ERP_STAFF';
+}
+
+export async function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
   const token = extractToken(req);
-  if (!token) {
-    if (isDevAuthBypassEnabled()) {
-      req.user = DEFAULT_BYPASS_ADMIN;
+  if (token) {
+    const payload = verifyAuthToken(token);
+    if (payload) {
+      req.user = payload;
       return next();
     }
-    return res.status(401).json({ error: 'Authentication required' });
   }
-  const payload = verifyAuthToken(token);
-  if (!payload) {
-    if (isDevAuthBypassEnabled()) {
-      req.user = DEFAULT_BYPASS_ADMIN;
-      return next();
-    }
-    return res.status(401).json({ error: 'Invalid or expired session' });
+
+  // Silent persistent session refresh (never trusts IP alone; validates SHA-256 refresh token in DB)
+  const refreshDomain = resolveRefreshDomainForRequest(req);
+  const refreshCookieName = refreshDomain === 'CUSTOMER' ? 'gcg_customer_refresh' : 'gcg_erp_refresh';
+  if (req.cookies?.[refreshCookieName]) {
+    try {
+      const { rotateRefreshSession } = await import('../services/authSessionService');
+      const refreshed = await rotateRefreshSession({ req, res, domain: refreshDomain });
+      if (refreshed.ok && refreshed.authUser) {
+        req.user = refreshed.authUser;
+        return next();
+      }
+    } catch {}
   }
-  req.user = payload;
-  next();
+
+  if (isDevAuthBypassEnabled()) {
+    req.user = DEFAULT_BYPASS_ADMIN;
+    return next();
+  }
+  return res.status(401).json({ error: token ? 'Invalid or expired session' : 'Authentication required' });
 }
 
 export function requireStaff(req: AuthenticatedRequest, res: Response, next: NextFunction) {

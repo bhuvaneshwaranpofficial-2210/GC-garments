@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useOrder, AppModule } from '../context/OrderContext';
 import { 
+  ArrowLeft,
   Scissors, 
   Search, 
   Sparkles, 
@@ -17,6 +18,8 @@ interface HeaderProps {
   onOpenOrders: () => void;
   onOpenDemo?: () => void;
   onToggleMobileMenu?: () => void;
+  onBack?: () => void;
+  canGoBack?: boolean;
 }
 
 const MODULE_TITLES: Record<AppModule, { title: string; subtitle: string }> = {
@@ -45,7 +48,9 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenSearch, 
   onOpenOrders,
   onOpenDemo,
-  onToggleMobileMenu
+  onToggleMobileMenu,
+  onBack,
+  canGoBack = false,
 }) => {
   const { 
     activeModule,
@@ -62,62 +67,76 @@ export const Header: React.FC<HeaderProps> = ({
   const currentModuleInfo = MODULE_TITLES[activeModule] || MODULE_TITLES.FRONT_DESK;
 
   return (
-    <header className="sticky top-0 z-30 w-full bg-[#F5F1F7] text-[#302936] border-b border-[#E8DFEA] no-print">
-      <div className="w-full px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-30 w-full bg-white text-[#0F172A] border-b border-[#E2E8F0] no-print">
+      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="h-16 flex items-center justify-between gap-3 sm:gap-6">
           
-          {/* Left: Mobile Hamburger & Breadcrumb Identity */}
-          <div className="flex items-center gap-3 min-w-0">
+          {/* Left: Mobile Hamburger, Persistent Back Button & Breadcrumb Identity */}
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0 max-w-[58%] sm:max-w-none">
             {onToggleMobileMenu && (
               <button
                 type="button"
                 onClick={onToggleMobileMenu}
-                className="lg:hidden w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#302936] flex items-center justify-center transition-colors cursor-pointer flex-shrink-0"
+                className="lg:hidden w-9 h-9 rounded-[8px] bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] text-[#0F172A] flex items-center justify-center transition-colors cursor-pointer flex-shrink-0"
                 aria-label="Toggle Navigation Drawer"
               >
                 <Menu className="w-5 h-5" />
               </button>
             )}
 
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                disabled={!canGoBack}
+                aria-label="Go Back"
+                title={canGoBack ? 'Go back to previous page' : 'On home dashboard'}
+                className="h-9 px-2.5 sm:px-3 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-slate-100 text-[#0F172A] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">Back</span>
+              </button>
+            )}
+
             {/* Breadcrumb & Current Module Title */}
             <div className="flex flex-col min-w-0">
-              <div className="flex items-center gap-1.5 text-[11px] text-[#77717D] uppercase font-bold tracking-wider">
+              <div className="flex items-center gap-1.5 text-[11px] text-[#64748B] uppercase font-bold tracking-wider whitespace-nowrap">
                 <span className="hidden sm:inline">Giriraj ERP</span>
-                <span className="hidden sm:inline text-[#A78BAF]"><ChevronRight className="w-3 h-3 inline" /></span>
-                <span className="text-[#70416F] truncate">{currentModuleInfo.title}</span>
+                <span className="hidden sm:inline text-[#64748B]"><ChevronRight className="w-3 h-3 inline" /></span>
+                <span className="text-[#0F172A] truncate">{currentModuleInfo.title}</span>
               </div>
-              <p className="text-xs font-medium text-[#77717D] leading-tight truncate">
+              <p className="text-xs font-medium text-[#64748B] leading-tight truncate max-w-[220px] xl:max-w-[360px]">
                 {currentModuleInfo.subtitle}
               </p>
             </div>
           </div>
 
           {/* Center: Global Search Bar */}
-          <div className="flex-1 max-w-md mx-2 hidden md:block">
+          <div className="flex-1 max-w-sm lg:max-w-md mx-2 hidden md:block min-w-0">
             <button
               type="button"
               onClick={onOpenSearch}
-              className="w-full h-9 px-3.5 bg-[#F5F1F7] hover:bg-slate-100 text-[#77717D] rounded-lg text-sm font-medium border border-[#E8DFEA] flex items-center gap-2.5 transition-all cursor-pointer group"
+              className="w-full h-9 px-3.5 bg-[#F8FAFC] hover:bg-slate-100 text-[#64748B] rounded-[8px] text-sm font-medium border border-[#E2E8F0] flex items-center gap-2 transition-all cursor-pointer group min-w-0"
               title="Global search across all customer orders, phones, and bills (Ctrl + K)"
             >
-              <Search className="w-4 h-4 text-slate-400 group-hover:text-[#77717D] transition-colors" />
-              <span className="text-[#77717D] group-hover:text-[#302936] text-xs sm:text-sm truncate">
+              <Search className="w-4 h-4 shrink-0 text-[#64748B] group-hover:text-[#0F172A] transition-colors" />
+              <span className="text-[#64748B] group-hover:text-[#0F172A] text-xs sm:text-sm truncate flex-1 text-left">
                 Search bill no, customer, phone...
               </span>
-              <kbd className="ml-auto hidden lg:inline-block text-[11px] font-mono bg-white text-[#77717D] border border-[#E8DFEA] px-1.5 py-0.5 rounded">
+              <kbd className="ml-auto hidden xl:inline-block shrink-0 text-[11px] font-mono bg-white text-[#64748B] border border-[#E2E8F0] px-1.5 py-0.5 rounded-[5px]">
                 Ctrl+K
               </kbd>
             </button>
           </div>
 
           {/* Right: Actions, Help & Profile */}
-          <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
             
             {/* Mobile search button */}
             <button
               type="button"
               onClick={onOpenSearch}
-              className="md:hidden w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#302936] flex items-center justify-center cursor-pointer transition-colors"
+              className="md:hidden w-9 h-9 rounded-[8px] bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] text-[#0F172A] flex items-center justify-center cursor-pointer transition-colors"
               title="Search orders"
             >
               <Search className="w-4 h-4" />
@@ -128,51 +147,51 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => setShowHelpDropdown(prev => !prev)}
-                className="h-9 px-3 rounded-lg bg-[#F5F1F7] hover:bg-slate-100 text-[#302936] text-xs sm:text-sm font-semibold flex items-center gap-1.5 border border-[#E8DFEA] transition-all cursor-pointer whitespace-nowrap"
+                className="h-9 px-3 rounded-[8px] bg-[#F8FAFC] hover:bg-slate-100 text-[#0F172A] text-xs sm:text-sm font-semibold flex items-center gap-1.5 border border-[#E2E8F0] transition-all cursor-pointer whitespace-nowrap"
                 title="Help and Walkthrough"
               >
-                <HelpCircle className="w-4 h-4 text-[#77717D]" />
+                <HelpCircle className="w-4 h-4 text-[#64748B]" />
                 <span className="hidden sm:inline">Help</span>
               </button>
 
               {showHelpDropdown && (
                 <div 
-                  className="absolute right-0 top-12 w-64 bg-white text-[#302936] rounded-2xl shadow-2xl border border-[#E8DFEA] p-2 z-50 flex flex-col gap-1 animate-in fade-in zoom-in-95 duration-100"
+                  className="absolute right-0 top-12 w-64 bg-white text-[#0F172A] rounded-[10px] shadow-2xl border border-[#E2E8F0] p-2.5 z-50 flex flex-col gap-1 animate-in fade-in zoom-in-95 duration-100"
                   onClick={() => setShowHelpDropdown(false)}
                 >
-                  <div className="px-3 py-2 border-b border-[#E8DFEA]">
-                    <span className="text-xs uppercase font-black text-slate-400 tracking-wider block">
-                      Support & Training
+                  <div className="px-3 py-2 border-b border-[#E2E8F0]">
+                    <span className="text-xs uppercase font-bold text-[#64748B] tracking-wider block">
+                      Support &amp; Training
                     </span>
-                    <strong className="text-sm font-bold text-[#70416F]">Giriraj Garments ERP</strong>
+                    <strong className="text-sm font-bold text-[#0F172A]">Giriraj Garments ERP</strong>
                   </div>
 
                   {onOpenDemo && (
                     <button
                       type="button"
                       onClick={onOpenDemo}
-                      className="w-full text-left px-3 py-2.5 rounded-xl hover:bg-[#F5F1F7] text-[#302936] text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer"
+                      className="w-full text-left px-3 py-2.5 rounded-[8px] hover:bg-[#F8FAFC] text-[#0F172A] text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer"
                     >
                       <Sparkles className="w-4 h-4 text-amber-500 fill-amber-500" />
                       <div>
-                        <div className="font-black text-[#302936]">Interactive Demo Tour</div>
-                        <div className="text-[11px] text-[#77717D] font-normal">Step-by-step feature walkthrough</div>
+                        <div className="font-bold text-[#0F172A]">Interactive Demo Tour</div>
+                        <div className="text-[11px] text-[#64748B] font-normal">Step-by-step feature walkthrough</div>
                       </div>
                     </button>
                   )}
 
-                  <div className="px-3 py-2 text-[11px] text-[#77717D] border-t border-[#E8DFEA] space-y-1">
+                  <div className="px-3 py-2 text-[11px] text-[#64748B] border-t border-[#E2E8F0] space-y-1">
                     <div className="flex justify-between">
                       <span>Quick Search:</span>
-                      <strong className="font-mono">Ctrl + K</strong>
+                      <strong className="font-mono text-[#0F172A]">Ctrl + K</strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Save Draft:</span>
-                      <strong className="font-mono">Ctrl + S</strong>
+                      <strong className="font-mono text-[#0F172A]">Ctrl + S</strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Previous Step:</span>
-                      <strong className="font-mono">Alt + P</strong>
+                      <strong className="font-mono text-[#0F172A]">Alt + P</strong>
                     </div>
                   </div>
                 </div>
@@ -184,31 +203,41 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={onOpenOrders}
-                className="w-9 h-9 rounded-lg bg-[#F5F1F7] hover:bg-slate-100 text-[#302936] border border-[#E8DFEA] flex items-center justify-center transition-colors cursor-pointer"
+                className="w-9 h-9 rounded-[8px] bg-[#F8FAFC] hover:bg-slate-100 text-[#0F172A] border border-[#E2E8F0] flex items-center justify-center transition-colors cursor-pointer"
                 title={pendingUrgentCount > 0 ? `${pendingUrgentCount} Urgent/Express orders — click to view` : 'No urgent orders right now'}
               >
                 <Bell className="w-4 h-4" />
                 {pendingUrgentCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#70416F] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                  <span className="erp-dot absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#2563EB] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
                     {pendingUrgentCount}
                   </span>
                 )}
               </button>
             </div>
 
+            {/* Current Business Date (Asia/Kolkata) */}
+            <div className="hidden lg:flex items-center h-9 px-3 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] tabular-nums">
+              {new Date().toLocaleDateString('en-IN', {
+                timeZone: 'Asia/Kolkata',
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+              })}
+            </div>
+
             {/* Staff / Counter Badge & User Profile */}
-            <div className="flex items-center gap-2.5 pl-2 border-l border-[#E8DFEA]">
+            <div className="flex items-center gap-2.5 pl-2.5 border-l border-[#E2E8F0]">
               <div className="hidden xl:flex flex-col text-right">
-                <span className="text-[13px] font-bold text-[#302936] leading-tight">
+                <span className="text-[13px] font-bold text-[#0F172A] leading-tight">
                   Master Counter
                 </span>
-                <span className="text-[11px] font-medium text-[#77717D] flex items-center justify-end gap-1">
-                  <Store className="w-3 h-3 text-[#70416F]" />
+                <span className="text-[11px] font-medium text-[#64748B] flex items-center justify-end gap-1">
+                  <Store className="w-3 h-3 text-[#2563EB]" />
                   <span>Main Studio</span>
                 </span>
               </div>
 
-              <div className="w-9 h-9 rounded-lg bg-[#302936] text-white flex items-center justify-center font-bold cursor-pointer hover:bg-[#70416F] transition-colors">
+              <div className="w-9 h-9 rounded-[8px] bg-[#0F172A] text-white flex items-center justify-center font-bold cursor-pointer hover:bg-[#1E293B] transition-colors">
                 <User className="w-4 h-4" />
               </div>
             </div>

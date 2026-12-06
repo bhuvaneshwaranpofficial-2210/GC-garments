@@ -116,12 +116,12 @@ export const StitchingAllocationModal: React.FC<StitchingAllocationModalProps> =
 
   return (
     <div className="fixed inset-0 z-60 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-      <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-[#E8DFEA] overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
+      <div className="bg-white w-full max-w-2xl rounded-[12px] shadow-2xl border border-[#E2E8F0] overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
         
         {/* Header */}
-        <div className="bg-[#70416F] text-white px-6 py-4 flex items-center justify-between">
+        <div className="bg-[#1E293B] text-white px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-white text-[#70416F] flex items-center justify-center font-black">
+            <div className="w-10 h-10 rounded-[8px] bg-white text-[#1E293B] flex items-center justify-center font-black">
               <UserCheck className="w-6 h-6 stroke-[2.5]" />
             </div>
             <div>
@@ -142,20 +142,20 @@ export const StitchingAllocationModal: React.FC<StitchingAllocationModalProps> =
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-5 text-[#302936]">
+        <form onSubmit={handleSubmit} className="p-6 space-y-5 text-[#0F172A]">
           
           {/* STEP 1: SELECT GARMENT PIECES */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-black uppercase text-[#302936] tracking-wider flex items-center gap-1.5">
-                <Layers className="w-4 h-4 text-[#70416F]" />
+              <label className="text-xs font-black uppercase text-[#0F172A] tracking-wider flex items-center gap-1.5">
+                <Layers className="w-4 h-4 text-[#1E293B]" />
                 <span>Select Garment Pieces to Allocate ({selectedIndices.length} Selected):</span>
               </label>
               <div className="flex gap-2 text-xs">
                 <button
                   type="button"
                   onClick={() => setSelectedIndices(order.garmentSpecs.map((_, i) => i))}
-                  className="text-[#70416F] font-bold hover:underline cursor-pointer"
+                  className="text-[#1E293B] font-bold hover:underline cursor-pointer"
                 >
                   Select All
                 </button>
@@ -163,14 +163,14 @@ export const StitchingAllocationModal: React.FC<StitchingAllocationModalProps> =
                 <button
                   type="button"
                   onClick={() => setSelectedIndices([])}
-                  className="text-[#77717D] font-bold hover:underline cursor-pointer"
+                  className="text-[#475569] font-bold hover:underline cursor-pointer"
                 >
                   Deselect All
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-48 overflow-y-auto p-1 bg-[#F5F1F7] rounded-xl border border-[#E8DFEA]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-48 overflow-y-auto p-1 bg-[#F8FAFC] rounded-[8px] border border-[#E2E8F0]">
               {order.garmentSpecs.map((spec, idx) => {
                 const isSelected = selectedIndices.includes(idx);
                 const currentTailor = spec.stitchingDetails?.tailorName;
@@ -180,32 +180,32 @@ export const StitchingAllocationModal: React.FC<StitchingAllocationModalProps> =
                   <div
                     key={spec.id || idx}
                     onClick={() => handleToggleGarment(idx)}
-                    className={`p-3 rounded-xl border-2 flex items-start gap-3 cursor-pointer transition-all ${
+                    className={`p-3 rounded-[8px] border-2 flex items-start gap-3 cursor-pointer transition-all ${
                       isSelected
-                        ? 'border-[#70416F] bg-teal-50/50 shadow-xs'
-                        : 'border-[#E8DFEA] bg-white hover:border-[#E8DFEA]'
+                        ? 'border-[#1E293B] bg-teal-50/50 shadow-xs'
+                        : 'border-[#E2E8F0] bg-white hover:border-[#E2E8F0]'
                     }`}
                   >
                     <input
                       type="checkbox"
                       checked={isSelected}
                       onChange={() => {}} // Controlled via parent div click
-                      className="w-4 h-4 rounded text-[#70416F] focus:ring-[#70416F] mt-1 cursor-pointer"
+                      className="w-4 h-4 rounded text-[#1E293B] focus:ring-[#1E293B] mt-1 cursor-pointer"
                     />
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
-                        <strong className="text-sm font-black text-[#302936] truncate">
+                        <strong className="text-sm font-black text-[#0F172A] truncate">
                           {spec.title || `${spec.category} 0${idx + 1}`}
                         </strong>
-                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-[#302936] uppercase">
+                        <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-[#0F172A] uppercase">
                           {spec.category}
                         </span>
                       </div>
-                      <div className="text-[11px] text-[#77717D] font-medium mt-0.5">
+                      <div className="text-[11px] text-[#475569] font-medium mt-0.5">
                         Style: {spec.neckType || 'Custom'} • {spec.sleeveType || 'Standard'}
                       </div>
                       {currentTailor && (
-                        <div className="text-[10px] text-[#70416F] font-bold mt-1">
+                        <div className="text-[10px] text-[#1E293B] font-bold mt-1">
                           ✓ Currently: {currentTailor} ({currentStatus.replace(/_/g, ' ')})
                         </div>
                       )}
@@ -218,13 +218,13 @@ export const StitchingAllocationModal: React.FC<StitchingAllocationModalProps> =
 
           {/* STEP 2: SELECT TAILOR */}
           <div className="w-full flex flex-col gap-1.5">
-            <label className="text-[13px] font-black uppercase text-[#302936] tracking-wider">
+            <label className="text-[13px] font-black uppercase text-[#0F172A] tracking-wider">
               Assign to Master Tailor:
             </label>
             <select
               value={selectedTailorId}
               onChange={e => handleTailorChange(e.target.value)}
-              className="w-full p-3 rounded-xl border border-[#E8DFEA] text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-[#70416F]"
+              className="w-full p-3 rounded-[10px] border border-[#E2E8F0] text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-[#1E293B]"
             >
               {activeTailors.map(t => (
                 <option key={t.id} value={t.id}>
@@ -233,7 +233,7 @@ export const StitchingAllocationModal: React.FC<StitchingAllocationModalProps> =
               ))}
             </select>
             {selectedTailor && (
-              <div className="text-xs text-[#77717D] font-semibold mt-0.5">
+              <div className="text-xs text-[#475569] font-semibold mt-0.5">
                 📞 +91 {selectedTailor.phone} • {selectedTailor.experienceYears} yrs experience
               </div>
             )}
@@ -241,7 +241,7 @@ export const StitchingAllocationModal: React.FC<StitchingAllocationModalProps> =
 
           {/* AGREED PIECE RATE */}
           <div className="w-full flex flex-col gap-1.5">
-            <label className="text-[13px] font-black uppercase text-[#302936] tracking-wider">
+            <label className="text-[13px] font-black uppercase text-[#0F172A] tracking-wider">
               Agreed Piece Rate Per Garment (₹):
             </label>
             <div className="relative">
@@ -252,24 +252,24 @@ export const StitchingAllocationModal: React.FC<StitchingAllocationModalProps> =
                 step="10"
                 value={pieceRate}
                 onChange={e => setPieceRate(Number(e.target.value) || 0)}
-                className="w-full pl-9 pr-3 py-3 rounded-xl border border-[#E8DFEA] text-sm font-black text-[#302936] bg-white focus:outline-none focus:ring-2 focus:ring-[#70416F]"
+                className="w-full !pl-10 pr-3 py-3 rounded-[8px] border border-[#E2E8F0] text-sm font-black text-[#0F172A] bg-white focus:outline-none focus:ring-2 focus:ring-[#1E293B]"
               />
             </div>
-            <span className="text-[11px] text-[#77717D] font-medium mt-0.5 block">
+            <span className="text-[11px] text-[#475569] font-medium mt-0.5 block">
               Total for {selectedIndices.length} pieces: <strong>₹{pieceRate * selectedIndices.length}</strong>
             </span>
           </div>
 
           {/* STEP 3: SCHEDULE & TARGET */}
           <div className="w-full flex flex-col gap-1.5">
-            <label className="text-[13px] font-black uppercase text-[#302936] tracking-wider">
+            <label className="text-[13px] font-black uppercase text-[#0F172A] tracking-wider">
               Expected Completion Date:
             </label>
             <input
               type="date"
               value={expectedDate}
               onChange={e => setExpectedDate(e.target.value)}
-              className="w-full p-3 rounded-xl border border-[#E8DFEA] text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-[#70416F]"
+              className="w-full p-3 rounded-[10px] border border-[#E2E8F0] text-sm font-bold bg-white focus:outline-none focus:ring-2 focus:ring-[#1E293B]"
             />
             {order.billing.dueDate && (
               <span className="text-[11px] text-red-600 font-bold block mt-0.5">
@@ -279,7 +279,7 @@ export const StitchingAllocationModal: React.FC<StitchingAllocationModalProps> =
           </div>
 
           <div className="w-full flex flex-col gap-1.5">
-            <label className="text-[13px] font-black uppercase text-[#302936] tracking-wider">
+            <label className="text-[13px] font-black uppercase text-[#0F172A] tracking-wider">
               Tailor Special Directives / Notes:
             </label>
             <input
@@ -287,22 +287,22 @@ export const StitchingAllocationModal: React.FC<StitchingAllocationModalProps> =
               value={instructions}
               onChange={e => setInstructions(e.target.value)}
               placeholder="e.g. Ensure gold piping on neck. Give extra 1.5 in margin."
-              className="w-full p-3 rounded-xl border border-[#E8DFEA] text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-[#70416F]"
+              className="w-full p-3 rounded-[10px] border border-[#E2E8F0] text-sm font-medium bg-white focus:outline-none focus:ring-2 focus:ring-[#1E293B]"
             />
           </div>
 
           {/* Modal Footer */}
-          <div className="pt-3 border-t border-[#E8DFEA] flex items-center justify-end gap-3">
+          <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#302936] text-sm font-bold transition-all cursor-pointer"
+              className="px-4 py-2.5 rounded-[8px] bg-slate-100 hover:bg-slate-200 text-[#0F172A] text-sm font-bold transition-all cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-6 py-2.5 rounded-xl bg-[#70416F] hover:bg-[#0f635d] text-white text-sm font-black flex items-center gap-2 shadow-md transition-all cursor-pointer"
+              className="px-6 py-2.5 rounded-[8px] bg-[#1E293B] hover:bg-[#0f635d] text-white text-sm font-black flex items-center gap-2 shadow-md transition-all cursor-pointer"
             >
               <UserCheck className="w-4 h-4" />
               <span>Confirm & Allocate ({selectedIndices.length} Pieces)</span>

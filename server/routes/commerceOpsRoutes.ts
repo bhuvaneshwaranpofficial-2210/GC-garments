@@ -7,6 +7,8 @@ import {
   requireStaff,
   requirePermission,
 } from '../middleware/auth';
+import { requireCommerceWorkspaceAuth } from '../middleware/commerceAuth';
+import { invalidatePublicCache } from '../services/publicCacheService';
 
 const INBOUND_STATUSES = [
   'DRAFT',
@@ -96,7 +98,7 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
   };
 
   // ── 1. EXECUTIVE OVERVIEW & ACTION CENTRE ─────────────────────────────────
-  router.get('/commerce/ops/overview', requireAuth, requireStaff, noCache, async (req: Request, res: Response) => {
+  router.get('/commerce/ops/overview', requireCommerceWorkspaceAuth, noCache, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const { start, end } = resolveDateRange(
@@ -105,7 +107,7 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
         req.query.to ? String(req.query.to) : undefined
       );
 
-      const [orders, payments, refunds, settlements, inventoryItems, returnsPending, inboundOpen] = await Promise.all([
+      const [orders, payments, refunds, settlements, inventoryItems, returnsPending, inboundOpen, shipmentsPending, totalCustomers, activeProducts] = await Promise.all([
         prisma.commerceOrder.findMany({
           where: { createdAt: { gte: start, lte: end } },
           include: { items: true },
@@ -117,35 +119,45 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
         prisma.commerceInventoryItem.findMany(),
         prisma.commerceReturn.count({ where: { status: { in: ['REQUESTED', 'RECEIVED', 'INSPECTING', 'REFUND_PENDING'] } } }),
         prisma.commerceInboundShipment.count({ where: { status: { in: ['ORDERED', 'SHIPPED', 'PARTIALLY_RECEIVED'] } } }),
+        prisma.commerceShipment.count({ where: { fulfillmentStatus: { in: ['PICKING', 'PACKING', 'READY_TO_SHIP'] } } }),
+        prisma.commerceCustomer.count(),
+        prisma.catalogProduct.findMany({ where: { isActive: true }, select: { mainImage: true, description: true, price: true } }),
       ]);
 
-      const grossSales = orders.reduce((s, o) => s + Number(o.totalAmount), 0);
+      const eligibleOrders = orders.filter((o) => o.status !== 'CANCELLED');
+      const grossSales = eligibleOrders.reduce((s, o) => s + Number(o.totalAmount), 0);
       const refundTotal = refunds.reduce((s, r) => s + Number(r.amount), 0);
       const netSales = Math.max(0, grossSales - refundTotal);
-      const ordersReceived = orders.length;
-      const ordersConfirmed = orders.filter((o) => o.status === 'CONFIRMED').length;
+      const ordersReceived = eligibleOrders.length;
+      const unitsSold = eligibleOrders.reduce((s, o) => s + o.items.reduce((acc, it) => acc + Number(it.quantity || 0), 0), 0);
+      const ordersConfirmed = eligibleOrders.filter((o) => o.status === 'CONFIRMED').length;
       const averageOrderValue = ordersReceived > 0 ? Math.round((grossSales / ordersReceived) * 100) / 100 : 0;
       const paymentsCollected = payments.reduce((s, p) => s + Number(p.amount), 0);
-      const pendingPayments = orders.reduce((s, o) => s + Number(o.balanceAmount), 0);
-      const ordersAwaitingAction = orders.filter((o) => o.status === 'NEW' || (o.status === 'CONFIRMED' && o.transferStatus === 'NOT_SENT')).length;
+      const pendingPayments = eligibleOrders.reduce((s, o) => s + Number(o.balanceAmount), 0);
+      const ordersAwaitingAction = eligibleOrders.filter((o) => o.status === 'NEW' || (o.status === 'CONFIRMED' && o.transferStatus === 'NOT_SENT')).length;
+      const listingIssues = activeProducts.filter((p) => !p.mainImage || !p.description || Number(p.price) <= 0).length;
 
       let availableStockValue = 0;
       let inventoryUnits = 0;
+      let reservedUnits = 0;
+      let incomingUnits = 0;
       let lowStockProducts = 0;
       let outOfStockProducts = 0;
       for (const item of inventoryItems) {
         const avail = Math.max(0, item.onHandQty - item.reservedQty - item.damagedQty);
         inventoryUnits += avail;
+        reservedUnits += item.reservedQty;
+        incomingUnits += item.incomingQty;
         availableStockValue += avail * Number(item.unitCost || 0);
         if (avail === 0) outOfStockProducts++;
         else if (avail <= item.minStockLevel) lowStockProducts++;
       }
 
       const statusDist: Record<string, number> = {};
-      const productPerfMap = new Map<string, { name: string; units: number; revenue: number }>();
+      const productPerfMap = new Map<string, { sku: string; name: string; units: number; revenue: number }>();
       const dailyMap = new Map<string, { date: string; orders: number; revenue: number }>();
 
-      for (const o of orders) {
+      for (const o of eligibleOrders) {
         statusDist[o.status] = (statusDist[o.status] || 0) + 1;
         const day = o.createdAt.toISOString().slice(0, 10);
         const cur = dailyMap.get(day) || { date: day, orders: 0, revenue: 0 };
@@ -154,12 +166,15 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
         dailyMap.set(day, cur);
 
         for (const it of o.items) {
-          const p = productPerfMap.get(it.garmentName) || { name: it.garmentName, units: 0, revenue: 0 };
+          const skuKey = it.sku || it.garmentName;
+          const p = productPerfMap.get(skuKey) || { sku: skuKey, name: it.garmentName, units: 0, revenue: 0 };
           p.units += it.quantity;
           p.revenue += Number(it.lineTotal);
-          productPerfMap.set(it.garmentName, p);
+          productPerfMap.set(skuKey, p);
         }
       }
+
+      const pendingSettlementsCount = settlements.filter((s) => s.status === 'PENDING').length;
 
       return res.json(
         jsonSafe({
@@ -167,6 +182,7 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
             grossSales,
             netSales,
             ordersReceived,
+            unitsSold,
             ordersConfirmed,
             averageOrderValue,
             paymentsCollected,
@@ -174,20 +190,36 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
             refunds: refundTotal,
             availableStockValue,
             inventoryUnits,
+            totalSkus: inventoryItems.length,
+            reservedUnits,
+            incomingUnits,
             lowStockProducts,
             outOfStockProducts,
+            fulfilmentPendingCount: shipmentsPending,
+            returnsPendingCount: returnsPending,
+            inboundReceivingCount: inboundOpen,
+            pendingSettlementsCount,
+            totalCustomers,
             ordersAwaitingAction,
           },
           actionCentre: {
-            pendingConfirmation: orders.filter((o) => o.status === 'NEW').length,
-            awaitingErpTransfer: orders.filter((o) => o.status === 'CONFIRMED' && o.transferStatus === 'NOT_SENT').length,
+            pendingConfirmation: eligibleOrders.filter((o) => o.status === 'NEW').length,
+            awaitingErpTransfer: eligibleOrders.filter((o) => o.status === 'CONFIRMED' && o.transferStatus === 'NOT_SENT').length,
+            shipmentsPending,
             lowStockAlerts: lowStockProducts + outOfStockProducts,
             returnsPending,
+            listingIssues,
             inboundAwaitingReceipt: inboundOpen,
           },
           salesTrend: Array.from(dailyMap.values()).sort((a, b) => a.date.localeCompare(b.date)),
           orderStatusDistribution: statusDist,
-          topSellingProducts: Array.from(productPerfMap.values()).sort((a, b) => b.revenue - a.revenue).slice(0, 8),
+          topSellingProducts: Array.from(productPerfMap.values())
+            .sort((a, b) => b.revenue - a.revenue)
+            .slice(0, 8)
+            .map((p) => ({
+              ...p,
+              contributionPct: grossSales > 0 ? Math.round((p.revenue / grossSales) * 1000) / 10 : 0,
+            })),
           recentOrders: orders.slice(0, 8),
           settlementsOverview: {
             settledTotal: settlements.filter((s) => s.status === 'SETTLED').reduce((sum, s) => sum + Number(s.netSettled), 0),
@@ -201,7 +233,7 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
   });
 
   // ── 2. INVENTORY HEALTH, PERFORMANCE & GUARDED STOCK MUTATIONS ────────────
-  router.get('/commerce/ops/inventory', requireAuth, requireStaff, noCache, async (req: Request, res: Response) => {
+  router.get('/commerce/ops/inventory', requireCommerceWorkspaceAuth, noCache, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const agedDays = Math.max(1, Number(req.query.agedDays || 90));
@@ -277,7 +309,7 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
     }
   });
 
-  router.post('/commerce/ops/inventory/upsert', requireAuth, requireStaff, requirePermission('inventory'), noCache, async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/commerce/ops/inventory/upsert', requireCommerceWorkspaceAuth, requirePermission('inventory'), noCache, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const sku = String(req.body?.sku || '').trim();
@@ -334,7 +366,7 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
     }
   });
 
-  router.post('/commerce/ops/inventory/adjust', requireAuth, requireStaff, requirePermission('inventory'), noCache, async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/commerce/ops/inventory/adjust', requireCommerceWorkspaceAuth, requirePermission('inventory'), noCache, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const sku = String(req.body?.sku || '').trim();
@@ -376,7 +408,7 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
   });
 
   // Guarded atomic stock reservation & release (prevents concurrent overselling)
-  router.post('/commerce/ops/inventory/reserve', requireAuth, requireStaff, noCache, async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/commerce/ops/inventory/reserve', requireCommerceWorkspaceAuth, noCache, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const sku = String(req.body?.sku || '').trim();
@@ -417,7 +449,7 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
     }
   });
 
-  router.post('/commerce/ops/inventory/release', requireAuth, requireStaff, noCache, async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/commerce/ops/inventory/release', requireCommerceWorkspaceAuth, noCache, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const sku = String(req.body?.sku || '').trim();
@@ -452,7 +484,7 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
   });
 
   // ── 3. PRODUCT LISTING HEALTH ─────────────────────────────────────────────
-  router.get('/commerce/ops/listing-health', requireAuth, requireStaff, noCache, async (_req: Request, res: Response) => {
+  router.get('/commerce/ops/listing-health', requireCommerceWorkspaceAuth, noCache, async (_req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const [products, invItems] = await Promise.all([
@@ -492,7 +524,7 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
   });
 
   // ── 4. INBOUND INVENTORY & PARTIAL RECEIVING ──────────────────────────────
-  router.get('/commerce/ops/inbound', requireAuth, requireStaff, noCache, async (_req: Request, res: Response) => {
+  router.get('/commerce/ops/inbound', requireCommerceWorkspaceAuth, noCache, async (_req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const shipments = await prisma.commerceInboundShipment.findMany({
       include: { items: true },
@@ -501,7 +533,7 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
     return res.json(jsonSafe({ shipments }));
   });
 
-  router.post('/commerce/ops/inbound', requireAuth, requireStaff, requirePermission('inventory'), noCache, async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/commerce/ops/inbound', requireCommerceWorkspaceAuth, requirePermission('inventory'), noCache, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const supplierName = String(req.body?.supplierName || '').trim();
@@ -538,7 +570,7 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
     }
   });
 
-  router.patch('/commerce/ops/inbound/:shipmentId/receive', requireAuth, requireStaff, requirePermission('inventory'), noCache, async (req: AuthenticatedRequest, res: Response) => {
+  router.patch('/commerce/ops/inbound/:shipmentId/receive', requireCommerceWorkspaceAuth, requirePermission('inventory'), noCache, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const shipmentId = String(req.params.shipmentId);
@@ -626,13 +658,13 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
   });
 
   // ── 5. FULFILMENT & SHIPMENTS ─────────────────────────────────────────────
-  router.get('/commerce/ops/fulfilment', requireAuth, requireStaff, noCache, async (_req: Request, res: Response) => {
+  router.get('/commerce/ops/fulfilment', requireCommerceWorkspaceAuth, noCache, async (_req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const shipments = await prisma.commerceShipment.findMany({ orderBy: { updatedAt: 'desc' } });
     return res.json(jsonSafe({ shipments }));
   });
 
-  router.post('/commerce/ops/fulfilment', requireAuth, requireStaff, requirePermission('update'), noCache, async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/commerce/ops/fulfilment', requireCommerceWorkspaceAuth, requirePermission('update'), noCache, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const orderId = String(req.body?.orderId || '').trim();
@@ -655,7 +687,7 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
     }
   });
 
-  router.patch('/commerce/ops/fulfilment/:shipmentId', requireAuth, requireStaff, requirePermission('update'), noCache, async (req: AuthenticatedRequest, res: Response) => {
+  router.patch('/commerce/ops/fulfilment/:shipmentId', requireCommerceWorkspaceAuth, requirePermission('update'), noCache, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const shipmentId = String(req.params.shipmentId);
@@ -682,7 +714,7 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
   });
 
   // ── 6. RETURNS & REFUNDS ──────────────────────────────────────────────────
-  router.get('/commerce/ops/returns', requireAuth, requireStaff, noCache, async (_req: Request, res: Response) => {
+  router.get('/commerce/ops/returns', requireCommerceWorkspaceAuth, noCache, async (_req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const returns = await prisma.commerceReturn.findMany({
       include: { items: true },
@@ -691,7 +723,7 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
     return res.json(jsonSafe({ returns }));
   });
 
-  router.post('/commerce/ops/returns', requireAuth, requireStaff, noCache, async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/commerce/ops/returns', requireCommerceWorkspaceAuth, noCache, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const orderId = String(req.body?.orderId || '').trim();
@@ -723,7 +755,7 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
     }
   });
 
-  router.patch('/commerce/ops/returns/:returnId', requireAuth, requireStaff, requirePermission('update'), noCache, async (req: AuthenticatedRequest, res: Response) => {
+  router.patch('/commerce/ops/returns/:returnId', requireCommerceWorkspaceAuth, requirePermission('update'), noCache, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const returnId = String(req.params.returnId);
@@ -793,13 +825,13 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
   });
 
   // ── 7. GATEWAY SETTLEMENTS & REPORTS ──────────────────────────────────────
-  router.get('/commerce/ops/settlements', requireAuth, requireStaff, noCache, async (_req: Request, res: Response) => {
+  router.get('/commerce/ops/settlements', requireCommerceWorkspaceAuth, noCache, async (_req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const settlements = await prisma.commerceGatewaySettlement.findMany({ orderBy: { settledAt: 'desc' } });
     return res.json(jsonSafe({ settlements }));
   });
 
-  router.post('/commerce/ops/settlements', requireAuth, requireStaff, requirePermission('financial'), noCache, async (req: Request, res: Response) => {
+  router.post('/commerce/ops/settlements', requireCommerceWorkspaceAuth, requirePermission('financial'), noCache, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const grossAmount = Math.max(0, Number(req.body?.grossAmount || 0));
     const feeAmount = Math.max(0, Number(req.body?.feeAmount || 0));
@@ -818,7 +850,7 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
     return res.status(201).json(jsonSafe({ ok: true, settlement }));
   });
 
-  router.get('/commerce/ops/reports', requireAuth, requireStaff, noCache, async (_req: Request, res: Response) => {
+  router.get('/commerce/ops/reports', requireCommerceWorkspaceAuth, noCache, async (_req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const [orders, payments, refunds, settlements, returns, shipments, inventory] = await Promise.all([
       prisma.commerceOrder.findMany(),
@@ -855,6 +887,281 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
       })
     );
   });
+
+  // ── 7B. REVIEWS & RATINGS MODERATION ──────────────────────────────────────
+  router.get('/commerce/ops/reviews', requireCommerceWorkspaceAuth, noCache, async (_req: Request, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const reviews = await prisma.productReview.findMany({
+      include: { product: { select: { name: true, sku: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+    const published = reviews.filter((r) => r.moderationStatus === 'APPROVED');
+    const averageRating =
+      published.length > 0
+        ? Math.round((published.reduce((s, r) => s + r.rating, 0) / published.length) * 10) / 10
+        : 0;
+    return res.json(
+      jsonSafe({
+        averageRating,
+        totalPublished: published.length,
+        pendingModeration: reviews.filter((r) => r.moderationStatus === 'PENDING').length,
+        reviews,
+      }),
+    );
+  });
+
+  router.patch('/commerce/ops/reviews/:reviewId', requireCommerceWorkspaceAuth, requirePermission('update'), noCache, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const reviewId = String(req.params.reviewId);
+    const nextStatus = String(req.body?.moderationStatus || '').toUpperCase();
+    if (!['APPROVED', 'REJECTED', 'HIDDEN', 'PENDING'].includes(nextStatus)) {
+      return res.status(400).json({ error: `Invalid moderationStatus: ${nextStatus}` });
+    }
+    const updated = await prisma.productReview.update({
+      where: { reviewId },
+      data: {
+        moderationStatus: nextStatus,
+        moderatedBy: req.user?.username || 'ADMIN',
+        moderatedAt: new Date(),
+      },
+    });
+    return res.json(jsonSafe({ ok: true, review: updated }));
+  });
+
+  // ── 8. OWNER CONSOLIDATED REPORT (Separate + Combined, No Duplication) ───
+  router.get('/owner/consolidated-report', requireAuth, requireStaff, requirePermission('financial'), noCache, async (_req: Request, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const [erpPayments, erpExpenses, commercePayments, commerceRefunds, commerceExpenses, handoffs] = await Promise.all([
+      prisma.payment.findMany(),
+      prisma.erpExpense.findMany(),
+      prisma.commercePayment.findMany(),
+      prisma.commerceRefund.findMany(),
+      prisma.commerceExpense.findMany(),
+      prisma.erpCommerceHandoff.count(),
+    ]);
+    const erpCollected = erpPayments.reduce((s, p) => s + Number(p.amount), 0);
+    const erpExpenseTotal = erpExpenses.reduce((s, e) => s + Number(e.amount), 0);
+    const erpNet = erpCollected - erpExpenseTotal;
+
+    const commerceCollected = commercePayments.reduce((s, p) => s + Number(p.amount), 0);
+    const commerceRefundTotal = commerceRefunds.reduce((s, r) => s + Number(r.amount), 0);
+    const commerceExpenseTotal = commerceExpenses.reduce((s, e) => s + Number(e.amount), 0);
+    const commerceNet = commerceCollected - commerceRefundTotal - commerceExpenseTotal;
+
+    return res.json(
+      jsonSafe({
+        walkInErp: { collected: erpCollected, expenses: erpExpenseTotal, net: erpNet },
+        ecommerce: { collected: commerceCollected, refunds: commerceRefundTotal, expenses: commerceExpenseTotal, net: commerceNet },
+        combined: {
+          grossCollected: erpCollected + commerceCollected,
+          totalExpenses: erpExpenseTotal + commerceExpenseTotal,
+          totalRefunds: commerceRefundTotal,
+          combinedNet: erpNet + commerceNet,
+        },
+        transferredProductionJobsCount: handoffs,
+        duplicationExcluded: true,
+      }),
+    );
+  });
+
+  // ── 9. READY-TO-WEAR BULK PRICING & VARIANT STOCK MANAGEMENT ─────────────
+  router.get(
+    '/commerce/admin/catalog/bulk-pricing',
+    requireCommerceWorkspaceAuth,
+    requirePermission('read'),
+    noCache,
+    async (_req: AuthenticatedRequest, res: Response) => {
+      if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+      try {
+        const products = await prisma.catalogProduct.findMany({
+          include: { variants: true },
+          orderBy: [{ categoryName: 'asc' }, { name: 'asc' }],
+        });
+        return res.json(
+          jsonSafe({
+            ok: true,
+            products: products.map((p) => ({
+              productId: p.productId,
+              sku: p.sku,
+              name: p.name,
+              categoryName: p.categoryName,
+              price: Number(p.price || 0),
+              mrp: p.mrp !== null && p.mrp !== undefined ? Number(p.mrp) : null,
+              availability: p.availability,
+              customizable: Boolean(p.customizable),
+              publicationStatus: p.publicationStatus,
+              variants: (p.variants || []).map((v) => ({
+                sku: v.sku,
+                size: v.size,
+                color: v.color,
+                stock: Number(v.stock || 0),
+                priceAdjustment: Number(v.priceAdjustment || 0),
+                availability: v.availability,
+              })),
+            })),
+          })
+        );
+      } catch (err: any) {
+        return res.status(500).json({ error: err?.message || 'Failed to load catalog pricing sheet' });
+      }
+    }
+  );
+
+  router.post(
+    '/commerce/admin/catalog/bulk-pricing',
+    requireCommerceWorkspaceAuth,
+    requirePermission('update'),
+    noCache,
+    async (req: AuthenticatedRequest, res: Response) => {
+      if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+      try {
+        const updates = Array.isArray(req.body?.updates) ? req.body.updates : [];
+        if (updates.length === 0) {
+          return res.status(400).json({ error: 'updates array with at least one product entry is required.' });
+        }
+
+        const VALID_AVAILABILITY = new Set(['IN_STOCK', 'LOW_STOCK', 'OUT_OF_STOCK', 'MADE_TO_ORDER']);
+        const results: any[] = [];
+
+        for (const entry of updates) {
+          const productId = entry?.productId ? String(entry.productId).trim() : '';
+          const skuLookup = entry?.sku ? String(entry.sku).trim() : '';
+          if (!productId && !skuLookup) {
+            return res.status(400).json({ error: 'Each update requires productId or sku.' });
+          }
+
+          const price = Number(entry?.price);
+          if (!Number.isFinite(price) || price < 0) {
+            return res.status(400).json({ error: `Invalid selling price for ${productId || skuLookup}. Must be >= 0.` });
+          }
+
+          const mrp = entry?.mrp !== undefined && entry?.mrp !== null && entry?.mrp !== '' ? Number(entry.mrp) : null;
+          if (mrp !== null && (!Number.isFinite(mrp) || mrp < 0 || (mrp > 0 && mrp < price))) {
+            return res.status(400).json({ error: `Invalid MRP for ${productId || skuLookup}: MRP must be >= selling price.` });
+          }
+
+          const availability = entry?.availability ? String(entry.availability).toUpperCase() : undefined;
+          if (availability && !VALID_AVAILABILITY.has(availability)) {
+            return res.status(400).json({ error: `Invalid availability status: ${availability}` });
+          }
+
+          const existing = await prisma.catalogProduct.findFirst({
+            where: productId ? { productId } : { sku: skuLookup },
+            include: { variants: true },
+          });
+          if (!existing) {
+            return res.status(404).json({ error: `Catalog product not found: ${productId || skuLookup}` });
+          }
+
+          const effectiveAvailability = availability || existing.availability;
+          const isCustomQuoteAllowed =
+            effectiveAvailability === 'MADE_TO_ORDER' || entry?.customQuote === true;
+          if (price === 0 && !isCustomQuoteAllowed) {
+            return res.status(400).json({
+              error: `Selling price ₹0 for ${existing.sku} is only valid in Custom Quote / MADE_TO_ORDER mode.`,
+            });
+          }
+
+          const rawVariants = Array.isArray(entry?.variants) ? entry.variants : null;
+          if (rawVariants) {
+            for (const v of rawVariants) {
+              if (!v?.size || String(v.size).trim().length === 0) {
+                return res.status(400).json({ error: `Variant size is required for ${existing.productId}.` });
+              }
+              const stockVal = Number(v.stock ?? 0);
+              if (!Number.isFinite(stockVal) || stockVal < 0) {
+                return res.status(400).json({ error: `Variant stock must be >= 0 for ${existing.productId} (${v.size}).` });
+              }
+            }
+          }
+
+          const updatedProduct = await prisma.$transaction(async (tx) => {
+            const p = await tx.catalogProduct.update({
+              where: { productId: existing.productId },
+              data: {
+                price: Math.round(price * 100) / 100,
+                ...(mrp !== null ? { mrp: Math.round(mrp * 100) / 100 } : {}),
+                ...(availability ? { availability: availability as any } : {}),
+              },
+            });
+
+            let totalVariantStock: number | null = null;
+            if (rawVariants) {
+              totalVariantStock = 0;
+              for (const v of rawVariants) {
+                const size = String(v.size).trim().slice(0, 32);
+                const color = String(v.color || 'Standard').trim().slice(0, 48);
+                const stock = Math.max(0, Math.floor(Number(v.stock || 0)));
+                totalVariantStock += stock;
+                const variantSku = String(
+                  v.sku || `${existing.sku}-${size}-${color}`.replace(/[^A-Za-z0-9-_]/g, '').toUpperCase()
+                ).slice(0, 64);
+                const varAvail = v.availability && VALID_AVAILABILITY.has(String(v.availability).toUpperCase())
+                  ? String(v.availability).toUpperCase()
+                  : stock > 0
+                  ? 'IN_STOCK'
+                  : 'OUT_OF_STOCK';
+                const priceAdj = Number.isFinite(Number(v.priceAdjustment)) ? Number(v.priceAdjustment) : 0;
+
+                await tx.productVariant.upsert({
+                  where: { productId_sku: { productId: existing.productId, sku: variantSku } },
+                  create: {
+                    productId: existing.productId,
+                    sku: variantSku,
+                    size,
+                    color,
+                    stock,
+                    availability: varAvail as any,
+                    priceAdjustment: priceAdj,
+                  },
+                  update: {
+                    size,
+                    color,
+                    stock,
+                    availability: varAvail as any,
+                    priceAdjustment: priceAdj,
+                  },
+                });
+              }
+
+              await tx.commerceInventoryItem.upsert({
+                where: { sku: existing.sku },
+                create: {
+                  sku: existing.sku,
+                  productId: existing.productId,
+                  title: existing.name,
+                  category: existing.categoryName,
+                  onHandQty: totalVariantStock,
+                  reservedQty: 0,
+                  damagedQty: 0,
+                },
+                update: {
+                  onHandQty: totalVariantStock,
+                },
+              });
+            }
+
+            return {
+              productId: p.productId,
+              sku: p.sku,
+              price: Number(p.price),
+              mrp: p.mrp ? Number(p.mrp) : null,
+              availability: p.availability,
+              totalVariantStock,
+            };
+          });
+
+          results.push(updatedProduct);
+        }
+
+        invalidatePublicCache();
+        return res.json(jsonSafe({ ok: true, updatedCount: results.length, results }));
+      } catch (err: any) {
+        return res.status(500).json({ error: err?.message || 'Failed to apply bulk pricing update' });
+      }
+    }
+  );
 
   return router;
 }

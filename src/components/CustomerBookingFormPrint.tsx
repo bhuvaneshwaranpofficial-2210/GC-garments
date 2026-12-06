@@ -739,7 +739,7 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
               <div style="display: flex; flex-direction: column; gap: 0.6mm;">
                 ${[...convMain, ...convSleeves].map(item => `
                   <div style="font-size: 10.5pt; font-weight: 900; color: #111; line-height: 1.15; border-bottom: 1px dashed #ccc; padding-bottom: 0.5mm; white-space: nowrap;">
-                    <span style="color: #70416F;">${item.label}</span> = ${item.val}
+                    <span style="color: #1E293B;">${item.label}</span> = ${item.val}
                   </div>
                 `).join('')}
               </div>
@@ -750,7 +750,7 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                   ${ws.bh_top_box || ''}
                 </div>
                 <div style="width: 48mm; min-height: 18mm; border: 1.4px solid #111; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 1.5mm;">
-                  <span style="font-size: 8pt; font-weight: 800; color: #70416F; line-height: 1; margin-bottom: 0.8mm;">BH</span>
+                  <span style="font-size: 8pt; font-weight: 800; color: #1E293B; line-height: 1; margin-bottom: 0.8mm;">BH</span>
                   <span style="font-size: 12pt; font-weight: 900; color: #111; line-height: 1.25; text-align: center; white-space: pre-wrap; word-break: break-word; width: 100%;">${ws.bh_box || ''}</span>
                 </div>
                 <div style="display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; border: 1.4px solid #111; background: #fff;">
@@ -929,9 +929,9 @@ ${
     </div>
   </div>
 
-  <!-- Middle Section: Tops (Actual Heights) & Sleeves (Actual / Top-Left Box) -->
+  <!-- Middle Section: Tops (+2 Converted Heights) & Sleeves (+2 Converted / Top-Left Box) -->
   <div style="display:flex;flex-direction:column;align-items:center;gap:2.5mm;border-top:1.5px solid #93C5FD;padding-top:3mm;">
-    <span style="font-size:9.5pt;font-weight:900;color:#1D4ED8;letter-spacing:0.5px;">TOPS (ACTUAL HEIGHTS)</span>
+    <span style="font-size:9.5pt;font-weight:900;color:#1D4ED8;letter-spacing:0.5px;">TOPS (+2 CONVERTED HEIGHTS)</span>
     <div style="display:flex;gap:2.5mm;justify-content:center;">
       ${[
         { l: 'GT', v: ws.kurthi_conv_gt },
@@ -944,7 +944,7 @@ ${
         { l: 'FH', v: ws.kurthi_conv_fh },
       ].map(t => kBox(t.v, t.l, '15mm', '12mm')).join('')}
     </div>
-    <span style="font-size:9.5pt;font-weight:900;color:#1D4ED8;letter-spacing:0.5px;margin-top:2mm;">SLEEVES (ACTUAL / TOP-LEFT BOX)</span>
+    <span style="font-size:9.5pt;font-weight:900;color:#1D4ED8;letter-spacing:0.5px;margin-top:2mm;">SLEEVES (+2 CONVERTED / TOP-LEFT BOX)</span>
     <div style="display:flex;gap:3mm;justify-content:center;">
       ${[
         { l: 'S1', v: ws.kurthi_conv_s1 },
@@ -1023,9 +1023,9 @@ ${(() => {
 
   return `
   <div class="page" style="page-break-before:always;padding:8mm;display:flex;flex-direction:column;gap:4mm;">
-    <div style="border-bottom:2px solid #70416F;padding-bottom:3mm;display:flex;justify-content:space-between;align-items:flex-end;">
+    <div style="border-bottom:2px solid #1E293B;padding-bottom:3mm;display:flex;justify-content:space-between;align-items:flex-end;">
       <div>
-        <div style="font-size:13pt;font-weight:900;color:#70416F;">GIRIRAJ CITY GARMENTS — CUSTOMER DESIGN REFERENCE</div>
+        <div style="font-size:13pt;font-weight:900;color:#1E293B;">GIRIRAJ CITY GARMENTS — CUSTOMER DESIGN REFERENCE</div>
         <div style="font-size:10pt;font-weight:700;color:#111;margin-top:1mm;">
           Order: <strong>#${billNo}</strong> &nbsp;|&nbsp; Customer: <strong>${name}</strong> &nbsp;|&nbsp; R.NO: <strong>${rNo}</strong> &nbsp;|&nbsp; Due: <strong>${dueDate || '—'}</strong>
         </div>
@@ -1037,8 +1037,8 @@ ${(() => {
       ${allRefs
         .map(
           (ref) => `
-        <div style="border:1.5px solid #70416F;border-radius:3mm;padding:3mm;background:#fff;page-break-inside:avoid;">
-          <div style="font-size:9pt;font-weight:900;color:#70416F;margin-bottom:2mm;border-bottom:1px solid #E8DFEA;padding-bottom:1mm;">
+        <div style="border:1.5px solid #1E293B;border-radius:3mm;padding:3mm;background:#fff;page-break-inside:avoid;">
+          <div style="font-size:9pt;font-weight:900;color:#1E293B;margin-bottom:2mm;border-bottom:1px solid #E2E8F0;padding-bottom:1mm;">
             CUSTOMER DESIGN REFERENCE — ${String(ref.garmentType || ref.title || 'Garment').replace(/</g, '&lt;')}
           </div>
           <div style="width:100%;height:78mm;display:flex;align-items:center;justify-content:center;background:#fafafa;">

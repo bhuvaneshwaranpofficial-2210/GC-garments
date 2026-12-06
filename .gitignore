@@ -48,6 +48,7 @@ giriraj_all_pages_screenshots/
 scripts/migration/snapshots/
 scripts/migration/backups/*.enc
 .local_private_media/
+.private_backups/
 *.zip
 .env
 

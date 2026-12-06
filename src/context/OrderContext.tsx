@@ -1,6 +1,9 @@
-import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { ErpUiProvider, useErpUi, AppModule } from './ErpUiContext';
+export type { AppModule } from './ErpUiContext';
 import {
   Order,
+  CuttingOrderType,
   CustomerDetails,
   CustomerRecord,
   GarmentQuantityItem,
@@ -25,32 +28,14 @@ import {
 } from '../types/stitching';
 import { CapacityOverrideRecord } from '../utils/capacityEngine';
 import { createPrioritySnapshot } from '../utils/priorityConfig';
+import { calculateOrderBilling } from '../utils/billingCalculator';
 import { SAMPLE_ORDERS } from '../data/sampleData';
 import { INITIAL_TAILORS } from '../data/sampleTailors';
 import { INITIAL_GARMENT_CATEGORIES, EMPTY_MEASUREMENTS } from '../data/defaultTemplates';
 import { LONG_DRESS_MEASUREMENTS } from '../data/longDressMeasurements';
 import { api, DatabaseStatus } from '../services/api';
 
-export type AppModule = 
-  | 'OVERVIEW' 
-  | 'FRONT_DESK' 
-  | 'CUTTING_DEPT' 
-  | 'STITCHING_DEPT' 
-  | 'QC_DEPT' 
-  | 'DISPATCH_DEPT'
-  | 'ORDERS'
-  | 'ONLINE_ORDERS'
-  | 'INCOMING_COMMERCE'
-  | 'CUSTOMERS'
-  | 'TAILORS'
-  | 'INVENTORY'
-  | 'ACCOUNTS'
-  | 'BRANCHES'
-  | 'ECOMMERCE'
-  | 'WEBSITE_MANAGEMENT'
-  | 'ACTIVITY_LOGS'
-  | 'REPORTS'
-  | 'SETTINGS';
+// Re-exported AppModule comes from ./ErpUiContext
 
 interface OrderContextType {
   order: Order;
@@ -63,6 +48,8 @@ interface OrderContextType {
   selectedCuttingOrderId: string | null;
   selectedDetailOrder: Order | null;
   setActiveModule: (module: AppModule) => void;
+  canGoBack: boolean;
+  goBack: (fallbackModule?: AppModule) => void;
   setSelectedCuttingOrderId: (id: string | null) => void;
   setSelectedDetailOrder: (order: Order | null) => void;
   loadDemoData: () => void;
@@ -88,6 +75,13 @@ interface OrderContextType {
   clearOrder: () => void;
   loadOrder: (orderId: string) => void;
   deleteOrder: (orderId: string) => Promise<void>;
+  updateCuttingOrderType: (cuttingOrderType: CuttingOrderType | null) => void;
+  classifyOrderCuttingType: (
+    orderId: string,
+    cuttingOrderType: CuttingOrderType,
+    reason?: string,
+    confirmed?: boolean
+  ) => Promise<{ ok: boolean; error?: string; order?: Order }>;
   updateCustomer: (fields: Partial<CustomerDetails>) => void;
   searchCustomers: (query: string) => Order[];
   selectCustomerFromHistory: (order: Order) => void;
@@ -267,6 +261,7 @@ function createBlankOrder(existingOrders: Order[] = [], defaultUnit: 'in' | 'cm'
   return {
     id: billNo,
     serialNumber: '',
+    cuttingOrderType: null,
     status: 'NEW',
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
@@ -343,10 +338,22 @@ function generateIdempotencyKey(orderId: string): string {
   return `ord-${orderId}-${Date.now()}-${rand}`;
 }
 
-export const OrderProvider: React.FC<{
+const OrderProviderInner: React.FC<{
   children: React.ReactNode;
   isStaffAuthenticated?: boolean;
 }> = ({ children, isStaffAuthenticated = false }) => {
+  const {
+    activeModule,
+    setActiveModule,
+    canGoBack,
+    goBack,
+    currentStep,
+    setCurrentStep,
+    isSidebarCollapsed,
+    toggleSidebarCollapse,
+    toastMessage,
+    showToast,
+  } = useErpUi();
   // MySQL (Hostinger MariaDB) is the single authoritative source of truth for savedOrders (never initialized from localStorage or SAMPLE_ORDERS)
   const [savedOrders, setSavedOrders] = useState<Order[]>([]);
   const [unsyncedLocalOrders, setUnsyncedLocalOrders] = useState<Order[]>([]);
@@ -372,35 +379,28 @@ export const OrderProvider: React.FC<{
     } catch {}
   };
 
-  // Shared Desktop Sidebar Collapse state (persisted, defaults to false for readable expanded view)
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem('giriraj_sidebar_collapsed');
-      return saved === 'true';
-    } catch {
-      return false;
-    }
-  });
-
-  const toggleSidebarCollapse = () => {
-    setIsSidebarCollapsed(prev => {
-      const next = !prev;
-      try {
-        localStorage.setItem('giriraj_sidebar_collapsed', String(next));
-      } catch {}
-      return next;
-    });
-  };
-
   // Current order in progress (clean blank order by default)
   const [order, setOrder] = useState<Order>(() => {
     try {
       const storedCurrent = localStorage.getItem(CURRENT_ORDER_KEY);
       if (storedCurrent) {
         const parsed = JSON.parse(storedCurrent);
-        // If it was the dummy sample order, discard it so fields start clean
-        if (parsed && parsed.customer?.customerName !== 'Lakshmi Ramakrishnan' && parsed.id !== 'GG-2025-0842') {
+        const isStaleLegacyDraft =
+          !parsed ||
+          !parsed.id ||
+          parsed.customer?.customerName === 'Lakshmi Ramakrishnan' ||
+          parsed.id === 'GG-2025-0842' ||
+          parsed.id === '251126000';
+        const hasAnyDraftData =
+          Boolean(parsed?.customer?.customerName?.trim()) ||
+          Boolean(parsed?.customer?.primaryPhone?.trim()) ||
+          (Array.isArray(parsed?.garmentQuantities) &&
+            parsed.garmentQuantities.some((g: any) => Number(g?.quantity || 0) > 0));
+        if (!isStaleLegacyDraft && hasAnyDraftData) {
           return parsed;
+        }
+        if (isStaleLegacyDraft) {
+          localStorage.removeItem(CURRENT_ORDER_KEY);
         }
       }
     } catch (e) {
@@ -409,40 +409,8 @@ export const OrderProvider: React.FC<{
     return createBlankOrder(SAMPLE_ORDERS, defaultWorkshopUnit);
   });
 
-  const [currentStep, setCurrentStep] = useState<number>(() => {
-    const m = window.location.hash.match(/^#\/ORDERS\/(\d+)/i);
-    if (m) return Math.min(4, Math.max(1, parseInt(m[1], 10)));
-    return order.currentStep || 1;
-  });
-  const [activeModule, setActiveModule] = useState<AppModule>(() => {
-    const raw = window.location.hash.replace(/^#\/?/, '').split('/')[0]?.toUpperCase();
-    return (raw as AppModule) || 'OVERVIEW';
-  });
-
-  useEffect(() => {
-    const targetHash =
-      activeModule === 'ORDERS' ? `#/ORDERS/${currentStep}` : `#/${activeModule}`;
-    if (window.location.hash !== targetHash) {
-      window.history.replaceState(null, '', targetHash);
-    }
-  }, [activeModule, currentStep]);
-
-  useEffect(() => {
-    const onHashChange = () => {
-      const parts = window.location.hash.replace(/^#\/?/, '').split('/');
-      const mod = parts[0]?.toUpperCase() as AppModule;
-      if (mod) setActiveModule(mod);
-      if (mod === 'ORDERS' && parts[1]) {
-        const step = parseInt(parts[1], 10);
-        if (!isNaN(step)) setCurrentStep(Math.min(4, Math.max(1, step)));
-      }
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
   const [selectedCuttingOrderId, setSelectedCuttingOrderId] = useState<string | null>(null);
   const [selectedDetailOrder, setSelectedDetailOrder] = useState<Order | null>(null);
-  const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'info' | 'warning' } | null>(null);
   const [dbStatus, setDbStatus] = useState<DatabaseStatus | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [whatsAppModalOrder, setWhatsAppModalOrder] = useState<Order | null>(null);
@@ -525,12 +493,7 @@ export const OrderProvider: React.FC<{
     return [];
   });
 
-  const showToast = (text: string, type: 'success' | 'info' | 'warning' = 'success') => {
-    setToastMessage({ text, type });
-    setTimeout(() => {
-      setToastMessage((prev) => (prev?.text === text ? null : prev));
-    }, 4000);
-  };
+  // Toast notification helper is provided by ErpUiContext
 
   // Check MySQL connection via redacted authenticated staff status endpoint (never assumes connected from public /api/health)
   const checkDbHealth = useCallback(async () => {
@@ -700,50 +663,56 @@ export const OrderProvider: React.FC<{
     }
   }, [order, currentStep]);
 
-  // Recalculate billing totals with priority surcharge
+  // Recalculate billing totals with priority surcharge and GST
   const recalculateBilling = (currentOrder: Order): Order => {
-    const subtotal = currentOrder.billing.items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-    const { stitchingCharges, materialCharges, designCharges, otherCharges, discount } = currentOrder.billing.additionalCharges;
-    const addOns = (Number(stitchingCharges) || 0) + (Number(materialCharges) || 0) + (Number(designCharges) || 0) + (Number(otherCharges) || 0);
-    const disc = Number(discount) || 0;
-
-    // Automatic Priority Surcharge calculation & snapshot
+    const rawSubtotal = (currentOrder.billing.items || []).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
     const priority = currentOrder.billing.priority || 'Normal';
-    const prioritySnapshot = createPrioritySnapshot(subtotal, priority);
+    const prioritySnapshot = createPrioritySnapshot(rawSubtotal, priority);
     const priorityFee = prioritySnapshot.calculatedFee;
 
-    const grandTotal = Math.max(0, subtotal + addOns + priorityFee - disc);
-    const advance = Number(currentOrder.billing.advanceAmount) || 0;
-    const balance = Math.max(0, grandTotal - advance);
-
-    let paymentStatus: 'PAID' | 'PARTIAL' | 'UNPAID' = 'UNPAID';
-    if (advance >= grandTotal && grandTotal > 0) {
-      paymentStatus = 'PAID';
-    } else if (advance > 0) {
-      paymentStatus = 'PARTIAL';
-    } else {
-      paymentStatus = 'UNPAID';
-    }
+    const calc = calculateOrderBilling({
+      items: currentOrder.billing.items || [],
+      additionalCharges: currentOrder.billing.additionalCharges,
+      priorityFee,
+      gstPercent: Number(currentOrder.billing.gstPercent || 0),
+      advanceAmount: currentOrder.billing.advanceAmount,
+      amountPaid: currentOrder.billing.amountPaid,
+    });
 
     return {
       ...currentOrder,
       billing: {
         ...currentOrder.billing,
-        subtotal,
-        grandTotal,
+        subtotal: calc.itemsSubtotal,
+        gstPercent: calc.gstPercent,
+        gstAmount: calc.gstAmount,
+        grandTotal: calc.grandTotal,
         prioritySurcharge: priorityFee,
         priorityTurnaroundDays: prioritySnapshot.expectedTurnaroundDays,
         prioritySnapshot,
-        amountPaid: advance,
-        balanceAmount: balance,
-        paymentStatus
+        advanceAmount: calc.advanceAmount,
+        amountPaid: calc.amountReceived,
+        balanceAmount: calc.remainingBalance,
+        paymentStatus: calc.paymentStatus,
       }
     };
   };
 
-  // Navigation (Front Desk 2-step workflow: Step 1 Customer & Order Entry -> Step 2 Master Measurements)
+  // Navigation (Front Desk 3-step workflow: Step 1 Customer & Order Details -> Step 2 Measurements -> Step 3 Billing & Payment)
+  const updateCuttingOrderType = (cuttingOrderType: CuttingOrderType | null) => {
+    setOrder((prev) => ({
+      ...prev,
+      cuttingOrderType,
+      updatedAt: new Date().toISOString(),
+    }));
+  };
+
   const nextStep = (): boolean => {
     if (currentStep === 1) {
+      if (!order.cuttingOrderType) {
+        showToast('Please select Order Type (BLOUSE or KURTHI) to proceed', 'warning');
+        return false;
+      }
       if (!order.customer.customerName.trim()) {
         showToast('Please enter Customer Name to proceed', 'warning');
         return false;
@@ -755,7 +724,7 @@ export const OrderProvider: React.FC<{
       syncGarmentSpecsFromQuantities();
     }
 
-    if (currentStep < 2) {
+    if (currentStep < 3) {
       const next = currentStep + 1;
       setCurrentStep(next);
       setOrder(prev => ({ ...prev, currentStep: next }));
@@ -777,17 +746,26 @@ export const OrderProvider: React.FC<{
   // Helper: Authoritative MySQL persistence (never fakes success on DB write failure)
   const persistOrderToDatabase = async (
     candidate: Order,
-    mode: 'CREATE_OR_SAVE' | 'UPDATE'
+    mode: 'CREATE_OR_SAVE' | 'UPDATE',
+    requireCuttingOrderType = false
   ): Promise<Order | null> => {
     setSyncStatus('SAVING');
     setLastSaveError(null);
 
-    const existingOnServer = savedOrdersRef.current.some((o) => o.id === candidate.id);
+    const existingServerOrder = savedOrdersRef.current.find((o) => o.id === candidate.id);
     const idempotencyKey =
       (candidate as any).idempotencyKey || generateIdempotencyKey(candidate.id);
-    const payload: Order & { idempotencyKey?: string } = {
+    const expectedUpdatedAt =
+      (candidate as any).updatedAt || existingServerOrder?.updatedAt || undefined;
+    const payload: Order & {
+      idempotencyKey?: string;
+      requireCuttingOrderType?: boolean;
+      expectedUpdatedAt?: string;
+    } = {
       ...candidate,
       idempotencyKey,
+      ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
+      ...(requireCuttingOrderType ? { requireCuttingOrderType: true } : {}),
     };
 
     let res;
@@ -795,22 +773,31 @@ export const OrderProvider: React.FC<{
       res = await api.updateOrder(payload.id, payload);
       if (!res.ok && res.status === 404) {
         // Order does not exist in DB yet — attempt create (will still enforce RBAC 'create')
-        res = await api.createOrder(payload, { idempotencyKey, isNewOrder: false });
+        res = await api.createOrder(payload, { idempotencyKey, isNewOrder: false, requireCuttingOrderType });
       }
-    } else if (existingOnServer) {
+    } else if (existingServerOrder) {
       res = await api.updateOrder(payload.id, payload);
       if (!res.ok && res.status === 404) {
-        res = await api.createOrder(payload, { idempotencyKey, isNewOrder: false });
+        res = await api.createOrder(payload, { idempotencyKey, isNewOrder: false, requireCuttingOrderType });
       }
     } else {
-      res = await api.createOrder(payload, { idempotencyKey, isNewOrder: true });
+      res = await api.createOrder(payload, { idempotencyKey, isNewOrder: true, requireCuttingOrderType });
     }
 
     if (!res.ok || !res.order) {
       const errMsg = res.error || 'Database write failed. Order was NOT saved to MySQL.';
       setSyncStatus('SYNC_FAILED');
       setLastSaveError(errMsg);
-      showToast(`Save failed (${errMsg}). Your form data is preserved — please retry.`, 'warning');
+      if (res.status === 409 && (res as any).code === 'ORDER_CONFLICT' && (res as any).latestOrder) {
+        const latest = (res as any).latestOrder as Order;
+        setSavedOrders((prev) => cleanOrdersList([latest, ...prev.filter((o) => o.id !== latest.id)]));
+        showToast(
+          `Conflict detected on #${payload.id}: updated elsewhere. Refreshed latest order data — please review before saving again.`,
+          'warning'
+        );
+      } else {
+        showToast(`Save failed (${errMsg}). Your form data is preserved — please retry.`, 'warning');
+      }
       return null;
     }
 
@@ -828,8 +815,41 @@ export const OrderProvider: React.FC<{
     return persisted;
   };
 
+  const classifyOrderCuttingType = async (
+    orderId: string,
+    cuttingOrderType: CuttingOrderType,
+    reason?: string,
+    confirmed = false
+  ): Promise<{ ok: boolean; error?: string; order?: Order }> => {
+    const res = await api.updateOrderCuttingType(orderId, {
+      cuttingOrderType,
+      reason,
+      confirmed,
+    });
+    if (!res.ok || !res.order) {
+      const msg = res.error || 'Failed to update order workspace type.';
+      showToast(msg, 'warning');
+      return { ok: false, error: msg };
+    }
+    const persisted = res.order;
+    setSavedOrders((prev) => {
+      const filtered = prev.filter((o) => o.id !== persisted.id);
+      return cleanOrdersList([persisted, ...filtered]);
+    });
+    setSelectedDetailOrder((prev) => (prev && prev.id === persisted.id ? persisted : prev));
+    if (order.id === persisted.id) {
+      setOrder(persisted);
+    }
+    showToast(`Order #${persisted.id} classified as ${cuttingOrderType}.`, 'success');
+    return { ok: true, order: persisted };
+  };
+
   // Save Draft (MySQL Authoritative — preserves form data on failure, never fakes success)
   const saveDraft = async () => {
+    if (!order.cuttingOrderType) {
+      showToast('Please select Order Type (BLOUSE or KURTHI) before saving the order', 'warning');
+      return;
+    }
     const updatedOrder = recalculateBilling({
       ...order,
       idempotencyKey: (order as any).idempotencyKey || generateIdempotencyKey(order.id),
@@ -839,7 +859,7 @@ export const OrderProvider: React.FC<{
     // Keep temporary unsaved form data in active editor state so employee never loses typing
     setOrder(updatedOrder);
 
-    const persisted = await persistOrderToDatabase(updatedOrder, 'CREATE_OR_SAVE');
+    const persisted = await persistOrderToDatabase(updatedOrder, 'CREATE_OR_SAVE', true);
     if (persisted) {
       setOrder(persisted);
       showToast(`Order #${persisted.id} saved to MySQL (${dbStatus?.name || 'u728224207_City_garments'})!`, 'success');
@@ -849,6 +869,10 @@ export const OrderProvider: React.FC<{
 
   // Submit Order from Front Desk -> MySQL first -> Appears across all authorized devices
   const submitOrder = async () => {
+    if (!order.cuttingOrderType) {
+      showToast('Please select Order Type (BLOUSE or KURTHI) before submitting the order', 'warning');
+      return;
+    }
     const now = new Date().toISOString();
     const existingCutting = order.cuttingDetails || {
       status: 'NEW' as const,
@@ -888,8 +912,47 @@ export const OrderProvider: React.FC<{
     // Preserve form fields in active editor temporarily in case DB write fails and needs retry
     setOrder(submittedOrder);
 
-    const persisted = await persistOrderToDatabase(submittedOrder, 'CREATE_OR_SAVE');
+    const persisted = await persistOrderToDatabase(submittedOrder, 'CREATE_OR_SAVE', true);
     if (persisted) {
+      const intendedPaid = Number(persisted.billing?.amountPaid || 0);
+      if (intendedPaid > 0) {
+        try {
+          const existingPayments = await api.getPayments(persisted.id);
+          const alreadyPaid = Array.isArray(existingPayments)
+            ? existingPayments
+                .filter((p) => p.paymentStatus === 'VERIFIED' || p.paymentStatus === 'COMPLETED')
+                .reduce((sum, p) => sum + Number(p.amount || 0), 0)
+            : 0;
+          const delta = Math.round((intendedPaid - alreadyPaid) * 100) / 100;
+          if (delta > 0) {
+            const rawMethod = String(persisted.billing?.paymentMethod || 'Cash').toUpperCase();
+            const mappedMethod =
+              rawMethod === 'UPI'
+                ? 'UPI'
+                : rawMethod === 'CARD'
+                ? 'CARD'
+                : rawMethod === 'CASH'
+                ? 'CASH'
+                : 'BANK_TRANSFER';
+            const payRes = await api.recordPayment({
+              orderId: persisted.id,
+              amount: delta,
+              paymentType: persisted.billing?.paymentStatus === 'PAID' ? 'FINAL' : 'ADVANCE',
+              paymentMethod: mappedMethod,
+              transactionReference: persisted.billing?.transactionRef || undefined,
+              notes: 'Recorded from New Order Billing & Payment (Page 03)',
+            });
+            if (!payRes.ok) {
+              showToast(
+                `Order #${persisted.id} saved, but payment transaction log failed (${payRes.error || 'error'}).`,
+                'warning'
+              );
+            }
+          }
+        } catch {
+          showToast(`Order #${persisted.id} saved, but payment ledger sync failed.`, 'warning');
+        }
+      }
       setOrder(persisted);
       showToast(`✓ Order #${persisted.id} saved in MySQL & synced to Cutting / Admin Panel!`, 'success');
       refreshOrders(true);
@@ -2461,12 +2524,17 @@ export const OrderProvider: React.FC<{
       localStorage.removeItem('giriraj_garments_customers_v3');
     } catch {}
 
-    const remote = await api.getCustomers();
-    if (remote && Array.isArray(remote)) {
-      setCustomers(remote);
+    const paged = await api.getCustomersPaginated({ page: 1, limit: 50 });
+    if (paged && Array.isArray(paged.data)) {
+      setCustomers(paged.data);
     } else {
-      // Unauthenticated or API unavailable: never fall back to static bundled PII
-      setCustomers([]);
+      const remote = await api.getCustomers();
+      if (remote && Array.isArray(remote)) {
+        setCustomers(remote.slice(0, 50));
+      } else {
+        // Unauthenticated or API unavailable: never fall back to static bundled PII
+        setCustomers([]);
+      }
     }
   };
 
@@ -2605,6 +2673,7 @@ export const OrderProvider: React.FC<{
 
     const payload: CustomerRecord = {
       customerId: targetId,
+      oldRNo: String(data.oldRNo || '').trim().toUpperCase(),
       customerName: name,
       relationshipType: (data.relationshipType as any) || 'None',
       husbandName: data.husbandName || '',
@@ -2848,108 +2917,153 @@ export const OrderProvider: React.FC<{
     }
   };
 
+  const contextValue = useMemo(
+    () => ({
+      order,
+      savedOrders,
+      currentStep,
+      toastMessage,
+      dbStatus,
+      isSyncing,
+      activeModule,
+      selectedCuttingOrderId,
+      selectedDetailOrder,
+      setActiveModule,
+      canGoBack,
+      goBack,
+      setSelectedCuttingOrderId,
+      setSelectedDetailOrder,
+      loadDemoData,
+      setCurrentStep,
+      nextStep,
+      prevStep,
+      saveDraft,
+      submitOrder,
+      createNewOrder,
+      clearOrder,
+      loadOrder,
+      deleteOrder,
+      updateCuttingOrderType,
+      classifyOrderCuttingType,
+      updateCustomer,
+      searchCustomers,
+      selectCustomerFromHistory,
+      updateGarmentQuantity,
+      addCustomGarmentCategory,
+      updateMeasurementField,
+      updateCustomMeasurementField,
+      addCustomMeasurementField,
+      toggleMeasurementUnit,
+      setMeasurementUnit,
+      recordNotificationLog,
+      whatsAppModalOrder,
+      whatsAppDefaultTemplate,
+      openWhatsAppModal,
+      closeWhatsAppModal,
+      syncStatus,
+      isSidebarCollapsed,
+      toggleSidebarCollapse,
+      defaultWorkshopUnit,
+      setDefaultWorkshopUnit,
+      abbreviationCodes,
+      updateAbbreviationCode,
+      updateGarmentSpec,
+      addGarmentSpec,
+      removeGarmentSpec,
+      duplicateGarmentSpec,
+      updateBillingItem,
+      addBillingItem,
+      removeBillingItem,
+      updateAdditionalCharges,
+      updateBillingMeta,
+      showToast,
+      syncGarmentSpecsFromQuantities,
+      syncToDatabase,
+      refreshOrders,
+      fetchOrderById,
+      lastSyncedAt,
+      lastSaveError,
+      unsyncedLocalOrders,
+      recoverLocalOrders,
+      checkDbHealth,
+      updateCuttingStatus,
+      updateGarmentCuttingStatus,
+      updateMaterialCheck,
+      markOrderCuttingNoted,
+      saveOrderConversionRecords,
+      updateOrderReferenceImages,
+
+      // Stitching & Tailors
+      tailors,
+      wageEntries,
+      paymentRecords,
+      addTailor,
+      updateTailor,
+      deleteTailor,
+      allocateMultipleGarmentsToTailor,
+      updateGarmentStitchingStatus,
+      recordTailorPayment,
+      getTailorWageSummary,
+
+      // QC, Dispatch & Capacity Overrides
+      updateQCStatus,
+      recordDispatch,
+      recordCapacityOverride,
+      restoreCustomerDatabase,
+      customers,
+      refreshCustomers,
+      registerCustomer,
+      updateCustomerRecord,
+      archiveOrDeleteCustomer,
+      selectRegisteredCustomerForOrder,
+    }),
+    [
+      order,
+      savedOrders,
+      currentStep,
+      toastMessage,
+      dbStatus,
+      isSyncing,
+      activeModule,
+      canGoBack,
+      goBack,
+      selectedCuttingOrderId,
+      selectedDetailOrder,
+      whatsAppModalOrder,
+      whatsAppDefaultTemplate,
+      syncStatus,
+      isSidebarCollapsed,
+      defaultWorkshopUnit,
+      abbreviationCodes,
+      lastSyncedAt,
+      lastSaveError,
+      unsyncedLocalOrders,
+      tailors,
+      wageEntries,
+      paymentRecords,
+      customers,
+    ]
+  );
+
   return (
-    <OrderContext.Provider
-      value={{
-        order,
-        savedOrders,
-        currentStep,
-        toastMessage,
-        dbStatus,
-        isSyncing,
-        activeModule,
-        selectedCuttingOrderId,
-        selectedDetailOrder,
-        setActiveModule,
-        setSelectedCuttingOrderId,
-        setSelectedDetailOrder,
-        loadDemoData,
-        setCurrentStep,
-        nextStep,
-        prevStep,
-        saveDraft,
-        submitOrder,
-        createNewOrder,
-        clearOrder,
-        loadOrder,
-        deleteOrder,
-        updateCustomer,
-        searchCustomers,
-        selectCustomerFromHistory,
-        updateGarmentQuantity,
-        addCustomGarmentCategory,
-        updateMeasurementField,
-        updateCustomMeasurementField,
-        addCustomMeasurementField,
-        toggleMeasurementUnit,
-        setMeasurementUnit,
-        recordNotificationLog,
-        whatsAppModalOrder,
-        whatsAppDefaultTemplate,
-        openWhatsAppModal,
-        closeWhatsAppModal,
-        syncStatus,
-        isSidebarCollapsed,
-        toggleSidebarCollapse,
-        defaultWorkshopUnit,
-        setDefaultWorkshopUnit,
-        abbreviationCodes,
-        updateAbbreviationCode,
-        updateGarmentSpec,
-        addGarmentSpec,
-        removeGarmentSpec,
-        duplicateGarmentSpec,
-        updateBillingItem,
-        addBillingItem,
-        removeBillingItem,
-        updateAdditionalCharges,
-        updateBillingMeta,
-        showToast,
-        syncGarmentSpecsFromQuantities,
-        syncToDatabase,
-        refreshOrders,
-        fetchOrderById,
-        lastSyncedAt,
-        lastSaveError,
-        unsyncedLocalOrders,
-        recoverLocalOrders,
-        checkDbHealth,
-        updateCuttingStatus,
-        updateGarmentCuttingStatus,
-        updateMaterialCheck,
-        markOrderCuttingNoted,
-        saveOrderConversionRecords,
-        updateOrderReferenceImages,
-
-        // Stitching & Tailors
-        tailors,
-        wageEntries,
-        paymentRecords,
-        addTailor,
-        updateTailor,
-        deleteTailor,
-        allocateMultipleGarmentsToTailor,
-        updateGarmentStitchingStatus,
-        recordTailorPayment,
-        getTailorWageSummary,
-
-        // QC, Dispatch & Capacity Overrides
-        updateQCStatus,
-        recordDispatch,
-        recordCapacityOverride,
-        restoreCustomerDatabase,
-        customers,
-        refreshCustomers,
-        registerCustomer,
-        updateCustomerRecord,
-        archiveOrDeleteCustomer,
-        selectRegisteredCustomerForOrder
-      }}
-    >
+    <OrderContext.Provider value={contextValue}>
       {children}
     </OrderContext.Provider>
   );
 };
+
+export const OrderProvider: React.FC<{
+  children: React.ReactNode;
+  isStaffAuthenticated?: boolean;
+}> = ({ children, isStaffAuthenticated = false }) => (
+  <ErpUiProvider isStaffAuthenticated={isStaffAuthenticated}>
+    <OrderProviderInner isStaffAuthenticated={isStaffAuthenticated}>
+      {children}
+    </OrderProviderInner>
+  </ErpUiProvider>
+);
+
+export { useErpUi };
 
 export const useOrder = () => {
   const context = useContext(OrderContext);

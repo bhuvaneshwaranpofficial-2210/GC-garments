@@ -148,13 +148,13 @@ export const PublicAddressForm: React.FC<PublicAddressFormProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E3DBD0]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#E8E4DC]">
         <div>
-          <h2 className="font-luxury-serif text-2xl font-bold text-[#292625] flex items-center gap-2">
-            <MapPin className="w-5 h-5 text-[#571B2A]" />
+          <h2 className="font-luxury-serif text-2xl font-bold text-[#242424] flex items-center gap-2">
+            <MapPin className="w-5 h-5 text-[#171717]" />
             <span>Delivery Address</span>
           </h2>
-          <p className="text-xs text-[#625C57] mt-1">
+          <p className="text-xs text-[#777777] mt-1">
             A complete delivery address is required for all e-commerce orders. Fields marked * are mandatory.
           </p>
         </div>
@@ -162,7 +162,7 @@ export const PublicAddressForm: React.FC<PublicAddressFormProps> = ({
           <button
             type="button"
             onClick={handleAddNew}
-            className="text-xs font-bold px-3.5 py-2 rounded-full border border-[#E3DBD0] hover:border-[#571B2A] text-[#292625] flex items-center gap-1 self-start cursor-pointer"
+            className="text-xs font-bold px-3.5 py-2 rounded-[6px] border border-[#E8E4DC] hover:border-[#171717] text-[#242424] flex items-center gap-1 self-start cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Use New Address</span>
@@ -173,7 +173,7 @@ export const PublicAddressForm: React.FC<PublicAddressFormProps> = ({
       {/* Saved Addresses Quick-Pick */}
       {savedOptions.length > 0 && (
         <div className="space-y-2">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#625C57]">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#777777]">
             Saved Addresses
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -182,10 +182,10 @@ export const PublicAddressForm: React.FC<PublicAddressFormProps> = ({
                 key={idx}
                 type="button"
                 onClick={() => onChange({ ...opt.address, saveToAccount: true })}
-                className="text-left p-3 rounded-xl border border-[#E3DBD0] hover:border-[#571B2A] bg-[#F8F5EF] transition-colors cursor-pointer"
+                className="text-left p-3 rounded-[8px] border border-[#E8E4DC] hover:border-[#171717] bg-[#F7F5EF] transition-colors cursor-pointer"
               >
-                <p className="text-xs font-bold text-[#292625] truncate">{opt.label}</p>
-                <p className="text-[11px] text-[#625C57] truncate mt-0.5">
+                <p className="text-xs font-bold text-[#242424] truncate">{opt.label}</p>
+                <p className="text-[11px] text-[#777777] truncate mt-0.5">
                   {formatPublicAddressLine(opt.address)}
                 </p>
               </button>
@@ -197,8 +197,8 @@ export const PublicAddressForm: React.FC<PublicAddressFormProps> = ({
       {/* Address Form Fields */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
-          <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">
-            Full Name <span className="text-[#571B2A]">*</span>
+          <label className="block text-xs font-bold uppercase text-[#777777] mb-1">
+            Full Name <span className="text-[#171717]">*</span>
           </label>
           <input
             type="text"
@@ -206,16 +206,16 @@ export const PublicAddressForm: React.FC<PublicAddressFormProps> = ({
             onBlur={() => markTouched('fullName')}
             onChange={(e) => onChange({ ...value, fullName: e.target.value })}
             placeholder="Recipient full name"
-            className={`w-full px-4 py-2.5 rounded-xl border text-sm ${
-              showErr('fullName') ? 'border-red-400 bg-[#F8F5EF]/30' : 'border-[#E3DBD0]'
+            className={`w-full px-4 py-2.5 rounded-[6px] border text-sm ${
+              showErr('fullName') ? 'border-red-400 bg-[#F7F5EF]/30' : 'border-[#E8E4DC]'
             }`}
           />
           {showErr('fullName') && <p className="text-xs text-red-600 mt-1">{errors.fullName}</p>}
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">
-            Mobile Number <span className="text-[#571B2A]">*</span>
+          <label className="block text-xs font-bold uppercase text-[#777777] mb-1">
+            Mobile Number <span className="text-[#171717]">*</span>
           </label>
           <input
             type="tel"
@@ -224,15 +224,15 @@ export const PublicAddressForm: React.FC<PublicAddressFormProps> = ({
             onBlur={() => markTouched('mobileNumber')}
             onChange={(e) => onChange({ ...value, mobileNumber: e.target.value })}
             placeholder="10-digit mobile number"
-            className={`w-full px-4 py-2.5 rounded-xl border text-sm ${
-              showErr('mobileNumber') ? 'border-red-400 bg-[#F8F5EF]/30' : 'border-[#E3DBD0]'
+            className={`w-full px-4 py-2.5 rounded-[6px] border text-sm ${
+              showErr('mobileNumber') ? 'border-red-400 bg-[#F7F5EF]/30' : 'border-[#E8E4DC]'
             }`}
           />
           {showErr('mobileNumber') && <p className="text-xs text-red-600 mt-1">{errors.mobileNumber}</p>}
         </div>
 
         <div className="sm:col-span-2">
-          <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">
+          <label className="block text-xs font-bold uppercase text-[#777777] mb-1">
             Email Address (Optional)
           </label>
           <input
@@ -241,16 +241,16 @@ export const PublicAddressForm: React.FC<PublicAddressFormProps> = ({
             onBlur={() => markTouched('email')}
             onChange={(e) => onChange({ ...value, email: e.target.value })}
             placeholder="you@example.com"
-            className={`w-full px-4 py-2.5 rounded-xl border text-sm ${
-              showErr('email') ? 'border-red-400 bg-[#F8F5EF]/30' : 'border-[#E3DBD0]'
+            className={`w-full px-4 py-2.5 rounded-[6px] border text-sm ${
+              showErr('email') ? 'border-red-400 bg-[#F7F5EF]/30' : 'border-[#E8E4DC]'
             }`}
           />
           {showErr('email') && <p className="text-xs text-red-600 mt-1">{errors.email}</p>}
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">
-            Door / Flat / Building Number <span className="text-[#571B2A]">*</span>
+          <label className="block text-xs font-bold uppercase text-[#777777] mb-1">
+            Door / Flat / Building Number <span className="text-[#171717]">*</span>
           </label>
           <input
             type="text"
@@ -258,16 +258,16 @@ export const PublicAddressForm: React.FC<PublicAddressFormProps> = ({
             onBlur={() => markTouched('doorNo')}
             onChange={(e) => onChange({ ...value, doorNo: e.target.value })}
             placeholder="e.g. No. 14, Flat 2B"
-            className={`w-full px-4 py-2.5 rounded-xl border text-sm ${
-              showErr('doorNo') ? 'border-red-400 bg-[#F8F5EF]/30' : 'border-[#E3DBD0]'
+            className={`w-full px-4 py-2.5 rounded-[6px] border text-sm ${
+              showErr('doorNo') ? 'border-red-400 bg-[#F7F5EF]/30' : 'border-[#E8E4DC]'
             }`}
           />
           {showErr('doorNo') && <p className="text-xs text-red-600 mt-1">{errors.doorNo}</p>}
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">
-            Street / Area <span className="text-[#571B2A]">*</span>
+          <label className="block text-xs font-bold uppercase text-[#777777] mb-1">
+            Street / Area <span className="text-[#171717]">*</span>
           </label>
           <input
             type="text"
@@ -275,15 +275,15 @@ export const PublicAddressForm: React.FC<PublicAddressFormProps> = ({
             onBlur={() => markTouched('streetArea')}
             onChange={(e) => onChange({ ...value, streetArea: e.target.value })}
             placeholder="Street name & locality"
-            className={`w-full px-4 py-2.5 rounded-xl border text-sm ${
-              showErr('streetArea') ? 'border-red-400 bg-[#F8F5EF]/30' : 'border-[#E3DBD0]'
+            className={`w-full px-4 py-2.5 rounded-[6px] border text-sm ${
+              showErr('streetArea') ? 'border-red-400 bg-[#F7F5EF]/30' : 'border-[#E8E4DC]'
             }`}
           />
           {showErr('streetArea') && <p className="text-xs text-red-600 mt-1">{errors.streetArea}</p>}
         </div>
 
         <div className="sm:col-span-2">
-          <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">
+          <label className="block text-xs font-bold uppercase text-[#777777] mb-1">
             Landmark (Optional)
           </label>
           <input
@@ -291,13 +291,13 @@ export const PublicAddressForm: React.FC<PublicAddressFormProps> = ({
             value={value.landmark}
             onChange={(e) => onChange({ ...value, landmark: e.target.value })}
             placeholder="Near temple, school, or main junction"
-            className="w-full px-4 py-2.5 rounded-xl border border-[#E3DBD0] text-sm"
+            className="w-full px-4 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">
-            City / Town <span className="text-[#571B2A]">*</span>
+          <label className="block text-xs font-bold uppercase text-[#777777] mb-1">
+            City / Town <span className="text-[#171717]">*</span>
           </label>
           <input
             type="text"
@@ -305,16 +305,16 @@ export const PublicAddressForm: React.FC<PublicAddressFormProps> = ({
             onBlur={() => markTouched('city')}
             onChange={(e) => onChange({ ...value, city: e.target.value })}
             placeholder="City or town"
-            className={`w-full px-4 py-2.5 rounded-xl border text-sm ${
-              showErr('city') ? 'border-red-400 bg-[#F8F5EF]/30' : 'border-[#E3DBD0]'
+            className={`w-full px-4 py-2.5 rounded-[6px] border text-sm ${
+              showErr('city') ? 'border-red-400 bg-[#F7F5EF]/30' : 'border-[#E8E4DC]'
             }`}
           />
           {showErr('city') && <p className="text-xs text-red-600 mt-1">{errors.city}</p>}
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">
-            District <span className="text-[#571B2A]">*</span>
+          <label className="block text-xs font-bold uppercase text-[#777777] mb-1">
+            District <span className="text-[#171717]">*</span>
           </label>
           <input
             type="text"
@@ -322,16 +322,16 @@ export const PublicAddressForm: React.FC<PublicAddressFormProps> = ({
             onBlur={() => markTouched('district')}
             onChange={(e) => onChange({ ...value, district: e.target.value })}
             placeholder="District"
-            className={`w-full px-4 py-2.5 rounded-xl border text-sm ${
-              showErr('district') ? 'border-red-400 bg-[#F8F5EF]/30' : 'border-[#E3DBD0]'
+            className={`w-full px-4 py-2.5 rounded-[6px] border text-sm ${
+              showErr('district') ? 'border-red-400 bg-[#F7F5EF]/30' : 'border-[#E8E4DC]'
             }`}
           />
           {showErr('district') && <p className="text-xs text-red-600 mt-1">{errors.district}</p>}
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">
-            State <span className="text-[#571B2A]">*</span>
+          <label className="block text-xs font-bold uppercase text-[#777777] mb-1">
+            State <span className="text-[#171717]">*</span>
           </label>
           <input
             type="text"
@@ -339,16 +339,16 @@ export const PublicAddressForm: React.FC<PublicAddressFormProps> = ({
             onBlur={() => markTouched('state')}
             onChange={(e) => onChange({ ...value, state: e.target.value })}
             placeholder="State"
-            className={`w-full px-4 py-2.5 rounded-xl border text-sm ${
-              showErr('state') ? 'border-red-400 bg-[#F8F5EF]/30' : 'border-[#E3DBD0]'
+            className={`w-full px-4 py-2.5 rounded-[6px] border text-sm ${
+              showErr('state') ? 'border-red-400 bg-[#F7F5EF]/30' : 'border-[#E8E4DC]'
             }`}
           />
           {showErr('state') && <p className="text-xs text-red-600 mt-1">{errors.state}</p>}
         </div>
 
         <div>
-          <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">
-            PIN Code <span className="text-[#571B2A]">*</span>
+          <label className="block text-xs font-bold uppercase text-[#777777] mb-1">
+            PIN Code <span className="text-[#171717]">*</span>
           </label>
           <input
             type="text"
@@ -358,16 +358,16 @@ export const PublicAddressForm: React.FC<PublicAddressFormProps> = ({
             onBlur={() => markTouched('pinCode')}
             onChange={(e) => onChange({ ...value, pinCode: e.target.value.replace(/\D/g, '').slice(0, 6) })}
             placeholder="6-digit PIN Code"
-            className={`w-full px-4 py-2.5 rounded-xl border text-sm ${
-              showErr('pinCode') ? 'border-red-400 bg-[#F8F5EF]/30' : 'border-[#E3DBD0]'
+            className={`w-full px-4 py-2.5 rounded-[6px] border text-sm ${
+              showErr('pinCode') ? 'border-red-400 bg-[#F7F5EF]/30' : 'border-[#E8E4DC]'
             }`}
           />
           {showErr('pinCode') && <p className="text-xs text-red-600 mt-1">{errors.pinCode}</p>}
         </div>
 
         <div className="sm:col-span-2">
-          <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">
-            Country <span className="text-[#571B2A]">*</span>
+          <label className="block text-xs font-bold uppercase text-[#777777] mb-1">
+            Country <span className="text-[#171717]">*</span>
           </label>
           <input
             type="text"
@@ -375,41 +375,41 @@ export const PublicAddressForm: React.FC<PublicAddressFormProps> = ({
             onBlur={() => markTouched('country')}
             onChange={(e) => onChange({ ...value, country: e.target.value })}
             placeholder="Country"
-            className={`w-full px-4 py-2.5 rounded-xl border text-sm ${
-              showErr('country') ? 'border-red-400 bg-[#F8F5EF]/30' : 'border-[#E3DBD0]'
+            className={`w-full px-4 py-2.5 rounded-[6px] border text-sm ${
+              showErr('country') ? 'border-red-400 bg-[#F7F5EF]/30' : 'border-[#E8E4DC]'
             }`}
           />
           {showErr('country') && <p className="text-xs text-red-600 mt-1">{errors.country}</p>}
         </div>
       </div>
 
-      <label className="flex items-center gap-2.5 text-xs font-semibold text-[#292625] cursor-pointer">
+      <label className="flex items-center gap-2.5 text-xs font-semibold text-[#242424] cursor-pointer">
         <input
           type="checkbox"
           checked={Boolean(value.saveToAccount)}
           onChange={(e) => onChange({ ...value, saveToAccount: e.target.checked })}
-          className="w-4 h-4 accent-[#571B2A]"
+          className="w-4 h-4 accent-[#171717]"
         />
         <span>Save this delivery address for future orders</span>
       </label>
 
       {isValid ? (
-        <div className="p-3.5 rounded-xl bg-[#F8F5EF] border border-[#B99A67] text-[#571B2A] text-xs font-medium flex items-center gap-2">
+        <div className="p-3.5 rounded-[8px] bg-[#F7F5EF] border border-[#C8B88A] text-[#171717] text-xs font-medium flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
           <span>Delivery address verified: {formatPublicAddressLine(value)}</span>
         </div>
       ) : attempted ? (
-        <div className="p-3.5 rounded-xl bg-[#F8F5EF] border border-[#571B2A] text-red-800 text-xs font-medium flex items-center gap-2">
+        <div className="p-3.5 rounded-[8px] bg-[#F7F5EF] border border-[#171717] text-red-800 text-xs font-medium flex items-center gap-2">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>Please complete all mandatory delivery address fields before proceeding.</span>
         </div>
       ) : null}
 
-      <div className="pt-4 flex justify-between border-t border-[#E3DBD0]">
+      <div className="pt-4 flex justify-between border-t border-[#E8E4DC]">
         <button
           type="button"
           onClick={onBack}
-          className="px-5 py-2.5 rounded-full border border-[#E3DBD0] text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
+          className="px-5 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm font-semibold flex items-center gap-1.5 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back</span>
@@ -418,7 +418,7 @@ export const PublicAddressForm: React.FC<PublicAddressFormProps> = ({
           type="button"
           disabled={!isValid}
           onClick={handleContinue}
-          className="px-6 py-2.5 rounded-full bg-[#571B2A] hover:bg-[#651515] disabled:opacity-45 disabled:cursor-not-allowed text-white text-sm font-semibold flex items-center gap-2 cursor-pointer"
+          className="px-6 py-2.5 rounded-[6px] bg-[#171717] hover:bg-[#0D0D0D] disabled:opacity-45 disabled:cursor-not-allowed text-white text-sm font-semibold flex items-center gap-2 cursor-pointer"
         >
           <span>{nextLabel}</span>
           <ArrowRight className="w-4 h-4" />

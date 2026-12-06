@@ -269,6 +269,9 @@ export interface BillingDetails {
   items: BillingLineItem[];
   additionalCharges: AdditionalCharges;
   subtotal: number;
+  gstPercent?: number;
+  gstAmount?: number;
+  transactionRef?: string;
   grandTotal: number;
   advanceAmount: number;
   amountPaid: number;
@@ -360,9 +363,12 @@ export interface OrderReferenceImage {
   uploadedBy?: string;
 }
 
+export type CuttingOrderType = 'BLOUSE' | 'KURTHI';
+
 export interface Order {
   id: string; // Unique order reference e.g. GG-2025-0842
   serialNumber: string; // SR-094
+  cuttingOrderType?: CuttingOrderType | null;
   status: OrderStatus;
   orderStatus?: OrderLifecycleStatus;
   productionStatus?: ProductionLifecycleStatus;

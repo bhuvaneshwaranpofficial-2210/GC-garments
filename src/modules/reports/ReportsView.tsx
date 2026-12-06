@@ -1,40 +1,80 @@
 import React, { useState } from 'react';
 import { useOrder } from '../../context/OrderContext';
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
-import { 
-  BarChart3, 
-  TrendingUp, 
-  Download, 
-  Printer, 
-  IndianRupee, 
-  Scissors, 
-  Users, 
-  ShieldCheck, 
-  Package,
-  Calendar,
-  Clock,
-  CheckCircle2
+import { getOrderPipelineBucket, isOrderDelivered } from '../../utils/pipelineStage';
+import {
+  BarChart3,
+  Download,
+  Printer,
+  Scissors,
+  Users,
+  ShieldCheck,
+  CheckCircle2,
+  FileSpreadsheet,
 } from 'lucide-react';
 
 export const ReportsView: React.FC = () => {
-  const { savedOrders, tailors } = useOrder();
-  const [reportType, setReportType] = useState<'OVERVIEW' | 'FINANCIAL' | 'PRODUCTION' | 'TAILORS'>('OVERVIEW');
+  const { savedOrders, showToast } = useOrder();
+  const [period, setPeriod] = useState<'ALL' | 'TODAY' | 'YESTERDAY' | 'THIS_WEEK' | 'PREVIOUS_WEEK' | 'THIS_MONTH' | 'PREVIOUS_MONTH' | 'THIS_QUARTER' | 'THIS_YEAR'>('THIS_MONTH');
+  const [downloadingExcel, setDownloadingExcel] = useState(false);
 
-  // Compute key totals
-  const totalOrders = savedOrders.length;
-  const totalBilled = savedOrders.reduce((sum, o) => sum + (o.billing?.grandTotal || 0), 0);
-  const totalAdvance = savedOrders.reduce((sum, o) => sum + (o.billing?.advanceAmount || 0), 0);
-  const totalBalance = savedOrders.reduce((sum, o) => sum + (o.billing?.balanceAmount || 0), 0);
+  const now = new Date();
+  const todayStr = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const yesterdayStr = new Date(now.getTime() - 86400000).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const daysAgo = (n: number) => new Date(now.getTime() - n * 86400000);
 
-  const completedOrders = savedOrders.filter(o => o.status === 'COMPLETED' || o.status === 'DELIVERED').length;
-  const inCuttingOrders = savedOrders.filter(o => o.status === 'IN_CUTTING' || o.status === 'READY_FOR_CUTTING').length;
-  const inStitchingOrders = savedOrders.filter(o => o.status === 'IN_STITCHING').length;
-  const inQcOrders = savedOrders.filter(o => o.status === 'READY_FOR_QC' || o.status === 'IN_QC').length;
+  const filterByPeriod = (orders: typeof savedOrders, p: typeof period) => {
+    if (p === 'ALL') return orders;
+    return orders.filter((o) => {
+      const d = String(o.billing?.orderDate || o.customer?.date || '').slice(0, 10);
+      if (!d) return false;
+      if (p === 'TODAY') return d === todayStr;
+      if (p === 'YESTERDAY') return d === yesterdayStr;
+      if (p === 'THIS_YEAR') return d.startsWith(todayStr.slice(0, 4));
+      if (p === 'THIS_MONTH') return d.startsWith(todayStr.slice(0, 7));
+      if (p === 'PREVIOUS_MONTH') {
+        const prev = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        return d.startsWith(prev.toISOString().slice(0, 7));
+      }
+      const dt = new Date(d + 'T00:00:00');
+      if (Number.isNaN(dt.getTime())) return false;
+      if (p === 'THIS_WEEK') return dt >= daysAgo(7);
+      if (p === 'PREVIOUS_WEEK') return dt >= daysAgo(14) && dt < daysAgo(7);
+      return true;
+    });
+  };
 
-  // Export report to CSV
+  const scopedOrders = filterByPeriod(savedOrders, period);
+
+  const calcGrowth = (curr: number, prev: number): string => {
+    if (prev === 0) return curr === 0 ? '0%' : 'N/A (0 prev)';
+    const pct = ((curr - prev) / prev) * 100;
+    return `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
+  };
+
+  const todayCount = filterByPeriod(savedOrders, 'TODAY').length;
+  const yestCount = filterByPeriod(savedOrders, 'YESTERDAY').length;
+  const weekRev = filterByPeriod(savedOrders, 'THIS_WEEK').reduce((s, o) => s + (o.billing?.grandTotal || 0), 0);
+  const prevWeekRev = filterByPeriod(savedOrders, 'PREVIOUS_WEEK').reduce((s, o) => s + (o.billing?.grandTotal || 0), 0);
+  const monthRev = filterByPeriod(savedOrders, 'THIS_MONTH').reduce((s, o) => s + (o.billing?.grandTotal || 0), 0);
+  const prevMonthRev = filterByPeriod(savedOrders, 'PREVIOUS_MONTH').reduce((s, o) => s + (o.billing?.grandTotal || 0), 0);
+
+  const totalOrders = scopedOrders.length;
+  const totalBilled = scopedOrders.reduce((sum, o) => sum + (o.billing?.grandTotal || 0), 0);
+  const totalAdvance = scopedOrders.reduce((sum, o) => sum + (o.billing?.amountPaid ?? o.billing?.advanceAmount ?? 0), 0);
+  const totalBalance = scopedOrders.reduce((sum, o) => sum + (o.billing?.balanceAmount || 0), 0);
+
+  const completedOrders = scopedOrders.filter(o => {
+    const bucket = getOrderPipelineBucket(o);
+    return bucket === 'DISPATCH' || bucket === 'DELIVERED' || o.status === 'COMPLETED' || isOrderDelivered(o);
+  }).length;
+  const inCuttingOrders = scopedOrders.filter(o => getOrderPipelineBucket(o) === 'CUTTING').length;
+  const inStitchingOrders = scopedOrders.filter(o => getOrderPipelineBucket(o) === 'STITCHING').length;
+  const inQcOrders = scopedOrders.filter(o => getOrderPipelineBucket(o) === 'QC').length;
+
   const handleExportCSV = () => {
-    const headers = ['Order ID', 'Serial No', 'Customer Name', 'Phone', 'Order Date', 'Due Date', 'Priority', 'Status', 'Grand Total', 'Advance', 'Balance'];
-    const rows = savedOrders.map(o => [
+    const headers = ['Order ID', 'Serial No', 'Customer Name', 'Phone', 'Order Date', 'Due Date', 'Priority', 'Status', 'Grand Total', 'Paid', 'Balance'];
+    const rows = scopedOrders.map(o => [
       o.id,
       o.serialNumber,
       `"${o.customer.customerName}"`,
@@ -44,8 +84,8 @@ export const ReportsView: React.FC = () => {
       o.billing.priority,
       o.status,
       o.billing.grandTotal,
-      o.billing.advanceAmount,
-      o.billing.balanceAmount
+      o.billing.amountPaid ?? o.billing.advanceAmount,
+      o.billing.balanceAmount,
     ]);
 
     const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
@@ -58,26 +98,55 @@ export const ReportsView: React.FC = () => {
     document.body.removeChild(link);
   };
 
+  const handleExportExcel = async () => {
+    setDownloadingExcel(true);
+    try {
+      const token = localStorage.getItem('giriraj_staff_token');
+      const apiPeriod = period === 'ALL' ? 'THIS_YEAR' : period;
+      const res = await fetch(`/api/erp/reports/excel?period=${encodeURIComponent(apiPeriod)}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include',
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        showToast(err.error || `Excel export denied (${res.status})`, 'warning');
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `GCG_Business_Report_${apiPeriod}_${todayStr}.xlsx`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded 8-sheet Excel workbook (.xlsx)', 'success');
+    } catch {
+      showToast('Failed to generate multi-sheet Excel report', 'warning');
+    } finally {
+      setDownloadingExcel(false);
+    }
+  };
+
   return (
-    <div className="w-full flex flex-col gap-6 p-4 sm:p-6 lg:p-8">
-      
-      {/* Top Banner */}
-      <div className="bg-[#70416F] text-white rounded-2xl p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="w-full flex flex-col gap-6 px-4 sm:px-6 lg:px-8 py-5 sm:py-6 max-w-[1600px] mx-auto">
+      <div className="bg-white text-[#0F172A] rounded-[10px] p-5 border border-[#E2E8F0] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-xl bg-white text-[#70416F] flex items-center justify-center font-black shadow-lg">
-            <BarChart3 className="w-7 h-7 stroke-[2.5]" />
+          <div className="w-11 h-11 rounded-[8px] bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+            <BarChart3 className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
-                Operations & Financial Audit Reports
+            <div className="flex items-center gap-2 flex-wrap">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#0F172A]">
+                Operations &amp; Financial Audit Reports
               </h1>
-              <span className="bg-[#70416F] text-[#99F2E8] text-xs font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">
-                Live Audit
+              <span className="bg-[#F8FAFC] text-[#0F172A] text-[11px] font-semibold px-2.5 py-0.5 rounded-[6px] uppercase tracking-wider border border-[#E2E8F0]">
+                8-Sheet XLSX Ready
               </span>
             </div>
-            <p className="text-sm text-slate-300 font-semibold mt-0.5">
-              Production pipeline velocity, cashflow ledger, tailor piece-rate metrics, and delivery performance
+            <p className="text-sm text-[#64748B] mt-0.5">
+              Production pipeline velocity, multi-sheet Excel export, CSV register, and print audit
             </p>
           </div>
         </div>
@@ -85,8 +154,18 @@ export const ReportsView: React.FC = () => {
         <div className="flex items-center gap-2.5 flex-wrap">
           <button
             type="button"
+            onClick={handleExportExcel}
+            disabled={downloadingExcel}
+            className="h-10 px-4 rounded-[8px] bg-[#16A34A] hover:bg-[#15803D] text-white font-semibold text-sm inline-flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-60 shadow-2xs"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>{downloadingExcel ? 'Building XLSX...' : 'Export 8-Sheet Excel (.xlsx)'}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleExportCSV}
-            className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm flex items-center gap-2 border border-white/20 transition-all cursor-pointer"
+            className="min-h-[42px] px-4 rounded-[8px] bg-[#1E293B] hover:bg-slate-700 text-white font-bold text-sm flex items-center gap-2 border border-slate-600 transition-colors cursor-pointer"
           >
             <Download className="w-4 h-4" />
             <span>Export CSV</span>
@@ -95,7 +174,7 @@ export const ReportsView: React.FC = () => {
           <button
             type="button"
             onClick={() => window.print()}
-            className="px-4 py-2.5 rounded-xl bg-[#70416F] hover:bg-[#0E605A] text-white font-black text-sm flex items-center gap-2 shadow-md transition-all cursor-pointer"
+            className="min-h-[42px] px-4 rounded-[8px] bg-white hover:bg-[#F8FAFC] text-[#0F172A] font-bold text-sm flex items-center gap-2 transition-colors cursor-pointer"
           >
             <Printer className="w-4 h-4" />
             <span>Print Report</span>
@@ -103,86 +182,133 @@ export const ReportsView: React.FC = () => {
         </div>
       </div>
 
+      {/* Period Filter & Growth Comparisons */}
+      <div className="bg-white p-4 rounded-[10px] border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5">
+          {([
+            ['ALL', 'All Time'],
+            ['TODAY', 'Today'],
+            ['YESTERDAY', 'Yesterday'],
+            ['THIS_WEEK', 'This Week'],
+            ['PREVIOUS_WEEK', 'Prev Week'],
+            ['THIS_MONTH', 'This Month'],
+            ['PREVIOUS_MONTH', 'Prev Month'],
+            ['THIS_QUARTER', 'This Quarter'],
+            ['THIS_YEAR', 'This Year'],
+          ] as const).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setPeriod(key)}
+              className={`h-9 px-3 rounded-[8px] text-xs font-bold cursor-pointer ${
+                period === key ? 'bg-[#0F172A] text-white' : 'bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-4 text-xs text-[#475569]">
+          <span>Daily Orders: <strong className="text-[#0F172A]">{todayCount} vs {yestCount} ({calcGrowth(todayCount, yestCount)})</strong></span>
+          <span>Weekly Rev: <strong className="text-[#0F172A]">₹{weekRev.toLocaleString('en-IN')} ({calcGrowth(weekRev, prevWeekRev)})</strong></span>
+          <span>Monthly Rev: <strong className="text-[#0F172A]">₹{monthRev.toLocaleString('en-IN')} ({calcGrowth(monthRev, prevMonthRev)})</strong></span>
+        </div>
+      </div>
+
+      {/* 8-Sheet Workbook Directory */}
+      <div className="bg-white p-4 rounded-[10px] border border-[#E2E8F0] flex flex-wrap items-center gap-2 text-xs">
+        <span className="font-bold uppercase text-[#475569] mr-1">Excel Workbook Worksheets:</span>
+        {[
+          '1. Order Summary',
+          '2. Revenue',
+          '3. Collections',
+          '4. Expenses',
+          '5. Outstanding Payments',
+          '6. Branch Performance',
+          '7. Customer Analytics',
+          '8. Production Performance',
+        ].map((ws) => (
+          <span key={ws} className="px-2.5 py-1 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] font-semibold text-[#0F172A]">
+            {ws}
+          </span>
+        ))}
+      </div>
+
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-2xl border border-[#E8DFEA] shadow-sm flex flex-col gap-1">
-          <span className="text-xs font-black uppercase text-[#77717D] tracking-wider">Total Orders</span>
-          <strong className="text-3xl font-black text-[#70416F]">{totalOrders}</strong>
-          <span className="text-xs text-[#77717D] font-semibold">{completedOrders} Delivered</span>
+        <div className="bg-white p-5 rounded-[10px] border border-[#E2E8F0] flex flex-col gap-1">
+          <span className="text-xs font-bold uppercase text-[#475569]">Total Orders</span>
+          <strong className="text-3xl font-black text-[#0F172A]">{totalOrders}</strong>
+          <span className="text-xs text-[#475569] font-semibold">{completedOrders} Completed / Delivered</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-[#E8DFEA] shadow-sm flex flex-col gap-1">
-          <span className="text-xs font-black uppercase text-[#77717D] tracking-wider">Gross Billed</span>
-          <strong className="text-3xl font-black text-[#70416F]">₹{totalBilled.toLocaleString('en-IN')}</strong>
-          <span className="text-xs text-[#77717D] font-semibold">Stitching & Add-ons</span>
+        <div className="bg-white p-5 rounded-[10px] border border-[#E2E8F0] flex flex-col gap-1">
+          <span className="text-xs font-bold uppercase text-[#475569]">Gross Billed</span>
+          <strong className="text-3xl font-black text-[#0F172A]">₹{totalBilled.toLocaleString('en-IN')}</strong>
+          <span className="text-xs text-[#475569] font-semibold">Period Eligible Value</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-[#E8DFEA] shadow-sm flex flex-col gap-1">
-          <span className="text-xs font-black uppercase text-[#77717D] tracking-wider">Advance Collected</span>
-          <strong className="text-3xl font-black text-[#16834A]">₹{totalAdvance.toLocaleString('en-IN')}</strong>
-          <span className="text-xs text-[#77717D] font-semibold">Cash & UPI</span>
+        <div className="bg-white p-5 rounded-[10px] border border-[#E2E8F0] flex flex-col gap-1">
+          <span className="text-xs font-bold uppercase text-[#475569]">Amount Collected</span>
+          <strong className="text-3xl font-black text-emerald-700">₹{totalAdvance.toLocaleString('en-IN')}</strong>
+          <span className="text-xs text-[#475569] font-semibold">Verified Payments</span>
         </div>
 
-        <div className="bg-white p-5 rounded-2xl border border-[#E8DFEA] shadow-sm flex flex-col gap-1">
-          <span className="text-xs font-black uppercase text-[#77717D] tracking-wider">Outstanding Balance</span>
-          <strong className="text-3xl font-black text-amber-600">₹{totalBalance.toLocaleString('en-IN')}</strong>
-          <span className="text-xs text-[#77717D] font-semibold">Payable on delivery</span>
+        <div className="bg-white p-5 rounded-[10px] border border-[#E2E8F0] flex flex-col gap-1">
+          <span className="text-xs font-bold uppercase text-[#475569]">Outstanding Balance</span>
+          <strong className="text-3xl font-black text-amber-700">₹{totalBalance.toLocaleString('en-IN')}</strong>
+          <span className="text-xs text-[#475569] font-semibold">Pending Collection</span>
         </div>
       </div>
 
       {/* Pipeline Status Breakdown */}
-      <div className="bg-white rounded-2xl border border-[#E8DFEA] p-6 shadow-sm flex flex-col gap-4">
-        <h3 className="text-xl font-black text-[#70416F] border-b border-[#E8DFEA] pb-3">
+      <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-6 flex flex-col gap-4">
+        <h3 className="text-lg font-black text-[#0F172A] border-b border-[#E2E8F0] pb-3">
           Departmental Production Pipeline Status
         </h3>
-
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <div className="bg-[#F5F1F7] border border-blue-200 p-4 rounded-xl flex items-center justify-between">
+          <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 rounded-[10px] flex items-center justify-between">
             <div>
-              <span className="text-xs font-black uppercase text-[#70416F]">1. Cutting Queue</span>
-              <div className="text-2xl font-black text-blue-900 mt-1">{inCuttingOrders}</div>
+              <span className="text-xs font-bold uppercase text-[#475569]">1. Cutting Queue</span>
+              <div className="text-2xl font-black text-[#0F172A] mt-1">{inCuttingOrders}</div>
             </div>
-            <Scissors className="w-8 h-8 text-blue-400" />
+            <Scissors className="w-7 h-7 text-[#475569]" />
           </div>
-
-          <div className="bg-teal-50 border border-teal-200 p-4 rounded-xl flex items-center justify-between">
+          <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 rounded-[10px] flex items-center justify-between">
             <div>
-              <span className="text-xs font-black uppercase text-teal-700">2. Stitching Active</span>
-              <div className="text-2xl font-black text-teal-900 mt-1">{inStitchingOrders}</div>
+              <span className="text-xs font-bold uppercase text-[#475569]">2. Stitching Active</span>
+              <div className="text-2xl font-black text-[#0F172A] mt-1">{inStitchingOrders}</div>
             </div>
-            <Users className="w-8 h-8 text-teal-400" />
+            <Users className="w-7 h-7 text-[#475569]" />
           </div>
-
-          <div className="bg-[#F5F1F7] border border-[#A78BAF] p-4 rounded-xl flex items-center justify-between">
+          <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 rounded-[10px] flex items-center justify-between">
             <div>
-              <span className="text-xs font-black uppercase text-[#70416F]">3. QC Inspection</span>
-              <div className="text-2xl font-black text-emerald-900 mt-1">{inQcOrders}</div>
+              <span className="text-xs font-bold uppercase text-[#475569]">3. QC Inspection</span>
+              <div className="text-2xl font-black text-[#0F172A] mt-1">{inQcOrders}</div>
             </div>
-            <ShieldCheck className="w-8 h-8 text-emerald-400" />
+            <ShieldCheck className="w-7 h-7 text-[#475569]" />
           </div>
-
-          <div className="bg-[#F5F1F7] border border-purple-200 p-4 rounded-xl flex items-center justify-between">
+          <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-4 rounded-[10px] flex items-center justify-between">
             <div>
-              <span className="text-xs font-black uppercase text-purple-700">4. Completed / Ready</span>
-              <div className="text-2xl font-black text-purple-900 mt-1">{completedOrders}</div>
+              <span className="text-xs font-bold uppercase text-[#475569]">4. Completed / Ready</span>
+              <div className="text-2xl font-black text-[#0F172A] mt-1">{completedOrders}</div>
             </div>
-            <CheckCircle2 className="w-8 h-8 text-purple-400" />
+            <CheckCircle2 className="w-7 h-7 text-[#475569]" />
           </div>
         </div>
       </div>
 
       {/* Orders Ledger Audit Table */}
-      <div className="bg-white rounded-2xl border border-[#E8DFEA] shadow-sm overflow-hidden flex flex-col">
-        <div className="p-5 border-b border-[#E8DFEA] flex items-center justify-between">
-          <h3 className="text-xl font-black text-[#70416F]">Comprehensive Order Register</h3>
-          <span className="text-xs font-bold text-[#77717D]">{savedOrders.length} records</span>
+      <div className="bg-white rounded-[10px] border border-[#E2E8F0] overflow-hidden flex flex-col">
+        <div className="p-5 border-b border-[#E2E8F0] flex items-center justify-between">
+          <h3 className="text-lg font-black text-[#0F172A]">Order Register ({period})</h3>
+          <span className="text-xs font-bold text-[#475569]">{scopedOrders.length} records</span>
         </div>
-
         <div className="overflow-x-auto w-full">
           <table className="w-full text-left text-sm border-collapse min-w-[900px]">
             <thead>
-              <tr className="bg-[#F5F1F7] border-b border-[#E8DFEA] text-xs font-black text-[#77717D] uppercase tracking-wider">
-                <th className="py-3 px-4">Serial & Bill</th>
+              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-bold text-[#475569] uppercase">
+                <th className="py-3 px-4">Order / Bill</th>
                 <th className="py-3 px-4">Customer</th>
                 <th className="py-3 px-4">Phone</th>
                 <th className="py-3 px-4">Due Date</th>
@@ -192,32 +318,27 @@ export const ReportsView: React.FC = () => {
                 <th className="py-3 px-4 text-right">Balance (₹)</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
-              {savedOrders.map(o => (
-                <tr key={o.id} className="hover:bg-[#F5F1F7] transition-colors">
-                  <td className="py-3 px-4 font-mono font-bold text-[#70416F]">{o.id}</td>
-                  <td className="py-3 px-4 font-bold text-[#302936]">{o.customer.customerName}</td>
-                  <td className="py-3 px-4 text-[#77717D]">+91 {o.customer.primaryPhone}</td>
-                  <td className="py-3 px-4 text-red-600 font-bold">{formatDateDDMMYYYY(o.billing.dueDate)}</td>
+            <tbody className="divide-y divide-[#E2E8F0]">
+              {scopedOrders.map(o => (
+                <tr key={o.id} className="hover:bg-[#F8FAFC]">
+                  <td className="py-3 px-4 font-mono font-bold text-[#0F172A]">{o.customer.billNumber || o.id}</td>
+                  <td className="py-3 px-4 font-bold text-[#0F172A]">{o.customer.customerName}</td>
+                  <td className="py-3 px-4 text-[#475569]">+91 {o.customer.primaryPhone}</td>
+                  <td className="py-3 px-4 font-semibold text-[#0F172A]">{formatDateDDMMYYYY(o.billing.dueDate)}</td>
                   <td className="py-3 px-4">
-                    <span className="px-2 py-0.5 rounded text-xs font-bold uppercase bg-slate-100 text-[#302936]">
+                    <span className="px-2 py-0.5 rounded-[8px] text-xs font-bold uppercase bg-slate-100 text-[#0F172A]">
                       {o.billing.priority}
                     </span>
                   </td>
-                  <td className="py-3 px-4">
-                    <span className="text-xs font-black uppercase text-[#70416F]">
-                      {o.status.replace(/_/g, ' ')}
-                    </span>
-                  </td>
-                  <td className="py-3 px-4 text-right font-bold text-[#302936]">₹{o.billing.grandTotal.toLocaleString('en-IN')}</td>
-                  <td className="py-3 px-4 text-right font-black text-amber-600">₹{o.billing.balanceAmount.toLocaleString('en-IN')}</td>
+                  <td className="py-3 px-4 text-xs font-bold uppercase text-[#1E293B]">{o.status.replace(/_/g, ' ')}</td>
+                  <td className="py-3 px-4 text-right font-bold text-[#0F172A]">₹{o.billing.grandTotal.toLocaleString('en-IN')}</td>
+                  <td className="py-3 px-4 text-right font-bold text-amber-700">₹{o.billing.balanceAmount.toLocaleString('en-IN')}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </div>
-
     </div>
   );
 };

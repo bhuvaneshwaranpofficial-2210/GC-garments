@@ -58,7 +58,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             <div
               key={t.id}
               role="status"
-              className={`pointer-events-auto flex items-start gap-2.5 p-3 rounded-xl border shadow-lg ${style.border}`}
+              className={`pointer-events-auto flex items-start gap-2.5 p-3 rounded-[8px] border shadow-lg ${style.border}`}
             >
               {style.icon}
               <div className="flex-1 text-xs">

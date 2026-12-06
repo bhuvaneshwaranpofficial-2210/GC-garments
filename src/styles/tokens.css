@@ -1,0 +1,127 @@
+/* GIRIRAJ CITY GARMENTS — SINGLE AUTHORITATIVE DESIGN TOKEN SOURCE OF TRUTH */
+
+:root {
+  /* 1. Public Storefront & Customer Portal: Modern Luxury Palette */
+  --gcg-black: #171717;
+  --gcg-deep-black: #0D0D0D;
+  --gcg-ivory: #F7F5EF;
+  --gcg-cream: #EEEAE1;
+  --gcg-champagne: #C8B88A;
+  --gcg-white: #FFFFFF;
+  --gcg-text: #242424;
+  --gcg-text-secondary: #777777;
+  --gcg-border: #E8E4DC;
+
+  /* 2. Global Typography (Single Approved Family: EB Garamond) */
+  --font-primary: "EB Garamond", Garamond, "Adobe Garamond Pro", Georgia, serif;
+  --font-heading: "EB Garamond", Garamond, "Adobe Garamond Pro", Georgia, serif;
+  --font-body: "EB Garamond", Garamond, "Adobe Garamond Pro", Georgia, serif;
+  --font-display: "EB Garamond", Garamond, "Adobe Garamond Pro", Georgia, serif;
+  --gcg-font-serif: var(--font-primary);
+  --gcg-font-sans: var(--font-primary);
+  --gcg-max-width: 1480px;
+  --gcg-transition: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* 3. Internal ERP: Slate / Charcoal + Blue Palette */
+  --erp-sidebar: #0F172A;
+  --erp-brand: #1E293B;
+  --erp-secondary-plum: #475569;
+  --erp-accent: #64748B;
+  --erp-bg: #F8FAFC;
+  --erp-selected-bg: #F1F5F9;
+  --erp-light-lilac: #E2E8F0;
+  --erp-surface: #FFFFFF;
+  --erp-text: #0F172A;
+  --erp-text-muted: #64748B;
+  --erp-border: #E2E8F0;
+  --erp-card: #FFFFFF;
+  --erp-primary: #2563EB;
+  --erp-primary-hover: #1D4ED8;
+  --erp-accent-hover: #0F172A;
+  --erp-success: #16A34A;
+  --erp-warning: #D97706;
+  --erp-danger: #DC2626;
+  --erp-info: #2563EB;
+
+  /* ERP Status Indicators */
+  --erp-status-completed: #16A36A;
+  --erp-status-completed-bg: #E8F7EF;
+  --erp-status-pending: #E5A329;
+  --erp-status-pending-bg: #FFF5DD;
+  --erp-status-progress: #4389C8;
+  --erp-status-progress-bg: #EAF2FC;
+  --erp-status-delayed: #EA7835;
+  --erp-status-delayed-bg: #FFF0E6;
+  --erp-status-failed: #D94B4B;
+  --erp-status-failed-bg: #FDECEC;
+  --erp-status-info: #299C9C;
+  --erp-status-info-bg: #E6F6F5;
+
+  /* E-Commerce Admin Workspace Tokens */
+  --commerce-bg: #11131B;
+  --commerce-sidebar: #181B27;
+  --commerce-subnav: #1E2231;
+  --commerce-surface: #222739;
+  --commerce-card: #222739;
+  --commerce-elevated: #2A3044;
+  --commerce-card-hover: #303951;
+  --commerce-input: #191E2D;
+  --commerce-border: #363D53;
+  --commerce-text: #E8EAF2;
+  --commerce-secondary: #C5CCDE;
+  --commerce-muted: #A5ADC0;
+  --commerce-accent: #A78BFA;
+  --commerce-accent-hover: #C4B5FD;
+
+  --accent-purple: #A78BFA;
+  --accent-purple-bg: rgba(167, 139, 250, 0.13);
+  --accent-blue: #60A5FA;
+  --accent-blue-bg: rgba(96, 165, 250, 0.13);
+  --accent-green: #4ADE80;
+  --accent-green-bg: rgba(74, 222, 128, 0.12);
+  --accent-red: #FB7185;
+  --accent-red-bg: rgba(251, 113, 133, 0.12);
+  --accent-orange: #FB923C;
+  --accent-orange-bg: rgba(251, 146, 60, 0.12);
+  --accent-yellow: #FBBF24;
+  --accent-yellow-bg: rgba(251, 191, 36, 0.12);
+  --accent-cyan: #22D3EE;
+  --accent-cyan-bg: rgba(34, 211, 238, 0.12);
+  --accent-gold: #D6B477;
+
+  /* 4. Global Rectangular Geometry & Spacing Scale */
+  --button-radius: 6px;
+  --button-height: 42px;
+  --button-padding-x: 20px;
+  --button-padding-y: 11px;
+
+  --input-radius: 6px;
+  --input-height: 42px;
+  --input-padding-x: 13px;
+  --input-border: #DADDE2;
+
+  --card-radius: 8px;
+  --card-padding: 22px;
+  --card-border: 1px solid #E2E5E9;
+
+  --modal-radius: 8px;
+  --badge-radius: 5px;
+  --icon-btn-radius: 6px;
+
+  /* 4b. Internal ERP Rectangular Geometry Scale */
+  --erp-button-radius: 8px;
+  --erp-input-radius: 8px;
+  --erp-card-radius: 10px;
+  --erp-panel-radius: 12px;
+  --erp-modal-radius: 12px;
+  --erp-badge-radius: 6px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+}

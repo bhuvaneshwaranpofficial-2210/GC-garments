@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Printer, X } from 'lucide-react';
+import QRCode from 'qrcode';
 import { Order, GarmentSpecification } from '../../types/order';
 import { resolveSavedMeasurementValue } from '../../data/longDressMeasurements';
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
@@ -23,6 +24,30 @@ function escapeHtml(value: any): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+export function buildJobQrSvgMarkup(orderId: string): string {
+  try {
+    const origin =
+      typeof window !== 'undefined' && window.location?.origin
+        ? window.location.origin
+        : 'https://girirajcitygarments.com';
+    const targetUrl = `${origin}/staff/job/${encodeURIComponent(String(orderId || '').trim())}`;
+    const qr = QRCode.create(targetUrl, { errorCorrectionLevel: 'M' });
+    const size = qr.modules.size;
+    const data = qr.modules.data;
+    let rects = '';
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        if (data[y * size + x]) {
+          rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="#111111" />`;
+        }
+      }
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 ${size + 2} ${size + 2}" width="44" height="44" shape-rendering="crispEdges" aria-label="Job QR Code" style="display:block;border:1px solid #B99A67;background:#FFFFFF;">${rects}</svg>`;
+  } catch {
+    return '';
+  }
 }
 
 export function formatJobStatusLabel(rawStatus?: string): string {
@@ -166,14 +191,18 @@ export function buildSingleJobCardMarkup(order: Order, item: StitchingJobCardIte
     )
     .join('');
 
+  const qrSvg = buildJobQrSvgMarkup(String(order?.id || ''));
+
   return `
     <section class="job-card" style="${isLast ? 'page-break-after:auto;' : 'page-break-after:always;'}">
       <div>
-        <!-- HEADER -->
-        <header style="text-align:center;border-bottom:1.5px solid #571B2A;padding-bottom:3px;margin-bottom:5px;">
-          <div style="font-size:11pt;font-weight:800;letter-spacing:0.6px;color:#571B2A;line-height:1.15;">GIRIRAJ CITY GARMENTS</div>
-          <div style="font-size:8.5pt;font-weight:700;letter-spacing:1.2px;color:#111111;margin-top:1px;">STITCHING JOB CARD</div>
-          <div style="height:1px;background:#B99A67;margin-top:3px;"></div>
+        <!-- HEADER WITH COMPACT QR -->
+        <header style="display:flex;align-items:center;justify-content:space-between;gap:6px;border-bottom:1.5px solid #571B2A;padding-bottom:3px;margin-bottom:5px;">
+          <div style="text-align:left;flex:1;">
+            <div style="font-size:10.5pt;font-weight:800;letter-spacing:0.5px;color:#571B2A;line-height:1.15;">GIRIRAJ CITY GARMENTS</div>
+            <div style="font-size:8pt;font-weight:700;letter-spacing:1px;color:#111111;margin-top:1px;">STITCHING JOB CARD</div>
+          </div>
+          ${qrSvg ? `<div style="flex-shrink:0;" title="Scan for Staff Job Action">${qrSvg}</div>` : ''}
         </header>
 
         <!-- ORDER INFORMATION (R.NO strictly directly ABOVE DUE DATE) -->
@@ -280,7 +309,7 @@ export function buildStitchingJobCardDocumentHTML(order: Order, garmentIndex?: n
       padding: 0;
       width: 4in;
       background: #FFFFFF;
-      font-family: 'DM Sans', Arial, Helvetica, sans-serif;
+      font-family: 'EB Garamond', Georgia, serif;
       color: #111111;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
@@ -344,13 +373,13 @@ export const StitchingJobCardModal: React.FC<StitchingJobCardModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 no-print">
-      <div className="bg-white border border-[#E8DFEA] rounded-xl max-w-xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
-        <div className="px-5 py-3.5 border-b border-[#E8DFEA] flex items-center justify-between bg-[#F5F1F7]">
+      <div className="bg-white border border-[#E2E8F0] rounded-xl max-w-xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+        <div className="px-5 py-3.5 border-b border-[#E2E8F0] flex items-center justify-between bg-[#F8FAFC]">
           <div>
-            <h3 className="text-sm font-bold text-[#302936]">
+            <h3 className="text-sm font-bold text-[#0F172A]">
               Stitching Job Card Preview (4 × 6 in Portrait)
             </h3>
-            <p className="text-xs text-[#77717D]">
+            <p className="text-xs text-[#475569]">
               Order #{order.id} • {order.customer.customerName}
             </p>
           </div>
@@ -372,7 +401,7 @@ export const StitchingJobCardModal: React.FC<StitchingJobCardModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close job card preview"
-              className="p-1.5 rounded-lg border border-[#E8DFEA] bg-white text-[#302936] cursor-pointer"
+              className="p-1.5 rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -380,14 +409,14 @@ export const StitchingJobCardModal: React.FC<StitchingJobCardModalProps> = ({
         </div>
 
         {items.length > 1 && (
-          <div className="px-5 py-2 border-b border-[#E8DFEA] flex flex-wrap gap-1.5 bg-white">
+          <div className="px-5 py-2 border-b border-[#E2E8F0] flex flex-wrap gap-1.5 bg-white">
             <button
               type="button"
               onClick={() => setSelectedIdx('ALL')}
               className={`px-2.5 py-1 rounded text-xs font-semibold border cursor-pointer ${
                 selectedIdx === 'ALL'
                   ? 'bg-[#571B2A] text-white border-[#571B2A]'
-                  : 'bg-white text-[#302936] border-[#E8DFEA]'
+                  : 'bg-white text-[#0F172A] border-[#E2E8F0]'
               }`}
             >
               All Garments ({items.length})
@@ -400,7 +429,7 @@ export const StitchingJobCardModal: React.FC<StitchingJobCardModalProps> = ({
                 className={`px-2.5 py-1 rounded text-xs font-semibold border cursor-pointer ${
                   selectedIdx === idx
                     ? 'bg-[#571B2A] text-white border-[#571B2A]'
-                    : 'bg-white text-[#302936] border-[#E8DFEA]'
+                    : 'bg-white text-[#0F172A] border-[#E2E8F0]'
                 }`}
               >
                 {it.dressType} (Qty: {it.quantity})
@@ -409,7 +438,7 @@ export const StitchingJobCardModal: React.FC<StitchingJobCardModalProps> = ({
           </div>
         )}
 
-        <div className="p-5 overflow-y-auto bg-[#F5F1F7] flex flex-col items-center gap-4">
+        <div className="p-5 overflow-y-auto bg-[#F8FAFC] flex flex-col items-center gap-4">
           {activeItems.map((it, idx) => (
             <div
               key={`${it.dressType}-${idx}`}

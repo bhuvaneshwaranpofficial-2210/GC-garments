@@ -1,19 +1,34 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import './luxuryTheme.css';
 import { CustomerRecord } from '../types/order';
 import { PublicHeader, PublicPage } from './PublicHeader';
 import { PublicFooter } from './PublicFooter';
 import { HomePage } from './HomePage';
 import { ShopPage, CatalogItem } from './ShopPage';
-import { TailoringPage } from './TailoringPage';
-import { OrderTrackingPage } from './OrderTrackingPage';
-import { CustomerAccountPage } from './CustomerAccountPage';
-import { BulkEnquiryPage, AboutPage, ContactPage, CartPage, CartEntry, FAQPage, NotFoundPage, GCG_FAQ_ITEMS } from './InfoPages';
-import { CheckoutPage } from './CheckoutPage';
 import { CartDrawer } from './CartDrawer';
-import { ProductDetailPage } from './ProductDetailPage';
-import { CollectionDetailPage } from './CollectionDetailPage';
+export type { CartEntry } from './InfoPages';
 import type { DesignStudioConfig } from './DesignStudioPage';
+
+const TailoringPage = lazy(() => import('./TailoringPage').then((m) => ({ default: m.TailoringPage })));
+const TailoringLandingPage = lazy(() => import('./TailoringLandingPage').then((m) => ({ default: m.TailoringLandingPage })));
+const TailoringAppointmentPage = lazy(() => import('./TailoringAppointmentPage').then((m) => ({ default: m.TailoringAppointmentPage })));
+const OrderTrackingPage = lazy(() => import('./OrderTrackingPage').then((m) => ({ default: m.OrderTrackingPage })));
+const CustomerAccountPage = lazy(() => import('./CustomerAccountPage').then((m) => ({ default: m.CustomerAccountPage })));
+const CheckoutPage = lazy(() => import('./CheckoutPage').then((m) => ({ default: m.CheckoutPage })));
+const ProductDetailPage = lazy(() => import('./ProductDetailPage').then((m) => ({ default: m.ProductDetailPage })));
+const CollectionDetailPage = lazy(() => import('./CollectionDetailPage').then((m) => ({ default: m.CollectionDetailPage })));
+const DesignStudioPage = lazy(() => import('./DesignStudioPage').then((m) => ({ default: m.DesignStudioPage })));
+const CollectionsDirectoryPage = lazy(() => import('./CollectionsDirectoryPage').then((m) => ({ default: m.CollectionsDirectoryPage })));
+const WishlistPage = lazy(() => import('./WishlistPage').then((m) => ({ default: m.WishlistPage })));
+const PolicyPage = lazy(() => import('./PolicyPage').then((m) => ({ default: m.PolicyPage })));
+const BulkEnquiryPage = lazy(() => import('./InfoPages').then((m) => ({ default: m.BulkEnquiryPage })));
+const AboutPage = lazy(() => import('./InfoPages').then((m) => ({ default: m.AboutPage })));
+const ContactPage = lazy(() => import('./InfoPages').then((m) => ({ default: m.ContactPage })));
+const CartPage = lazy(() => import('./InfoPages').then((m) => ({ default: m.CartPage })));
+const FAQPage = lazy(() => import('./InfoPages').then((m) => ({ default: m.FAQPage })));
+const NotFoundPage = lazy(() => import('./InfoPages').then((m) => ({ default: m.NotFoundPage })));
+import { GCG_FAQ_ITEMS } from '../data/faqItems';
+import type { CartEntry } from './InfoPages';
 import {
   PUBLIC_PAGE_PATHS,
   PUBLIC_SEO_META,
@@ -33,8 +48,22 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
     typeof window !== 'undefined' ? parsePublicRoute(window.location.pathname) : { page: 'HOME' as PublicPage };
   const [activePage, setActivePageState] = useState<PublicPage>(initialRoute.page);
   const [tailoringCategory, setTailoringCategory] = useState<string>('Blouse');
+  const [tailoringStepSlug, setTailoringStepSlug] = useState<string | undefined>(initialRoute.tailoringStep);
+  const [designSection, setDesignSection] = useState<'create' | 'my-designs' | 'detail'>(
+    (initialRoute.designSection as any) || 'create'
+  );
+  const [designId, setDesignId] = useState<string | undefined>(initialRoute.designId);
+  const [accountSection, setAccountSection] = useState<string>(initialRoute.accountSection || 'profile');
+  const [checkoutStep, setCheckoutStep] = useState<string>(initialRoute.checkoutStep || 'details');
+  const [policySlug, setPolicySlug] = useState<string>(initialRoute.policySlug || 'privacy-policy');
   const [studioDesignConfig, setStudioDesignConfig] = useState<DesignStudioConfig | null>(null);
   const [selectedShopCategory, setSelectedShopCategory] = useState<string>(initialRoute.category || 'ALL');
+  const [shopSearchQuery, setShopSearchQuery] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      return new URLSearchParams(window.location.search).get('q') || '';
+    }
+    return '';
+  });
   const [trackingOrderId, setTrackingOrderId] = useState<string>(initialRoute.orderId || '');
   const [selectedProductId, setSelectedProductId] = useState<string>(initialRoute.productId || '');
   const [selectedCollectionSlug, setSelectedCollectionSlug] = useState<string>(() => {
@@ -124,6 +153,7 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
   };
 
   const handleSelectShopCategory = (cat: string) => {
+    setShopSearchQuery('');
     const nextCat = cat || 'ALL';
     if (nextCat === 'ALL') {
       setActivePage('SHOP', undefined, 'ALL');
@@ -132,13 +162,54 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
     }
   };
 
+  const handleHeaderSearch = (query: string) => {
+    const trimmed = query.trim();
+    setShopSearchQuery(trimmed);
+    setSelectedShopCategory('ALL');
+    setSelectedCollectionSlug('');
+    setActivePageState('SEARCH');
+    if (typeof window !== 'undefined') {
+      const targetUrl = trimmed ? `/search?q=${encodeURIComponent(trimmed)}` : '/search';
+      window.history.pushState({ page: 'SEARCH', search: trimmed }, '', targetUrl);
+      applyClientSeo({
+        ...PUBLIC_SEO_META.SEARCH,
+        title: trimmed ? `Search: ${trimmed} | Giriraj City Garments` : PUBLIC_SEO_META.SEARCH.title,
+        canonicalPath: '/search',
+        robots: 'noindex, nofollow',
+      });
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenPolicy = (slug: string) => {
+    setPolicySlug(slug);
+    setActivePageState('POLICY');
+    if (typeof window !== 'undefined') {
+      const targetUrl = `/policies/${encodeURIComponent(slug)}`;
+      window.history.pushState({ page: 'POLICY', policySlug: slug }, '', targetUrl);
+      applyClientSeo({
+        ...PUBLIC_SEO_META.POLICY,
+        canonicalPath: targetUrl,
+      });
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   useEffect(() => {
+    if (typeof window !== 'undefined' && initialRoute.redirectTo && window.location.pathname !== initialRoute.redirectTo) {
+      window.history.replaceState({}, '', initialRoute.redirectTo);
+    }
     const onPopState = () => {
       const next = parsePublicRoute(window.location.pathname);
       setActivePageState(next.page);
       if (next.productId) setSelectedProductId(next.productId);
       setSelectedShopCategory(next.category || 'ALL');
       if (next.orderId) setTrackingOrderId(next.orderId);
+      setTailoringStepSlug(next.tailoringStep);
+      setDesignSection((next.designSection as any) || 'create');
+      setDesignId(next.designId);
+      setAccountSection(next.accountSection || 'profile');
+      if (next.policySlug) setPolicySlug(next.policySlug);
       const { meta, extraJsonLd } = buildSeoForState(next.page, next.category, next.productId);
       applyClientSeo(meta, extraJsonLd);
     };
@@ -203,7 +274,55 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
   const [cartDrawerOpen, setCartDrawerOpen] = useState<boolean>(false);
-  const [loggedInCustomer, setLoggedInCustomer] = useState<CustomerRecord | null>(null);
+  const [loggedInCustomer, setLoggedInCustomerState] = useState<CustomerRecord | null>(null);
+  const setLoggedInCustomer = (cust: CustomerRecord | null) => {
+    setLoggedInCustomerState(cust);
+    try {
+      if (cust?.customerId) localStorage.setItem('gcg_customer_hint', '1');
+      else localStorage.removeItem('gcg_customer_hint');
+    } catch {}
+  };
+
+  useEffect(() => {
+    let active = true;
+    const hasHint = (() => {
+      try {
+        return localStorage.getItem('gcg_customer_hint') === '1';
+      } catch {
+        return false;
+      }
+    })();
+    const path = typeof window !== 'undefined' ? window.location.pathname : '/';
+    if (!hasHint && !path.startsWith('/account') && !path.startsWith('/checkout')) return;
+    fetch('/api/customer/profile', { credentials: 'include', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!active || !d?.ok || !d.customer) return;
+        const c = d.customer;
+        setLoggedInCustomer({
+          customerId: c.customerId,
+          customerName: c.customerName,
+          primaryPhone: c.primaryPhone,
+          relationshipType: 'None',
+          husbandName: '',
+          fatherName: '',
+          secondaryPhone: '',
+          additionalPhones: [],
+          doorNo: c.doorNo || '',
+          street: c.street || '',
+          areaLocation: c.areaLocation || '',
+          city: c.city || '',
+          state: c.state || '',
+          pinCode: c.pinCode || '',
+          fullAddress: c.fullAddress || '',
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+  const mergedForCustomerRef = useRef<string | null>(null);
   const [wishlist, setWishlist] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('gcg_public_wishlist_v1');
@@ -239,20 +358,106 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
     });
   };
 
+  useEffect(() => {
+    const customerId = loggedInCustomer?.customerId;
+    if (!customerId) {
+      mergedForCustomerRef.current = null;
+      return;
+    }
+    if (mergedForCustomerRef.current === customerId) return;
+    mergedForCustomerRef.current = customerId;
+
+    const payloadItems = cart.map((entry) => {
+      const sizeMatch = String(entry.notes || '').match(/Size:\s*([^·\n]+)/i);
+      const colorMatch = String(entry.notes || '').match(/Color:\s*([^·\n]+)/i);
+      return {
+        productId: entry.item.id,
+        quantity: Number(entry.quantity || 1),
+        size: sizeMatch ? sizeMatch[1].trim() : 'Standard',
+        color: colorMatch ? colorMatch[1].trim() : '',
+      };
+    });
+
+    fetch('/api/cart/merge', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      cache: 'no-store',
+      body: JSON.stringify({ items: payloadItems }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data?.ok || !Array.isArray(data.items) || data.items.length === 0) return;
+        updateCart((prev) => {
+          const existingIds = new Set(prev.map((e) => e.item.id));
+          const additions: CartEntry[] = [];
+          for (const srv of data.items) {
+            if (!srv?.productId || existingIds.has(srv.productId)) continue;
+            additions.push({
+              item: {
+                id: srv.productId,
+                name: srv.name || 'Garment',
+                category: 'Ready-to-Wear',
+                description: '',
+                customizable: true,
+                sizes: [srv.size || 'Standard'],
+                fabricNote: '',
+                price: Number(srv.unitPrice || 0),
+                imageUrl: srv.imageUrl || '',
+              },
+              quantity: Math.max(1, Number(srv.quantity || 1)),
+              notes: srv.size && srv.size !== 'Standard' ? `Size: ${srv.size}${srv.color ? ` · Color: ${srv.color}` : ''}` : undefined,
+            });
+          }
+          return additions.length > 0 ? [...prev, ...additions] : prev;
+        });
+      })
+      .catch(() => {});
+  }, [loggedInCustomer?.customerId]);
+
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('gcg_recently_viewed_v1');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return [];
+  });
+
+  const mergeCartItem = (prev: CartEntry[], item: CatalogItem, notes?: string, quantity = 1): CartEntry[] => {
+    const cleanNote = (notes || '').trim();
+    const idx = prev.findIndex((e) => e.item.id === item.id && (e.notes || '').trim() === cleanNote);
+    if (idx >= 0) {
+      return prev.map((e, i) => (i === idx ? { ...e, quantity: (e.quantity || 1) + quantity } : e));
+    }
+    return [...prev, { item, quantity, notes: cleanNote || undefined }];
+  };
+
   const handleAddToCart = (item: CatalogItem, notes?: string, quantity = 1) => {
-    updateCart((prev) => [...prev, { item, quantity, notes }]);
+    updateCart((prev) => mergeCartItem(prev, item, notes, quantity));
     setCartDrawerOpen(true);
   };
 
   const handleBuyNow = (item: CatalogItem, notes?: string, quantity = 1) => {
-    updateCart((prev) => [...prev, { item, quantity, notes }]);
+    updateCart((prev) => mergeCartItem(prev, item, notes, quantity));
     setActivePage('CHECKOUT');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleOpenProduct = (productId: string) => {
+    if (!productId) {
+      setActivePage('SHOP');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setRecentlyViewedIds((prev) => {
+      const next = [productId, ...prev.filter((id) => id !== productId)].slice(0, 8);
+      try {
+        localStorage.setItem('gcg_recently_viewed_v1', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
     setSelectedProductId(productId);
-    setActivePage('PRODUCT');
+    setActivePage('PRODUCT', productId);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -269,17 +474,31 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
   };
 
   return (
-    <div className="luxury-root min-h-screen flex flex-col bg-[#F8F5EF] text-[#292625]">
+    <div className="luxury-root min-h-screen flex flex-col bg-[#F7F5EF] text-[#242424]">
       <PublicHeader
         activePage={activePage}
         onNavigate={setActivePage}
         onSelectCategory={handleSelectShopCategory}
+        onSearch={handleHeaderSearch}
+        onOpenProduct={handleOpenProduct}
+        onOpenCollection={(slug) => {
+          setSelectedCollectionSlug(slug);
+          window.history.pushState({ page: 'COLLECTIONS', collectionSlug: slug }, '', `/collections/${encodeURIComponent(slug)}`);
+          setActivePageState('COLLECTIONS');
+        }}
         cartCount={cart.length}
         loggedInCustomerName={loggedInCustomer?.customerName}
         onOpenAdmin={onOpenAdmin}
       />
 
       <main className="flex-1">
+        <Suspense
+          fallback={
+            <div className="min-h-[60vh] flex items-center justify-center bg-[#F7F5EF] text-sm font-luxury-serif tracking-wider text-[#242424]">
+              Loading Giriraj City Garments...
+            </div>
+          }
+        >
         {activePage === 'HOME' && (
           <HomePage
             onNavigate={(p) => {
@@ -310,9 +529,21 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
               setActivePage('SHOP');
             }}
           />
-        ) : (activePage === 'SHOP' || activePage === 'COLLECTIONS') && (
+        ) : activePage === 'COLLECTIONS' && !selectedCollectionSlug && selectedShopCategory === 'ALL' ? (
+          <CollectionsDirectoryPage
+            onSelectCategory={handleSelectShopCategory}
+            onOpenCollection={(slug) => {
+              setSelectedCollectionSlug(slug);
+              window.history.pushState({ page: 'COLLECTIONS', collectionSlug: slug }, '', `/collections/${encodeURIComponent(slug)}`);
+              setActivePageState('COLLECTIONS');
+            }}
+            onBookTailoring={() => handleBookTailoring('Blouse')}
+          />
+        ) : (activePage === 'SHOP' || activePage === 'COLLECTIONS' || activePage === 'SEARCH') && (
           <ShopPage
             initialCategory={selectedShopCategory}
+            initialSearch={shopSearchQuery}
+            recentlyViewedIds={recentlyViewedIds}
             wishlist={wishlist}
             onToggleWishlist={toggleWishlist}
             onAddToCart={handleAddToCart}
@@ -320,22 +551,118 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
             onOpenProduct={handleOpenProduct}
           />
         )}
-        {activePage === 'TAILORING' && (
+        {activePage === 'TAILORING' && !tailoringStepSlug && (
+          <TailoringLandingPage
+            onStartTailoring={(garmentName) => {
+              if (garmentName) setTailoringCategory(garmentName);
+              setTailoringStepSlug('select-garment');
+              if (typeof window !== 'undefined') {
+                window.history.pushState({ page: 'TAILORING', tailoringStep: 'select-garment' }, '', '/custom-tailoring/select-garment');
+              }
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onBookAppointment={() => {
+              setTailoringStepSlug('appointment');
+              if (typeof window !== 'undefined') {
+                window.history.pushState({ page: 'TAILORING', tailoringStep: 'appointment' }, '', '/custom-tailoring/appointment');
+              }
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onOpenDesignStudio={() => setActivePage('DESIGN_STUDIO')}
+          />
+        )}
+        {activePage === 'TAILORING' && tailoringStepSlug === 'appointment' && (
+          <TailoringAppointmentPage
+            loggedInCustomer={loggedInCustomer}
+            onBack={() => {
+              setTailoringStepSlug(undefined);
+              if (typeof window !== 'undefined') {
+                window.history.pushState({ page: 'TAILORING' }, '', '/custom-tailoring');
+              }
+            }}
+          />
+        )}
+        {activePage === 'TAILORING' && tailoringStepSlug && tailoringStepSlug !== 'appointment' && (
           <TailoringPage
             initialCategory={tailoringCategory}
+            initialStepSlug={tailoringStepSlug}
             initialDesignConfig={studioDesignConfig}
             loggedInCustomer={loggedInCustomer}
             onLoginCustomer={setLoggedInCustomer}
             onTrackOrder={handleTrackOrder}
+            onStepUrlChange={(stepSlug) => {
+              if (typeof window !== 'undefined') {
+                const target = `/custom-tailoring/${stepSlug}`;
+                if (window.location.pathname !== target) {
+                  window.history.replaceState({ page: 'TAILORING', tailoringStep: stepSlug }, '', target);
+                }
+              }
+            }}
+          />
+        )}
+        {activePage === 'DESIGN_STUDIO' && (
+          <DesignStudioPage
+            initialSection={designSection}
+            initialDesignId={designId}
+            loggedInCustomer={loggedInCustomer}
+            onNavigateAccount={() => setActivePage('ACCOUNT')}
+            onSectionChange={(section, dId) => {
+              if (typeof window !== 'undefined') {
+                const target = dId ? `/design-studio/${encodeURIComponent(dId)}` : `/design-studio/${section}`;
+                if (window.location.pathname !== target) {
+                  window.history.replaceState({ page: 'DESIGN_STUDIO', designSection: section }, '', target);
+                }
+              }
+            }}
+            onProceedToTailoring={(config) => {
+              setStudioDesignConfig(config);
+              setTailoringCategory(config.garmentCategory || config.garmentName || 'Blouse');
+              setActivePage('TAILORING');
+            }}
+          />
+        )}
+        {activePage === 'WISHLIST' && (
+          <WishlistPage
+            wishlist={wishlist}
+            onToggleWishlist={toggleWishlist}
+            onAddToCart={handleAddToCart}
+            onOpenProduct={handleOpenProduct}
+            onNavigateShop={() => setActivePage('SHOP')}
+            onBookTailoring={() => handleBookTailoring('Blouse')}
+          />
+        )}
+        {activePage === 'POLICY' && (
+          <PolicyPage
+            policySlug={policySlug}
+            onSelectPolicy={handleOpenPolicy}
+            onNavigateContact={() => setActivePage('CONTACT')}
           />
         )}
         {activePage === 'TRACKING' && <OrderTrackingPage initialOrderId={trackingOrderId} />}
         {activePage === 'ACCOUNT' && (
           <CustomerAccountPage
+            initialSection={accountSection}
+            initialOrderId={trackingOrderId}
             loggedInCustomer={loggedInCustomer}
             onLogin={setLoggedInCustomer}
-            onLogout={() => setLoggedInCustomer(null)}
+            onLogout={async () => {
+              await fetch('/api/auth/customer/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+              setLoggedInCustomer(null);
+            }}
             onTrackOrder={handleTrackOrder}
+            onSectionChange={(section) => {
+              setAccountSection(section);
+              if (typeof window !== 'undefined') {
+                const target = section === 'profile' ? '/account' : `/account/${section}`;
+                if (window.location.pathname !== target) {
+                  window.history.pushState({ page: 'ACCOUNT', accountSection: section }, '', target);
+                }
+              }
+            }}
+            onOpenDesignStudio={() => setActivePage('DESIGN_STUDIO')}
+            onOpenTailoring={() => setActivePage('TAILORING')}
+            onOpenWishlist={() => setActivePage('WISHLIST')}
+            wishlistCount={wishlist.length}
           />
         )}
         {activePage === 'BULK' && <BulkEnquiryPage />}
@@ -357,14 +684,24 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
         )}
         {activePage === 'CHECKOUT' && (
           <CheckoutPage
+            initialStep={checkoutStep}
             cart={cart}
             loggedInCustomer={loggedInCustomer}
             onClearCart={() => updateCart(() => [])}
             onBackToCart={() => setActivePage('CART')}
             onTrackOrder={handleTrackOrder}
+            onStepChange={(step) => {
+              setCheckoutStep(step);
+              if (typeof window !== 'undefined') {
+                const target = step === 'details' ? '/checkout' : `/checkout/${step}`;
+                if (window.location.pathname !== target) {
+                  window.history.replaceState({ page: 'CHECKOUT', checkoutStep: step }, '', target);
+                }
+              }
+            }}
           />
         )}
-        {activePage === 'PRODUCT' && selectedProductId && (
+        {activePage === 'PRODUCT' && selectedProductId ? (
           <ProductDetailPage
             productId={selectedProductId}
             onBackToShop={() => setActivePage('SHOP')}
@@ -376,7 +713,19 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
             wishlist={wishlist}
             onToggleWishlist={toggleWishlist}
           />
-        )}
+        ) : activePage === 'PRODUCT' ? (
+          <ShopPage
+            initialCategory={selectedShopCategory}
+            initialSearch={shopSearchQuery}
+            recentlyViewedIds={recentlyViewedIds}
+            wishlist={wishlist}
+            onToggleWishlist={toggleWishlist}
+            onAddToCart={handleAddToCart}
+            onBookTailoring={handleBookTailoring}
+            onOpenProduct={handleOpenProduct}
+          />
+        ) : null}
+        </Suspense>
       </main>
 
       <CartDrawer
@@ -391,7 +740,7 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
         onProceedToCheckout={() => setActivePage('CHECKOUT')}
       />
 
-      <PublicFooter onNavigate={setActivePage} onOpenAdmin={onOpenAdmin} />
+      <PublicFooter onNavigate={setActivePage} onOpenPolicy={handleOpenPolicy} onOpenAdmin={onOpenAdmin} />
     </div>
   );
 };

@@ -36,18 +36,18 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({ image, onC
       onClick={onClose}
     >
       <div
-        className="bg-white w-full max-w-4xl max-h-[94vh] rounded-2xl shadow-2xl border border-[#E8DFEA] overflow-hidden flex flex-col"
+        className="bg-white w-full max-w-4xl max-h-[94vh] rounded-[8px] shadow-2xl border border-[#E2E8F0] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-4 sm:px-5 py-3 bg-[#70416F] text-white flex flex-wrap items-center justify-between gap-2">
+        <div className="px-4 sm:px-5 py-3 bg-[#1E293B] text-white flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-sm sm:text-base font-black truncate">
                 {image.title || 'Customer Design Reference'}
               </h3>
               {image.garmentType && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/20 text-[11px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[5px] bg-white/20 text-[11px] font-bold">
                   <Tag className="w-3 h-3" />
                   {image.garmentType}
                 </span>
@@ -98,7 +98,7 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({ image, onC
             <button
               type="button"
               onClick={onClose}
-              className="h-8 px-3 rounded-lg bg-white text-[#70416F] hover:bg-slate-100 text-xs font-black flex items-center gap-1 cursor-pointer ml-1"
+              className="h-8 px-3 rounded-lg bg-white text-[#1E293B] hover:bg-slate-100 text-xs font-black flex items-center gap-1 cursor-pointer ml-1"
               aria-label="Close Preview"
             >
               <X className="w-4 h-4" />
@@ -132,8 +132,8 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({ image, onC
 
         {/* Footer Notes */}
         {image.notes && (
-          <div className="px-4 sm:px-5 py-2.5 bg-[#F5F1F7] border-t border-[#E8DFEA] text-xs font-semibold text-[#302936]">
-            <span className="font-black text-[#70416F] uppercase mr-2">Design Notes:</span>
+          <div className="px-4 sm:px-5 py-2.5 bg-[#F8FAFC] border-t border-[#E2E8F0] text-xs font-semibold text-[#0F172A]">
+            <span className="font-black text-[#1E293B] uppercase mr-2">Design Notes:</span>
             {image.notes}
           </div>
         )}

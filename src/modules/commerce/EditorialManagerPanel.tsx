@@ -194,7 +194,7 @@ export const EditorialManagerPanel: React.FC = () => {
       </div>
 
       {toast && (
-        <div className={`px-4 py-3 rounded-xl border text-xs font-semibold flex items-center justify-between ${
+        <div className={`px-4 py-3 rounded-[6px] border text-xs font-semibold flex items-center justify-between ${
           toast.type === 'ok' ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-red-50 border-red-300 text-red-900'
         }`}>
           <span>{toast.text}</span>
@@ -204,7 +204,7 @@ export const EditorialManagerPanel: React.FC = () => {
 
       {/* Editor + Live Preview */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <form onSubmit={handleSave} className="xl:col-span-7 bg-white border border-[#E6DFD3] rounded-xl p-5 space-y-3">
+        <form onSubmit={handleSave} className="xl:col-span-7 bg-white border border-[#E6DFD3] rounded-[8px] p-5 space-y-3">
           <h3 className="text-sm font-black uppercase text-[#571B2A]">
             {editing ? `Editing: ${editing.heading || editing.internalTitle}` : 'Create Editorial Story'}
           </h3>
@@ -323,7 +323,7 @@ export const EditorialManagerPanel: React.FC = () => {
         </form>
 
         {/* Live Preview */}
-        <div className="xl:col-span-5 bg-white border border-[#E6DFD3] rounded-xl p-5 flex flex-col items-center justify-center">
+        <div className="xl:col-span-5 bg-white border border-[#E6DFD3] rounded-[8px] p-5 flex flex-col items-center justify-center">
           <p className="text-[10px] font-bold uppercase tracking-wider text-[#6E6A66] mb-3">
             {previewMode} Preview ({form.layoutType})
           </p>
@@ -348,7 +348,7 @@ export const EditorialManagerPanel: React.FC = () => {
       {/* Saved Stories */}
       <div className="space-y-2.5">
         {editorials.map((ed, idx) => (
-          <div key={ed.id} className="bg-white border border-[#E6DFD3] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div key={ed.id} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="font-black text-sm">{ed.heading || ed.internalTitle}</p>
               <p className="text-[11px] text-[#6E6A66]">

@@ -1,9 +1,11 @@
 User-agent: *
+Content-Signal: search=yes, ai-train=no
 Allow: /
 Allow: /assets/
 Allow: /api/media/
 Disallow: /admin
 Disallow: /erp/
+Disallow: /commerce/
 Disallow: /staff/
 Disallow: /api/
 Disallow: /cart

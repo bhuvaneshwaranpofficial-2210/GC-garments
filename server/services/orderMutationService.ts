@@ -20,10 +20,14 @@ export function recalculateBillingTotals(billing: Record<string, any> = {}): Rec
     toPaise(add.materialCharges) +
     toPaise(add.designCharges) +
     toPaise(add.otherCharges);
+  const priorityPaise = Math.max(0, toPaise(billing.prioritySurcharge));
   const discountPaise = Math.max(0, toPaise(add.discount));
 
   const subtotalPaise = itemsPaise + extraPaise;
-  const grandTotalPaise = Math.max(0, subtotalPaise - discountPaise);
+  const taxablePaise = Math.max(0, subtotalPaise + priorityPaise - discountPaise);
+  const gstPercent = Math.max(0, Number(billing.gstPercent || 0));
+  const gstPaise = Math.round((taxablePaise * gstPercent) / 100);
+  const grandTotalPaise = taxablePaise + gstPaise;
   const paidPaise = Math.max(0, toPaise(billing.amountPaid ?? billing.advanceAmount));
   const balancePaise = Math.max(0, grandTotalPaise - paidPaise);
 
@@ -37,11 +41,28 @@ export function recalculateBillingTotals(billing: Record<string, any> = {}): Rec
   return {
     ...billing,
     subtotal: fromPaise(subtotalPaise),
+    gstPercent,
+    gstAmount: fromPaise(gstPaise),
     grandTotal: fromPaise(grandTotalPaise),
     amountPaid: fromPaise(paidPaise),
     balanceAmount: fromPaise(balancePaise),
     paymentStatus,
   };
+}
+
+export type CuttingOrderTypeValue = 'BLOUSE' | 'KURTHI';
+
+export function normalizeCuttingOrderType(
+  raw: unknown
+): { ok: true; value: CuttingOrderTypeValue | null } | { ok: false; error: string } {
+  if (raw === undefined || raw === null || raw === '') {
+    return { ok: true, value: null };
+  }
+  const normalized = String(raw).trim().toUpperCase();
+  if (normalized === 'BLOUSE' || normalized === 'KURTHI') {
+    return { ok: true, value: normalized };
+  }
+  return { ok: false, error: 'Invalid order type. Must be BLOUSE or KURTHI.' };
 }
 
 export interface OrderMutationResult {
@@ -59,13 +80,73 @@ export function validateAndPrepareOrderMutation(
     return { valid: false, error: 'Order ID is mandatory' };
   }
 
+  const hasCuttingOrderTypeProp =
+    Object.prototype.hasOwnProperty.call(incoming, 'cuttingOrderType') &&
+    incoming.cuttingOrderType !== undefined;
+  const hasOrderTypeProp =
+    Object.prototype.hasOwnProperty.call(incoming, 'orderType') &&
+    incoming.orderType !== undefined;
+  const hasRawType = hasCuttingOrderTypeProp || hasOrderTypeProp;
+  const rawCuttingType = hasCuttingOrderTypeProp
+    ? incoming.cuttingOrderType
+    : hasOrderTypeProp
+      ? incoming.orderType
+      : undefined;
+  const normalizedType = normalizeCuttingOrderType(rawCuttingType);
+  if (!normalizedType.ok) {
+    return { valid: false, error: normalizedType.error };
+  }
+
+  const existingTypeCheck = normalizeCuttingOrderType(existing?.cuttingOrderType);
+  const existingType = existingTypeCheck.ok ? existingTypeCheck.value : null;
+
+  let finalCuttingOrderType: CuttingOrderTypeValue | null = hasRawType
+    ? normalizedType.value
+    : existingType;
+
+  if (Boolean(incoming.requireCuttingOrderType) && !finalCuttingOrderType) {
+    return { valid: false, error: 'Order type (BLOUSE or KURTHI) is mandatory before saving an order.' };
+  }
+
   const sanitized: Record<string, any> = { ...incoming };
   // Never allow client payload to overwrite immutable MySQL _id or orderSource on updates
   delete sanitized._id;
   delete sanitized.__v;
+  delete sanitized.requireCuttingOrderType;
+  delete sanitized.orderTypeChangeConfirmed;
+  delete sanitized.orderTypeChangeReason;
+  delete sanitized.orderType;
+
   if (existing && existing.orderSource) {
     sanitized.orderSource = existing.orderSource;
   }
+
+  if (existingType && finalCuttingOrderType !== existingType) {
+    const changeReason = String(incoming.orderTypeChangeReason || incoming.amendmentNote || '').trim();
+    if (!Boolean(incoming.orderTypeChangeConfirmed) || !changeReason) {
+      return {
+        valid: false,
+        error: 'Changing an order classification requires explicit confirmation and a reason.',
+      };
+    }
+    const history = Array.isArray(sanitized.workflowHistory)
+      ? [...sanitized.workflowHistory]
+      : Array.isArray(existing?.workflowHistory)
+        ? [...existing.workflowHistory]
+        : [];
+    history.unshift({
+      fromStatus: existingType,
+      toStatus: finalCuttingOrderType || 'UNCLASSIFIED',
+      stage: 'ORDER',
+      changedBy: actor,
+      role: 'STAFF',
+      timestamp: new Date().toISOString(),
+      note: `Order workspace type changed (${existingType} -> ${finalCuttingOrderType || 'UNCLASSIFIED'}): ${changeReason}`,
+    });
+    sanitized.workflowHistory = history;
+  }
+
+  sanitized.cuttingOrderType = finalCuttingOrderType;
 
   // Normalize valid status enum (map legacy 'Confirmed' -> 'NEW' if passed by older billing panel)
   const VALID_ORDER_STATUSES = new Set([

@@ -7,6 +7,11 @@ import {
   requireStaff,
   requirePermission,
 } from '../middleware/auth';
+import { requireCommerceWorkspaceAuth } from '../middleware/commerceAuth';
+import {
+  dispatchTransactionalEmail,
+  renderBrandedEmailHtml,
+} from '../services/emailOtpService';
 
 const VALID_COMMERCE_ORDER_STATUSES = [
   'NEW',
@@ -233,7 +238,7 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
   });
 
   // ── 2. COMMERCE ADMIN WORKSPACE APIS (/api/commerce/admin/*) ──────────────
-  router.get('/commerce/admin/overview', requireAuth, requireStaff, noCache, async (_req: Request, res: Response) => {
+  router.get('/commerce/admin/overview', requireCommerceWorkspaceAuth, noCache, async (_req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const [
@@ -278,7 +283,7 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
     }
   });
 
-  router.get('/commerce/admin/customers', requireAuth, requireStaff, noCache, async (req: Request, res: Response) => {
+  router.get('/commerce/admin/customers', requireCommerceWorkspaceAuth, noCache, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const q = String(req.query.q || '').trim();
@@ -306,7 +311,7 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
     }
   });
 
-  router.get('/commerce/admin/orders', requireAuth, requireStaff, noCache, async (req: Request, res: Response) => {
+  router.get('/commerce/admin/orders', requireCommerceWorkspaceAuth, noCache, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const status = String(req.query.status || '').trim();
@@ -353,8 +358,7 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
 
   router.patch(
     '/commerce/admin/orders/:orderId/status',
-    requireAuth,
-    requireStaff,
+    requireCommerceWorkspaceAuth,
     requirePermission('update'),
     noCache,
     async (req: AuthenticatedRequest, res: Response) => {
@@ -395,8 +399,7 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
   // ── 3. MANUAL SEND TO ERP (Only Authorized Integration Bridge) ───────────
   router.post(
     '/commerce/admin/orders/:orderId/send-to-erp',
-    requireAuth,
-    requireStaff,
+    requireCommerceWorkspaceAuth,
     requirePermission('commerce.transfer_to_erp'),
     noCache,
     async (req: AuthenticatedRequest, res: Response) => {
@@ -547,7 +550,7 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
   );
 
   // ── 4. COMMERCE-ONLY FINANCE ──────────────────────────────────────────────
-  router.get('/commerce/admin/finance', requireAuth, requireStaff, noCache, async (_req: Request, res: Response) => {
+  router.get('/commerce/admin/finance', requireCommerceWorkspaceAuth, noCache, async (_req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const [payments, refunds, expenses] = await Promise.all([
@@ -672,6 +675,52 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
 
           return h;
         });
+
+        // Automated customer milestone email notification (idempotent & non-blocking on SMTP failure)
+        if (existing.productionStatus !== productionStatus) {
+          try {
+            const alreadySent = await prisma.erpCommerceHandoffHistory.findFirst({
+              where: {
+                handoffId: updated.id,
+                eventType: 'CUSTOMER_EMAIL_SENT',
+                status: productionStatus,
+              },
+            });
+            if (!alreadySent) {
+              const sourceOrder = await prisma.commerceOrder.findUnique({
+                where: { orderId: existing.sourceCommerceOrderId },
+                include: { customer: true },
+              });
+              const customerEmail = String(sourceOrder?.customer?.email || '').trim();
+              if (customerEmail) {
+                const readableStatus = productionStatus.replace(/_/g, ' ');
+                const orderRef = sourceOrder?.orderNumber || existing.sourceCommerceOrderId;
+                const emailResult = await dispatchTransactionalEmail({
+                  to: customerEmail,
+                  subject: `Order ${orderRef} Update: ${readableStatus}`,
+                  eventType: 'PRODUCTION_MILESTONE',
+                  html: renderBrandedEmailHtml({
+                    title: `Production Update: ${readableStatus}`,
+                    greeting: `Dear ${sourceOrder?.customerName || 'Valued Customer'},`,
+                    bodyHtml: `<p style="font-size:14px;line-height:1.6;">Your Giriraj City Garments order (<strong>${orderRef}</strong>) has moved to <strong>${readableStatus}</strong>.</p><p style="font-size:14px;line-height:1.6;">Thank you for choosing Giriraj City Garments Atelier.</p>`,
+                    securityNote: 'You are receiving this notification as an update on your active garment order.',
+                  }),
+                });
+                await prisma.erpCommerceHandoffHistory.create({
+                  data: {
+                    handoffId: updated.id,
+                    eventType: 'CUSTOMER_EMAIL_SENT',
+                    status: productionStatus,
+                    actor: req.user?.username || 'ERP_NOTIFY',
+                    note: `${emailResult.status}: ${customerEmail}`.slice(0, 500),
+                  },
+                });
+              }
+            }
+          } catch (mailErr: any) {
+            console.warn('[CommerceHandoff] Milestone email skipped:', mailErr?.message || mailErr);
+          }
+        }
 
         return res.json({
           ok: true,

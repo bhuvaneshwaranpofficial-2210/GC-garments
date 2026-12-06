@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { api } from '../services/api';
-import { Scissors, Lock, User, AlertCircle, ArrowLeft } from 'lucide-react';
+import { Scissors, Lock, User, ArrowLeft } from 'lucide-react';
+import { PasswordVisibilityButton, FormErrorSummary } from '../design-system';
 
 export interface StaffUser {
   userId: string;
@@ -21,6 +22,7 @@ export const StaffLoginPage: React.FC<StaffLoginPageProps> = ({
 }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,58 +45,58 @@ export const StaffLoginPage: React.FC<StaffLoginPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F1F7] flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-2xl border border-[#E8DFEA] shadow-lg p-7 space-y-6">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-[#40233F] text-white flex items-center justify-center shadow">
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col items-center justify-center p-4 management-shell">
+      <div className="w-full max-w-md bg-white rounded-[10px] border border-[#E2E8F0] shadow-sm p-6 sm:p-7 space-y-6">
+        <div className="flex items-center gap-3.5">
+          <div className="w-11 h-11 rounded-[8px] bg-[#0F172A] text-white flex items-center justify-center shrink-0">
             <Scissors className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-[#302936] leading-tight">Giriraj City Garments</h1>
-            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Enterprise ERP · Staff Sign In
+            <h1 className="text-xl font-bold text-[#0F172A] leading-tight">Giriraj City Garments</h1>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#475569]">
+              Walk-in ERP · Staff Sign In
             </p>
           </div>
         </div>
 
-        {error && (
-          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-800 text-xs font-semibold flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
+        <FormErrorSummary error={error} />
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase text-[#77717D] mb-1">
+            <label className="block text-xs font-bold uppercase text-[#475569] mb-1.5">
               Username
             </label>
             <div className="relative">
-              <User className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <User className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Enter staff username"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E8DFEA] focus:border-[#70416F] focus:outline-none text-sm font-medium"
+                className="w-full h-[42px] !pl-10 pr-4 rounded-[8px] border border-[#E2E8F0] focus:border-[#1E293B] focus:outline-none text-sm font-medium"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase text-[#77717D] mb-1">
+            <label className="block text-xs font-bold uppercase text-[#475569] mb-1.5">
               Password
             </label>
             <div className="relative">
-              <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Lock className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
-                type="password"
+                type={showPassword ? 'text' : 'password'}
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter password"
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E8DFEA] focus:border-[#70416F] focus:outline-none text-sm font-medium"
+                className="w-full h-[42px] !pl-10 pr-11 rounded-[8px] border border-[#E2E8F0] focus:border-[#1E293B] focus:outline-none text-sm font-medium"
+              />
+              <PasswordVisibilityButton
+                visible={showPassword}
+                onToggle={() => setShowPassword((v) => !v)}
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-[8px]"
               />
             </div>
           </div>
@@ -102,17 +104,17 @@ export const StaffLoginPage: React.FC<StaffLoginPageProps> = ({
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 rounded-xl bg-[#70416F] hover:bg-[#40233F] text-white text-sm font-bold shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+            className="w-full h-11 rounded-[8px] bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-semibold transition-colors cursor-pointer disabled:opacity-50"
           >
-            {loading ? 'Signing In...' : 'Sign In to ERP'}
+            {loading ? 'Signing In...' : 'Sign In to Walk-in ERP'}
           </button>
         </form>
 
-        <div className="pt-3 border-t border-[#E8DFEA] flex items-center justify-between text-xs text-[#77717D]">
+        <div className="pt-3 border-t border-[#E2E8F0] flex items-center justify-between text-xs text-[#475569]">
           <button
             type="button"
             onClick={onBackToPublic}
-            className="inline-flex items-center gap-1 hover:text-[#302936] font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1 hover:text-[#0F172A] font-semibold cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Public Website</span>

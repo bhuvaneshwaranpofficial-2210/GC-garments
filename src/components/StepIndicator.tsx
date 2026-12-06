@@ -1,6 +1,6 @@
 import React from 'react';
 import { useOrder } from '../context/OrderContext';
-import { Check, User, Ruler, RefreshCw, Printer } from 'lucide-react';
+import { Check, User, Ruler, CreditCard } from 'lucide-react';
 
 interface StepItem {
   step: number;
@@ -10,8 +10,9 @@ interface StepItem {
 }
 
 const STEPS: StepItem[] = [
-  { step: 1, label: 'Customer & Order Entry', subLabel: 'Customer & Dress Selection', icon: <User className="w-4 h-4" /> },
-  { step: 2, label: 'Master Measurements', subLabel: 'Body Ledger & Save Order', icon: <Ruler className="w-4 h-4" /> },
+  { step: 1, label: 'Customer & Order Details', subLabel: 'Customer & Dress Selection', icon: <User className="w-4 h-4" /> },
+  { step: 2, label: 'Measurements', subLabel: 'Body Ledger & Specs', icon: <Ruler className="w-4 h-4" /> },
+  { step: 3, label: 'Billing & Payment', subLabel: 'Invoice, Advance & Confirm', icon: <CreditCard className="w-4 h-4" /> },
 ];
 
 export const StepIndicator: React.FC = () => {
@@ -29,9 +30,9 @@ export const StepIndicator: React.FC = () => {
   };
 
   return (
-    <div className="w-full bg-white border-b border-[#CBD5E1] shadow-xs sticky top-16 z-30 no-print">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-1.5">
-        <div className="flex items-center justify-between overflow-x-auto scrollbar-none py-0.5 gap-1.5">
+    <div className="w-full bg-white border border-[#E2E8F0] rounded-[10px] shadow-2xs sticky top-16 z-30 no-print mt-4">
+      <div className="w-full px-4 sm:px-5 py-2.5">
+        <div className="flex items-center justify-between overflow-x-auto scrollbar-none gap-2">
           {STEPS.map((item, index) => {
             const isCompleted = item.step < currentStep;
             const isCurrent = item.step === currentStep;
@@ -42,47 +43,47 @@ export const StepIndicator: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleStepClick(item.step)}
-                  className={`flex items-center gap-2 px-2.5 py-1 rounded-lg transition-all text-left whitespace-nowrap cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#70416F] ${
+                  className={`flex items-center gap-2.5 px-3 py-1.5 rounded-[8px] transition-all text-left whitespace-nowrap cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 ${
                     isCurrent
-                      ? 'bg-[#70416F] text-white shadow-xs ring-1 ring-[#70416F]'
+                      ? 'bg-[#2563EB] text-white shadow-2xs'
                       : isCompleted
-                      ? 'bg-[#F0FDFA] text-[#0F766E] hover:bg-[#CCFBF1]'
-                      : 'bg-[#F1F5F9] text-[#64748B] hover:bg-[#E2E8F0]'
+                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
+                      : 'bg-[#F8FAFC] text-[#64748B] border border-[#E2E8F0] hover:bg-slate-100'
                   }`}
                 >
                   {/* Step Number or Check */}
                   <span
-                    className={`w-5 h-5 rounded-full flex items-center justify-center font-bold text-[11px] ${
+                    className={`w-6 h-6 rounded-[6px] flex items-center justify-center font-bold text-[11px] ${
                       isCurrent
-                        ? 'bg-white text-[#70416F]'
+                        ? 'bg-white text-[#2563EB]'
                         : isCompleted
-                        ? 'bg-[#70416F] text-white'
-                        : 'bg-[#CBD5E1] text-[#475569]'
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-[#E2E8F0] text-[#64748B]'
                     }`}
                   >
-                    {isCompleted ? <Check className="w-3 h-3 stroke-[3]" /> : `0${item.step}`}
+                    {isCompleted ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : `0${item.step}`}
                   </span>
 
                   {/* Step Labels */}
                   <div className="flex flex-col">
                     <span
-                      className={`text-[9px] uppercase font-bold tracking-wider leading-none ${
+                      className={`text-[10px] uppercase font-bold tracking-wider leading-none ${
                         isCurrent
-                          ? 'text-[#B0C8F1]'
+                          ? 'text-blue-100'
                           : isCompleted
-                          ? 'text-[#70416F]'
+                          ? 'text-emerald-700'
                           : 'text-[#64748B]'
                       }`}
                     >
                       Step 0{item.step}
                     </span>
                     <span
-                      className={`text-xs sm:text-[13px] font-bold leading-tight ${
+                      className={`text-xs sm:text-[13px] font-bold leading-tight mt-0.5 ${
                         isCurrent
                           ? 'text-white'
                           : isCompleted
-                          ? 'text-[#0F766E]'
-                          : 'text-[#334155]'
+                          ? 'text-emerald-900'
+                          : 'text-[#0F172A]'
                       }`}
                     >
                       {item.label}
@@ -93,8 +94,8 @@ export const StepIndicator: React.FC = () => {
                 {/* Connecting Line */}
                 {index < STEPS.length - 1 && (
                   <div
-                    className={`flex-1 min-w-[12px] max-w-[40px] h-0.5 mx-1 hidden sm:block ${
-                      item.step < currentStep ? 'bg-[#70416F]' : 'bg-[#CBD5E1]'
+                    className={`flex-1 min-w-[16px] max-w-[60px] h-0.5 mx-1 hidden sm:block ${
+                      item.step < currentStep ? 'bg-emerald-500' : 'bg-[#E2E8F0]'
                     }`}
                   />
                 )}

@@ -99,7 +99,7 @@ export const FullColorPicker: React.FC<FullColorPickerProps> = ({ value, onChang
   const supportsEyeDropper = typeof window !== 'undefined' && 'EyeDropper' in window;
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-3 shadow-sm space-y-2.5 w-full max-w-xs">
+    <div className="bg-white border border-slate-200 rounded-[8px] p-3 shadow-sm space-y-2.5 w-full max-w-xs">
       {/* Large 2D Rainbow Colour Selection Area */}
       <div
         ref={areaRef}
@@ -141,7 +141,7 @@ export const FullColorPicker: React.FC<FullColorPickerProps> = ({ value, onChang
       {/* Preview Swatch + HEX Input + Eyedropper */}
       <div className="flex items-center gap-2">
         <span
-          className="w-7 h-7 rounded-full border border-slate-300 shrink-0 shadow-xs"
+          className="w-7 h-7 rounded-[6px] border border-slate-300 shrink-0 shadow-xs"
           style={{ backgroundColor: /^#[0-9A-Fa-f]{6}$/.test(hexInput) ? hexInput : '#000000' }}
           title="Selected colour preview"
         />

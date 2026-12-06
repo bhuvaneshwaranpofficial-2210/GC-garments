@@ -283,17 +283,17 @@ export const WebsiteManagementView: React.FC = () => {
   const previewSlide = heroSlides[0];
 
   return (
-    <div className="w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6">
       {/* Header */}
-      <div className="bg-[#571B2A] text-[#F8F5EF] rounded-xl p-6 flex flex-wrap items-center justify-between gap-4 border border-[#3E111E]">
+      <div className="bg-white text-[#0F172A] rounded-[10px] p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4 border border-[#E2E8F0]">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.22em] text-[#B99A67] font-bold">
+          <p className="text-[11px] uppercase tracking-wider text-[#64748B] font-bold">
             Giriraj City Garments — Content Studio
           </p>
-          <h1 className="font-luxury-serif text-2xl sm:text-3xl text-white mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] mt-0.5">
             Website Management &amp; Central Media Studio
           </h1>
-          <p className="text-xs text-[#DED5CA] mt-1">
+          <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
             Visually manage homepage hero slides, categories, collections, promotions, navigation, SEO, and persistent media assets.
           </p>
         </div>
@@ -302,15 +302,15 @@ export const WebsiteManagementView: React.FC = () => {
             href="/"
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 px-4 py-2 border border-[#B99A67] text-[#F8F5EF] hover:bg-white/10 text-xs font-bold uppercase tracking-wider rounded-lg"
+            className="h-10 inline-flex items-center gap-1.5 px-4 border border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F8FAFC] text-xs font-semibold rounded-[8px]"
           >
-            <ExternalLink className="w-3.5 h-3.5 text-[#B99A67]" />
+            <ExternalLink className="w-3.5 h-3.5 text-[#64748B]" />
             <span>Preview Website</span>
           </a>
           <button
             type="button"
             onClick={loadAll}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#B99A67] hover:bg-[#a68652] text-[#292625] text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer"
+            className="h-10 inline-flex items-center gap-1.5 px-4 bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold rounded-[8px] cursor-pointer shadow-2xs"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -320,7 +320,7 @@ export const WebsiteManagementView: React.FC = () => {
 
       {toast && (
         <div
-          className={`p-3.5 rounded-lg border text-xs font-medium flex items-center gap-2 ${
+          className={`p-3.5 rounded-[10px] border text-xs font-medium flex items-center gap-2 ${
             toast.type === 'ok'
               ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
               : 'bg-red-50 border-red-300 text-red-900'
@@ -333,7 +333,7 @@ export const WebsiteManagementView: React.FC = () => {
 
       {/* 12-Section Studio Navigation + Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <aside className="lg:col-span-3 bg-white border border-[#DED5CA] rounded-xl p-2 space-y-1">
+        <aside className="lg:col-span-3 bg-white border border-[#E2E8F0] rounded-[10px] p-2 space-y-1 shadow-2xs">
           {TABS.map((t) => {
             const Icon = t.icon;
             const active = activeTab === t.id;
@@ -342,10 +342,10 @@ export const WebsiteManagementView: React.FC = () => {
                 key={t.id}
                 type="button"
                 onClick={() => setActiveTab(t.id)}
-                className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#571B2A] text-white'
-                    : 'text-[#292625] hover:bg-[#F8F5EF] hover:text-[#571B2A]'
+                    ? 'bg-[#2563EB] text-white'
+                    : 'text-[#0F172A] hover:bg-[#F8FAFC]'
                 }`}
               >
                 <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#B99A67]' : 'text-[#625C57]'}`} />
@@ -370,14 +370,14 @@ export const WebsiteManagementView: React.FC = () => {
                   { label: 'Draft Content', val: overviewStats.draftContent ?? 0 },
                   { label: 'Scheduled Content', val: overviewStats.scheduledContent ?? 0 },
                 ].map((stat) => (
-                  <div key={stat.label} className="bg-white border border-[#DED5CA] rounded-xl p-4">
+                  <div key={stat.label} className="bg-white border border-[#DED5CA] rounded-[8px] p-4">
                     <p className="text-[11px] uppercase tracking-wider text-[#625C57] font-semibold">{stat.label}</p>
                     <p className="font-luxury-serif text-2xl text-[#571B2A] mt-1">{stat.val}</p>
                   </div>
                 ))}
               </div>
 
-              <div className="bg-white border border-[#DED5CA] rounded-xl p-5 space-y-3">
+              <div className="bg-white border border-[#DED5CA] rounded-[8px] p-5 space-y-3">
                 <h2 className="font-luxury-serif text-lg text-[#292625]">Quick Studio Actions</h2>
                 <div className="flex flex-wrap gap-2.5">
                   <button type="button" onClick={() => setActiveTab('HERO')} className="px-4 py-2 bg-[#571B2A] text-white text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer">Change Homepage Hero</button>
@@ -390,7 +390,7 @@ export const WebsiteManagementView: React.FC = () => {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-white border border-[#DED5CA] rounded-xl p-5 space-y-3">
+                <div className="bg-white border border-[#DED5CA] rounded-[8px] p-5 space-y-3">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-[#571B2A]">Recently Updated CMS Sections</h3>
                   {recentSections.length === 0 ? (
                     <p className="text-xs text-[#625C57]">No custom CMS overrides published yet — using verified defaults.</p>
@@ -405,7 +405,7 @@ export const WebsiteManagementView: React.FC = () => {
                     </ul>
                   )}
                 </div>
-                <div className="bg-white border border-[#DED5CA] rounded-xl p-5 space-y-3">
+                <div className="bg-white border border-[#DED5CA] rounded-[8px] p-5 space-y-3">
                   <h3 className="text-xs font-bold uppercase tracking-wider text-[#571B2A]">Recent Publishing Activity</h3>
                   {recentActivity.length === 0 ? (
                     <p className="text-xs text-[#625C57]">No recent Website Management actions logged.</p>
@@ -426,7 +426,7 @@ export const WebsiteManagementView: React.FC = () => {
 
           {/* 2. HOMEPAGE SECTION EDITOR */}
           {activeTab === 'HOMEPAGE' && (
-            <div className="bg-white border border-[#DED5CA] rounded-xl p-6 space-y-5">
+            <div className="bg-white border border-[#DED5CA] rounded-[8px] p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DED5CA] pb-3">
                 <div>
                   <h2 className="font-luxury-serif text-xl text-[#292625]">Homepage Visual Section Editor</h2>
@@ -529,7 +529,7 @@ export const WebsiteManagementView: React.FC = () => {
           {/* 3. HERO BANNER MANAGER */}
           {activeTab === 'HERO' && (
             <div className="space-y-6">
-              <div className="bg-white border border-[#DED5CA] rounded-xl p-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-white border border-[#DED5CA] rounded-[8px] p-5 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="font-luxury-serif text-xl text-[#292625]">Homepage Hero Banner Manager</h2>
                   <p className="text-xs text-[#625C57]">Add slides, change images via Media Library, adjust focal point, preview Desktop/Tablet/Mobile, and publish.</p>
@@ -593,7 +593,7 @@ export const WebsiteManagementView: React.FC = () => {
 
               {/* Responsive Live Preview */}
               {previewSlide && (
-                <div className="bg-white border border-[#DED5CA] rounded-xl p-5 space-y-3">
+                <div className="bg-white border border-[#DED5CA] rounded-[8px] p-5 space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold uppercase tracking-wider text-[#571B2A] flex items-center gap-1.5">
                       <Eye className="w-4 h-4" />
@@ -639,7 +639,7 @@ export const WebsiteManagementView: React.FC = () => {
 
               {/* Slide Cards */}
               {heroSlides.map((slide, idx) => (
-                <div key={slide.id || idx} className="bg-white border border-[#DED5CA] rounded-xl p-5 space-y-4">
+                <div key={slide.id || idx} className="bg-white border border-[#DED5CA] rounded-[8px] p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DED5CA] pb-2">
                     <input
                       type="text"
@@ -757,7 +757,7 @@ export const WebsiteManagementView: React.FC = () => {
           {/* 4. CATEGORY MANAGER */}
           {activeTab === 'CATEGORIES' && (
             <div className="space-y-6">
-              <div className="bg-white border border-[#DED5CA] rounded-xl p-5 space-y-3">
+              <div className="bg-white border border-[#DED5CA] rounded-[8px] p-5 space-y-3">
                 <h2 className="font-luxury-serif text-xl text-[#292625]">Add New Website Category</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <input type="text" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} placeholder="Category Name (e.g. Bridal Lehenga)" className="px-3 py-2 text-xs border border-[#DED5CA] rounded-lg" />
@@ -787,7 +787,7 @@ export const WebsiteManagementView: React.FC = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {categories.map((cat, idx) => (
-                  <div key={cat.id} className="bg-white border border-[#DED5CA] rounded-xl p-4 flex gap-4 items-start">
+                  <div key={cat.id} className="bg-white border border-[#DED5CA] rounded-[8px] p-4 flex gap-4 items-start">
                     <div className="w-20 aspect-[3/4] bg-[#EFE9DF] border border-[#DED5CA] rounded overflow-hidden shrink-0">
                       {cat.image && <img src={cat.image} alt={cat.name} className="w-full h-full object-cover object-top" />}
                     </div>
@@ -863,7 +863,7 @@ export const WebsiteManagementView: React.FC = () => {
           {/* 5. COLLECTION MANAGER */}
           {activeTab === 'COLLECTIONS' && (
             <div className="space-y-6">
-              <div className="bg-white border border-[#DED5CA] rounded-xl p-5 space-y-3">
+              <div className="bg-white border border-[#DED5CA] rounded-[8px] p-5 space-y-3">
                 <h2 className="font-luxury-serif text-xl text-[#292625]">Create Collection</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <input type="text" value={newColName} onChange={(e) => setNewColName(e.target.value)} placeholder="Collection Name (e.g. Festive Bridal)" className="px-3 py-2 text-xs border border-[#DED5CA] rounded-lg" />
@@ -893,7 +893,7 @@ export const WebsiteManagementView: React.FC = () => {
 
               <div className="space-y-4">
                 {collections.map((col) => (
-                  <div key={col.id} className="bg-white border border-[#DED5CA] rounded-xl p-5 flex flex-wrap gap-4 items-center justify-between">
+                  <div key={col.id} className="bg-white border border-[#DED5CA] rounded-[8px] p-5 flex flex-wrap gap-4 items-center justify-between">
                     <div className="flex items-center gap-4">
                       <div className="w-16 h-20 bg-[#EFE9DF] border border-[#DED5CA] rounded overflow-hidden">
                         {col.coverImage && <img src={col.coverImage} alt={col.name} className="w-full h-full object-cover" />}
@@ -958,7 +958,7 @@ export const WebsiteManagementView: React.FC = () => {
 
           {/* 6. PROMOTIONAL BANNER MANAGER */}
           {activeTab === 'PROMOTIONS' && (
-            <div className="bg-white border border-[#DED5CA] rounded-xl p-6 space-y-4">
+            <div className="bg-white border border-[#DED5CA] rounded-[8px] p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DED5CA] pb-3">
                 <h2 className="font-luxury-serif text-xl text-[#292625]">Promotional Banner Manager</h2>
                 <div className="flex gap-2">
@@ -1007,7 +1007,7 @@ export const WebsiteManagementView: React.FC = () => {
 
           {/* 7. EDITORIAL MANAGER */}
           {activeTab === 'EDITORIALS' && (
-            <div className="bg-white border border-[#DED5CA] rounded-xl p-6 space-y-4">
+            <div className="bg-white border border-[#DED5CA] rounded-[8px] p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DED5CA] pb-3">
                 <h2 className="font-luxury-serif text-xl text-[#292625]">Editorial &amp; Brand Story Manager</h2>
                 <div className="flex gap-2">
@@ -1049,7 +1049,7 @@ export const WebsiteManagementView: React.FC = () => {
 
           {/* 8. ANNOUNCEMENT MANAGER */}
           {activeTab === 'ANNOUNCEMENTS' && (
-            <div className="bg-white border border-[#DED5CA] rounded-xl p-6 space-y-4">
+            <div className="bg-white border border-[#DED5CA] rounded-[8px] p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-[#DED5CA] pb-3">
                 <h2 className="font-luxury-serif text-xl text-[#292625]">Announcement Bar Manager</h2>
                 <button
@@ -1071,7 +1071,7 @@ export const WebsiteManagementView: React.FC = () => {
 
           {/* 9. NAVIGATION MANAGER */}
           {activeTab === 'NAVIGATION' && (
-            <div className="bg-white border border-[#DED5CA] rounded-xl p-6 space-y-4">
+            <div className="bg-white border border-[#DED5CA] rounded-[8px] p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-[#DED5CA] pb-3">
                 <h2 className="font-luxury-serif text-xl text-[#292625]">Navigation Manager</h2>
                 <button
@@ -1096,7 +1096,7 @@ export const WebsiteManagementView: React.FC = () => {
 
           {/* 10. CENTRAL MEDIA LIBRARY */}
           {activeTab === 'MEDIA_LIBRARY' && (
-            <div className="bg-white border border-[#DED5CA] rounded-xl p-6 space-y-5">
+            <div className="bg-white border border-[#DED5CA] rounded-[8px] p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#DED5CA] pb-3">
                 <div>
                   <h2 className="font-luxury-serif text-xl text-[#292625]">Central Media Library ({filteredMedia.length})</h2>
@@ -1175,7 +1175,7 @@ export const WebsiteManagementView: React.FC = () => {
 
           {/* 11. SEO MANAGER */}
           {activeTab === 'SEO' && (
-            <div className="bg-white border border-[#DED5CA] rounded-xl p-6 space-y-4">
+            <div className="bg-white border border-[#DED5CA] rounded-[8px] p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-[#DED5CA] pb-3">
                 <h2 className="font-luxury-serif text-xl text-[#292625]">Page-Level SEO Manager</h2>
                 <button
@@ -1207,7 +1207,7 @@ export const WebsiteManagementView: React.FC = () => {
 
           {/* 12. WEBSITE SETTINGS */}
           {activeTab === 'SETTINGS' && (
-            <div className="bg-white border border-[#DED5CA] rounded-xl p-6 space-y-4">
+            <div className="bg-white border border-[#DED5CA] rounded-[8px] p-6 space-y-4">
               <div className="flex items-center justify-between border-b border-[#DED5CA] pb-3">
                 <h2 className="font-luxury-serif text-xl text-[#292625]">Website Settings</h2>
                 <button

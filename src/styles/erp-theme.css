@@ -1,26 +1,31 @@
-:root {
-  --erp-sidebar: #40233F;
-  --erp-brand: #70416F;
-  --erp-secondary-plum: #805A80;
-  --erp-accent: #A78BAF;
-  --erp-bg: #F5F1F7;
-  --erp-selected-bg: #F0E8F2;
-  --erp-light-lilac: #E8DDEC;
-  --erp-surface: #FFFFFF;
-  --erp-text: #302936;
-  --erp-text-muted: #77717D;
-  --erp-border: #E8DFEA;
+/* ERP Scoped Rectangular Geometry, Container & Balanced Spacing
+   Note: Core CSS tokens are defined centrally in ./tokens.css */
 
-  --erp-status-completed: #16A36A;
-  --erp-status-completed-bg: #E8F7EF;
-  --erp-status-pending: #E5A329;
-  --erp-status-pending-bg: #FFF5DD;
-  --erp-status-progress: #4389C8;
-  --erp-status-progress-bg: #EAF2FC;
-  --erp-status-delayed: #EA7835;
-  --erp-status-delayed-bg: #FFF0E6;
-  --erp-status-failed: #D94B4B;
-  --erp-status-failed-bg: #FDECEC;
-  --erp-status-info: #299C9C;
-  --erp-status-info-bg: #E6F6F5;
+.erp-page-container {
+  width: 100%;
+  max-width: 1600px;
+  margin-inline: auto;
+}
+
+.management-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+.management-shell select,
+.management-shell textarea {
+  border-radius: var(--erp-input-radius, 8px);
+  min-height: 40px;
+  border-color: var(--erp-border, #E2E8F0);
+}
+
+.management-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
+.management-shell select:focus,
+.management-shell textarea:focus {
+  border-color: var(--erp-primary, #2563EB);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+}
+
+.management-shell button.rounded-full:not(.erp-dot):not(.erp-avatar) {
+  border-radius: var(--erp-button-radius, 8px);
+}
+
+.management-shell [role="dialog"] > div {
+  border-radius: var(--erp-modal-radius, 12px);
 }

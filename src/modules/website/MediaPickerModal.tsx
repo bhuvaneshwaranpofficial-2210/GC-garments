@@ -121,7 +121,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-[#F8F5EF] border border-[#DED5CA] w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl rounded-xl overflow-hidden">
+      <div className="bg-[#F8F5EF] border border-[#DED5CA] w-full max-w-5xl max-h-[90vh] flex flex-col shadow-2xl rounded-[8px] overflow-hidden">
         <div className="bg-[#571B2A] text-white px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <ImageIcon className="w-5 h-5 text-[#B99A67]" />

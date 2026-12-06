@@ -73,10 +73,22 @@ export function categoryToSlug(category: string): string {
     .replace(/(^-|-$)/g, '');
 }
 
+const CATEGORY_SLUG_ALIASES: Record<string, string> = {
+  'gagra-tops': 'Gagra Top',
+  'skirt-tops': 'Skirt Top',
+  'jean-tops': 'Jean Top',
+  kurthis: 'Kurthi',
+  'short-tops': 'Short Top',
+  'long-tops': 'Long Top',
+  'anarkali-frocks': 'Anarkali / Frock',
+  sarees: 'Saree',
+};
+
 export function slugToCategory(slug: string): string | null {
   const clean = String(slug || '').trim().toLowerCase();
   const found = COLLECTION_DEFS.find((c) => c.slug === clean);
-  return found ? found.category : null;
+  if (found) return found.category;
+  return CATEGORY_SLUG_ALIASES[clean] || null;
 }
 
 export const PUBLIC_PAGE_PATHS: Record<PublicPage, string> = {
@@ -85,6 +97,7 @@ export const PUBLIC_PAGE_PATHS: Record<PublicPage, string> = {
   COLLECTIONS: '/collections',
   PRODUCT: '/products',
   TAILORING: '/custom-tailoring',
+  DESIGN_STUDIO: '/design-studio',
   TRACKING: '/track-order',
   BULK: '/bulk-enquiry',
   ABOUT: '/about',
@@ -93,6 +106,9 @@ export const PUBLIC_PAGE_PATHS: Record<PublicPage, string> = {
   ACCOUNT: '/account',
   CART: '/cart',
   CHECKOUT: '/checkout',
+  WISHLIST: '/wishlist',
+  SEARCH: '/search',
+  POLICY: '/policies/privacy-policy',
   NOT_FOUND: '/404',
 };
 
@@ -155,6 +171,17 @@ export const PUBLIC_SEO_META: Record<PublicPage, RouteSeoMeta> = {
     breadcrumbs: [
       { name: 'Home', path: '/' },
       { name: 'Custom Tailoring', path: '/custom-tailoring' },
+    ],
+  },
+  DESIGN_STUDIO: {
+    title: 'Design Studio | Customise Ethnic Wear | Giriraj City Garments',
+    description:
+      'Design your bespoke blouse, kurthi, or anarkali with neckline, sleeve, fabric, and colour options at Giriraj City Garments Design Studio.',
+    canonicalPath: '/design-studio',
+    robots: 'index, follow',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Design Studio', path: '/design-studio' },
     ],
   },
   TRACKING: {
@@ -226,6 +253,28 @@ export const PUBLIC_SEO_META: Record<PublicPage, RouteSeoMeta> = {
     canonicalPath: '/checkout',
     robots: 'noindex, nofollow',
   },
+  WISHLIST: {
+    title: 'Saved Wishlist | Giriraj City Garments',
+    description: 'View and manage your saved Giriraj City Garments styles.',
+    canonicalPath: '/wishlist',
+    robots: 'noindex, nofollow',
+  },
+  SEARCH: {
+    title: 'Search Garments | Giriraj City Garments',
+    description: 'Search sarees, kurthis, gagra sets, anarkalis, and custom tailoring.',
+    canonicalPath: '/search',
+    robots: 'noindex, nofollow',
+  },
+  POLICY: {
+    title: 'Store Policies | Giriraj City Garments',
+    description: 'Privacy, terms, shipping, return, cancellation, and custom tailoring policies for Giriraj City Garments.',
+    canonicalPath: '/policies/privacy-policy',
+    robots: 'index, follow',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Policies', path: '/policies/privacy-policy' },
+    ],
+  },
   NOT_FOUND: {
     title: 'Page Not Found (404) | Giriraj City Garments',
     description: 'The page you requested could not be found on Giriraj City Garments.',
@@ -240,6 +289,13 @@ export interface ParsedPublicRoute {
   collectionSlug?: string;
   category?: string;
   orderId?: string;
+  tailoringStep?: string;
+  designSection?: string;
+  designId?: string;
+  accountSection?: string;
+  checkoutStep?: string;
+  policySlug?: string;
+  redirectTo?: string;
 }
 
 export function parsePublicRoute(pathname: string): ParsedPublicRoute {
@@ -247,15 +303,17 @@ export function parsePublicRoute(pathname: string): ParsedPublicRoute {
   const clean = raw.length > 1 ? raw.replace(/\/+$/, '') : '/';
   const lower = clean.toLowerCase();
 
-  if (lower === '/' || lower === '/home') return { page: 'HOME' };
+  if (lower === '/' || lower === '/home') return { page: 'HOME', ...(lower === '/home' ? { redirectTo: '/' } : {}) };
   if (lower === '/shop') return { page: 'SHOP' };
+  if (lower === '/search') return { page: 'SEARCH' };
+  if (lower === '/wishlist') return { page: 'WISHLIST' };
   if (lower === '/collections') return { page: 'COLLECTIONS' };
 
   if (lower.startsWith('/collections/')) {
     const slug = decodeURIComponent(clean.slice('/collections/'.length));
     const cat = slugToCategory(slug);
     if (cat) {
-      return { page: 'COLLECTIONS', collectionSlug: slug.toLowerCase(), category: cat };
+      return { page: 'COLLECTIONS', collectionSlug: categoryToSlug(cat), category: cat };
     }
     return { page: 'NOT_FOUND' };
   }
@@ -263,25 +321,112 @@ export function parsePublicRoute(pathname: string): ParsedPublicRoute {
   if (lower.startsWith('/products/') || lower.startsWith('/product/')) {
     const prefix = lower.startsWith('/products/') ? '/products/' : '/product/';
     const productId = decodeURIComponent(clean.slice(prefix.length));
-    if (productId) return { page: 'PRODUCT', productId };
+    if (productId) {
+      return {
+        page: 'PRODUCT',
+        productId,
+        ...(lower.startsWith('/product/') ? { redirectTo: `/products/${encodeURIComponent(productId)}` } : {}),
+      };
+    }
     return { page: 'NOT_FOUND' };
   }
 
-  if (lower === '/custom-tailoring' || lower === '/tailoring') return { page: 'TAILORING' };
+  if (lower === '/tailoring/appointment') {
+    return { page: 'TAILORING', tailoringStep: 'appointment', redirectTo: '/custom-tailoring' };
+  }
+  if (lower === '/custom-tailoring' || lower === '/tailoring') {
+    return { page: 'TAILORING', ...(lower === '/tailoring' ? { redirectTo: '/custom-tailoring' } : {}) };
+  }
+  if (lower.startsWith('/custom-tailoring/')) {
+    const stepSlug = lower.slice('/custom-tailoring/'.length);
+    const validSteps = ['select-garment', 'design', 'fabric', 'measurements', 'review', 'request-confirmation', 'appointment'];
+    if (validSteps.includes(stepSlug)) {
+      return { page: 'TAILORING', tailoringStep: stepSlug };
+    }
+    return { page: 'NOT_FOUND' };
+  }
+
+  if (lower === '/design-studio') return { page: 'DESIGN_STUDIO', designSection: 'create' };
+  if (lower === '/design-studio/create') return { page: 'DESIGN_STUDIO', designSection: 'create' };
+  if (lower === '/design-studio/my-designs') return { page: 'DESIGN_STUDIO', designSection: 'my-designs' };
+  if (lower.startsWith('/design-studio/')) {
+    const designId = decodeURIComponent(clean.slice('/design-studio/'.length));
+    if (designId) return { page: 'DESIGN_STUDIO', designSection: 'detail', designId };
+    return { page: 'NOT_FOUND' };
+  }
+
   if (lower === '/track-order' || lower === '/track') return { page: 'TRACKING' };
   if (lower === '/bulk-enquiry') return { page: 'BULK' };
   if (lower === '/about') return { page: 'ABOUT' };
   if (lower === '/contact') return { page: 'CONTACT' };
   if (lower === '/faq') return { page: 'FAQ' };
   if (lower === '/cart') return { page: 'CART' };
-  if (lower === '/checkout') return { page: 'CHECKOUT' };
+  if (lower === '/checkout') return { page: 'CHECKOUT', checkoutStep: 'details' };
+  if (lower === '/checkout/review') return { page: 'CHECKOUT', checkoutStep: 'review' };
+  if (lower === '/checkout/payment') return { page: 'CHECKOUT', checkoutStep: 'review' };
+  if (lower === '/checkout/confirmation') return { page: 'CHECKOUT', checkoutStep: 'confirmation' };
 
-  if (lower === '/account' || lower === '/account/orders') {
-    return { page: 'ACCOUNT' };
+  const topLevelPolicies: Record<string, string> = {
+    '/privacy-policy': 'privacy-policy',
+    '/terms-and-conditions': 'terms-and-conditions',
+    '/shipping-policy': 'shipping-policy',
+    '/return-refund-policy': 'return-and-refund-policy',
+    '/return-and-refund-policy': 'return-and-refund-policy',
+    '/cancellation-policy': 'cancellation-policy',
+    '/custom-tailoring-policy': 'custom-tailoring-policy',
+  };
+  if (topLevelPolicies[lower]) {
+    return { page: 'POLICY', policySlug: topLevelPolicies[lower] };
   }
+
+  if (lower.startsWith('/policies/')) {
+    const policySlug = lower.slice('/policies/'.length);
+    const validPolicies = [
+      'privacy-policy',
+      'terms-and-conditions',
+      'shipping-policy',
+      'return-and-refund-policy',
+      'return-refund-policy',
+      'cancellation-policy',
+      'custom-tailoring-policy',
+    ];
+    if (validPolicies.includes(policySlug)) {
+      return {
+        page: 'POLICY',
+        policySlug: policySlug === 'return-refund-policy' ? 'return-and-refund-policy' : policySlug,
+      };
+    }
+    return { page: 'NOT_FOUND' };
+  }
+
+  if (lower === '/login' || lower === '/register') {
+    return { page: 'ACCOUNT', accountSection: 'profile', redirectTo: '/account' };
+  }
+  if (lower === '/account') return { page: 'ACCOUNT', accountSection: 'profile' };
   if (lower.startsWith('/account/orders/')) {
     const orderId = decodeURIComponent(clean.slice('/account/orders/'.length));
-    return { page: 'ACCOUNT', orderId };
+    return { page: 'ACCOUNT', accountSection: 'orders', orderId };
+  }
+  if (lower.startsWith('/account/tailoring-requests/')) {
+    const orderId = decodeURIComponent(clean.slice('/account/tailoring-requests/'.length));
+    return { page: 'ACCOUNT', accountSection: 'tailoring-requests', orderId };
+  }
+  if (lower.startsWith('/account/')) {
+    const section = lower.slice('/account/'.length);
+    const validSections = [
+      'orders',
+      'measurements',
+      'designs',
+      'tailoring-requests',
+      'addresses',
+      'payments',
+      'wishlist',
+      'profile',
+    ];
+    if (validSections.includes(section)) {
+      return { page: 'ACCOUNT', accountSection: section };
+    }
+    return { page: 'NOT_FOUND' };
   }
 
   return { page: 'NOT_FOUND' };
@@ -322,6 +467,7 @@ export function isErpPathname(pathname: string, search = ''): boolean {
     lower === '/admin' ||
     lower.startsWith('/admin/') ||
     lower === '/staff/login' ||
+    lower.startsWith('/staff/job/') ||
     lower === '/erp' ||
     lower.startsWith('/erp/') ||
     isCommercePathname(lower)

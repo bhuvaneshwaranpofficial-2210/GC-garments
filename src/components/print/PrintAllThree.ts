@@ -15,7 +15,7 @@ export function printAllThreeDocuments(
   <title>Order Print Packet #${order?.id || ''}</title>
   <style>
     @page { size: A4 portrait; margin: 12mm; }
-    body { font-family: 'DM Sans', Arial, sans-serif; color: #302936; margin: 0; }
+    body { font-family: 'EB Garamond', Georgia, serif; color: #0F172A; margin: 0; }
     .page-break { page-break-after: always; break-after: page; }
   </style>
 </head>

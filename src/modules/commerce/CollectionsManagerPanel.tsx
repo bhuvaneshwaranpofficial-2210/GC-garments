@@ -45,7 +45,7 @@ export const CollectionsManagerPanel: React.FC = () => {
       const headers = getAuthHeaders();
       const [colRes, prodRes] = await Promise.all([
         fetch('/api/admin/collections', { credentials: 'include', headers }),
-        fetch('/api/commerce/admin/products', { credentials: 'include', headers }),
+        fetch('/api/catalog?all=true', { credentials: 'include', headers }),
       ]);
       if (colRes.ok) setCollections((await colRes.json()).collections || []);
       if (prodRes.ok) {
@@ -220,7 +220,7 @@ export const CollectionsManagerPanel: React.FC = () => {
 
       {toast && (
         <div
-          className={`px-4 py-3 rounded-xl border text-xs font-semibold flex items-center justify-between ${
+          className={`px-4 py-3 rounded-[6px] border text-xs font-semibold flex items-center justify-between ${
             toast.type === 'ok' ? 'bg-emerald-50 border-emerald-300 text-emerald-900' : 'bg-red-50 border-red-300 text-red-900'
           }`}
         >
@@ -230,7 +230,7 @@ export const CollectionsManagerPanel: React.FC = () => {
       )}
 
       {/* Create / Edit Form */}
-      <form onSubmit={handleSave} className="bg-white border border-[#E6DFD3] rounded-xl p-5 space-y-4">
+      <form onSubmit={handleSave} className="bg-white border border-[#E6DFD3] rounded-[8px] p-5 space-y-4">
         <h3 className="text-sm font-black uppercase tracking-wider text-[#571B2A]">
           {editing ? `Editing Collection: ${editing.name}` : 'Create New Collection'}
         </h3>
@@ -373,7 +373,7 @@ export const CollectionsManagerPanel: React.FC = () => {
       <div className="space-y-3">
         {loading && <p className="text-xs text-[#6E6A66]">Loading collections...</p>}
         {collections.map((c, idx) => (
-          <div key={c.id} className="bg-white border border-[#E6DFD3] rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+          <div key={c.id} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-14 h-18 bg-[#F8F5EF] border border-[#E6DFD3] rounded overflow-hidden shrink-0">
                 {c.coverImage ? <img src={c.coverImage} alt={c.name} className="w-full h-full object-cover" /> : null}
@@ -404,13 +404,13 @@ export const CollectionsManagerPanel: React.FC = () => {
 
       {previewCol && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setPreviewCol(null)}>
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-3" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-[8px] max-w-lg w-full p-6 space-y-3" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h3 className="font-luxury-serif text-xl">{previewCol.name}</h3>
               <button type="button" onClick={() => setPreviewCol(null)} className="cursor-pointer"><X className="w-5 h-5" /></button>
             </div>
             {previewCol.coverImage && (
-              <img src={previewCol.coverImage} alt={previewCol.name} className="w-full aspect-[4/3] object-cover rounded-xl" />
+              <img src={previewCol.coverImage} alt={previewCol.name} className="w-full aspect-[4/3] object-cover rounded-[8px]" />
             )}
             <p className="text-xs text-[#625C57]">{previewCol.description || 'No description provided.'}</p>
             <p className="text-xs font-bold text-[#571B2A]">{(previewCol.products || []).length} assigned products</p>

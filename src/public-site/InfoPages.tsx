@@ -39,15 +39,15 @@ export const BulkEnquiryPage: React.FC = () => {
   if (enquiryId) {
     return (
       <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
-        <CheckCircle2 className="w-12 h-12 text-[#571B2A] mx-auto" />
-        <h1 className="font-luxury-serif text-3xl font-bold text-[#292625]">Enquiry Received</h1>
-        <p className="text-sm text-[#625C57]">
+        <CheckCircle2 className="w-12 h-12 text-[#171717] mx-auto" />
+        <h1 className="font-luxury-serif text-3xl font-bold text-[#242424]">Enquiry Received</h1>
+        <p className="text-sm text-[#777777]">
           Reference <strong>{enquiryId}</strong> — Thank you, {name}. Our studio team will review your bulk requirement for {org || 'your organization'} and contact you on {phone}.
         </p>
         <button
           type="button"
           onClick={() => { setEnquiryId(null); setName(''); setOrg(''); setPhone(''); setQty(''); setDetails(''); }}
-          className="px-6 py-2.5 rounded-full bg-[#571B2A] text-white text-sm font-semibold cursor-pointer"
+          className="px-6 py-2.5 rounded-[6px] bg-[#171717] text-white text-sm font-semibold cursor-pointer"
         >
           Submit Another Enquiry
         </button>
@@ -58,51 +58,51 @@ export const BulkEnquiryPage: React.FC = () => {
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div className="mb-8">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#571B2A]">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#171717]">
           <Building2 className="w-4 h-4" />
           <span>Institutional &amp; Business Orders</span>
         </div>
-        <h1 className="font-luxury-serif text-3xl sm:text-4xl font-bold text-[#292625] mt-1">
+        <h1 className="font-luxury-serif text-3xl sm:text-4xl font-bold text-[#242424] mt-1">
           Bulk &amp; Uniform Enquiries
         </h1>
-        <p className="text-sm text-[#625C57] mt-1">
+        <p className="text-sm text-[#777777] mt-1">
           For schools, corporate teams, boutiques, and special group orders.
         </p>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="bg-white rounded-3xl border border-[#E3DBD0] p-6 sm:p-8 space-y-4 shadow-sm"
+        className="bg-white rounded-[8px] border border-[#E8E4DC] p-6 sm:p-8 space-y-4 shadow-sm"
       >
         {error && (
-          <div className="p-3 rounded-xl bg-[#F8F5EF] border border-[#571B2A] text-red-800 text-xs font-medium flex items-center gap-2">
+          <div className="p-3 rounded-[8px] bg-[#F7F5EF] border border-[#171717] text-red-800 text-xs font-medium flex items-center gap-2">
             <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{error}</span>
           </div>
         )}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">Contact Name *</label>
-            <input required type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-2.5 rounded-xl border border-[#E3DBD0] text-sm" />
+            <label className="block text-xs font-bold uppercase text-[#777777] mb-1">Contact Name *</label>
+            <input required type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm" />
           </div>
           <div>
-            <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">Organization / Company</label>
-            <input type="text" value={org} onChange={(e) => setOrg(e.target.value)} className="w-full px-4 py-2.5 rounded-xl border border-[#E3DBD0] text-sm" />
+            <label className="block text-xs font-bold uppercase text-[#777777] mb-1">Organization / Company</label>
+            <input type="text" value={org} onChange={(e) => setOrg(e.target.value)} className="w-full px-4 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm" />
           </div>
           <div>
-            <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">Mobile Number *</label>
-            <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-4 py-2.5 rounded-xl border border-[#E3DBD0] text-sm" />
+            <label className="block text-xs font-bold uppercase text-[#777777] mb-1">Mobile Number *</label>
+            <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-4 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm" />
           </div>
           <div>
-            <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">Estimated Quantity</label>
-            <input type="text" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="e.g. 50 sets" className="w-full px-4 py-2.5 rounded-xl border border-[#E3DBD0] text-sm" />
+            <label className="block text-xs font-bold uppercase text-[#777777] mb-1">Estimated Quantity</label>
+            <input type="text" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="e.g. 50 sets" className="w-full px-4 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm" />
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">Requirement Details</label>
-            <textarea rows={4} value={details} onChange={(e) => setDetails(e.target.value)} className="w-full px-4 py-2.5 rounded-xl border border-[#E3DBD0] text-sm" />
+            <label className="block text-xs font-bold uppercase text-[#777777] mb-1">Requirement Details</label>
+            <textarea rows={4} value={details} onChange={(e) => setDetails(e.target.value)} className="w-full px-4 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm" />
           </div>
         </div>
-        <button type="submit" disabled={loading} className="px-7 py-3 rounded-full bg-[#571B2A] hover:bg-[#3E111E] text-white text-sm font-semibold cursor-pointer disabled:opacity-50">
+        <button type="submit" disabled={loading} className="px-7 py-3 rounded-[6px] bg-[#171717] hover:bg-[#0D0D0D] text-white text-sm font-semibold cursor-pointer disabled:opacity-50">
           {loading ? 'Submitting...' : 'Submit Bulk Enquiry'}
         </button>
       </form>
@@ -113,12 +113,12 @@ export const BulkEnquiryPage: React.FC = () => {
 export const AboutPage: React.FC = () => (
   <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
     <div>
-      <span className="text-xs font-bold uppercase tracking-widest text-[#571B2A]">Our Story</span>
-      <h1 className="font-luxury-serif text-3xl sm:text-4xl font-bold text-[#292625] mt-1">
+      <span className="text-xs font-bold uppercase tracking-widest text-[#171717]">Our Story</span>
+      <h1 className="font-luxury-serif text-3xl sm:text-4xl font-bold text-[#242424] mt-1">
         About Giriraj City Garments
       </h1>
     </div>
-    <div className="bg-white rounded-3xl border border-[#E3DBD0] p-6 sm:p-8 space-y-4 text-sm sm:text-base text-[#625C57] leading-relaxed">
+    <div className="bg-white rounded-[8px] border border-[#E8E4DC] p-6 sm:p-8 space-y-4 text-sm sm:text-base text-[#777777] leading-relaxed">
       <p>
         Giriraj City Garments is a dedicated ladies tailoring studio and garment house focused on precision fit, clean finishing, and reliable delivery.
       </p>
@@ -159,53 +159,53 @@ export const ContactPage: React.FC = () => {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
       <div>
-        <span className="text-xs font-bold uppercase tracking-widest text-[#571B2A]">Get In Touch</span>
-        <h1 className="font-luxury-serif text-3xl sm:text-4xl font-bold text-[#292625] mt-1">Contact Us</h1>
+        <span className="text-xs font-bold uppercase tracking-widest text-[#171717]">Get In Touch</span>
+        <h1 className="font-luxury-serif text-3xl sm:text-4xl font-bold text-[#242424] mt-1">Contact Us</h1>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white rounded-3xl border border-[#E3DBD0] p-6 space-y-4 text-sm text-[#625C57]">
+        <div className="bg-white rounded-[8px] border border-[#E8E4DC] p-6 space-y-4 text-sm text-[#777777]">
           <div className="flex items-start gap-3">
-            <MapPin className="w-5 h-5 text-[#571B2A] flex-shrink-0 mt-0.5" />
+            <MapPin className="w-5 h-5 text-[#171717] flex-shrink-0 mt-0.5" />
             <div>
-              <p className="font-bold text-[#292625]">Studio Address</p>
+              <p className="font-bold text-[#242424]">Studio Address</p>
               <p>Giriraj City Garments (Update verified store address in settings)</p>
             </div>
           </div>
           <div className="flex items-start gap-3">
-            <Phone className="w-5 h-5 text-[#571B2A] flex-shrink-0 mt-0.5" />
+            <Phone className="w-5 h-5 text-[#171717] flex-shrink-0 mt-0.5" />
             <div>
-              <p className="font-bold text-[#292625]">Phone</p>
+              <p className="font-bold text-[#242424]">Phone</p>
               <p>Available during studio working hours</p>
             </div>
           </div>
           <div className="flex items-start gap-3">
-            <Mail className="w-5 h-5 text-[#571B2A] flex-shrink-0 mt-0.5" />
+            <Mail className="w-5 h-5 text-[#171717] flex-shrink-0 mt-0.5" />
             <div>
-              <p className="font-bold text-[#292625]">Email</p>
+              <p className="font-bold text-[#242424]">Email</p>
               <p>Contact via enquiry form</p>
             </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-3xl border border-[#E3DBD0] p-6">
+        <div className="bg-white rounded-[8px] border border-[#E8E4DC] p-6">
           {enquiryId ? (
             <div className="text-center py-8 space-y-2">
-              <CheckCircle2 className="w-10 h-10 text-[#571B2A] mx-auto" />
-              <p className="font-bold text-[#292625]">Message Sent ({enquiryId})</p>
-              <p className="text-xs text-[#625C57]">We will get back to you shortly.</p>
+              <CheckCircle2 className="w-10 h-10 text-[#171717] mx-auto" />
+              <p className="font-bold text-[#242424]">Message Sent ({enquiryId})</p>
+              <p className="text-xs text-[#777777]">We will get back to you shortly.</p>
             </div>
           ) : (
             <form onSubmit={handleContactSubmit} className="space-y-3">
               {error && (
-                <div className="p-2.5 rounded-lg bg-[#F8F5EF] border border-[#571B2A] text-[#571B2A] text-xs font-medium">
+                <div className="p-2.5 rounded-lg bg-[#F7F5EF] border border-[#171717] text-[#171717] text-xs font-medium">
                   {error}
                 </div>
               )}
-              <input required type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your Name" className="w-full px-4 py-2.5 rounded-xl border border-[#E3DBD0] text-sm" />
-              <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Mobile Number" className="w-full px-4 py-2.5 rounded-xl border border-[#E3DBD0] text-sm" />
-              <textarea required rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="How can we help?" className="w-full px-4 py-2.5 rounded-xl border border-[#E3DBD0] text-sm" />
-              <button type="submit" disabled={loading} className="w-full py-2.5 rounded-full bg-[#571B2A] text-white text-sm font-semibold cursor-pointer disabled:opacity-50">
+              <input required type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your Name" className="w-full px-4 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm" />
+              <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Mobile Number" className="w-full px-4 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm" />
+              <textarea required rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="How can we help?" className="w-full px-4 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm" />
+              <button type="submit" disabled={loading} className="w-full py-2.5 rounded-[6px] bg-[#171717] text-white text-sm font-semibold cursor-pointer disabled:opacity-50">
                 {loading ? 'Sending...' : 'Send Message'}
               </button>
             </form>
@@ -238,7 +238,7 @@ export const CartPage: React.FC<{
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="font-luxury-serif text-3xl font-bold text-[#292625]">Your Shopping Bag</h1>
+        <h1 className="font-luxury-serif text-3xl font-bold text-[#242424]">Your Shopping Bag</h1>
         {cart.length > 0 && onClearCart && (
           <button
             type="button"
@@ -252,19 +252,19 @@ export const CartPage: React.FC<{
         )}
       </div>
       {cart.length === 0 ? (
-        <div className="bg-white rounded-3xl border border-[#E3DBD0] p-10 text-center space-y-4">
-          <ShoppingBag className="w-10 h-10 text-[#A8A29E] mx-auto" />
-          <p className="text-sm text-[#625C57]">Your bag is currently empty.</p>
+        <div className="bg-white rounded-[8px] border border-[#E8E4DC] p-10 text-center space-y-4">
+          <ShoppingBag className="w-10 h-10 text-[#777777] mx-auto" />
+          <p className="text-sm text-[#777777]">Your bag is currently empty.</p>
           <button
             type="button"
             onClick={onContinueShopping}
-            className="px-6 py-2.5 rounded-full bg-[#571B2A] text-white text-sm font-semibold cursor-pointer"
+            className="px-6 py-2.5 rounded-[6px] bg-[#171717] text-white text-sm font-semibold cursor-pointer"
           >
             Explore Collections
           </button>
         </div>
       ) : (
-        <div className="bg-white rounded-3xl border border-[#E3DBD0] p-6 space-y-4">
+        <div className="bg-white rounded-[8px] border border-[#E8E4DC] p-6 space-y-4">
           {cart.map((entry, idx) => {
             const unitPrice = Number(entry.item.price || 0);
             const lineTotal = unitPrice * (Number(entry.quantity) || 1);
@@ -275,24 +275,24 @@ export const CartPage: React.FC<{
                     <img
                       src={entry.item.imageUrl}
                       alt={entry.item.name}
-                      className="w-14 h-16 object-cover border border-[#E3DBD0]"
+                      className="w-14 h-16 object-cover border border-[#E8E4DC]"
                     />
                   )}
                   <div>
-                    <p className="font-bold text-sm text-[#292625]">{entry.item.name}</p>
-                    <p className="text-xs text-[#625C57]">
+                    <p className="font-bold text-sm text-[#242424]">{entry.item.name}</p>
+                    <p className="text-xs text-[#777777]">
                       Category: {entry.item.category} · ₹{unitPrice.toLocaleString('en-IN')} each
                     </p>
-                    {entry.notes && <p className="text-xs text-[#571B2A] mt-0.5">{entry.notes}</p>}
+                    {entry.notes && <p className="text-xs text-[#171717] mt-0.5">{entry.notes}</p>}
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
                   {onUpdateQuantity && (
-                    <div className="flex items-center border border-[#E3DBD0]">
+                    <div className="flex items-center border border-[#E8E4DC]">
                       <button
                         type="button"
                         onClick={() => onUpdateQuantity(idx, Math.max(1, entry.quantity - 1))}
-                        className="px-2 py-1 text-xs font-bold hover:bg-[#F8F5EF] cursor-pointer"
+                        className="px-2 py-1 text-xs font-bold hover:bg-[#F7F5EF] cursor-pointer"
                       >
                         -
                       </button>
@@ -300,19 +300,19 @@ export const CartPage: React.FC<{
                       <button
                         type="button"
                         onClick={() => onUpdateQuantity(idx, entry.quantity + 1)}
-                        className="px-2 py-1 text-xs font-bold hover:bg-[#F8F5EF] cursor-pointer"
+                        className="px-2 py-1 text-xs font-bold hover:bg-[#F7F5EF] cursor-pointer"
                       >
                         +
                       </button>
                     </div>
                   )}
-                  <span className="text-sm font-bold text-[#292625] min-w-[70px] text-right">
+                  <span className="text-sm font-bold text-[#242424] min-w-[70px] text-right">
                     ₹{lineTotal.toLocaleString('en-IN')}
                   </span>
                   <button
                     type="button"
                     onClick={() => onRemove(idx)}
-                    className="p-2 rounded-lg hover:bg-[#F8F5EF] text-red-600 cursor-pointer"
+                    className="p-2 rounded-lg hover:bg-[#F7F5EF] text-red-600 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -320,22 +320,22 @@ export const CartPage: React.FC<{
               </div>
             );
           })}
-          <div className="flex justify-between items-center pt-2 text-base font-black text-[#292625]">
+          <div className="flex justify-between items-center pt-2 text-base font-black text-[#242424]">
             <span>Subtotal</span>
-            <span className="text-[#571B2A]">₹{subtotal.toLocaleString('en-IN')}</span>
+            <span className="text-[#171717]">₹{subtotal.toLocaleString('en-IN')}</span>
           </div>
           <div className="pt-2 flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
               onClick={onContinueShopping}
-              className="px-5 py-2.5 rounded-full border border-[#E3DBD0] text-sm font-semibold cursor-pointer"
+              className="px-5 py-2.5 rounded-[6px] border border-[#E8E4DC] text-sm font-semibold cursor-pointer"
             >
               Continue Shopping
             </button>
             <button
               type="button"
               onClick={onProceedToCheckout}
-              className="px-6 py-2.5 rounded-full bg-[#571B2A] text-white text-sm font-semibold cursor-pointer"
+              className="px-6 py-2.5 rounded-[6px] bg-[#171717] text-white text-sm font-semibold cursor-pointer"
             >
               Proceed to Checkout
             </button>
@@ -347,36 +347,67 @@ export const CartPage: React.FC<{
 };
 
 export const FAQPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavigate }) => {
+  const [faqTopic, setFaqTopic] = useState<string>('All');
+  const topics = ['All', 'Shopping & Products', 'Custom Tailoring', 'Measurements & Sizing', 'Payments & Tracking'];
+
+  const classifyFaq = (item: { q: string; a: string }): string => {
+    const text = `${item.q} ${item.a}`.toLowerCase();
+    if (text.includes('measurement') || text.includes('size') || text.includes('sizing')) return 'Measurements & Sizing';
+    if (text.includes('tailor') || text.includes('blouse') || text.includes('quotation') || text.includes('stitch')) return 'Custom Tailoring';
+    if (text.includes('payment') || text.includes('track') || text.includes('delivery')) return 'Payments & Tracking';
+    return 'Shopping & Products';
+  };
+
+  const visibleFaqs = faqTopic === 'All' ? GCG_FAQ_ITEMS : GCG_FAQ_ITEMS.filter((item) => classifyFaq(item) === faqTopic);
+
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-      <header className="space-y-2 border-b border-[#DED5CA] pb-6">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#B99A67]">
+      <header className="space-y-2 border-b border-[#E8E4DC] pb-6">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#C8B88A]">
           YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.
         </p>
-        <h1 className="font-luxury-serif text-3xl sm:text-4xl text-[#571B2A]">
+        <h1 className="font-luxury-serif text-3xl sm:text-4xl text-[#171717]">
           Frequently Asked Questions
         </h1>
-        <p className="text-sm text-[#625C57] max-w-2xl">
+        <p className="text-sm text-[#777777] max-w-2xl">
           Clear answers about shopping Giriraj City Garments collections, custom blouse and kurthi tailoring, measurements, quotations, and order tracking.
         </p>
       </header>
 
+      <div className="flex flex-wrap gap-2">
+        {topics.map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => setFaqTopic(t)}
+            className={`px-4 py-2 text-xs font-semibold border transition-colors cursor-pointer ${
+              faqTopic === t
+                ? 'bg-[#171717] text-white border-[#171717]'
+                : 'bg-white text-[#242424] border-[#E8E4DC] hover:border-[#171717]'
+            }`}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+
       <section aria-label="FAQ List" className="space-y-4">
-        {GCG_FAQ_ITEMS.map((item, idx) => (
+        {visibleFaqs.map((item, idx) => (
           <article
             key={idx}
-            className="bg-white border border-[#DED5CA] p-5 sm:p-6 space-y-2"
+            className="bg-white border border-[#E8E4DC] p-5 sm:p-6 space-y-2"
           >
-            <h2 className="font-luxury-serif text-xl text-[#292625]">{item.q}</h2>
-            <p className="text-sm text-[#625C57] leading-relaxed">{item.a}</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#171717]">{classifyFaq(item)}</p>
+            <h2 className="font-luxury-serif text-xl text-[#242424]">{item.q}</h2>
+            <p className="text-sm text-[#777777] leading-relaxed">{item.a}</p>
           </article>
         ))}
       </section>
 
-      <section className="bg-[#571B2A] text-[#F8F5EF] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <section className="bg-[#171717] text-[#F7F5EF] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <h2 className="font-luxury-serif text-2xl">Ready to begin your custom garment?</h2>
-          <p className="text-xs sm:text-sm text-[#DED5CA]">
+          <p className="text-xs sm:text-sm text-[#E8E4DC]">
             Explore ready-to-wear collections or book guided tailoring.
           </p>
         </div>
@@ -389,7 +420,7 @@ export const FAQPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavi
                 onNavigate('TAILORING');
               }
             }}
-            className="px-5 py-2.5 bg-[#B99A67] hover:bg-[#a68652] text-[#292625] text-xs font-bold uppercase tracking-wider"
+            className="px-5 py-2.5 bg-[#C8B88A] hover:bg-[#C8B88A] text-[#242424] text-xs font-bold uppercase tracking-wider"
           >
             Start Guided Tailoring
           </a>
@@ -401,7 +432,7 @@ export const FAQPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavi
                 onNavigate('SHOP');
               }
             }}
-            className="px-5 py-2.5 border border-[#DED5CA] text-[#F8F5EF] hover:bg-white/10 text-xs font-bold uppercase tracking-wider"
+            className="px-5 py-2.5 border border-[#E8E4DC] text-[#F7F5EF] hover:bg-white/10 text-xs font-bold uppercase tracking-wider"
           >
             Browse Collections
           </a>
@@ -414,11 +445,11 @@ export const FAQPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavi
 export const NotFoundPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavigate }) => {
   return (
     <div className="max-w-2xl mx-auto px-4 py-20 text-center space-y-5">
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#B99A67]">404 · Page Not Found</p>
-      <h1 className="font-luxury-serif text-3xl sm:text-4xl text-[#571B2A]">
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#C8B88A]">404 · Page Not Found</p>
+      <h1 className="font-luxury-serif text-3xl sm:text-4xl text-[#171717]">
         This Page Could Not Be Found
       </h1>
-      <p className="text-sm text-[#625C57]">
+      <p className="text-sm text-[#777777]">
         The requested Giriraj City Garments page may have moved or no longer exists. Explore our collections or return to the homepage.
       </p>
       <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
@@ -430,7 +461,7 @@ export const NotFoundPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ o
               onNavigate('HOME');
             }
           }}
-          className="px-6 py-2.5 bg-[#571B2A] hover:bg-[#3E111E] text-white text-xs font-bold uppercase tracking-wider"
+          className="px-6 py-2.5 bg-[#171717] hover:bg-[#0D0D0D] text-white text-xs font-bold uppercase tracking-wider"
         >
           Return Home
         </a>
@@ -442,7 +473,7 @@ export const NotFoundPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ o
               onNavigate('SHOP');
             }
           }}
-          className="px-6 py-2.5 border border-[#571B2A] text-[#571B2A] hover:bg-[#571B2A]/5 text-xs font-bold uppercase tracking-wider"
+          className="px-6 py-2.5 border border-[#171717] text-[#171717] hover:bg-[#171717]/5 text-xs font-bold uppercase tracking-wider"
         >
           Browse Shop
         </a>
@@ -454,7 +485,7 @@ export const NotFoundPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ o
               onNavigate('TAILORING');
             }
           }}
-          className="px-6 py-2.5 border border-[#DED5CA] text-[#292625] hover:border-[#571B2A] text-xs font-bold uppercase tracking-wider"
+          className="px-6 py-2.5 border border-[#E8E4DC] text-[#242424] hover:border-[#171717] text-xs font-bold uppercase tracking-wider"
         >
           Custom Tailoring
         </a>

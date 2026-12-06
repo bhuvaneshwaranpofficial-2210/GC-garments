@@ -1,0 +1,27 @@
+-- Stage 4A: Unified Persistent Authentication Sessions (Additive Migration — Zero Data Loss)
+CREATE TABLE IF NOT EXISTS `auth_sessions` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `session_id` VARCHAR(64) NOT NULL,
+  `actor_type` VARCHAR(24) NOT NULL,
+  `actor_id` VARCHAR(64) NOT NULL,
+  `refresh_token_hash` VARCHAR(64) NOT NULL,
+  `token_family_id` VARCHAR(64) NOT NULL,
+  `device_label` VARCHAR(120) NOT NULL DEFAULT 'Web Browser',
+  `user_agent` VARCHAR(255) NOT NULL DEFAULT '',
+  `first_ip` VARCHAR(64) NOT NULL DEFAULT '',
+  `last_ip` VARCHAR(64) NOT NULL DEFAULT '',
+  `is_trusted_device` BOOLEAN NOT NULL DEFAULT false,
+  `is_trusted_counter` BOOLEAN NOT NULL DEFAULT false,
+  `created_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `last_active_at` DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  `expires_at` DATETIME(3) NOT NULL,
+  `absolute_expires_at` DATETIME(3) NOT NULL,
+  `revoked_at` DATETIME(3) NULL,
+  `revoke_reason` VARCHAR(80) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  UNIQUE INDEX `auth_sessions_session_id_key`(`session_id`),
+  UNIQUE INDEX `auth_sessions_refresh_token_hash_key`(`refresh_token_hash`),
+  INDEX `auth_sessions_actor_type_actor_id_revoked_at_idx`(`actor_type`, `actor_id`, `revoked_at`),
+  INDEX `auth_sessions_token_family_id_idx`(`token_family_id`),
+  INDEX `auth_sessions_expires_at_idx`(`expires_at`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;

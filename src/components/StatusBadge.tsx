@@ -30,7 +30,7 @@ export const StatusBadge: React.FC<{ status: string; className?: string }> = ({
   const label = key.replace(/_/g, ' ');
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+      className={`inline-flex items-center px-2.5 py-0.5 rounded-[5px] text-xs font-semibold border ${
         STATUS_COLOURS[key] ?? 'bg-slate-100 text-slate-700 border-slate-200'
       } ${className}`}
     >

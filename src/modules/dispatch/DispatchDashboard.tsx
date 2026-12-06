@@ -1,8 +1,14 @@
 import React, { useState } from 'react';
 import { ProductionJobsPanel } from '../../components/ProductionJobsPanel';
+import { OrderTypeBadge } from '../../components/OrderTypeBadge';
 import { useOrder } from '../../context/OrderContext';
 import { Order, DispatchRecord } from '../../types/order';
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
+import {
+  isOrderReadyForDispatch,
+  isOrderDelivered,
+  isOrderCancelled,
+} from '../../utils/pipelineStage';
 import { 
   Package, 
   CheckCircle2, 
@@ -43,10 +49,10 @@ export const DispatchDashboard: React.FC = () => {
       if (!match) return false;
     }
 
-    if (filterType === 'READY') return ord.status !== 'DELIVERED';
-    if (filterType === 'PENDING_BALANCE') return ord.billing.balanceAmount > 0;
-    if (filterType === 'DELIVERED') return ord.status === 'DELIVERED';
-    return true;
+    if (filterType === 'READY') return isOrderReadyForDispatch(ord);
+    if (filterType === 'PENDING_BALANCE') return !isOrderCancelled(ord) && !isOrderDelivered(ord) && (ord.billing.balanceAmount || 0) > 0;
+    if (filterType === 'DELIVERED') return isOrderDelivered(ord);
+    return !isOrderCancelled(ord);
   });
 
   // Sort: Express first, then urgent, then due date
@@ -58,14 +64,15 @@ export const DispatchDashboard: React.FC = () => {
     return new Date(a.billing.dueDate).getTime() - new Date(b.billing.dueDate).getTime();
   });
 
-  // Top Metrics
-  const readyCount = savedOrders.filter(o => o.status !== 'DELIVERED').length;
-  const deliveredCount = savedOrders.filter(o => o.status === 'DELIVERED').length;
+  // Top Metrics (strictly QC-gated ready queue + outstanding balances across active non-delivered orders)
+  const readyOrders = savedOrders.filter((o) => isOrderReadyForDispatch(o));
+  const readyCount = readyOrders.length;
+  const deliveredCount = savedOrders.filter((o) => isOrderDelivered(o)).length;
   const totalBalanceDue = savedOrders
-    .filter(o => o.status !== 'DELIVERED')
+    .filter((o) => !isOrderCancelled(o) && !isOrderDelivered(o))
     .reduce((sum, o) => sum + (o.billing.balanceAmount || 0), 0);
-  const expressReadyCount = savedOrders
-    .filter(o => o.status !== 'DELIVERED' && o.billing.priority === 'Express').length;
+  const expressReadyCount = readyOrders
+    .filter((o) => o.billing.priority === 'Express').length;
 
   const handleOpenHandover = (ord: Order) => {
     setSelectedOrderForHandover(ord);
@@ -77,27 +84,27 @@ export const DispatchDashboard: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
+    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 flex flex-col gap-6">
       <ProductionJobsPanel department="DISPATCH" title="Dispatch & Delivery — Ready Production Jobs" />
       
       {/* Top Banner */}
-      <div className="bg-white rounded-2xl border border-[#E8DFEA] p-5 shadow-xs flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-xl bg-[#70416F] text-white flex items-center justify-center shadow-sm">
-            <Package className="w-7 h-7" />
+          <div className="w-11 h-11 rounded-[8px] bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+            <Package className="w-5 h-5" />
           </div>
           <div className="flex flex-col">
-            <span className="text-[12px] font-extrabold uppercase text-[#77717D] tracking-wider">
+            <span className="text-[11px] font-bold uppercase text-[#64748B] tracking-wider">
               Store Counter Operations
             </span>
-            <h2 className="text-[22px] font-black text-[#302936] leading-tight">
-              Dispatch, Trial Handover & Counter Settlement
-            </h2>
+            <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] leading-tight">
+              Dispatch, Trial Handover &amp; Counter Settlement
+            </h1>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-[13px] bg-[#F5F1F7] text-purple-900 font-bold px-3 py-1.5 rounded-lg border border-purple-200">
+          <span className="text-xs bg-[#F8FAFC] text-[#0F172A] font-semibold px-3 py-1.5 rounded-[8px] border border-[#E2E8F0] tabular-nums">
             Total Outstanding Balance: ₹{totalBalanceDue.toLocaleString('en-IN')}
           </span>
         </div>
@@ -105,40 +112,40 @@ export const DispatchDashboard: React.FC = () => {
 
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-[#E8DFEA] shadow-xs flex flex-col">
-          <span className="text-[11px] font-bold uppercase text-[#77717D]">Ready for Customer Pickup</span>
-          <span className="text-[26px] font-black text-[#302936] mt-1">{readyCount}</span>
+        <div className="bg-white p-5 rounded-[10px] border border-[#E2E8F0] shadow-2xs flex flex-col">
+          <span className="text-xs font-semibold uppercase text-[#64748B]">Ready for Customer Pickup</span>
+          <span className="text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{readyCount}</span>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-red-200 bg-red-50/30 shadow-xs flex flex-col">
-          <span className="text-[11px] font-bold uppercase text-red-800">Pending Balance at Handover</span>
-          <span className="text-[26px] font-black text-red-900 mt-1">₹{totalBalanceDue.toLocaleString('en-IN')}</span>
+        <div className="bg-white p-5 rounded-[10px] border border-red-200 shadow-2xs flex flex-col">
+          <span className="text-xs font-semibold uppercase text-red-700">Pending Balance at Handover</span>
+          <span className="text-2xl font-bold text-red-900 mt-1 tabular-nums">₹{totalBalanceDue.toLocaleString('en-IN')}</span>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-purple-200 bg-[#F5F1F7]/30 shadow-xs flex flex-col">
-          <span className="text-[11px] font-bold uppercase text-purple-800 flex items-center gap-1">
-            <Flame className="w-3.5 h-3.5 text-purple-600 fill-purple-600" />
+        <div className="bg-white p-5 rounded-[10px] border border-[#E2E8F0] shadow-2xs flex flex-col">
+          <span className="text-xs font-semibold uppercase text-[#2563EB] flex items-center gap-1">
+            <Flame className="w-3.5 h-3.5 text-[#2563EB]" />
             Express VIP Orders
           </span>
-          <span className="text-[26px] font-black text-purple-900 mt-1">{expressReadyCount}</span>
+          <span className="text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{expressReadyCount}</span>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-[#A78BAF] bg-[#F5F1F7]/30 shadow-xs flex flex-col">
-          <span className="text-[11px] font-bold uppercase text-emerald-800">Completed & Delivered</span>
-          <span className="text-[26px] font-black text-emerald-900 mt-1">{deliveredCount}</span>
+        <div className="bg-white p-5 rounded-[10px] border border-[#E2E8F0] shadow-2xs flex flex-col">
+          <span className="text-xs font-semibold uppercase text-emerald-700">Completed &amp; Delivered</span>
+          <span className="text-2xl font-bold text-emerald-900 mt-1 tabular-nums">{deliveredCount}</span>
         </div>
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="bg-white rounded-xl border border-[#E8DFEA] p-3.5 shadow-xs flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-3.5 shadow-xs flex flex-wrap items-center justify-between gap-3">
         <div className="relative flex-1 min-w-[240px]">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by Bill #, Customer Name, or Phone..."
-            className="w-full pl-9 pr-3 py-2 bg-[#F5F1F7] border border-[#E8DFEA] rounded-lg text-[14px] focus:outline-none focus:border-slate-400"
+            className="w-full !pl-10 pr-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[14px] focus:outline-none focus:border-slate-400"
           />
         </div>
 
@@ -146,7 +153,7 @@ export const DispatchDashboard: React.FC = () => {
           <button
             onClick={() => setFilterType('READY')}
             className={`px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all ${
-              filterType === 'READY' ? 'bg-[#70416F] text-white' : 'bg-slate-100 text-[#77717D] hover:bg-slate-200'
+              filterType === 'READY' ? 'bg-[#1E293B] text-white' : 'bg-slate-100 text-[#475569] hover:bg-slate-200'
             }`}
           >
             Ready for Pickup ({readyCount})
@@ -162,7 +169,7 @@ export const DispatchDashboard: React.FC = () => {
           <button
             onClick={() => setFilterType('DELIVERED')}
             className={`px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all ${
-              filterType === 'DELIVERED' ? 'bg-[#70416F] text-white' : 'bg-[#F5F1F7] text-emerald-800 hover:bg-emerald-100'
+              filterType === 'DELIVERED' ? 'bg-[#1E293B] text-white' : 'bg-[#F8FAFC] text-emerald-800 hover:bg-emerald-100'
             }`}
           >
             Delivered Archive ({deliveredCount})
@@ -170,7 +177,7 @@ export const DispatchDashboard: React.FC = () => {
           <button
             onClick={() => setFilterType('ALL')}
             className={`px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all ${
-              filterType === 'ALL' ? 'bg-[#302936] text-white' : 'bg-slate-100 text-[#77717D] hover:bg-slate-200'
+              filterType === 'ALL' ? 'bg-[#0F172A] text-white' : 'bg-slate-100 text-[#475569] hover:bg-slate-200'
             }`}
           >
             All Orders
@@ -179,25 +186,25 @@ export const DispatchDashboard: React.FC = () => {
       </div>
 
       {/* Orders Table */}
-      <div className="bg-white rounded-2xl border border-[#E8DFEA] shadow-xs overflow-hidden">
+      <div className="bg-white rounded-[10px] border border-[#E2E8F0] shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-[13px]">
+          <table className="w-full text-left border-collapse text-[13px] table-auto">
             <thead>
-              <tr className="bg-[#302936] text-white text-[12px] uppercase tracking-wider">
-                <th className="py-3 px-4 font-bold">Priority</th>
-                <th className="py-3 px-4 font-bold">Bill & Token</th>
-                <th className="py-3 px-4 font-bold">Customer Details</th>
-                <th className="py-3 px-4 font-bold">Garments</th>
-                <th className="py-3 px-4 font-bold">Due Date</th>
-                <th className="py-3 px-4 font-bold">Financial Balance</th>
-                <th className="py-3 px-4 font-bold text-center">Status</th>
-                <th className="py-3 px-4 font-bold text-center">Action</th>
+              <tr className="bg-[#0F172A] text-white text-[11px] uppercase tracking-wider">
+                <th className="py-2.5 px-2 font-bold">Priority</th>
+                <th className="py-2.5 px-2 font-bold">Bill &amp; Token</th>
+                <th className="py-2.5 px-2 font-bold">Customer</th>
+                <th className="py-2.5 px-2 font-bold">Garments</th>
+                <th className="py-2.5 px-2 font-bold">Due Date</th>
+                <th className="py-2.5 px-2 font-bold">Balance</th>
+                <th className="py-2.5 px-2 font-bold text-center">Status</th>
+                <th className="py-2.5 px-2 font-bold text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {sortedOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-slate-400 font-bold">
+                  <td colSpan={8} className="py-8 text-center text-[#475569] font-semibold">
                     No orders found matching the filter.
                   </td>
                 </tr>
@@ -211,101 +218,104 @@ export const DispatchDashboard: React.FC = () => {
                   return (
                     <tr
                       key={ord.id}
-                      className={`hover:bg-[#F5F1F7] transition-colors ${
-                        isExpress ? 'bg-[#F5F1F7]/20' : ''
+                      className={`hover:bg-[#F8FAFC] transition-colors ${
+                        isExpress ? 'bg-[#F8FAFC]/20' : ''
                       }`}
                     >
                       {/* Priority */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span className={`inline-flex items-center gap-1 text-[11px] font-black uppercase px-2 py-0.5 rounded ${
+                      <td className="py-2.5 px-2 whitespace-nowrap">
+                        <span className={`inline-flex items-center gap-1 text-[11px] font-black uppercase px-1.5 py-0.5 rounded ${
                           isExpress
                             ? 'bg-purple-100 text-purple-900 border border-purple-300'
                             : isUrgent
                             ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                            : 'bg-slate-100 text-[#302936]'
+                            : 'bg-slate-100 text-[#0F172A]'
                         }`}>
                           {isExpress && <Flame className="w-3 h-3 text-purple-700 fill-purple-700" />}
-                          {isUrgent && <Clock className="w-3 h-3 text-[#70416F]" />}
+                          {isUrgent && <Clock className="w-3 h-3 text-[#1E293B]" />}
                           {ord.billing.priority}
                         </span>
                       </td>
 
                       {/* Bill & Token */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <span className="font-mono font-black text-[#302936] block">{ord.id}</span>
-                        <span className="text-[11px] text-[#77717D] font-medium">Token: {ord.serialNumber}</span>
+                      <td className="py-2.5 px-2 whitespace-nowrap">
+                        <div className="flex items-center gap-1 flex-wrap">
+                          <span className="font-mono font-black text-[#0F172A]">{ord.id}</span>
+                          <OrderTypeBadge type={ord.cuttingOrderType} showUnclassified size="sm" />
+                        </div>
+                        <span className="text-[11px] text-[#475569] font-medium block mt-0.5">{ord.serialNumber}</span>
                       </td>
 
                       {/* Customer */}
-                      <td className="py-3 px-4">
-                        <strong className="text-[#302936] block">{ord.customer.customerName}</strong>
-                        <span className="text-[11px] text-[#77717D]">+91 {ord.customer.primaryPhone}</span>
+                      <td className="py-2.5 px-2 max-w-[140px]">
+                        <strong className="text-[#0F172A] block truncate">{ord.customer.customerName}</strong>
+                        <span className="text-[11px] text-[#475569] whitespace-nowrap">+91 {ord.customer.primaryPhone}</span>
                       </td>
 
                       {/* Garments */}
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-[#302936]">{ord.garmentSpecs.length} Pieces</div>
-                        <div className="text-[11px] text-[#77717D] truncate max-w-xs">
+                      <td className="py-2.5 px-2 max-w-[150px]">
+                        <div className="font-bold text-[#0F172A]">{ord.garmentSpecs.length} Pieces</div>
+                        <div className="text-[11px] text-[#475569] truncate">
                           {ord.garmentSpecs.map(g => g.title).join(', ')}
                         </div>
                       </td>
 
                       {/* Due Date */}
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="py-2.5 px-2 whitespace-nowrap">
                         <strong className="text-emerald-800 block">{formatDateDDMMYYYY(ord.billing.dueDate)}</strong>
                       </td>
 
                       {/* Balance */}
-                      <td className="py-3 px-4 whitespace-nowrap">
+                      <td className="py-2.5 px-2 whitespace-nowrap">
                         {balance === 0 ? (
-                          <span className="text-[#70416F] font-bold flex items-center gap-1 text-[12px]">
-                            <CheckCheck className="w-4 h-4" /> Paid Full
+                          <span className="text-[#1E293B] font-bold flex items-center gap-1 text-[12px]">
+                            <CheckCheck className="w-4 h-4" /> Paid
                           </span>
                         ) : (
                           <div className="flex flex-col">
-                            <span className="text-red-700 font-extrabold text-[14px]">
+                            <span className="text-red-700 font-extrabold text-[13px]">
                               ₹{balance.toLocaleString('en-IN')}
                             </span>
-                            <span className="text-[10px] text-slate-400">Collect at Counter</span>
+                            <span className="text-[11px] text-[#475569]">Due</span>
                           </div>
                         )}
                       </td>
 
                       {/* Status */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
+                      <td className="py-2.5 px-2 text-center whitespace-nowrap">
                         {isDelivered ? (
-                          <span className="inline-flex items-center gap-1 bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-full text-[11px] font-black uppercase">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#70416F]" />
+                          <span className="inline-flex items-center gap-1 bg-emerald-100 text-emerald-900 px-2 py-1 rounded-[8px] text-[11px] font-black uppercase">
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#1E293B]" />
                             DELIVERED
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 bg-purple-100 text-purple-900 px-2.5 py-1 rounded-full text-[11px] font-black uppercase">
+                          <span className="inline-flex items-center gap-1 bg-purple-100 text-purple-900 px-2 py-1 rounded-[8px] text-[11px] font-black uppercase">
                             <Package className="w-3.5 h-3.5 text-purple-700" />
-                            Ready for Pickup
+                            Ready
                           </span>
                         )}
                       </td>
 
                       {/* Actions */}
-                      <td className="py-3 px-4 text-center whitespace-nowrap">
-                        <div className="flex items-center justify-center gap-1.5">
+                      <td className="py-2.5 px-2 text-right whitespace-nowrap">
+                        <div className="flex items-center justify-end gap-1">
                           {!isDelivered ? (
                             <button
                               type="button"
                               onClick={() => handleOpenHandover(ord)}
-                              className="px-3 py-1.5 rounded-lg bg-[#70416F] hover:bg-emerald-800 text-white font-black text-[12px] flex items-center gap-1 shadow-xs cursor-pointer"
+                              className="px-2.5 py-1.5 rounded-lg bg-[#1E293B] hover:bg-emerald-800 text-white font-black text-[12px] flex items-center gap-1 shadow-xs cursor-pointer"
                             >
                               <Package className="w-3.5 h-3.5" />
                               <span>Handover</span>
                             </button>
                           ) : (
-                            <span className="text-[11px] text-slate-400 italic">Delivered</span>
+                            <span className="text-[11px] text-[#475569] italic">Delivered</span>
                           )}
 
                           <button
                             type="button"
                             onClick={() => handleSendWhatsApp(ord)}
-                            className="p-1.5 text-[#70416F] hover:bg-[#F5F1F7] rounded-lg cursor-pointer"
+                            className="p-1.5 text-[#1E293B] hover:bg-[#F8FAFC] rounded-lg cursor-pointer"
                             title="Send WhatsApp Ready Notification"
                           >
                             <MessageSquare className="w-4 h-4" />
@@ -314,7 +324,7 @@ export const DispatchDashboard: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setSelectedDetailOrder(ord)}
-                            className="p-1.5 text-[#77717D] hover:text-[#302936] hover:bg-slate-100 rounded-lg cursor-pointer"
+                            className="p-1.5 text-[#475569] hover:text-[#0F172A] hover:bg-slate-100 rounded-lg cursor-pointer"
                             title="View Full Order Details"
                           >
                             <Eye className="w-4 h-4" />

@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giriraj City Garments — Stage 5 Phase 1 Master Release Readiness Report</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+    body {
+      font-family: "EB Garamond", Georgia, serif;
+      background: #F8FAFC;
+      color: #0F172A;
+      margin: 0;
+      padding: 32px 20px;
+      font-size: 17px;
+      line-height: 1.55;
+    }
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      padding: 36px 40px;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+    }
+    h1 { font-size: 32px; color: #0F172A; border-bottom: 2px solid #0F172A; padding-bottom: 10px; margin-top: 28px; }
+    h2 { font-size: 24px; color: #1E293B; margin-top: 28px; border-bottom: 1px solid #E2E8F0; padding-bottom: 6px; }
+    h3 { font-size: 20px; color: #0F172A; margin-top: 20px; }
+    h4 { font-size: 18px; color: #334155; margin-top: 16px; }
+    blockquote {
+      background: #F8FAFC;
+      border-left: 4px solid #2563EB;
+      padding: 12px 16px;
+      margin: 16px 0;
+      color: #1E293B;
+      border-radius: 0 8px 8px 0;
+    }
+    code {
+      font-family: Consolas, monospace;
+      font-size: 14px;
+      background: #F1F5F9;
+      padding: 2px 5px;
+      border-radius: 4px;
+      color: #0F172A;
+    }
+    pre {
+      background: #0F172A;
+      color: #F8FAFC;
+      padding: 14px 16px;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 14px 0;
+      line-height: 1.45;
+    }
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      font-size: 13.5px;
+    }
+    a { color: #2563EB; text-decoration: none; font-weight: 600; }
+    a:hover { text-decoration: underline; }
+    .table-wrap { overflow-x: auto; margin: 16px 0; border: 1px solid #E2E8F0; border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 15.5px; }
+    thead th { background: #0F172A; color: #FFFFFF; padding: 11px 12px; font-weight: 700; text-transform: uppercase; font-size: 13.5px; letter-spacing: 0.03em; }
+    tbody td { padding: 10px 12px; border-top: 1px solid #E2E8F0; vertical-align: top; }
+    tbody tr:nth-child(even) { background: #F8FAFC; }
+    hr { border: none; border-top: 2px solid #E2E8F0; margin: 32px 0; }
+    ul, ol { padding-left: 24px; }
+    li { margin-bottom: 6px; }
+    @media print {
+      body { background: #FFF; padding: 0; font-size: 12pt; }
+      .container { border: none; box-shadow: none; padding: 0; max-width: 100%; }
+      pre { white-space: pre-wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>GIRIRAJ CITY GARMENTS — STAGE 5 PHASE 1 MASTER RELEASE READINESS REPORT</h1>
+<blockquote>Consolidated single-file release audit uniting all 5 Phase 1 deliverables: <strong>(1) Release Readiness</strong>, <strong>(2) Production Security Audit</strong>, <strong>(3) Database &amp; Backup Verification</strong>, <strong>(4) Deployment &amp; Rollback Plan</strong>, and <strong>(5) Final Release Decision</strong>.</blockquote>
+<hr />
+<h1>GIRIRAJ CITY GARMENTS — STAGE 5 PHASE 1 PRODUCTION RELEASE READINESS AUDIT</h1>
+<blockquote><strong>Audit Scope:</strong> Independent read-only release-readiness verification across Audits 1–8 against <code>e:\Garments</code> repository, Prisma schema &amp; migration history, Express backend services, React frontend build, and Hostinger MariaDB staging/production checks.</blockquote>
+<blockquote><strong>Non-Modification Compliance:</strong> Zero source code files modified, zero database writes or migrations run, zero real payments or customer notifications sent, zero secrets exposed, and zero production services restarted or deployed.</blockquote>
+<hr />
+<h2>Executive Summary Across Audits 1–8</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Audit Area</th>
+<th>Verification Verdict</th>
+<th>Key Independently Verified Evidence</th>
+<th>Primary Risk / Blocker Found</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>Audit 1: Code &amp; Build</strong></td>
+<td><strong>PASS (with Uncommitted Tree Risk)</strong></td>
+<td>Node <code>v24.4.0</code>, npm <code>11.4.2</code>, <code>package-lock.json</code> present (<code>True</code>); <code>npx tsc --noEmit</code> <code>0</code> errors; <code>npx vitest run --no-file-parallelism</code> reproduced <strong><code>40/40</code> files, <code>231/231</code> tests (<code>193.36s</code>)</strong>.</td>
+<td>Working tree holds extensive uncommitted changes ahead of <code>77707be</code> (must be cleanly committed/tagged before Hostinger release).</td>
+</tr>
+<tr>
+<td><strong>Audit 2: Production DB Safety</strong></td>
+<td><strong>ACTION REQUIRED BEFORE DEPLOY</strong></td>
+<td>Target datasource: <code>u728224207_City_garments</code> at <code>srv1189.hstgr.io:3306</code>. Verified <code>npx prisma migrate status</code> exited <code>1</code>: migration <strong><code>20261206000003_auth_sessions</code> is NOT yet applied</strong> to production DB. Local <code>.private_backups</code> directory absent (<code>STAGE4_BACKUP_DIR</code> unset).</td>
+<td>Running Stage 5 without applying <code>20261206000003_auth_sessions</code> relies on runtime <code>CREATE TABLE IF NOT EXISTS</code> fallback; native <code>mysqldump</code> SQL backup + disposable DB restore test is still required before deploy.</td>
+</tr>
+<tr>
+<td><strong>Audit 3: Payment &amp; Financial Integrity</strong></td>
+<td><strong>PASS (Verified Code &amp; Isolated Tests)</strong></td>
+<td>Manual payment collection routes (<code>POST /api/payments</code>, <code>POST /api/erp/orders/:id/collect-payment</code>) both call <code>recordVerifiedOrderPayment()</code> (<code>FOR UPDATE</code> row lock, <code>Idempotency-Key</code> + <code>P2002</code>, ref replay block, balance cap). Other <code>prisma.payment.create</code> calls are initial checkout/advance creation inside <a href="file:///e:/Garments/server/routes/erpRoutes.ts" target="_blank" rel="noopener">erpRoutes.ts</a>. Reconciliation (<code>OVERPAYMENT_EXCEEDS_TOTAL</code>) flags <code>#021226001</code> cleanly.</td>
+<td>Historical duplicate <code>₹650</code> payment on <code>#021226001</code> (<code>₹1,300</code> collected) remains untouched per rule; requires owner accounting decision (credit note / refund / ledger note).</td>
+</tr>
+<tr>
+<td><strong>Audit 4: Auth &amp; Security</strong></td>
+<td><strong>PASS IN CODE · ENV CHECK REQUIRED ON PROD</strong></td>
+<td>3 isolated cookie domains (<code>giriraj_session</code>, <code>gcg_commerce_session</code>, + <code>*_refresh</code>), <code>httpOnly: true</code>, <code>sameSite: 'lax'</code>, <code>secure: isProd</code>, refresh token rotation &amp; family reuse revocation (<code>authSessionService.ts</code>), RBAC permissions, <code>assertProductionAuthSafety()</code>, <code>GET /api/erp/security/events</code> <code>BigInt</code> fix.</td>
+<td><strong>Blocker:</strong> <code>COMMERCE_JWT_SECRET</code> is NOT present in local <code>.env</code> — in <code>NODE_ENV=production</code>, <code>assertProductionAuthSafety()</code> intentionally throws <code>FATAL SECURITY ERROR</code> on boot if Hostinger production <code>.env</code> lacks independent <code>JWT_SECRET</code> and <code>COMMERCE_JWT_SECRET</code> (<code>&gt;= 24</code> chars).</td>
+</tr>
+<tr>
+<td><strong>Audit 5: Media Storage &amp; Hostinger</strong></td>
+<td><strong>PASS IN CODE · PROD PATH CHECK REQUIRED</strong></td>
+<td><code>resolveMediaStorageRoot()</code> (<code>server/services/mediaStorageService.ts</code>) refuses <code>hbuilds</code>/<code>public_html</code> paths; streams assets via <code>/api/media/:id</code> (<code>server/index.ts:206</code>); PDP &amp; card image fallbacks active. Local <code>MEDIA_STORAGE_ROOT</code> is <code>SET</code> (<code>.local_private_media</code>).</td>
+<td>Production Hostinger <code>MEDIA_STORAGE_ROOT</code> path outside <code>hbuilds</code>/<code>public_html</code> must be verified on the live host before deployment cleanup/redeploy.</td>
+</tr>
+<tr>
+<td><strong>Audit 6: End-to-End ERP Workflow</strong></td>
+<td><strong>PASS (Verified Staging &amp; Unit/Integration)</strong></td>
+<td><code>BLOUSE</code>/<code>KURTHI</code> intake, <code>pipelineStage.ts</code> mutually exclusive stage queues, <code>syncProductionJobProgressFromOrder</code> on <code>PUT /api/orders/:id</code>, unchecked QC defaults (<code>QCInspectionModal.tsx</code>), Dispatch QC gate (<code>DispatchHandoverModal.tsx</code>), <code>HTTP 409 ORDER_CONFLICT</code>, Dashboard/Reports parity (<code>1/0/0/1</code>), and <code>15px–34px</code> Garamond scale + <code>0px</code> QC/Dispatch overflow verified.</td>
+<td>Unclassified historical orders require controlled one-time classification in Cutting Detail (intentional safeguard).</td>
+</tr>
+<tr>
+<td><strong>Audit 7: Storefront &amp; Checkout</strong></td>
+<td><strong>PASS (Verified Staging) · PENDING PROD DEPLOY</strong></td>
+<td><code>/login</code> &amp; <code>/register</code> -&gt; <code>/account</code>, <code>/tailoring/appointment</code> -&gt; <code>/custom-tailoring</code>, <code>POST /api/serviceability/check</code> + <code>GET /api/checkout/config</code>, PDP <code>Custom Quote</code> + Made-to-Order ETA (<code>7–10 business days</code>), mobile <code>390×844</code> hero <code>0px</code> overflow.</td>
+<td>Live production currently serves pre-Stage 5 build (<code>/login</code>, <code>/register</code>, <code>/tailoring/appointment</code>, <code>/commerce/*</code> return <code>404</code> on live site); <code>45/45</code> catalogue items at <code>price: 0</code> (<code>Custom Quote</code>) &amp; Razorpay keys require owner business decision.</td>
+</tr>
+<tr>
+<td><strong>Audit 8: Deployment &amp; Rollback</strong></td>
+<td><strong>CONDITIONALLY READY</strong></td>
+<td>Build command <code>npm run build</code> (<code>prisma generate &amp;&amp; tsc &amp;&amp; vite build</code>) verified (<code>exit 0</code>). Persistent DB &amp; media separation designed.</td>
+<td>Documented deployment sequence requires: clean Git commit, Hostinger SQL backup + restore dry-run, verifying Hostinger env (<code>COMMERCE_JWT_SECRET</code>, <code>JWT_SECRET</code>, <code>MEDIA_STORAGE_ROOT</code>), applying <code>npx prisma migrate deploy</code>, restarting Hostinger Node process, and keeping previous <code>dist/</code> + DB snapshot for rollback.</td>
+</tr>
+</tbody></table></div>
+<hr />
+<h2>Detailed Findings &amp; Evidence Matrix</h2>
+<h3>F-01: Unapplied Production Migration <code>20261206000003_auth_sessions</code></h3>
+<ul>
+<li><strong>Severity:</strong> <code>High (Pre-Deploy Blocker)</code></li>
+<li><strong>Actual Evidence:</strong> <code>npx prisma migrate status</code> against <code>u728224207_City_garments</code> at <code>srv1189.hstgr.io:3306</code> returned exit code <code>1</code> with output: <code>Following migration have not yet been applied: 20261206000003_auth_sessions</code>.</li>
+<li><strong>Affected Files / Services:</strong> <a href="file:///e:/Garments/prisma/migrations" target="_blank" rel="noopener">prisma/migrations/20261206000003_auth_sessions</a>, <a href="file:///e:/Garments/server/services/authSessionService.ts#L49-L86" target="_blank" rel="noopener">authSessionService.ts</a>.</li>
+<li><strong>Prod vs Staging Status:</strong> Present in repo; not yet applied on <code>u728224207_City_garments</code>. (<code>ensureAuthSessionsTable()</code> creates <code>auth_sessions</code> lazily via <code>CREATE TABLE IF NOT EXISTS</code> as a resilience safeguard, but <code>prisma migrate deploy</code> must reconcile migration history cleanly.)</li>
+<li><strong>Business Decision Required:</strong> Approve running <code>npx prisma migrate deploy</code> immediately after SQL backup during deployment window.</li>
+<li><strong>Recommended Action:</strong> Take verified SQL snapshot first, inspect whether <code>auth_sessions</code> table already exists on production via <code>SHOW TABLES</code>, run <code>npx prisma migrate deploy</code> (non-destructive), and verify <code>npx prisma migrate status</code> exits <code>0</code>.</li>
+</ul>
+<h3>F-02: Missing <code>COMMERCE_JWT_SECRET</code> in Local <code>.env</code> (Production Fail-Closed Guard)</h3>
+<ul>
+<li><strong>Severity:</strong> <code>Critical Blocker if Missing in Production .env</code></li>
+<li><strong>Actual Evidence:</strong> Presence scan of local <code>.env</code> (<code>task-20975</code>) listed 15 keys (<code>DATABASE_URL</code>, <code>TEST_DATABASE_URL</code>, <code>MEDIA_STORAGE_ROOT</code>, <code>PORT</code>, <code>NODE_ENV</code>, <code>JWT_SECRET</code>, <code>ALLOWED_ORIGINS</code>, <code>PRISMA_POOL_LIMIT</code>, <code>SMTP_*</code>, <code>IMAP_*</code>) — <strong><code>COMMERCE_JWT_SECRET</code> was NOT present</strong>. Meanwhile, <a href="file:///e:/Garments/server/middleware/auth.ts#L146-L178" target="_blank" rel="noopener">server/middleware/auth.ts</a> enforces <code>assertProductionAuthSafety()</code> at server boot (<a href="file:///e:/Garments/server/index.ts#L70" target="_blank" rel="noopener">server/index.ts</a>) and throws <code>FATAL SECURITY ERROR: Strong non-default COMMERCE_JWT_SECRET (min 24 chars) is required in production</code> if missing or identical to <code>JWT_SECRET</code>.</li>
+<li><strong>Affected Files / Services:</strong> <a href="file:///e:/Garments/server/middleware/auth.ts#L146-L178" target="_blank" rel="noopener">server/middleware/auth.ts</a>, <a href="file:///e:/Garments/server/index.ts#L70" target="_blank" rel="noopener">server/index.ts</a>, production <code>.env</code>.</li>
+<li><strong>Prod vs Staging Status:</strong> Local staging uses development mode so boot succeeds without throwing; production startup <strong>will crash-loop</strong> if <code>COMMERCE_JWT_SECRET</code> (<code>&gt;= 24</code> chars, distinct from <code>JWT_SECRET</code>) is absent on Hostinger.</li>
+<li><strong>Business Decision Required:</strong> Confirm/provision independent <code>COMMERCE_JWT_SECRET</code> (and verify non-default <code>JWT_SECRET</code> <code>&gt;= 24</code> chars) inside Hostinger production environment variables.</li>
+<li><strong>Recommended Action:</strong> Verify Hostinger production env vars before starting the Node process.</li>
+</ul>
+<h3>F-03: Uncommitted Working Tree &amp; Deleted Legacy Static Assets</h3>
+<ul>
+<li><strong>Severity:</strong> <code>High (Release Hygiene Blocker)</code></li>
+<li><strong>Actual Evidence:</strong> <code>git status --short</code> (<code>task-20974</code>) shows <code>HEAD</code> at <code>77707be</code>, with &gt;150 modified/untracked files across <code>server/</code>, <code>src/</code>, <code>prisma/</code>, <code>tests/</code>, docs, and 5 deleted legacy images under <code>public/assets/fashion/</code> (plus <code>public/images/</code> untracked).</li>
+<li><strong>Affected Files / Services:</strong> Working tree of <code>e:\Garments</code>.</li>
+<li><strong>Prod vs Staging Status:</strong> Staging runs latest local working tree; production runs older bundle.</li>
+<li><strong>Recommended Action:</strong> Commit and tag the exact audited Stage 5 state cleanly to a release branch/commit before packaging or pulling to Hostinger so deployment and rollback reference immutable commits.</li>
+</ul>
+<h3>F-04: Payment &amp; Reconciliation Verification (No Bypasses Found)</h3>
+<ul>
+<li><strong>Severity:</strong> <code>P0 Critical (Resolved in Staging Code)</code></li>
+<li><strong>Actual Evidence:</strong> Searched all <code>prisma.payment</code> writes (<code>task-20976</code>):</li>
+<li>Staff collection endpoints (<a href="file:///e:/Garments/server/routes/erpRoutes.ts#L655" target="_blank" rel="noopener">erpRoutes.ts:655</a>, <a href="file:///e:/Garments/server/routes/erpAnalyticsRoutes.ts#L287" target="_blank" rel="noopener">erpAnalyticsRoutes.ts:287</a>) both delegate exclusively to <code>recordVerifiedOrderPayment()</code> (<a href="file:///e:/Garments/server/services/paymentIntegrityService.ts#L47" target="_blank" rel="noopener">paymentIntegrityService.ts:47</a>) using <code>FOR UPDATE</code> row lock, <code>Idempotency-Key</code> + <code>P2002</code> guard, duplicate <code>(provider, transactionReference)</code> rejection, and balance cap.</li>
+<li>Other <code>prisma.payment.create</code> calls (<a href="file:///e:/Garments/server/routes/erpRoutes.ts#L976" target="_blank" rel="noopener">erpRoutes.ts:976</a> online checkout &amp; <code>erpRoutes.ts:1434</code> bespoke tailoring advance) create initial <code>PENDING</code> payment records on brand-new orders (<code>1:1</code> order creation), not arbitrary post-order collections. Public E-Commerce online payments write cleanly to <code>prisma.commercePayment</code> (<a href="file:///e:/Garments/server/routes/customer/paymentRoutes.ts" target="_blank" rel="noopener">paymentRoutes.ts:227</a>).</li>
+<li>Verified in isolated DB via <a href="file:///e:/Garments/tests/stage5Phase1Integrity.test.ts" target="_blank" rel="noopener">stage5Phase1Integrity.test.ts</a> (<code>4/4</code> tests passed).</li>
+<li><strong>Business Decision Required:</strong> Historical <code>#021226001</code> (<code>₹1,300</code> paid vs <code>₹650</code> bill) remains flagged in Reconciliation (<code>OVERPAYMENT_EXCEEDS_TOTAL</code>); owner decision needed on refund/credit note vs accounting annotation.</li>
+</ul>
+<h3>F-05: Production Environment Parity, Backups &amp; Pending Business Decisions</h3>
+<ul>
+<li><strong>Severity:</strong> <code>High</code></li>
+<li><strong>Actual Evidence:</strong></li>
+<li><code>STAGE4_BACKUP_DIR</code> unset in <code>.env</code>; <code>.private_backups/</code> does not exist locally. <a href="file:///e:/Garments/server/services/backupService.ts" target="_blank" rel="noopener">backupService.ts</a> creates logical JSON snapshots verified cleanly by <a href="file:///e:/Garments/tests/stage4MasterSuite.test.ts" target="_blank" rel="noopener">stage4MasterSuite.test.ts</a>, which does <strong>not</strong> replace a native Hostinger <code>mysqldump</code> SQL backup + disposable DB restore test.</li>
+<li>Live production currently serves <code>/login</code>, <code>/register</code>, <code>/tailoring/appointment</code>, and <code>/commerce/dashboard</code> as <code>404</code>; <code>45/45</code> catalogue products are <code>price: 0</code> (<code>Custom Quote</code>); <code>T-001</code>..<code>T-004</code> tailors are <code>active: false</code>; Razorpay keys are unset in local <code>.env</code>.</li>
+<li><strong>Business Decision Required:</strong> Confirm catalogue pricing roadmap, tailor reactivation, Razorpay/COD production settings, WATI v3 WhatsApp opt-in, and whether <code>/commerce/*</code> routes are intended to go live on the main domain.</li>
+</ul>
+<hr />
+<h1>GIRIRAJ CITY GARMENTS — STAGE 5 PRODUCTION SECURITY AUDIT (AUDIT 4)</h1>
+<blockquote><strong>Audit Basis:</strong> Read-only code inspection of <a href="file:///e:/Garments/server/middleware/auth.ts" target="_blank" rel="noopener">server/middleware/auth.ts</a>, <a href="file:///e:/Garments/server/middleware/commerceAuth.ts" target="_blank" rel="noopener">server/middleware/commerceAuth.ts</a>, <a href="file:///e:/Garments/server/services/authSessionService.ts" target="_blank" rel="noopener">server/services/authSessionService.ts</a>, <a href="file:///e:/Garments/server/index.ts" target="_blank" rel="noopener">server/index.ts</a>, <a href="file:///e:/Garments/server/routes/sessionRoutes.ts" target="_blank" rel="noopener">server/routes/sessionRoutes.ts</a>, <a href="file:///e:/Garments/src/App.tsx" target="_blank" rel="noopener">src/App.tsx</a>, <code>.env</code> key-presence audit (<code>task-20975</code>), and passing security Vitest suites (<code>api.test.ts</code>, <code>stage02Security.test.ts</code>, <code>phase9SeparationAuth.test.ts</code>, <code>stage4MasterSuite.test.ts</code>, <code>stage5Phase1Integrity.test.ts</code>). <strong>Zero secret values inspected or printed.</strong></blockquote>
+<hr />
+<h2>1. Three-Domain Authentication &amp; Cookie Isolation</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Auth Domain</th>
+<th>Access Cookie</th>
+<th>Refresh Cookie</th>
+<th>Middleware &amp; Verification Guard</th>
+<th>Isolation Evidence</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>ERP Staff</strong> (<code>ERP_STAFF</code>)</td>
+<td><code>giriraj_session</code></td>
+<td><code>gcg_erp_refresh</code></td>
+<td><code>requireAuth</code>, <code>requireStaff</code>, <code>requirePermission(...)</code>, <code>canAccessBranch(...)</code> (<a href="file:///e:/Garments/server/middleware/auth.ts#L112-L208" target="_blank" rel="noopener">server/middleware/auth.ts</a>)</td>
+<td><code>verifyAuthToken()</code> explicitly rejects <code>decoded.scope === 'COMMERCE_ADMIN'</code> (<code>line 115</code>). Verified by <a href="file:///e:/Garments/tests/phase9SeparationAuth.test.ts" target="_blank" rel="noopener">phase9SeparationAuth.test.ts</a>.</td>
+</tr>
+<tr>
+<td><strong>Customer Portal</strong> (<code>CUSTOMER</code>)</td>
+<td><code>giriraj_session</code> (<code>role: 'CUSTOMER'</code>)</td>
+<td><code>gcg_customer_refresh</code></td>
+<td>Customer route handlers + <code>resolveRefreshDomainForRequest()</code> (<a href="file:///e:/Garments/server/middleware/auth.ts#L189-L200" target="_blank" rel="noopener">server/middleware/auth.ts</a>)</td>
+<td><code>requireStaff</code> blocks <code>CUSTOMER</code> role from all <code>/api/erp/*</code>, <code>/api/orders</code>, and <code>/api/customers</code> staff endpoints.</td>
+</tr>
+<tr>
+<td><strong>Commerce Admin</strong> (<code>COMMERCE_ADMIN</code>)</td>
+<td><code>gcg_commerce_session</code></td>
+<td><code>gcg_commerce_refresh</code></td>
+<td><a href="file:///e:/Garments/server/middleware/commerceAuth.ts#L6-L85" target="_blank" rel="noopener">server/middleware/commerceAuth.ts</a></td>
+<td>Separate JWT secret (<code>COMMERCE_JWT_SECRET</code>), <code>scope: 'COMMERCE_ADMIN'</code>, and isolated cookie name verified in <code>App.tsx</code> (<code>isCommercePathname()</code>).</td>
+</tr>
+</tbody></table></div>
+<hr />
+<h2>2. Cookie Security Flags, Session Rotation &amp; Reuse Detection</h2>
+<p>Verified directly in <a href="file:///e:/Garments/server/services/authSessionService.ts" target="_blank" rel="noopener">server/services/authSessionService.ts</a>:</p>
+<ul>
+<li><strong>Cookie Flags (<code>setAuthCookiesForDomain</code>, lines <code>218–244</code>):</strong></li>
+<li><code>httpOnly: true</code> (blocks <code>document.cookie</code> JS access)</li>
+<li><code>sameSite: 'lax'</code> (mitigates cross-site CSRF on POST/PUT/PATCH mutations while preserving top-level navigation)</li>
+<li><code>secure: isProd</code> (<code>true</code> when <code>NODE_ENV === 'production'</code>; <code>app.set('trust proxy', 1)</code> enabled at <a href="file:///e:/Garments/server/index.ts#L77" target="_blank" rel="noopener">server/index.ts:77</a> for Hostinger reverse proxy HTTPS termination)</li>
+<li>Scoped <code>maxAge</code>: Access JWT (<code>ACCESS_TOKEN_TTL</code> / <code>20m</code>); Refresh cookie (<code>CUSTOMER</code> 90d default / 30d without rememberMe, <code>ERP_STAFF</code> 90d trusted counter vs 30d remote IP, <code>COMMERCE_ADMIN</code> 30d; <code>inactivityMs</code> 14d).</li>
+<li><strong>Refresh Token Rotation &amp; Reuse Revocation (<code>rotateRefreshSession</code>, lines <code>386–470+</code>):</strong></li>
+<li>Raw tokens formatted as <code>${sessionId}.${rawSecret}</code>, hashed via SHA-256 (<code>hashRefreshToken</code>, line <code>88</code>) before storage in <code>auth_sessions.refresh_token_hash</code>.</li>
+<li>Concurrency grace cache (<code>concurrentRefreshGrace</code>, line <code>206</code>, <code>15s</code>) prevents parallel browser tab requests from falsely tripping reuse detection.</li>
+<li><strong>Reuse Detection (<code>line 443</code>):</strong> Any mismatch against <code>session.refreshTokenHash</code> revokes <strong>all active sessions sharing <code>tokenFamilyId</code></strong> (<code>REFRESH_TOKEN_REUSE_DETECTED</code>) and logs <code>SECURITY_TOKEN_REUSE_REVOKED</code> to <code>activity_logs</code>.</li>
+<li><strong>Inactive/Disabled Accounts &amp; Timeout (<code>lines 417–468</code>):</strong> Enforces <code>expiresAt</code>, <code>absoluteExpiresAt</code>, <code>inactivityMs</code>, and active user flag (<code>isActive</code>).</li>
+</ul>
+<hr />
+<h2>3. RBAC Permissions &amp; Security Headers</h2>
+<ul>
+<li><strong>RBAC Enforcement:</strong> Verified <code>ROLE_PERMISSIONS</code> (11 roles: <code>SUPER_ADMIN</code>..<code>CUSTOMER</code>, <a href="file:///e:/Garments/server/middleware/auth.ts#L40-L96" target="_blank" rel="noopener">auth.ts:40–96</a>) and <code>COMMERCE_ROLE_PERMISSIONS</code> (5 commerce roles, <a href="file:///e:/Garments/server/middleware/commerceAuth.ts#L27-L85" target="_blank" rel="noopener">commerceAuth.ts:27–85</a>), plus branch access restrictions (<code>canAccessBranch</code>). <code>TEMPORARY_BYPASS_AUTH</code> is hardcoded <code>false</code> (<code>line 134</code>), and <code>isDevAuthBypassEnabled()</code> rejects <code>NODE_ENV === 'production'</code> (<code>lines 136–144</code>).</li>
+<li><strong>HTTP Security Headers (<a href="file:///e:/Garments/server/index.ts#L80-L128" target="_blank" rel="noopener">server/index.ts:80–128</a>):</strong></li>
+<li><code>app.disable('x-powered-by')</code></li>
+<li><code>X-Content-Type-Options: nosniff</code>, <code>Referrer-Policy: strict-origin-when-cross-origin</code>, <code>X-Frame-Options: SAMEORIGIN</code>, <code>Permissions-Policy</code>, conditional HSTS (<code>Strict-Transport-Security: max-age=31536000</code> in production HTTPS), <code>Content-Security-Policy-Report-Only</code>, and private <code>Cache-Control: no-store</code> on non-media <code>/api/*</code>.</li>
+<li><strong>Strict CORS Allowlist (<code>ALLOWED_ORIGINS</code>):</strong> Rejects unlisted origins (<code>verified in api.test.ts</code>).</li>
+<li><strong>Security Events API (<code>GET /api/erp/security/events</code>):</strong></li>
+<li>Fixed <code>BigInt</code> (<code>ActivityLog.id</code>) serialization crash in <a href="file:///e:/Garments/server/routes/sessionRoutes.ts" target="_blank" rel="noopener">sessionRoutes.ts</a>; validated returning <code>200 OK</code> on <code>/erp/settings</code> and in <a href="file:///e:/Garments/tests/stage5Phase1Integrity.test.ts" target="_blank" rel="noopener">stage5Phase1Integrity.test.ts</a>.</li>
+</ul>
+<hr />
+<h2>4. Production Environment Variable Readiness (Values Redacted)</h2>
+<p>Checked presence cleanly in local <code>.env</code> (<code>task-20975</code>):</p>
+<div class="table-wrap"><table><thead><tr>
+<th>Environment Variable</th>
+<th>Required in Production?</th>
+<th>Local <code>.env</code> Presence</th>
+<th>Release Risk &amp; Action</th>
+</tr></thead><tbody>
+<tr>
+<td><code>DATABASE_URL</code></td>
+<td><strong>Mandatory</strong></td>
+<td><code>SET</code></td>
+<td>Points to <code>u728224207_City_garments</code>; verify Hostinger prod credentials match.</td>
+</tr>
+<tr>
+<td><code>JWT_SECRET</code></td>
+<td><strong>Mandatory (<code>&gt;= 24</code> chars, non-default)</strong></td>
+<td><code>SET</code></td>
+<td><code>assertProductionAuthSafety()</code> validates length <code>&gt;= 24</code> and rejects dev default.</td>
+</tr>
+<tr>
+<td><strong><code>COMMERCE_JWT_SECRET</code></strong></td>
+<td><strong>Mandatory (<code>&gt;= 24</code> chars, distinct from <code>JWT_SECRET</code>)</strong></td>
+<td><strong>NOT SET (MISSING)</strong></td>
+<td><strong>CRITICAL DEPLOYMENT BLOCKER:</strong> If absent or equal to <code>JWT_SECRET</code> in Hostinger production <code>.env</code>, <code>assertProductionAuthSafety()</code> throws <code>FATAL SECURITY ERROR</code> and crashes startup!</td>
+</tr>
+<tr>
+<td><code>NODE_ENV</code></td>
+<td><strong>Mandatory (<code>production</code>)</strong></td>
+<td><code>SET</code></td>
+<td>Enables <code>secure: true</code> cookies, HSTS, and disables dev auth bypass.</td>
+</tr>
+<tr>
+<td><code>ALLOWED_ORIGINS</code></td>
+<td><strong>Mandatory</strong></td>
+<td><code>SET</code></td>
+<td>Must include <code>https://girirajcitygarments.com</code> and <code>https://www.girirajcitygarments.com</code>.</td>
+</tr>
+<tr>
+<td><code>MEDIA_STORAGE_ROOT</code></td>
+<td><strong>Mandatory (Persistent, Non-Deploy Dir)</strong></td>
+<td><code>SET</code></td>
+<td>Must point to persistent Hostinger path outside <code>hbuilds</code> and <code>public_html</code>.</td>
+</tr>
+<tr>
+<td><code>PRISMA_POOL_LIMIT</code></td>
+<td>Recommended</td>
+<td><code>SET</code></td>
+<td>Helps stay safely below MariaDB <code>500/hr</code> connection cap.</td>
+</tr>
+<tr>
+<td><code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USER</code>, <code>SMTP_PASS</code>, <code>SMTP_FROM</code>, <code>IMAP_HOST</code>, <code>IMAP_PORT</code></td>
+<td>For Email OTP</td>
+<td><code>SET</code></td>
+<td>Required for customer email OTP sign-in/verification.</td>
+</tr>
+<tr>
+<td><code>RAZORPAY_KEY_ID</code>, <code>RAZORPAY_KEY_SECRET</code>, <code>RAZORPAY_WEBHOOK_SECRET</code></td>
+<td>Optional (If Live Payment Active)</td>
+<td><strong>NOT SET</strong></td>
+<td>When absent, <code>/api/checkout/config</code> cleanly reports <code>razorpayConfigured: false</code> (<code>paymentOnHold: true</code>). Confirm live keys on Hostinger if enabling online capture.</td>
+</tr>
+<tr>
+<td><code>WHATSAPP_API_TOKEN</code>, <code>WHATSAPP_PHONE_NUMBER_ID</code>, <code>WHATSAPP_APP_SECRET</code> / WATI v3 Key</td>
+<td>Optional (If Server WhatsApp Active)</td>
+<td><strong>NOT SET</strong></td>
+<td>Needed only if enabling server-side WhatsApp dispatch; fallback WhatsApp Web templates remain functional.</td>
+</tr>
+</tbody></table></div>
+<hr />
+<h2>5. Security Severity Summary</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Severity</th>
+<th>Finding</th>
+<th>Prod vs Staging Status</th>
+<th>Action</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>Critical (Deploy Blocker)</strong></td>
+<td>Ensure <code>COMMERCE_JWT_SECRET</code> (<code>&gt;= 24</code> chars, independent from <code>JWT_SECRET</code>) and strong <code>JWT_SECRET</code> exist in Hostinger production <code>.env</code> before restart.</td>
+<td>Missing locally; production <code>.env</code> unverified from local workspace</td>
+<td>Provision/verify on Hostinger before <code>pm2</code>/Node restart.</td>
+</tr>
+<tr>
+<td><strong>Low / Informational</strong></td>
+<td><code>Content-Security-Policy-Report-Only</code> is active (report-only, not enforcing); CSRF relies on <code>sameSite: 'lax'</code> + strict CORS + <code>httpOnly</code> rather than double-submit CSRF tokens (effective for modern browsers unless untrusted subdomains exist).</td>
+<td>Staging &amp; Prod</td>
+<td>Monitor CSP violations post-deploy; consider moving to enforcing <code>Content-Security-Policy</code> in future hardening pass.</td>
+</tr>
+</tbody></table></div>
+<hr />
+<h1>GIRIRAJ CITY GARMENTS — STAGE 5 DATABASE &amp; BACKUP VERIFICATION (AUDITS 2 &amp; 5)</h1>
+<blockquote><strong>Audit Scope:</strong> Strictly read-only inspection of <a href="file:///e:/Garments/prisma/schema.prisma" target="_blank" rel="noopener">prisma/schema.prisma</a>, <a href="file:///e:/Garments/prisma/migrations" target="_blank" rel="noopener">prisma/migrations</a>, <a href="file:///e:/Garments/server/services/backupService.ts" target="_blank" rel="noopener">server/services/backupService.ts</a>, <a href="file:///e:/Garments/server/services/mediaStorageService.ts" target="_blank" rel="noopener">server/services/mediaStorageService.ts</a>, and live <code>npx prisma migrate status</code> against <code>u728224207_City_garments</code>. <strong>Zero database writes, migrations, or production media/order mutations performed.</strong></blockquote>
+<hr />
+<h2>1. Production Database Identity &amp; Prisma Migration Status</h2>
+<ul>
+<li><strong>Observed Datasource (<code>npx prisma migrate status</code>, <code>task-20977</code>):</strong></li>
+<li>Provider: <code>MySQL / MariaDB</code> (<code>11.8.9-MariaDB-log</code> observed via dev server log)</li>
+<li>Database Name: <code>u728224207_City_garments</code> at host <code>srv1189.hstgr.io:3306</code> (credentials redacted)</li>
+<li><strong>Migrations Present in <code>prisma/migrations</code>:</strong></li>
+</ul>
+<ol>
+<li><code>20261202000001_init</code> (Applied)</li>
+<li><code>20261202000002_fulltext_indexes</code> (Applied)</li>
+<li><strong><code>20261206000003_auth_sessions</code> — NOT YET APPLIED</strong> (<code>npx prisma migrate status</code> exited with code <code>1</code>)</li>
+</ol>
+<div class="table-wrap"><table><thead><tr>
+<th>Severity</th>
+<th>Finding</th>
+<th>Evidence</th>
+<th>Prod vs Staging Status</th>
+<th>Action Required</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>High (Pre-Deploy Blocker)</strong></td>
+<td>Migration <code>20261206000003_auth_sessions</code> has not been applied in <code>_prisma_migrations</code> on <code>u728224207_City_garments</code>.</td>
+<td><code>task-20977</code>: *&quot;Following migration have not yet been applied: 20261206000003_auth_sessions&quot;* (<code>exit 1</code>). Runtime fallback <code>ensureAuthSessionsTable()</code> uses <code>CREATE TABLE IF NOT EXISTS auth_sessions</code>, so sessions can function, but Prisma migration tracking is out of sync.</td>
+<td>Pending on <code>u728224207_City_garments</code>.</td>
+<td>Back up DB first, verify whether <code>auth_sessions</code> table exists via <code>SHOW TABLES</code>, run <code>npx prisma migrate deploy</code> (non-destructive), and confirm <code>prisma migrate status</code> exits <code>0</code>.</td>
+</tr>
+</tbody></table></div>
+<hr />
+<h2>2. Schema Parity, Integrity Constraints &amp; Payment/Job Relationships</h2>
+<p>Verified across <a href="file:///e:/Garments/prisma/schema.prisma" target="_blank" rel="noopener">prisma/schema.prisma</a> and service usage:</p>
+<ul>
+<li><strong>Order &amp; Payment Referential &amp; Concurrency Guarantees:</strong></li>
+<li><code>Payment</code> includes unique <code>paymentId</code>, unique nullable <code>idempotencyKey</code> (<code>P2002</code> duplicate protection verified), and foreign key to <code>Order</code> (<code>orderId</code>).</li>
+<li><a href="file:///e:/Garments/server/services/paymentIntegrityService.ts" target="_blank" rel="noopener">paymentIntegrityService.ts</a> acquires <code>SELECT ... FOR UPDATE</code> inside <code>prisma.$transaction</code> on <code>orders</code> rows before inserting <code>Payment</code> rows.</li>
+<li>Historical order <code>#021226001</code> (<code>₹650</code> bill, two <code>₹650 FINAL/UPI</code> payment rows totaling <code>₹1,300</code>) remains untouched and is flagged by <a href="file:///e:/Garments/server/services/erpAnalyticsService.ts" target="_blank" rel="noopener">erpAnalyticsService.ts</a> (<code>OVERPAYMENT_EXCEEDS_TOTAL</code>).</li>
+<li><strong><code>ProductionJob</code> Relationships:</strong></li>
+<li><code>ProductionJob</code> keys deterministically by unique <code>jobId</code> (<code>B-&lt;orderId&gt;</code>, <code>L-&lt;orderId&gt;</code>, etc.) with <code>orderId</code> indexing.</li>
+<li><code>syncProductionJobProgressFromOrder()</code> (<a href="file:///e:/Garments/server/services/productionJobService.ts" target="_blank" rel="noopener">productionJobService.ts</a>) updates <code>assignedDepartment</code>, <code>productionStatus</code>, <code>fulfillmentStatus</code>, and transitions upon <code>PUT /api/orders/:id</code>. Verified in <a href="file:///e:/Garments/tests/stage5WorkflowAndPipeline.test.ts" target="_blank" rel="noopener">stage5WorkflowAndPipeline.test.ts</a> on isolated test DB (<code>TEST_DATABASE_URL</code>).</li>
+<li><strong>Connection Pool Discipline:</strong></li>
+<li>Hostinger MariaDB enforces a <code>500/hr</code> <code>max_connections_per_hour</code> limit. <code>PRISMA_POOL_LIMIT</code> is set in <code>.env</code>, and automated integration suites (<code>npx vitest run --no-file-parallelism</code>) pass completely without hitting pool exhaustion (<code>40/40</code> files in <code>193.36s</code>).</li>
+</ul>
+<hr />
+<h2>3. Backup Integrity &amp; Restore-Test Evidence</h2>
+<ul>
+<li><strong>Implemented Application Backup (<a href="file:///e:/Garments/server/services/backupService.ts" target="_blank" rel="noopener">backupService.ts</a>):</strong></li>
+<li>Exports tables (<code>orders</code>, <code>payments</code>, <code>productionJobs</code>, <code>customers</code>, etc.) to <code>database-snapshot.json</code> plus copies media files and computes SHA-256 checksums (<code>manifest.json</code>), with automated verification (<code>verifyBackupIntegrity()</code> — dry-run JSON parse + SHA-256 verification).</li>
+<li>Verified against isolated test data in <a href="file:///e:/Garments/tests/stage4MasterSuite.test.ts" target="_blank" rel="noopener">stage4MasterSuite.test.ts</a> (<code>Stage 4F — detects tampering</code>).</li>
+<li><strong>Critical Gap Identified:</strong></li>
+<li><strong>Severity:</strong> <code>High (Pre-Deploy Blocker)</code></li>
+<li><strong>Evidence:</strong> Local workspace check (<code>task-20974</code> &amp; <code>task-20975</code>) confirmed <strong><code>STAGE4_BACKUP_DIR</code> is not set in <code>.env</code></strong> and no <code>.private_backups/</code> snapshot exists locally (<code>Only .local_private_media</code> &amp; <code>dist</code> exist). Furthermore, <code>verifyBackupIntegrity()</code> validates JSON snapshot checksums — it does <strong>not</strong> perform a full SQL restore into a disposable database.</li>
+<li><strong>Recommended Action:</strong> Immediately prior to any approved Hostinger production rollout:</li>
+</ul>
+<ol>
+<li>Execute a full native <code>mysqldump</code> SQL export of <code>u728224207_City_garments</code> (via Hostinger hPanel / SSH) + archive production <code>MEDIA_STORAGE_ROOT</code>.</li>
+<li>Test-restore that <code>.sql</code> dump into a <strong>separate disposable test database</strong> (never production!) and verify row counts (<code>orders</code>, <code>payments</code>, <code>customers</code>, <code>media_assets</code>, <code>catalog_products</code>) before touching production files or running <code>prisma migrate deploy</code>.</li>
+</ol>
+<hr />
+<h2>4. Media Storage &amp; Hostinger Audit (Audit 5)</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>Check</th>
+<th>Evidence Verified</th>
+<th>Status</th>
+<th>Notes / Production Action</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>Non-Deploy Persistent Path Enforcement</strong></td>
+<td><a href="file:///e:/Garments/server/services/mediaStorageService.ts#L51-L68" target="_blank" rel="noopener">mediaStorageService.ts:51–68</a>: <code>resolveMediaStorageRoot()</code> throws an explicit error if <code>MEDIA_STORAGE_ROOT</code> contains <code>/hbuilds/</code> or <code>/public_html/</code>.</td>
+<td><strong>PASS (Code Guard Active)</strong></td>
+<td>Prevents Hostinger deploy cleanups from wiping uploaded media binaries.</td>
+</tr>
+<tr>
+<td><strong>Local vs Production Path</strong></td>
+<td>Local <code>.env</code> sets <code>MEDIA_STORAGE_ROOT</code>; local directory <code>.local_private_media</code> holds test/dev assets (<code>task-20974</code>).</td>
+<td><strong>Requires Prod Verification</strong></td>
+<td>Confirm live Hostinger <code>MEDIA_STORAGE_ROOT</code> points to persistent storage outside <code>hbuilds</code> and <code>public_html</code> with RW permissions for Node user.</td>
+</tr>
+<tr>
+<td><strong>Asset Retrieval, ETag Replacement &amp; Access Control</strong></td>
+<td><a href="file:///e:/Garments/server/index.ts#L206" target="_blank" rel="noopener">server/index.ts:206</a> mounts <code>/api/media</code>; verified in <a href="file:///e:/Garments/tests/assetManagementConsistency.test.ts" target="_blank" rel="noopener">assetManagementConsistency.test.ts</a> (<code>?v=2</code> replacement + ETag <code>304</code> + audit). <code>PUBLIC_MEDIA_CATEGORIES</code> restricts unauthenticated public streaming to public categories only (<code>mediaStorageService.ts:23-31</code>).</td>
+<td><strong>PASS (Verified Staging)</strong></td>
+<td>Private <code>ORDER_REFERENCE</code> / <code>DESIGN_STUDIO</code> images remain auth-gated.</td>
+</tr>
+<tr>
+<td><strong>Build Cleanup Safety (<code>npm run build</code>)</strong></td>
+<td><a href="file:///e:/Garments/package.json#L13" target="_blank" rel="noopener">package.json:13</a> build script only writes <code>dist/</code> and deletes <code>dist/sitemap.xml</code> — never touches <code>MEDIA_STORAGE_ROOT</code> or <code>.local_private_media</code>.</td>
+<td><strong>PASS</strong></td>
+<td>Safe against deploy cleanups when <code>MEDIA_STORAGE_ROOT</code> is outside deploy tree.</td>
+</tr>
+<tr>
+<td><strong>Storefront Broken-Image Fallbacks</strong></td>
+<td><a href="file:///e:/Garments/src/public-site/ProductDetailPage.tsx" target="_blank" rel="noopener">ProductDetailPage.tsx</a> &amp; <a href="file:///e:/Garments/src/public-site/ProductCard.tsx" target="_blank" rel="noopener">ProductCard.tsx</a> implement <code>onError</code> handlers avoiding broken image boxes.</td>
+<td><strong>PASS (Staging)</strong></td>
+<td>Live production still runs older bundle until approved deploy.</td>
+</tr>
+</tbody></table></div>
+<hr />
+<h1>GIRIRAJ CITY GARMENTS — STAGE 5 DEPLOYMENT &amp; ROLLBACK PLAN (AUDIT 8)</h1>
+<blockquote><strong>Release Guardrail:</strong> Strictly documentation only. Do <strong>NOT</strong> execute any deployment, migration, service restart, or database modification until explicit stakeholder approval is granted and all 4 pre-deploy blockers in <a href="file:///e:/Garments/GCG_STAGE5_FINAL_RELEASE_DECISION.md" target="_blank" rel="noopener">GCG_STAGE5_FINAL_RELEASE_DECISION.md</a> are satisfied.</blockquote>
+<hr />
+<h2>1. Exact Production Runtime &amp; Artifact Requirements</h2>
+<ul>
+<li><strong>Runtime Versions Verified:</strong> Node.js <code>v24.4.0</code>, npm <code>11.4.2</code>, lockfile <a href="file:///e:/Garments/package.json" target="_blank" rel="noopener">package-lock.json</a> present.</li>
+<li><strong>Required Production Build Artifacts (<code>npm run build</code>):</strong></li>
+</ul>
+<ol>
+<li><code>npx prisma generate</code> -&gt; Generates Prisma Client v7.10.1 (<code>@prisma/client</code> via <code>@prisma/adapter-mariadb</code>)</li>
+<li><code>npx tsc</code> (<code>tsc --noEmit</code> verified <code>0</code> errors)</li>
+<li><code>npx vite build</code> -&gt; Outputs static storefront &amp; ERP bundle to <code>dist/</code> (<code>dist/index.html</code>, <code>dist/assets/*</code>) and removes <code>dist/sitemap.xml</code> so dynamic SEO sitemap serves live from Express (<a href="file:///e:/Garments/server/routes/seoGrowthRoutes.ts" target="_blank" rel="noopener">server/routes/seoGrowthRoutes.ts</a>).</li>
+</ol>
+<ul>
+<li><strong>Backend Production Files Required on Hostinger:</strong></li>
+<li><code>server/</code> (entry: <code>server/index.ts</code>, run via <code>tsx server/index.ts</code> or Node loader per <code>package.json</code> <code>&quot;start&quot;: &quot;tsx server/index.ts&quot;</code>)</li>
+<li><code>prisma/</code> (<code>schema.prisma</code>, <code>migrations/</code>, <code>seed.ts</code>), <code>prisma.config.ts</code></li>
+<li><code>dist/</code> (built Vite assets)</li>
+<li><code>public/</code> (static fallback fashion images/assets), <code>package.json</code>, <code>package-lock.json</code>, <code>.env</code> (server-side persistent secrets)</li>
+</ul>
+<hr />
+<h2>2. Step-by-Step Safe Production Deployment Sequence</h2>
+<h3>Step 0 — Mandatory Pre-Deploy Blockers (Must Pass Before Proceeding)</h3>
+<ol>
+<li><strong>Commit &amp; Tag Audited Source Tree:</strong> Commit the current audited <code>e:\Garments</code> working tree cleanly to Git (<code>git log</code> currently at <code>77707be</code> with &gt;150 uncommitted Stage 4/5 files) and record the release commit SHA / tag.</li>
+<li><strong>Verify Hostinger Production <code>.env</code> (Do Not Print Secrets):</strong></li>
+</ol>
+<ul>
+<li>Confirm <code>NODE_ENV=production</code></li>
+<li>Confirm <code>JWT_SECRET</code> (<code>&gt;= 24</code> chars, non-default)</li>
+<li>Confirm <strong><code>COMMERCE_JWT_SECRET</code></strong> is present, <code>&gt;= 24</code> chars, and <strong>distinct from <code>JWT_SECRET</code></strong> (otherwise <code>assertProductionAuthSafety()</code> intentionally aborts boot)</li>
+<li>Confirm <code>DATABASE_URL</code>, <code>ALLOWED_ORIGINS</code> (<code>https://girirajcitygarments.com,https://www.girirajcitygarments.com</code>), <code>PRISMA_POOL_LIMIT</code>, and <code>MEDIA_STORAGE_ROOT</code> (must be persistent path <strong>outside <code>hbuilds</code> and <code>public_html</code></strong>).</li>
+<li>Confirm optional business keys per owner decision: <code>RAZORPAY_*</code> keys, <code>SMTP_*</code>, <code>WHATSAPP_*</code> / WATI v3 key.</li>
+</ul>
+<ol>
+<li><strong>Database Backup + Disposable Restore Test (Mandatory):</strong></li>
+</ol>
+<ul>
+<li>Run full <code>mysqldump</code> snapshot of production <code>u728224207_City_garments</code> on Hostinger + copy current <code>dist/</code> &amp; <code>server/</code> release directory as backup (<code>release_prev_&lt;date&gt;</code>).</li>
+<li>Restore the <code>.sql</code> dump into a <strong>separate disposable database</strong> (<code>TEST_DATABASE_URL</code> or temporary staging schema — NEVER production!) and verify table existence &amp; row counts (<code>orders</code>, <code>payments</code>, <code>customers</code>, <code>production_jobs</code>, <code>media_assets</code>, <code>catalog_products</code>, <code>activity_logs</code>).</li>
+</ul>
+<h3>Step 1 — Non-Destructive Prisma Migration Check &amp; Application</h3>
+<ul>
+<li>Check current migration state:</li>
+</ul>
+<pre><code>  npx prisma migrate status</code></pre>
+<ul>
+<li>Apply pending <code>20261206000003_auth_sessions</code> safely (note: verify first whether <code>auth_sessions</code> already exists from runtime <code>CREATE TABLE IF NOT EXISTS</code>; if Prisma reports P3018 table exists, resolve non-destructively rather than dropping/resetting!):</li>
+</ul>
+<pre><code>  npx prisma migrate deploy
+  npx prisma generate</code></pre>
+<ul>
+<li><strong>NEVER run</strong> <code>prisma migrate reset</code>, <code>prisma db push --force-reset</code>, or destructive <code>DROP TABLE</code>.</li>
+</ul>
+<h3>Step 2 — Clean Dependencies &amp; Production Build</h3>
+<pre><code>npm ci --omit=optional
+npm run build</code></pre>
+<p>Confirm exit code <code>0</code>, <code>dist/</code> populated, and <code>MEDIA_STORAGE_ROOT</code> untouched outside deploy directory.</p>
+<h3>Step 3 — Hostinger Process Restart</h3>
+<ul>
+<li>Upload/switch release bundle cleanly keeping <code>MEDIA_STORAGE_ROOT</code> and <code>.env</code> persistent across release directories.</li>
+<li>Restart the Hostinger Node.js application (<code>hPanel -&gt; Node.js -&gt; Restart</code> or configured PM2/systemd service running <code>npm run start</code>).</li>
+<li>Inspect server boot logs to verify:</li>
+<li>No <code>FATAL SECURITY ERROR</code> from <code>assertProductionAuthSafety()</code></li>
+<li><code>Listening on http://0.0.0.0:&lt;PORT&gt;</code></li>
+<li><code>Successfully connected to MariaDB/MySQL via Prisma</code></li>
+</ul>
+<h3>Step 4 — Post-Deploy Read-Only Smoke Verification (<code>https://girirajcitygarments.com/</code>)</h3>
+<ol>
+<li><code>GET /api/health</code> -&gt; <code>200 OK</code></li>
+<li><code>GET /api/checkout/config</code> -&gt; <code>200 OK</code>, accurate <code>razorpayConfigured</code> / <code>codEnabled</code> flags</li>
+<li>Storefront checks (<code>1440×900</code> &amp; <code>390×844</code>):</li>
+</ol>
+<ul>
+<li><code>/</code>, <code>/shop</code>, <code>/products/&lt;id&gt;</code> PIN <code>600001</code> check (<code>Chennai</code>, Made-to-Order ETA), image loading via <code>/api/media/*</code></li>
+<li>Legacy route redirects: <code>/login</code> -&gt; <code>/account</code>, <code>/register</code> -&gt; <code>/account</code>, <code>/tailoring/appointment</code> -&gt; <code>/custom-tailoring</code> (<code>0</code> 404s)</li>
+</ul>
+<ol>
+<li>Authenticated ERP checks:</li>
+</ol>
+<ul>
+<li><code>/erp/settings</code> -&gt; <code>GET /api/erp/security/events</code> returns <code>200 OK</code> (no <code>500</code>)</li>
+<li><code>/erp/accounts</code> -&gt; <code>Reconciliation</code> detects <code>#021226001</code> excess (<code>1 Mismatch</code>), <code>Settled</code> button disabled</li>
+<li><code>/erp/cutting</code>, <code>/erp/stitching</code>, <code>/erp/qc</code>, <code>/erp/dispatch</code>, <code>/erp/tailors</code>, <code>/erp/reports</code>, <code>/erp/dashboard</code> -&gt; stage counts consistent, <code>0</code> failed requests, <code>0</code> <code>/api/commerce/auth/me</code> calls on <code>/erp/*</code>.</li>
+</ul>
+<hr />
+<h2>3. Deterministic Rollback Procedure (If Any Smoke Check or Boot Fails)</h2>
+<ol>
+<li><strong>Application Rollback:</strong></li>
+</ol>
+<ul>
+<li>Switch symlink / restore previous backed-up <code>dist/</code> + <code>server/</code> directory (<code>release_prev_&lt;date&gt;</code>) on Hostinger while keeping persistent <code>.env</code> and <code>MEDIA_STORAGE_ROOT</code> intact.</li>
+<li>Run <code>npm ci &amp;&amp; npx prisma generate</code> (matching previous commit SHA <code>77707be</code> or prior release tag) and restart Node.js via Hostinger hPanel / PM2.</li>
+</ul>
+<ol>
+<li><strong>Database Rollback (Only If Migration Caused Incompatibility):</strong></li>
+</ol>
+<ul>
+<li>Note that <code>20261206000003_auth_sessions</code> only adds <code>auth_sessions</code> and is backward-compatible with older application versions (does not drop or alter existing <code>orders</code>/<code>payments</code>/<code>customers</code> columns). Therefore, application rollback alone works without destructive DB rollbacks.</li>
+<li>If catastrophic DB corruption ever occurred, restore the pre-deploy <code>mysqldump</code> snapshot into a verified target after stopping writes, verify counts, and restart.</li>
+</ul>
+<ol>
+<li><strong>Media Preservation Guarantee:</strong></li>
+</ol>
+<ul>
+<li>Because <code>MEDIA_STORAGE_ROOT</code> sits strictly outside <code>hbuilds</code> and <code>public_html</code>, neither deploy nor rollback ever deletes uploaded images or PDFs.</li>
+</ul>
+<hr />
+<h1>GIRIRAJ CITY GARMENTS — STAGE 5 FINAL RELEASE DECISION</h1>
+<h2>Formal Classification: <strong>CONDITIONALLY READY</strong></h2>
+<p>*(Neither <code>NOT READY</code> — because Stage 5 application code, concurrency/payment integrity, pipeline workflow, security logic, and all 40 test suites passed cleanly — nor <code>READY FOR APPROVED PRODUCTION DEPLOYMENT</code> until the 4 mandatory pre-deploy operational blockers below are closed.)*</p>
+<hr />
+<h2>1. Evidence Backing Code Readiness</h2>
+<ul>
+<li><strong>TypeScript &amp; Build:</strong> <code>npx tsc --noEmit</code> (<code>0</code> errors) and <code>npm run build</code> (<code>vite build</code>, <code>2278</code> modules) passed cleanly after final edits.</li>
+<li><strong>Full Automated Test Reproduction (<code>task-21003</code>):</strong> Executed <code>npx vitest run --no-file-parallelism</code> against isolated MariaDB (<code>TEST_DATABASE_URL</code>) — <strong><code>40/40</code> test files passed, <code>231/231</code> tests passed (<code>193.36s</code>)</strong>.</li>
+<li><strong>Audit Scope Verified Clean:</strong> Transactional payment row locks &amp; reconciliation (<a href="file:///e:/Garments/server/services/paymentIntegrityService.ts" target="_blank" rel="noopener">paymentIntegrityService.ts</a>, <a href="file:///e:/Garments/server/services/erpAnalyticsService.ts" target="_blank" rel="noopener">erpAnalyticsService.ts</a>), <code>BigInt</code> security events fix (<a href="file:///e:/Garments/server/routes/sessionRoutes.ts" target="_blank" rel="noopener">sessionRoutes.ts</a>), 3-domain session isolation &amp; token reuse revocation (<a href="file:///e:/Garments/server/services/authSessionService.ts" target="_blank" rel="noopener">authSessionService.ts</a>), unified stage queues &amp; <code>ProductionJob</code> sync (<a href="file:///e:/Garments/src/utils/pipelineStage.ts" target="_blank" rel="noopener">pipelineStage.ts</a>, <a href="file:///e:/Garments/server/services/productionJobService.ts" target="_blank" rel="noopener">productionJobService.ts</a>), QC unchecked defaults &amp; Dispatch QC gate, Tailor badge/heading fixes, storefront PIN/checkout config &amp; route aliases (<code>/login</code>, <code>/register</code>, <code>/tailoring/appointment</code>), global Garamond font scale &amp; <code>0px</code> table overflow across viewports.</li>
+</ul>
+<hr />
+<h2>2. Mandatory Pre-Deploy Blockers (Must Clear Before Setting Status to Ready)</h2>
+<div class="table-wrap"><table><thead><tr>
+<th>#</th>
+<th>Severity</th>
+<th>Blocker Description &amp; Actual Evidence</th>
+<th>Impact If Released As-Is</th>
+<th>Required Closure Action</th>
+</tr></thead><tbody>
+<tr>
+<td><strong>B-1</strong></td>
+<td><strong>Critical</strong></td>
+<td><strong><code>COMMERCE_JWT_SECRET</code> absent in local <code>.env</code> (<code>task-20975</code>)</strong>; host <code>.env</code> not directly readable from local workspace.</td>
+<td>If <code>COMMERCE_JWT_SECRET</code> (<code>&gt;= 24</code> chars, independent of <code>JWT_SECRET</code>) is missing on Hostinger in <code>NODE_ENV=production</code>, <code>assertProductionAuthSafety()</code> throws <code>FATAL SECURITY ERROR</code> and crashes startup.</td>
+<td>Verify/set strong distinct <code>JWT_SECRET</code>, <code>COMMERCE_JWT_SECRET</code>, <code>NODE_ENV=production</code>, <code>ALLOWED_ORIGINS</code>, and <code>MEDIA_STORAGE_ROOT</code> on Hostinger before restart.</td>
+</tr>
+<tr>
+<td><strong>B-2</strong></td>
+<td><strong>High</strong></td>
+<td><strong>Prisma migration <code>20261206000003_auth_sessions</code> unapplied on <code>u728224207_City_garments</code></strong> (<code>npx prisma migrate status</code> exited <code>1</code>, <code>task-20977</code>).</td>
+<td>Migration state drift between codebase and production database schema history.</td>
+<td>Execute non-destructive <code>npx prisma migrate deploy</code> immediately after pre-deploy SQL backup (or reconcile cleanly if <code>auth_sessions</code> already exists from runtime check).</td>
+</tr>
+<tr>
+<td><strong>B-3</strong></td>
+<td><strong>High</strong></td>
+<td><strong>No native SQL (<code>mysqldump</code>) backup &amp; disposable restore test executed yet</strong> (<code>STAGE4_BACKUP_DIR</code> unset, no <code>.private_backups/</code> directory locally; <code>backupService.ts</code> only creates JSON snapshots).</td>
+<td>Lack of tested, restorable point-in-time production SQL recovery point before deployment.</td>
+<td>Perform full <code>mysqldump</code> export of <code>u728224207_City_garments</code>, test-restore it into a disposable test DB, and verify row counts.</td>
+</tr>
+<tr>
+<td><strong>B-4</strong></td>
+<td><strong>High</strong></td>
+<td><strong>Uncommitted Git working tree</strong> (<code>&gt;150</code> Stage 4/5 files ahead of commit <code>77707be</code>, <code>task-20974</code>), plus unverified live <code>MEDIA_STORAGE_ROOT</code> directory on Hostinger host.</td>
+<td>Cannot roll back cleanly to a tagged commit or guarantee Hostinger file-vault persistence without verifying the exact production mount path outside <code>hbuilds</code>/<code>public_html</code>.</td>
+<td>Commit and tag the audited tree; confirm Hostinger <code>MEDIA_STORAGE_ROOT</code> path permissions outside <code>hbuilds</code>/<code>public_html</code>.</td>
+</tr>
+</tbody></table></div>
+<hr />
+<h2>3. Pending Owner / Business Decisions (Non-Code Configuration)</h2>
+<ol>
+<li><strong>Historical Order <code>#021226001</code> Excess Payment (<code>₹650</code> overpayment):</strong> Preserved untouched in MariaDB and flagged under Reconciliation; decide accounting disposition (refund / credit note / note).</li>
+<li><strong>Catalogue Pricing (<code>45/45</code> items at <code>price: 0</code> <code>Custom Quote</code>):</strong> Intentionally preserved as <code>Custom Quote</code>; price ready-to-wear SKUs when ready.</li>
+<li><strong>Inactive Tailors (<code>T-001</code>..<code>T-004</code>, <code>active: false</code>):</strong> Reactivate from <code>/erp/tailors</code> if returning to capacity.</li>
+<li><strong>Live Payment Gateway (<code>Razorpay</code>), COD &amp; WATI v3 WhatsApp Integration:</strong> Confirm Hostinger <code>RAZORPAY_*</code> keys/COD bounds, and confirm whether WATI API v3 (<code>live-mt-server.wati.io/api/ext/v3</code>) should be integrated into <a href="file:///e:/Garments/server/services/whatsappBusinessService.ts" target="_blank" rel="noopener">whatsappBusinessService.ts</a> once <code>+1 479-802-4855</code> sandbox opt-in is complete.</li>
+<li>**Production <code>/commerce/*</code> Exposure:** Live production currently returns <code>404</code> on <code>/commerce/dashboard</code>; confirm whether <code>/commerce/*</code> routes go live on the same deployment.</li>
+</ol>
+<hr />
+<h2>4. Next Step (Waiting for Explicit Approval)</h2>
+<p><strong>No production deployment, DB migration, or further code edits will start automatically.</strong> Once you confirm the Hostinger <code>.env</code>/backup blockers (<code>B-1</code>..<code>B-4</code>) and any business decisions above and give explicit approval, deployment can follow <a href="file:///e:/Garments/GCG_STAGE5_DEPLOYMENT_AND_ROLLBACK_PLAN.md" target="_blank" rel="noopener">GCG_STAGE5_DEPLOYMENT_AND_ROLLBACK_PLAN.md</a>.</p>
+  </div>
+</body>
+</html>

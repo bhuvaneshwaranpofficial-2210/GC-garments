@@ -1,0 +1,83 @@
+{
+  "version": "2026.1",
+  "updatedAt": "2026-12-05T06:04:22.252Z",
+  "synonyms": [
+    {
+      "term": "kurti",
+      "aliases": [
+        "kurthi",
+        "kurtis",
+        "kurthis",
+        "tunic"
+      ]
+    },
+    {
+      "term": "gagra",
+      "aliases": [
+        "ghagra",
+        "lehenga",
+        "chaniya"
+      ]
+    },
+    {
+      "term": "anarkali",
+      "aliases": [
+        "anarkali dress",
+        "anarkali frock",
+        "frock",
+        "gown"
+      ]
+    },
+    {
+      "term": "saree",
+      "aliases": [
+        "sari",
+        "sarees",
+        "kanjeevaram",
+        "silk drape"
+      ]
+    },
+    {
+      "term": "skirt top",
+      "aliases": [
+        "skirt set",
+        "crop top skirt",
+        "flared set"
+      ]
+    },
+    {
+      "term": "long top",
+      "aliases": [
+        "long kurti",
+        "maxi top",
+        "ethnic tunic"
+      ]
+    },
+    {
+      "term": "short top",
+      "aliases": [
+        "short kurti",
+        "crop kurti",
+        "waist top"
+      ]
+    },
+    {
+      "term": "jean top",
+      "aliases": [
+        "denim top",
+        "kurti for jeans",
+        "fusion top"
+      ]
+    },
+    {
+      "term": "custom tailoring",
+      "aliases": [
+        "bespoke tailoring",
+        "stitching",
+        "made to measure",
+        "custom fit",
+        "blouse stitching"
+      ]
+    }
+  ]
+}

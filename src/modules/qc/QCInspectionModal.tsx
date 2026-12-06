@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Order, GarmentSpecification, QCInspectionRecord } from '../../types/order';
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
+import { OrderSummaryStrip } from '../../components/OrderSummaryStrip';
 import { 
   ShieldCheck, 
   CheckCircle2, 
@@ -31,20 +32,45 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
 }) => {
   const spec = order.garmentSpecs[garmentIndex];
   const meas = order.measurements;
+  const hasCompletedPriorAudit = Boolean(spec?.qcDetails?.status && spec.qcDetails.status !== 'PENDING');
 
-  const [inspectorName, setInspectorName] = useState(spec?.qcDetails?.inspectorName || 'Master QC Auditor');
+  const [inspectorName, setInspectorName] = useState(spec?.qcDetails?.inspectorName || '');
   const [toleranceMm, setToleranceMm] = useState(spec?.qcDetails?.measurementToleranceMm || 6); // ~ 0.25 inch
-  const [measurementsVerified, setMeasurementsVerified] = useState(spec?.qcDetails?.measurementsVerified ?? true);
-  const [stitchingQualityPassed, setStitchingQualityPassed] = useState(spec?.qcDetails?.stitchingQualityPassed ?? true);
-  const [designMatchesSpec, setDesignMatchesSpec] = useState(spec?.qcDetails?.designMatchesSpec ?? true);
-  const [fittingPassed, setFittingPassed] = useState(spec?.qcDetails?.fittingPassed ?? true);
-  const [finishingPassed, setFinishingPassed] = useState(spec?.qcDetails?.finishingPassed ?? true);
+  const [measurementsVerified, setMeasurementsVerified] = useState(
+    hasCompletedPriorAudit ? Boolean(spec?.qcDetails?.measurementsVerified) : false
+  );
+  const [stitchingQualityPassed, setStitchingQualityPassed] = useState(
+    hasCompletedPriorAudit ? Boolean(spec?.qcDetails?.stitchingQualityPassed) : false
+  );
+  const [designMatchesSpec, setDesignMatchesSpec] = useState(
+    hasCompletedPriorAudit ? Boolean(spec?.qcDetails?.designMatchesSpec) : false
+  );
+  const [fittingPassed, setFittingPassed] = useState(
+    hasCompletedPriorAudit ? Boolean(spec?.qcDetails?.fittingPassed) : false
+  );
+  const [finishingPassed, setFinishingPassed] = useState(
+    hasCompletedPriorAudit ? Boolean(spec?.qcDetails?.finishingPassed) : false
+  );
 
-  const [decision, setDecision] = useState<'PASSED' | 'REWORK_REQUIRED'>('PASSED');
+  const [decision, setDecision] = useState<'PASSED' | 'REWORK_REQUIRED' | ''>(
+    spec?.qcDetails?.status === 'PASSED' || spec?.qcDetails?.status === 'REWORK_REQUIRED'
+      ? spec.qcDetails.status
+      : ''
+  );
   const [reworkDept, setReworkDept] = useState<'Cutting' | 'Stitching'>('Stitching');
   const [reworkNotes, setReworkNotes] = useState('');
   const [generalNotes, setGeneralNotes] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const allFiveCheckpointsVerified =
+    measurementsVerified &&
+    stitchingQualityPassed &&
+    designMatchesSpec &&
+    fittingPassed &&
+    finishingPassed;
+  const hasInspectorIdentity = inspectorName.trim().length > 0;
+  const canApproveQc = decision === 'PASSED' && allFiveCheckpointsVerified && hasInspectorIdentity;
+  const canRejectRework = decision === 'REWORK_REQUIRED' && reworkNotes.trim().length > 0 && hasInspectorIdentity;
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -57,9 +83,17 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
   if (!isOpen || !spec) return null;
 
   const handleApprove = async () => {
+    if (!hasInspectorIdentity) {
+      alert('Please enter the QC Inspector name before approving.');
+      return;
+    }
+    if (!allFiveCheckpointsVerified) {
+      alert('All 5 quality & measurement checkpoints must be manually verified before passing QC.');
+      return;
+    }
     setIsSubmitting(true);
     const record: QCInspectionRecord = {
-      inspectorName: inspectorName.trim() || 'Master QC Auditor',
+      inspectorName: inspectorName.trim(),
       inspectedAt: new Date().toISOString(),
       status: 'PASSED',
       measurementsVerified,
@@ -102,10 +136,10 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-2xl w-full border border-[#E8DFEA] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]">
+      <div className="bg-white rounded-[8px] max-w-2xl w-full border border-[#E2E8F0] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]">
         
         {/* Header */}
-        <div className="bg-[#70416F] text-white px-6 py-4 flex items-center justify-between">
+        <div className="bg-[#1E293B] text-white px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <ShieldCheck className="w-6 h-6 text-emerald-400" />
             <div className="flex flex-col">
@@ -120,7 +154,7 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
 
           <div className="flex items-center gap-2">
             <span className={`text-[11px] font-black uppercase px-2 py-0.5 rounded ${
-              order.billing.priority === 'Express' ? 'bg-[#F5F1F7]0 text-white' : 'bg-slate-700 text-slate-200'
+              order.billing.priority === 'Express' ? 'bg-[#F8FAFC]0 text-white' : 'bg-slate-700 text-slate-200'
             }`}>
               {order.billing.priority}
             </span>
@@ -131,37 +165,38 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
         </div>
 
         {/* Scrollable Inspection Form */}
-        <div className="p-6 overflow-y-auto flex flex-col gap-5 text-[#302936] text-[13px]">
+        <div className="p-6 overflow-y-auto flex flex-col gap-5 text-[#0F172A] text-[13px]">
           
-          {/* Order & Customer Summary Pill */}
-          <div className="grid grid-cols-3 gap-2 bg-[#F5F1F7] p-3 rounded-xl border border-[#E8DFEA] text-[12px]">
-            <div>
-              <span className="text-[#77717D] uppercase text-[10px] font-bold block">Customer</span>
-              <strong className="text-[#302936]">{order.customer.customerName}</strong>
-            </div>
-            <div>
-              <span className="text-[#77717D] uppercase text-[10px] font-bold block">Tailor Assigned</span>
-              <strong className="text-[#302936]">{spec.stitchingDetails?.tailorName || 'Unassigned'}</strong>
-            </div>
-            <div>
-              <span className="text-[#77717D] uppercase text-[10px] font-bold block">Due Commitment</span>
-              <strong className="text-[#70416F]">{formatDateDDMMYYYY(order.billing.dueDate)}</strong>
-            </div>
+          {/* Unified Order Summary Strip */}
+          <OrderSummaryStrip order={order} compact />
+
+          {/* 0. Inspector Identity */}
+          <div className="flex flex-col gap-1">
+            <label className="font-bold text-[#0F172A] text-[12px]">
+              QC Inspector Name *
+            </label>
+            <input
+              type="text"
+              value={inspectorName}
+              onChange={(e) => setInspectorName(e.target.value)}
+              placeholder="Enter inspecting master / QC auditor name..."
+              className="px-3 py-2 bg-white border border-[#E2E8F0] rounded-lg text-[13px] font-semibold focus:outline-none focus:border-[#0F172A]"
+            />
           </div>
 
           {/* 1. Measurement Tolerance Verification */}
-          <div className="border border-[#E8DFEA] rounded-xl p-4 bg-white flex flex-col gap-3">
+          <div className="border border-[#E2E8F0] rounded-[8px] p-4 bg-white flex flex-col gap-3">
             <div className="flex items-center justify-between">
-              <span className="font-black text-[14px] text-[#302936] flex items-center gap-1.5">
-                <Ruler className="w-4 h-4 text-[#70416F]" />
+              <span className="font-black text-[14px] text-[#0F172A] flex items-center gap-1.5">
+                <Ruler className="w-4 h-4 text-[#1E293B]" />
                 1. Measurement & Tolerance Audit
               </span>
-              <div className="flex items-center gap-1 text-[12px] text-[#77717D]">
+              <div className="flex items-center gap-1 text-[12px] text-[#475569]">
                 <span>Tolerance:</span>
                 <select
                   value={toleranceMm}
                   onChange={(e) => setToleranceMm(Number(e.target.value))}
-                  className="bg-slate-100 font-bold px-2 py-1 rounded border border-[#E8DFEA]"
+                  className="bg-slate-100 font-bold px-2 py-1 rounded border border-[#E2E8F0]"
                 >
                   <option value={4}>± 4mm (Tight / High Fashion)</option>
                   <option value={6}>± 6mm (0.25 in / Standard)</option>
@@ -170,14 +205,14 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-4 gap-2 text-[12px] bg-[#F5F1F7] p-2.5 rounded-lg border border-[#E8DFEA] font-mono">
+            <div className="grid grid-cols-4 gap-2 text-[12px] bg-[#F8FAFC] p-2.5 rounded-lg border border-[#E2E8F0] font-mono">
               <div>Bust: <strong>{meas.bust || meas.chest || '—'}</strong></div>
               <div>Waist: <strong>{meas.waist || '—'}</strong></div>
               <div>Armhole: <strong>{meas.armhole || '—'}</strong></div>
               <div>Length: <strong>{meas.blouseLength || meas.topLength || '—'}</strong></div>
             </div>
 
-            <label className="flex items-center gap-2 cursor-pointer font-bold text-[#302936]">
+            <label className="flex items-center gap-2 cursor-pointer font-bold text-[#0F172A]">
               <input
                 type="checkbox"
                 checked={measurementsVerified}
@@ -189,14 +224,14 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
           </div>
 
           {/* 2. Technical Quality Checkpoints */}
-          <div className="border border-[#E8DFEA] rounded-xl p-4 bg-white flex flex-col gap-3">
-            <span className="font-black text-[14px] text-[#302936] flex items-center gap-1.5">
+          <div className="border border-[#E2E8F0] rounded-[8px] p-4 bg-white flex flex-col gap-3">
+            <span className="font-black text-[14px] text-[#0F172A] flex items-center gap-1.5">
               <Scissors className="w-4 h-4 text-emerald-600" />
               2. Workshop Workmanship Checkpoints
             </span>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <label className="flex items-center gap-2 p-2 bg-[#F5F1F7] border rounded-lg cursor-pointer">
+              <label className="flex items-center gap-2 p-2 bg-[#F8FAFC] border rounded-lg cursor-pointer">
                 <input
                   type="checkbox"
                   checked={stitchingQualityPassed}
@@ -206,7 +241,7 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
                 <span className="font-medium">Stitching tension & straight seams</span>
               </label>
 
-              <label className="flex items-center gap-2 p-2 bg-[#F5F1F7] border rounded-lg cursor-pointer">
+              <label className="flex items-center gap-2 p-2 bg-[#F8FAFC] border rounded-lg cursor-pointer">
                 <input
                   type="checkbox"
                   checked={designMatchesSpec}
@@ -216,7 +251,7 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
                 <span className="font-medium">Sleeve & neck match design selection</span>
               </label>
 
-              <label className="flex items-center gap-2 p-2 bg-[#F5F1F7] border rounded-lg cursor-pointer">
+              <label className="flex items-center gap-2 p-2 bg-[#F8FAFC] border rounded-lg cursor-pointer">
                 <input
                   type="checkbox"
                   checked={fittingPassed}
@@ -226,7 +261,7 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
                 <span className="font-medium">Fitting ease ({spec.fitting}) & 1.5" margins</span>
               </label>
 
-              <label className="flex items-center gap-2 p-2 bg-[#F5F1F7] border rounded-lg cursor-pointer">
+              <label className="flex items-center gap-2 p-2 bg-[#F8FAFC] border rounded-lg cursor-pointer">
                 <input
                   type="checkbox"
                   checked={finishingPassed}
@@ -240,17 +275,17 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
 
           {/* 3. Decision Selection */}
           <div className="flex flex-col gap-2">
-            <label className="font-black text-[14px] text-[#302936]">
+            <label className="font-black text-[14px] text-[#0F172A]">
               3. Quality Audit Decision:
             </label>
             <div className="grid grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => setDecision('PASSED')}
-                className={`p-3 rounded-xl border-2 font-black text-[14px] flex items-center justify-center gap-2 cursor-pointer transition-all ${
+                className={`p-3 rounded-[8px] border-2 font-black text-[14px] flex items-center justify-center gap-2 cursor-pointer transition-all ${
                   decision === 'PASSED'
-                    ? 'bg-[#F5F1F7] border-emerald-600 text-emerald-900 ring-2 ring-emerald-300'
-                    : 'bg-white border-[#E8DFEA] text-[#77717D] hover:bg-[#F5F1F7]'
+                    ? 'bg-[#F8FAFC] border-emerald-600 text-emerald-900 ring-2 ring-emerald-300'
+                    : 'bg-white border-[#E2E8F0] text-[#475569] hover:bg-[#F8FAFC]'
                 }`}
               >
                 <CheckCircle2 className="w-5 h-5 text-emerald-600" />
@@ -260,10 +295,10 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
               <button
                 type="button"
                 onClick={() => setDecision('REWORK_REQUIRED')}
-                className={`p-3 rounded-xl border-2 font-black text-[14px] flex items-center justify-center gap-2 cursor-pointer transition-all ${
+                className={`p-3 rounded-[8px] border-2 font-black text-[14px] flex items-center justify-center gap-2 cursor-pointer transition-all ${
                   decision === 'REWORK_REQUIRED'
-                    ? 'bg-[#F5F1F7] border-amber-600 text-amber-900 ring-2 ring-amber-300'
-                    : 'bg-white border-[#E8DFEA] text-[#77717D] hover:bg-[#F5F1F7]'
+                    ? 'bg-[#F8FAFC] border-amber-600 text-amber-900 ring-2 ring-amber-300'
+                    : 'bg-white border-[#E2E8F0] text-[#475569] hover:bg-[#F8FAFC]'
                 }`}
               >
                 <RotateCcw className="w-5 h-5 text-amber-600" />
@@ -274,14 +309,14 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
 
           {/* Rework Routing Section (Visible only when Rework selected) */}
           {decision === 'REWORK_REQUIRED' && (
-            <div className="bg-[#F5F1F7]/70 border-2 border-amber-400 rounded-xl p-4 flex flex-col gap-3">
+            <div className="bg-[#F8FAFC]/70 border-2 border-amber-400 rounded-[8px] p-4 flex flex-col gap-3">
               <div className="flex items-center gap-2 text-amber-950 font-bold">
                 <AlertTriangle className="w-5 h-5 text-amber-600" />
                 <span>Rework Routing & Defect Instructions</span>
               </div>
 
               <div className="flex items-center gap-3">
-                <span className="font-bold text-[#302936]">Route back to:</span>
+                <span className="font-bold text-[#0F172A]">Route back to:</span>
                 <label className="flex items-center gap-1.5 cursor-pointer">
                   <input
                     type="radio"
@@ -316,24 +351,24 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
 
           {/* General Remarks */}
           <div className="flex flex-col gap-1">
-            <label className="font-bold text-[#302936] text-[12px]">Auditor Remarks & Notes</label>
+            <label className="font-bold text-[#0F172A] text-[12px]">Auditor Remarks & Notes</label>
             <input
               type="text"
               value={generalNotes}
               onChange={(e) => setGeneralNotes(e.target.value)}
               placeholder="e.g. Fabric pressed, packed in boutique bag ready for trial handover."
-              className="px-3 py-2 bg-[#F5F1F7] border border-[#E8DFEA] rounded-lg text-[13px]"
+              className="px-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[13px]"
             />
           </div>
 
         </div>
 
         {/* Footer */}
-        <div className="bg-slate-100 px-6 py-4 flex items-center justify-between border-t border-[#E8DFEA]">
+        <div className="bg-slate-100 px-6 py-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0]">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg border border-[#E8DFEA] bg-white text-[#302936] font-bold text-[13px]"
+            className="px-4 py-2 rounded-lg border border-[#E2E8F0] bg-white text-[#0F172A] font-bold text-[13px]"
           >
             Cancel
           </button>
@@ -341,23 +376,29 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
           {decision === 'PASSED' ? (
             <button
               type="button"
-              disabled={isSubmitting}
+              disabled={isSubmitting || !canApproveQc}
               onClick={handleApprove}
-              className="px-6 py-2.5 bg-[#70416F] hover:bg-emerald-800 text-white font-black text-[14px] rounded-xl shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              title={!canApproveQc ? 'Enter Inspector Name and verify all 5 checkboxes to approve' : 'Approve & move to Dispatch'}
+              className="px-6 py-2.5 bg-[#1E293B] hover:bg-emerald-800 text-white font-black text-[14px] rounded-[8px] shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>Confirm Pass QC & Move to Dispatch</span>
             </button>
-          ) : (
+          ) : decision === 'REWORK_REQUIRED' ? (
             <button
               type="button"
-              disabled={isSubmitting}
+              disabled={isSubmitting || !canRejectRework}
               onClick={handleRejectRework}
-              className="px-6 py-2.5 bg-amber-700 hover:bg-amber-800 text-white font-black text-[14px] rounded-xl shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              title={!canRejectRework ? 'Enter Inspector Name and mandatory defect/rework reason' : 'Route to rework'}
+              className="px-6 py-2.5 bg-amber-700 hover:bg-amber-800 text-white font-black text-[14px] rounded-[8px] shadow-md flex items-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <RotateCcw className="w-4 h-4" />
               <span>Flag Defect & Route for Rework</span>
             </button>
+          ) : (
+            <span className="text-xs font-semibold text-[#64748B]">
+              Select Approve or Rework Required above to continue
+            </span>
           )}
         </div>
 

@@ -81,33 +81,37 @@ export const IncomingCommerceWorkView: React.FC = () => {
   };
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#70416F]">
-            ERP Production Intake · External Commerce Handoffs
-          </p>
-          <h1 className="text-2xl font-black text-[#302936] flex items-center gap-2">
-            <Factory className="w-6 h-6 text-[#70416F]" />
-            <span>Incoming E-Commerce Work</span>
-          </h1>
-          <p className="text-xs text-[#625C57] mt-1">
-            Operational production work transferred manually from E-Commerce. No duplicate sales, payments, or automatic ERP customer creation.
-          </p>
+    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6">
+      <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <div className="w-11 h-11 rounded-[8px] bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+            <Factory className="w-5 h-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+              ERP Production Intake · External Commerce Handoffs
+            </p>
+            <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] leading-tight">
+              Incoming E-Commerce Work
+            </h1>
+            <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
+              Operational production work transferred manually from E-Commerce. No duplicate sales, payments, or automatic ERP customer creation.
+            </p>
+          </div>
         </div>
         <button
           type="button"
           onClick={loadHandoffs}
-          className="px-4 py-2 rounded-xl border border-[#E8DFEA] bg-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          className="h-10 px-4 rounded-[8px] border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
           <span>Refresh</span>
         </button>
       </div>
 
       {toast && (
         <div
-          className={`px-4 py-3 rounded-xl border text-xs font-semibold flex items-center gap-2 ${
+          className={`px-4 py-3 rounded-[10px] border text-xs font-semibold flex items-center gap-2 ${
             toast.type === 'ok'
               ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
               : 'bg-amber-50 border-amber-300 text-amber-900'
@@ -119,17 +123,17 @@ export const IncomingCommerceWorkView: React.FC = () => {
       )}
 
       {handoffs.length === 0 ? (
-        <div className="bg-white border border-[#E8DFEA] rounded-2xl p-10 text-center text-sm text-[#625C57]">
+        <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-10 text-center text-sm text-[#64748B]">
           No incoming e-commerce production work yet. Orders only appear here after an admin clicks <strong>SEND TO ERP</strong> in E-Commerce Management.
         </div>
       ) : (
         <div className="space-y-4">
           {handoffs.map((h) => (
-            <div key={h.erpReference} className="bg-white border border-[#E8DFEA] rounded-2xl p-5 space-y-4 shadow-xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E8DFEA] pb-3">
+            <div key={h.erpReference} className="bg-white border border-[#E2E8F0] rounded-[10px] p-5 space-y-4 shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-3">
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-lg font-black text-[#70416F]">{h.erpReference}</span>
+                    <span className="text-lg font-black text-[#1E293B]">{h.erpReference}</span>
                     <span className="text-xs font-bold px-2.5 py-0.5 rounded bg-slate-100 text-slate-700">
                       Source: {h.sourceCommerceOrderId}
                     </span>
@@ -147,7 +151,7 @@ export const IncomingCommerceWorkView: React.FC = () => {
                   <select
                     value={h.productionStatus}
                     onChange={(e) => handleUpdateProduction(h.erpReference, e.target.value)}
-                    className="px-3 py-1.5 rounded-lg border border-[#E8DFEA] text-xs font-bold bg-[#F5F1F7]"
+                    className="px-3 py-1.5 rounded-lg border border-[#E2E8F0] text-xs font-bold bg-[#F8FAFC]"
                   >
                     {PRODUCTION_STATUSES.map((st) => (
                       <option key={st} value={st}>{st}</option>
@@ -158,7 +162,7 @@ export const IncomingCommerceWorkView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleCreateErpCustomer(h.erpReference, false)}
-                      className="px-3.5 py-1.5 rounded-lg bg-[#70416F] hover:bg-[#571B2A] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-lg bg-[#1E293B] hover:bg-[#571B2A] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <UserPlus className="w-3.5 h-3.5" />
                       <span>Create ERP Customer Record</span>
@@ -169,8 +173,8 @@ export const IncomingCommerceWorkView: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {(h.workItems || []).map((w: any) => (
-                  <div key={w.id} className="p-3 rounded-xl bg-[#F5F1F7]/60 border border-[#E8DFEA] text-xs space-y-1">
-                    <p className="font-bold text-[#302936]">{w.garmentName}</p>
+                  <div key={w.id} className="p-3 rounded-[8px] bg-[#F8FAFC]/60 border border-[#E2E8F0] text-xs space-y-1">
+                    <p className="font-bold text-[#0F172A]">{w.garmentName}</p>
                     <p className="text-[#625C57]">
                       Qty: <strong>{w.quantity}</strong>
                       {w.size ? ` · Size: ${w.size}` : ''}

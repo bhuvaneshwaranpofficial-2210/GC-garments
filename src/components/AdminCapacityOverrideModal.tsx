@@ -43,7 +43,7 @@ export const AdminCapacityOverrideModal: React.FC<AdminCapacityOverrideModalProp
 
   return (
     <div className="fixed inset-0 z-70 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl max-w-lg w-full border-2 border-red-500 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+      <div className="bg-white rounded-[8px] max-w-lg w-full border-2 border-red-500 shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         
         {/* Header */}
         <div className="bg-red-700 text-white px-6 py-4 flex items-center justify-between">
@@ -62,9 +62,9 @@ export const AdminCapacityOverrideModal: React.FC<AdminCapacityOverrideModalProp
         </div>
 
         {/* Body */}
-        <div className="p-6 flex flex-col gap-4 text-[#302936]">
+        <div className="p-6 flex flex-col gap-4 text-[#0F172A]">
           
-          <div className="bg-red-50 border border-red-200 rounded-xl p-3.5 text-[13px] text-red-900 flex flex-col gap-1.5">
+          <div className="bg-red-50 border border-red-200 rounded-[8px] p-3.5 text-[13px] text-red-900 flex flex-col gap-1.5">
             <span className="font-bold flex items-center gap-1.5 text-red-800">
               <span className="w-2 h-2 rounded-full bg-red-600 animate-ping" />
               Target Delivery Date: {dueDate} Capacity Limit Exceeded
@@ -103,7 +103,7 @@ export const AdminCapacityOverrideModal: React.FC<AdminCapacityOverrideModalProp
                 value={authorizedBy}
                 onChange={(e) => setAuthorizedBy(e.target.value)}
                 placeholder="e.g. K. Ramanathan"
-                className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-[14px] font-bold text-[#302936] focus:outline-none focus:border-red-600"
+                className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-[14px] font-bold text-[#0F172A] focus:outline-none focus:border-red-600"
               />
             </div>
             <div className="flex flex-col gap-1.5">

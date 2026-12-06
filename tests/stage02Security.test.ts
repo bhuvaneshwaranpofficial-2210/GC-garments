@@ -33,6 +33,8 @@ function makeAuthCookie(role: any, branchIds = ['BR-001']) {
 describe('Stage 02 P0 Security & Data Integrity Verification', () => {
   const originalNodeEnv = process.env.NODE_ENV;
   const originalBypass = process.env.ALLOW_DEV_AUTH_BYPASS;
+  const originalJwtSecret = process.env.JWT_SECRET;
+  const originalCommerceSecret = process.env.COMMERCE_JWT_SECRET;
 
   afterEach(() => {
     process.env.NODE_ENV = originalNodeEnv;
@@ -40,6 +42,16 @@ describe('Stage 02 P0 Security & Data Integrity Verification', () => {
       delete process.env.ALLOW_DEV_AUTH_BYPASS;
     } else {
       process.env.ALLOW_DEV_AUTH_BYPASS = originalBypass;
+    }
+    if (originalJwtSecret === undefined) {
+      delete process.env.JWT_SECRET;
+    } else {
+      process.env.JWT_SECRET = originalJwtSecret;
+    }
+    if (originalCommerceSecret === undefined) {
+      delete process.env.COMMERCE_JWT_SECRET;
+    } else {
+      process.env.COMMERCE_JWT_SECRET = originalCommerceSecret;
     }
   });
 
@@ -54,6 +66,31 @@ describe('Stage 02 P0 Security & Data Integrity Verification', () => {
       process.env.ALLOW_DEV_AUTH_BYPASS = 'true';
       expect(isDevAuthBypassEnabled()).toBe(false);
       expect(() => assertProductionAuthSafety()).toThrow(/ALLOW_DEV_AUTH_BYPASS/);
+    });
+
+    it('enforces >= 32-char independent JWT_SECRET and COMMERCE_JWT_SECRET in production', () => {
+      process.env.NODE_ENV = 'production';
+      delete process.env.ALLOW_DEV_AUTH_BYPASS;
+
+      // 24-char secret (below 32-char threshold) must fail
+      process.env.JWT_SECRET = 'a'.repeat(24);
+      process.env.COMMERCE_JWT_SECRET = 'b'.repeat(32);
+      expect(() => assertProductionAuthSafety()).toThrow(/min 32 chars/);
+
+      // Commerce secret below 32 chars must fail
+      process.env.JWT_SECRET = 'a'.repeat(32);
+      process.env.COMMERCE_JWT_SECRET = 'b'.repeat(28);
+      expect(() => assertProductionAuthSafety()).toThrow(/COMMERCE_JWT_SECRET.*min 32 chars/);
+
+      // Identical secrets must fail even when >= 32 chars
+      process.env.JWT_SECRET = 'x'.repeat(32);
+      process.env.COMMERCE_JWT_SECRET = 'x'.repeat(32);
+      expect(() => assertProductionAuthSafety()).toThrow(/independent distinct secrets/);
+
+      // Distinct >= 32-char secrets must pass
+      process.env.JWT_SECRET = 'erp_prod_secret_at_least_32_chars_long_1';
+      process.env.COMMERCE_JWT_SECRET = 'commerce_prod_secret_at_least_32_chars_2';
+      expect(() => assertProductionAuthSafety()).not.toThrow();
     });
 
     it('keeps dev auth bypass disabled by default even in development unless explicitly opted in', () => {
