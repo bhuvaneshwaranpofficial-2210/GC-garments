@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import { getPrisma } from '../prisma';
 import { ORDER_INCLUDE, toOrderDTO } from '../repositories/orderRepository';
 import { canAccessBranch, AuthPayload } from '../middleware/auth';
+import { notifyPaymentReceipt } from './whatsapp/whatsappOutboxService';
 
 export class PaymentIntegrityError extends Error {
   status: number;
@@ -103,7 +104,7 @@ export async function recordVerifiedOrderPayment(
   }
 
   try {
-    return await prisma.$transaction(async (tx) => {
+    const txResult = await prisma.$transaction(async (tx) => {
       // Lock the target order row so concurrent payment requests serialize cleanly
       const lockedRows = await tx.$queryRaw<
         Array<{
@@ -279,6 +280,33 @@ export async function recordVerifiedOrderPayment(
         duplicatePrevented: false,
       };
     });
+
+    if (
+      !txResult.duplicatePrevented &&
+      txResult.payment.paymentStatus === 'VERIFIED' &&
+      txResult.payment.paymentType !== 'REFUND'
+    ) {
+      const custPhone = String((txResult.order as any)?.customer?.primaryPhone || '');
+      const custName = String((txResult.order as any)?.customer?.customerName || 'Valued Guest');
+      const custId = String((txResult.order as any)?.customer?.customerId || '');
+      const custBillNo = String((txResult.order as any)?.customer?.billNumber || txResult.payment.orderId);
+      void notifyPaymentReceipt({
+        orderId: txResult.payment.orderId,
+        orderNumber: custBillNo,
+        paymentId: txResult.payment.paymentId,
+        paymentStatus: txResult.payment.paymentStatus,
+        paymentType: txResult.payment.paymentType,
+        customerId: custId,
+        customerName: custName,
+        customerPhone: custPhone,
+        amountPaid: txResult.payment.amount,
+        paymentMethod: txResult.payment.paymentMethod,
+        totalPaid: txResult.totalPaid,
+        balanceDue: txResult.balance,
+      }).catch(() => {});
+    }
+
+    return txResult;
   } catch (err: any) {
     if (err instanceof PaymentIntegrityError) throw err;
     // Handle concurrent unique constraint collision on idempotencyKey cleanly

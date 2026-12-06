@@ -19,6 +19,7 @@ import { ChecklistTemplateAdmin } from '../../components/ChecklistTemplateAdmin'
 import { EcommerceAdminSettingsPanel } from '../../components/EcommerceAdminSettingsPanel';
 import { ErpSecuritySessionsPanel } from '../../components/ErpSecuritySessionsPanel';
 import { ErpBackupStatusPanel } from '../../components/ErpBackupStatusPanel';
+import { ErpWhatsAppSettingsPanel } from '../../components/ErpWhatsAppSettingsPanel';
 
 export const SettingsView: React.FC = () => {
   const { 
@@ -340,6 +341,7 @@ export const SettingsView: React.FC = () => {
       <EcommerceAdminSettingsPanel />
 
       {/* Unified Persistent Sessions, Trusted Counter IPs & Security Events */}
+      <ErpWhatsAppSettingsPanel />
       <ErpSecuritySessionsPanel />
       <ErpBackupStatusPanel />
 

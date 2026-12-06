@@ -28,7 +28,7 @@ import { searchIndianAddress, AddressSuggestion } from '../services/addressServi
 import { printCustomerBookingForm, printBlankBookingForm } from '../components/CustomerBookingFormPrint';
 import { CustomDueDateCalendar } from '../components/CustomDueDateCalendar';
 import { OrderReferenceImageSection } from '../components/OrderReferenceImageSection';
-import { api } from '../services/api';
+import { api, getAuthHeaders } from '../services/api';
 import { CustomerRecord, CuttingOrderType } from '../types/order';
 import { OrderTypeBadge } from '../components/OrderTypeBadge';
 
@@ -60,9 +60,71 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
   const [quickRegPhone, setQuickRegPhone] = useState('');
   const [quickRegCity, setQuickRegCity] = useState('');
   const [quickRegAddress, setQuickRegAddress] = useState('');
+  const [quickRegWaConsent, setQuickRegWaConsent] = useState(false);
   const [quickRegError, setQuickRegError] = useState<string | null>(null);
   const [quickRegDuplicate, setQuickRegDuplicate] = useState<CustomerRecord | null>(null);
   const [isQuickRegistering, setIsQuickRegistering] = useState(false);
+  const [selectedWaConsentState, setSelectedWaConsentState] = useState<{
+    loadedPhone: string;
+    consented: boolean;
+    optedOut: boolean;
+    loading: boolean;
+  }>({ loadedPhone: '', consented: false, optedOut: false, loading: false });
+
+  useEffect(() => {
+    const phone = String(order.customer.primaryPhone || '').trim();
+    if (!phone || phone.replace(/\D/g, '').length < 10) {
+      setSelectedWaConsentState({ loadedPhone: '', consented: false, optedOut: false, loading: false });
+      return;
+    }
+    let active = true;
+    setSelectedWaConsentState((prev) => ({ ...prev, loading: true }));
+    fetch(`/api/erp/whatsapp/consent/${encodeURIComponent(phone)}`, {
+      credentials: 'include',
+      headers: getAuthHeaders(),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!active || !d) return;
+        setSelectedWaConsentState({
+          loadedPhone: phone,
+          consented: Boolean(d.consented),
+          optedOut: Boolean(d.consent?.optOutTimestamp && !d.consented),
+          loading: false,
+        });
+      })
+      .catch(() => {
+        if (active) setSelectedWaConsentState((prev) => ({ ...prev, loading: false }));
+      });
+    return () => {
+      active = false;
+    };
+  }, [order.customer.primaryPhone]);
+
+  const handleToggleSelectedCustomerWaConsent = async () => {
+    const phone = String(order.customer.primaryPhone || '').trim();
+    if (!phone) return;
+    const nextVal = !selectedWaConsentState.consented;
+    const res = await fetch('/api/erp/whatsapp/consent', {
+      method: 'PUT',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({
+        phone,
+        customerId: order.customer.customerId,
+        transactionalOptIn: nextVal,
+        source: 'FRONT_DESK',
+      }),
+    });
+    if (res.ok) {
+      setSelectedWaConsentState({
+        loadedPhone: phone,
+        consented: nextVal,
+        optedOut: !nextVal,
+        loading: false,
+      });
+    }
+  };
 
   const handleQuickRegisterSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,11 +153,26 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
         return;
       }
       selectRegisteredCustomerForOrder(res.customer);
+      if (quickRegWaConsent) {
+        void fetch('/api/erp/whatsapp/consent', {
+          method: 'PUT',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+          body: JSON.stringify({
+            phone: trimmedPhone,
+            customerId: res.customer.customerId,
+            transactionalOptIn: true,
+            marketingOptIn: false,
+            source: 'FRONT_DESK_REGISTER',
+          }),
+        }).catch(() => {});
+      }
       setShowQuickRegisterModal(false);
       setQuickRegName('');
       setQuickRegPhone('');
       setQuickRegCity('');
       setQuickRegAddress('');
+      setQuickRegWaConsent(false);
       setCustomerSelectQuery('');
     } finally {
       setIsQuickRegistering(false);
@@ -860,7 +937,29 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                   <div>
                     <span className="text-xs font-bold text-slate-400 uppercase">Primary Mobile</span>
-                    <p className="font-black text-[#0F172A] text-base">{order.customer.primaryPhone || '—'}</p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-black text-[#0F172A] text-base">{order.customer.primaryPhone || '—'}</p>
+                      {order.customer.primaryPhone && (
+                        <button
+                          type="button"
+                          onClick={handleToggleSelectedCustomerWaConsent}
+                          title="Click to toggle customer's WhatsApp transactional updates consent"
+                          className={`px-2 py-0.5 rounded text-[11px] font-bold border cursor-pointer ${
+                            selectedWaConsentState.consented
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                              : selectedWaConsentState.optedOut
+                                ? 'bg-rose-50 text-rose-800 border-rose-200'
+                                : 'bg-amber-50 text-amber-800 border-amber-200'
+                          }`}
+                        >
+                          {selectedWaConsentState.consented
+                            ? 'WhatsApp: Consented'
+                            : selectedWaConsentState.optedOut
+                              ? 'WhatsApp: Opted Out'
+                              : 'WhatsApp: No Consent'}
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div>
                     <span className="text-xs font-bold text-slate-400 uppercase">Additional Mobiles</span>
@@ -1317,6 +1416,18 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
                   className="w-full px-3 py-2 rounded-[8px] border border-[#E2E8F0] text-sm font-medium focus:outline-none focus:border-[#2563EB]"
                 />
               </div>
+
+              <label className="flex items-start gap-2.5 p-2.5 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={quickRegWaConsent}
+                  onChange={(e) => setQuickRegWaConsent(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#2563EB]"
+                />
+                <span className="text-xs text-[#334155]">
+                  <strong>Optional WhatsApp Updates Consent:</strong> Customer agreed to receive order confirmation, payment receipts, and pickup alerts on WhatsApp.
+                </span>
+              </label>
 
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
                 <button

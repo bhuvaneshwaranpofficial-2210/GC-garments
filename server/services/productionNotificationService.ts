@@ -2,6 +2,14 @@ import crypto from 'crypto';
 import { getPrisma } from '../prisma';
 import { dispatchTransactionalEmail, renderBrandedEmailHtml } from './emailOtpService';
 import { getIstDateStr } from './erpAnalyticsService';
+import { isWhatsAppProviderConfigured } from './whatsappBusinessService';
+import {
+  notifyBalanceDueReminder,
+  notifyOrderDispatched,
+  notifyPaymentReceipt,
+  notifyReadyForPickup,
+  notifyTrialReady,
+} from './whatsapp/whatsappOutboxService';
 
 export type ProductionNotificationEvent =
   | 'TRIAL_READY'
@@ -88,6 +96,8 @@ export async function dispatchProductionEventNotification(input: ProductionNotif
     where: { id: input.orderId },
     select: {
       id: true,
+      billNumber: true,
+      orderSource: true,
       customerId: true,
       customerNameSnap: true,
       customerPhoneSnap: true,
@@ -134,7 +144,7 @@ export async function dispatchProductionEventNotification(input: ProductionNotif
     emailStatus = emailRes.status;
   }
 
-  const waConfigured = Boolean(process.env.WHATSAPP_API_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID);
+  const waConfigured = isWhatsAppProviderConfigured();
 
   await prisma.notificationLog
     .upsert({
@@ -142,7 +152,7 @@ export async function dispatchProductionEventNotification(input: ProductionNotif
       update: {},
       create: {
         notificationId: `PN-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
-        channel: waConfigured ? 'EMAIL+WA' : 'EMAIL',
+        channel: 'EMAIL',
         eventType: input.eventType,
         orderId: order.id,
         customerId: order.customerId || '',
@@ -160,6 +170,69 @@ export async function dispatchProductionEventNotification(input: ProductionNotif
       },
     })
     .catch(() => {});
+
+  // Trigger real consented WhatsApp automation independently (non-blocking, own idempotency key).
+  if (phoneDigits.length >= 10) {
+    try {
+      const custPhone = order.customerPhoneSnap || phoneDigits;
+      const custOrderNo = order.billNumber || order.id;
+      const deliveryMode: 'STORE_PICKUP' | 'COURIER' =
+        order.orderSource === 'ONLINE' || Boolean(input.trackingNote) ? 'COURIER' : 'STORE_PICKUP';
+      if (input.eventType === 'TRIAL_READY') {
+        await notifyTrialReady({
+          orderId: order.id,
+          orderNumber: custOrderNo,
+          customerId: order.customerId || '',
+          customerName: order.customerNameSnap || 'Valued Guest',
+          customerPhone: custPhone,
+          trialRequired: true,
+        });
+      } else if (input.eventType === 'READY_FOR_DELIVERY') {
+        await notifyReadyForPickup({
+          id: order.id,
+          billNumber: custOrderNo,
+          deliveryMode,
+          customer: {
+            customerId: order.customerId || '',
+            customerName: order.customerNameSnap || 'Valued Guest',
+            primaryPhone: custPhone,
+            billNumber: custOrderNo,
+          },
+          billing: { balanceAmount: Number(order.balanceAmount || 0) },
+        });
+      } else if (input.eventType === 'BALANCE_DUE' && Number(enrichedInput.balanceDue || 0) > 0) {
+        await notifyBalanceDueReminder(order.id);
+      } else if (input.eventType === 'PAYMENT_RECEIPT' && Number(enrichedInput.amountPaid || 0) > 0) {
+        await notifyPaymentReceipt({
+          orderId: order.id,
+          orderNumber: custOrderNo,
+          paymentId: `${input.orderId}_${bucket}`,
+          paymentStatus: 'VERIFIED',
+          paymentType: 'PARTIAL',
+          customerId: order.customerId || '',
+          customerName: order.customerNameSnap || 'Valued Guest',
+          customerPhone: custPhone,
+          amountPaid: Number(enrichedInput.amountPaid || 0),
+          paymentMethod: 'ERP',
+          totalPaid: Number(order.advanceAmount || 0),
+          balanceDue: Number(enrichedInput.balanceDue || 0),
+        });
+      } else if (input.eventType === 'DISPATCHED') {
+        await notifyOrderDispatched({
+          orderId: order.id,
+          orderNumber: custOrderNo,
+          customerId: order.customerId || '',
+          customerName: order.customerNameSnap || 'Valued Guest',
+          customerPhone: custPhone,
+          dispatchDate: bucket,
+          deliveryMode,
+          trackingDetails: input.trackingNote,
+        });
+      }
+    } catch {
+      // Never block order workflow on WhatsApp notification dispatch failure
+    }
+  }
 
   return {
     ok: true,

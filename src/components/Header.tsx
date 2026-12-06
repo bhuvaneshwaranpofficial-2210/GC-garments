@@ -40,6 +40,7 @@ const MODULE_TITLES: Record<AppModule, { title: string; subtitle: string }> = {
   ECOMMERCE: { title: 'E-Commerce Management', subtitle: 'Public Storefront Catalogue & Online Enquiries' },
   WEBSITE_MANAGEMENT: { title: 'Website Management', subtitle: 'CMS, Hero Banners, Categories, Collections & Central Media Studio' },
   ACTIVITY_LOGS: { title: 'Activity Logs', subtitle: 'Customer & Order Audit Timeline' },
+  WHATSAPP_INBOX: { title: 'WhatsApp Support Inbox', subtitle: 'Meta Cloud API Direct Conversations & Customer Service Window' },
   REPORTS: { title: 'Business Reports', subtitle: 'Production & Financial Auditing' },
   SETTINGS: { title: 'Settings', subtitle: 'Workshop Parameters & Database Status' }
 };

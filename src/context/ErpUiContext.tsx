@@ -19,6 +19,7 @@ export type AppModule =
   | 'ECOMMERCE'
   | 'WEBSITE_MANAGEMENT'
   | 'ACTIVITY_LOGS'
+  | 'WHATSAPP_INBOX'
   | 'REPORTS'
   | 'SETTINGS';
 

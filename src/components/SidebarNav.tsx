@@ -28,6 +28,7 @@ import {
   LayoutGrid,
   ExternalLink,
   Activity,
+  MessageSquare,
   LogOut
 } from 'lucide-react';
 import { isModuleAllowedForRole } from '../utils/rbac';
@@ -156,6 +157,13 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       icon: Package,
       badge: dispatchCount > 0 ? String(dispatchCount) : undefined,
       badgeColor: 'bg-teal-50 text-teal-800'
+    },
+    {
+      id: 'WHATSAPP_INBOX',
+      label: 'WhatsApp Inbox',
+      shortLabel: 'WA Inbox',
+      icon: MessageSquare,
+      section: 'CUSTOMER SUPPORT'
     },
     {
       id: 'TAILORS',

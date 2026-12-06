@@ -593,6 +593,7 @@ model Collection {
 model CatalogProduct {
   productId         String             @id @map("product_id") @db.VarChar(48)
   sku               String             @unique @db.VarChar(64)
+  slug              String?            @unique @db.VarChar(180)
   name              String             @db.VarChar(180)
   categoryName      String             @map("category_name") @db.VarChar(80)
   categoryId        String?            @map("category_id") @db.VarChar(48)
@@ -1069,25 +1070,134 @@ model Enquiry {
 }
 
 model NotificationLog {
-  notificationId    String   @id @map("notification_id") @db.VarChar(64)
-  channel           String   @db.VarChar(16)
-  eventType         String   @map("event_type") @db.VarChar(48)
-  orderId           String   @default("") @map("order_id") @db.VarChar(48)
-  customerId        String   @default("") @map("customer_id") @db.VarChar(48)
-  recipient         String   @db.VarChar(64)
-  templateName      String   @default("") @map("template_name") @db.VarChar(80)
-  messageBody       String   @map("message_body") @db.Text
-  idempotencyKey    String?  @unique @map("idempotency_key") @db.VarChar(120)
-  status            String   @default("QUEUED") @db.VarChar(24)
-  providerMessageId String   @default("") @map("provider_message_id") @db.VarChar(128)
-  attempts          Int      @default(1)
-  lastError         String   @default("") @map("last_error") @db.Text
-  createdAt         DateTime @default(now()) @map("created_at")
-  updatedAt         DateTime @updatedAt @map("updated_at")
+  notificationId        String    @id @map("notification_id") @db.VarChar(64)
+  channel               String    @db.VarChar(16)
+  provider              String    @default("META") @db.VarChar(24)
+  eventType             String    @map("event_type") @db.VarChar(48)
+  orderId               String    @default("") @map("order_id") @db.VarChar(48)
+  customerId            String    @default("") @map("customer_id") @db.VarChar(48)
+  recipient             String    @db.VarChar(64)
+  templateName          String    @default("") @map("template_name") @db.VarChar(80)
+  messageBody           String    @map("message_body") @db.Text
+  parameterSnapshotJson Json?     @map("parameter_snapshot_json")
+  idempotencyKey        String?   @unique @map("idempotency_key") @db.VarChar(120)
+  status                String    @default("QUEUED") @db.VarChar(24)
+  providerMessageId     String    @default("") @map("provider_message_id") @db.VarChar(128)
+  webhookEventId        String    @default("") @map("webhook_event_id") @db.VarChar(128)
+  attempts              Int       @default(1)
+  nextRetryAt           DateTime? @map("next_retry_at")
+  failureCategory       String    @default("") @map("failure_category") @db.VarChar(40)
+  lastError             String    @default("") @map("last_error") @db.Text
+  deliveredAt           DateTime? @map("delivered_at")
+  readAt                DateTime? @map("read_at")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
 
   @@index([orderId])
   @@index([status, createdAt])
+  @@index([providerMessageId])
+  @@index([webhookEventId])
   @@map("notification_logs")
+}
+
+model WhatsappConsent {
+  id                   BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  normalizedPhone      String    @unique @map("normalized_phone") @db.VarChar(24)
+  whatsappNumber       String    @map("whatsapp_number") @db.VarChar(32)
+  customerId           String?   @map("customer_id") @db.VarChar(48)
+  commerceCustomerId   String?   @map("commerce_customer_id") @db.VarChar(64)
+  transactionalOptIn   Boolean   @default(false) @map("transactional_opt_in")
+  marketingOptIn       Boolean   @default(false) @map("marketing_opt_in")
+  consentTimestamp     DateTime? @map("consent_timestamp")
+  consentSource        String    @default("") @map("consent_source") @db.VarChar(48)
+  consentPolicyVersion String    @default("v1.0") @map("consent_policy_version") @db.VarChar(24)
+  optOutTimestamp      DateTime? @map("opt_out_timestamp")
+  optOutSource         String    @default("") @map("opt_out_source") @db.VarChar(48)
+  lastConsentUpdate    DateTime  @default(now()) @map("last_consent_update")
+  auditHistoryJson     Json?     @map("audit_history_json")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  @@index([customerId])
+  @@index([commerceCustomerId])
+  @@index([transactionalOptIn, optOutTimestamp])
+  @@map("whatsapp_consents")
+}
+
+model WhatsappConversation {
+  conversationId         String            @id @map("conversation_id") @db.VarChar(64)
+  normalizedPhone        String            @unique @map("normalized_phone") @db.VarChar(24)
+  customerName           String            @default("Guest") @map("customer_name") @db.VarChar(160)
+  customerId             String?           @map("customer_id") @db.VarChar(48)
+  commerceCustomerId     String?           @map("commerce_customer_id") @db.VarChar(64)
+  status                 String            @default("OPEN") @db.VarChar(24)
+  assignedStaffId        String?           @map("assigned_staff_id") @db.VarChar(48)
+  assignedStaffName      String            @default("") @map("assigned_staff_name") @db.VarChar(120)
+  assignedTeam           String            @default("FRONT_DESK") @map("assigned_team") @db.VarChar(48)
+  humanHandoffPending    Boolean           @default(false) @map("human_handoff_pending")
+  unreadCount            Int               @default(0) @map("unread_count")
+  lastMessagePreview     String            @default("") @map("last_message_preview") @db.VarChar(255)
+  lastMessageAt          DateTime          @default(now()) @map("last_message_at")
+  lastInboundAt          DateTime?         @map("last_inbound_at")
+  serviceWindowExpiresAt DateTime?         @map("service_window_expires_at")
+  createdAt              DateTime          @default(now()) @map("created_at")
+  updatedAt              DateTime          @updatedAt @map("updated_at")
+  messages               WhatsappMessage[]
+
+  @@index([status, lastMessageAt])
+  @@index([assignedStaffId, status])
+  @@map("whatsapp_conversations")
+}
+
+model WhatsappMessage {
+  messageId         String               @id @map("message_id") @db.VarChar(64)
+  conversationId    String               @map("conversation_id") @db.VarChar(64)
+  direction         String               @db.VarChar(16)
+  messageType       String               @map("message_type") @db.VarChar(24)
+  provider          String               @default("META") @db.VarChar(16)
+  providerMessageId String               @default("") @map("provider_message_id") @db.VarChar(128)
+  webhookEventId    String               @default("") @map("webhook_event_id") @db.VarChar(128)
+  templateName      String               @default("") @map("template_name") @db.VarChar(80)
+  messageCategory   String               @default("SERVICE") @map("message_category") @db.VarChar(24)
+  body              String               @db.Text
+  mediaUrl          String               @default("") @map("media_url") @db.VarChar(500)
+  deliveryStatus    String               @default("QUEUED") @map("delivery_status") @db.VarChar(24)
+  errorDetail       String               @default("") @map("error_detail") @db.Text
+  senderStaffId     String?              @map("sender_staff_id") @db.VarChar(48)
+  senderStaffName   String               @default("") @map("sender_staff_name") @db.VarChar(120)
+  isInternalNote    Boolean              @default(false) @map("is_internal_note")
+  createdAt         DateTime             @default(now()) @map("created_at")
+  updatedAt         DateTime             @updatedAt @map("updated_at")
+  conversation      WhatsappConversation @relation(fields: [conversationId], references: [conversationId], onDelete: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([providerMessageId])
+  @@index([webhookEventId])
+  @@index([direction, deliveryStatus, createdAt])
+  @@map("whatsapp_messages")
+}
+
+model WhatsappRateCard {
+  rateCardId              String    @id @map("rate_card_id") @db.VarChar(48)
+  provider                String    @default("META") @db.VarChar(24)
+  countryCode             String    @default("IN") @map("country_code") @db.VarChar(8)
+  currency                String    @default("INR") @db.VarChar(8)
+  effectiveFrom           DateTime  @map("effective_from")
+  effectiveTo             DateTime? @map("effective_to")
+  marketingRate           Decimal   @default(0.8631) @map("marketing_rate") @db.Decimal(10, 4)
+  utilityRate             Decimal   @default(0.1150) @map("utility_rate") @db.Decimal(10, 4)
+  authenticationRate      Decimal   @default(0.1150) @map("authentication_rate") @db.Decimal(10, 4)
+  serviceRate             Decimal   @default(0.1150) @map("service_rate") @db.Decimal(10, 4)
+  freeServiceMonthlyQuota Int       @default(1000) @map("free_service_monthly_quota")
+  taxRatePercent          Decimal   @default(18.00) @map("tax_rate_percent") @db.Decimal(5, 2)
+  bspPlatformFeeMonthly   Decimal   @default(0.00) @map("bsp_platform_fee_monthly") @db.Decimal(10, 2)
+  isActive                Boolean   @default(true) @map("is_active")
+  notes                   String    @default("") @db.VarChar(255)
+  createdAt               DateTime  @default(now()) @map("created_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
+
+  @@index([provider, isActive, effectiveFrom])
+  @@map("whatsapp_rate_cards")
 }
 
 model MediaAsset {
@@ -1432,6 +1542,10 @@ model CommerceOrder {
   specialInstructions String    @default("") @map("special_instructions") @db.Text
   version             Int       @default(1)
   idempotencyKey      String?   @unique @map("idempotency_key") @db.VarChar(96)
+  attributionSource   String?   @map("attribution_source") @db.VarChar(64)
+  attributionMedium   String?   @map("attribution_medium") @db.VarChar(64)
+  attributionCampaign String?   @map("attribution_campaign") @db.VarChar(120)
+  landingPage         String?   @map("landing_page") @db.VarChar(255)
   createdAt           DateTime  @default(now()) @map("created_at")
   updatedAt           DateTime  @updatedAt @map("updated_at")
 
@@ -1807,4 +1921,50 @@ model AuthSession {
   @@index([tokenFamilyId])
   @@index([expiresAt])
   @@map("auth_sessions")
+}
+
+model CommerceCart {
+  cartId                  String    @id @map("cart_id") @db.VarChar(64)
+  customerId              String    @unique @map("customer_id") @db.VarChar(64)
+  customerPhone           String    @default("") @map("customer_phone") @db.VarChar(32)
+  itemsJson               Json      @map("items_json")
+  subtotal                Decimal   @default(0) @db.Decimal(12, 2)
+  status                  String    @default("ACTIVE") @db.VarChar(24)
+  abandonedReminderSentAt DateTime? @map("abandoned_reminder_sent_at")
+  reminderCount           Int       @default(0) @map("reminder_count")
+  attributionJson         Json?     @map("attribution_json")
+  createdAt               DateTime  @default(now()) @map("created_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, updatedAt])
+  @@map("commerce_carts")
+}
+
+model NewsletterSubscriber {
+  subscriberId     String    @id @map("subscriber_id") @db.VarChar(64)
+  email            String    @unique @db.VarChar(160)
+  status           String    @default("SUBSCRIBED") @db.VarChar(24)
+  source           String    @default("FOOTER") @db.VarChar(64)
+  consentTimestamp DateTime  @default(now()) @map("consent_timestamp")
+  unsubscribedAt   DateTime? @map("unsubscribed_at")
+  unsubscribeToken String    @unique @map("unsubscribe_token") @db.VarChar(64)
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  @@index([status, createdAt])
+  @@map("newsletter_subscribers")
+}
+
+model PostDeliveryReviewInvite {
+  inviteId       String   @id @map("invite_id") @db.VarChar(64)
+  orderId        String   @unique @map("order_id") @db.VarChar(64)
+  customerId     String   @default("") @map("customer_id") @db.VarChar(64)
+  recipientPhone String   @default("") @map("recipient_phone") @db.VarChar(32)
+  channel        String   @default("WHATSAPP") @db.VarChar(24)
+  status         String   @default("SENT") @db.VarChar(24)
+  sentAt         DateTime @default(now()) @map("sent_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([status, sentAt])
+  @@map("post_delivery_review_invites")
 }

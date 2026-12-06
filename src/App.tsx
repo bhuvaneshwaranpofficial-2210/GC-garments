@@ -27,6 +27,7 @@ const TailorMasterView = lazy(() => import('./modules/stitching/TailorMasterView
 const CustomerManagementView = lazy(() => import('./modules/customer/CustomerManagementView').then(m => ({ default: m.CustomerManagementView })));
 const ReportsView = lazy(() => import('./modules/reports/ReportsView').then(m => ({ default: m.ReportsView })));
 const SettingsView = lazy(() => import('./modules/settings/SettingsView').then(m => ({ default: m.SettingsView })));
+const WhatsAppInboxView = lazy(() => import('./modules/whatsapp/WhatsAppInboxView').then(m => ({ default: m.WhatsAppInboxView })));
 const InventoryView = lazy(() => import('./modules/inventory/InventoryView').then(m => ({ default: m.InventoryView })));
 const AccountsView = lazy(() => import('./modules/accounts/AccountsView').then(m => ({ default: m.AccountsView })));
 const BranchManagementView = lazy(() => import('./modules/branches/BranchManagementView').then(m => ({ default: m.BranchManagementView })));
@@ -263,6 +264,10 @@ const MainLayout: React.FC<{
           ) : activeModule === 'ACTIVITY_LOGS' ? (
             <main className="flex-1 w-full min-w-0">
               <ActivityLogsView />
+            </main>
+          ) : activeModule === 'WHATSAPP_INBOX' ? (
+            <main className="flex-1 w-full min-w-0">
+              <WhatsAppInboxView currentUser={staffUser || undefined} />
             </main>
           ) : activeModule === 'REPORTS' ? (
             <main className="flex-1 w-full min-w-0">
