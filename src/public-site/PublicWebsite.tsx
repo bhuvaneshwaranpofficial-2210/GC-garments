@@ -21,6 +21,7 @@ const DesignStudioPage = lazy(() => import('./DesignStudioPage').then((m) => ({ 
 const CollectionsDirectoryPage = lazy(() => import('./CollectionsDirectoryPage').then((m) => ({ default: m.CollectionsDirectoryPage })));
 const WishlistPage = lazy(() => import('./WishlistPage').then((m) => ({ default: m.WishlistPage })));
 const PolicyPage = lazy(() => import('./PolicyPage').then((m) => ({ default: m.PolicyPage })));
+const PublicAssistantWidget = lazy(() => import('./PublicAssistantWidget').then((m) => ({ default: m.PublicAssistantWidget })));
 const BulkEnquiryPage = lazy(() => import('./InfoPages').then((m) => ({ default: m.BulkEnquiryPage })));
 const AboutPage = lazy(() => import('./InfoPages').then((m) => ({ default: m.AboutPage })));
 const ContactPage = lazy(() => import('./InfoPages').then((m) => ({ default: m.ContactPage })));
@@ -741,6 +742,18 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
       />
 
       <PublicFooter onNavigate={setActivePage} onOpenPolicy={handleOpenPolicy} onOpenAdmin={onOpenAdmin} />
+      <Suspense fallback={null}>
+        <PublicAssistantWidget
+          onNavigatePath={(targetPath) => {
+            const parsed = parsePublicRoute(targetPath);
+            if (parsed.policySlug) {
+              handleOpenPolicy(parsed.policySlug);
+              return;
+            }
+            setActivePage(parsed.page || 'SHOP');
+          }}
+        />
+      </Suspense>
     </div>
   );
 };

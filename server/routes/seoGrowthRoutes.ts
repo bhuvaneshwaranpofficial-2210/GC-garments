@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { getPrisma } from '../prisma';
 import { requireCommerceOrErpStaff } from '../middleware/commerceAuth';
+import { parseNaturalLanguageProductQuery } from '../services/aiAssistantService';
 
 const SEO_KEYS = {
   SYNONYMS: 'SEO_SEARCH_SYNONYMS',
@@ -183,16 +184,28 @@ export function createSeoGrowthRouter(isDbConnected: () => boolean): Router {
         }),
       ]);
 
+      const parsedIntent = parseNaturalLanguageProductQuery(q);
       const expandedTerms = expandQueryTerms(q, synonyms);
+      const effectiveTerms = parsedIntent.keywords.length > 0 && (parsedIntent.maxPrice !== undefined || parsedIntent.minPrice !== undefined)
+        ? Array.from(new Set([...parsedIntent.keywords, ...parsedIntent.categories.map((c) => c.toLowerCase()), ...parsedIntent.fabrics, ...parsedIntent.colors]))
+        : expandedTerms;
+
       const matchesTerms = (haystack: string) => {
-        if (expandedTerms.length === 0) return true;
+        if (effectiveTerms.length === 0) return true;
         const lower = haystack.toLowerCase();
-        return expandedTerms.some((t) => lower.includes(t));
+        return effectiveTerms.some((t) => lower.includes(t));
       };
 
       let matchedProducts = allProducts.filter((p) => {
         if (categoryFilter !== 'ALL' && p.categoryName.toLowerCase() !== categoryFilter.toLowerCase()) return false;
         if (availabilityFilter !== 'ALL' && p.availability !== availabilityFilter) return false;
+        const unitPrice = Number(p.price || 0);
+        if (parsedIntent.maxPrice !== undefined && (unitPrice <= 0 || unitPrice > parsedIntent.maxPrice)) return false;
+        if (parsedIntent.minPrice !== undefined && (unitPrice <= 0 || unitPrice < parsedIntent.minPrice)) return false;
+        if (parsedIntent.fabrics.length > 0) {
+          const hayFabric = `${p.fabric} ${p.name} ${p.description}`.toLowerCase();
+          if (!parsedIntent.fabrics.some((f) => hayFabric.includes(f))) return false;
+        }
         const variantStr = p.variants.map((v) => `${v.sku} ${v.color} ${v.size}`).join(' ');
         const haystack = `${p.name} ${p.sku} ${p.categoryName} ${p.description} ${p.fabric} ${p.occasion} ${p.embellishment} ${variantStr}`;
         return matchesTerms(haystack);
@@ -210,6 +223,7 @@ export function createSeoGrowthRouter(isDbConnected: () => boolean): Router {
 
       return res.json({
         query: q,
+        parsedIntent,
         expandedTerms,
         totalResults: matchedProducts.length,
         products: matchedProducts.map((p) => ({
