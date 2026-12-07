@@ -274,9 +274,9 @@ export const HomePage: React.FC<HomePageProps> = ({
   return (
     <div className="bg-[#F0EFEB] text-[#282321]">
       {/* 1. CONTAINED MODERN LUXURY EDITORIAL HERO BANNER */}
-      <section className="bg-[#F0EFEB] pt-3 sm:pt-5 pb-2">
-        <div className="max-w-[1480px] mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="relative w-full overflow-hidden rounded-[8px] bg-[#2B211E] min-h-[340px] sm:h-[440px] lg:h-[520px] border border-[#282321] shadow-sm flex items-center">
+      <section className="bg-[#F0EFEB] pt-2.5 sm:pt-4 pb-1.5">
+        <div className="max-w-[1360px] mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="relative w-full overflow-hidden rounded-[10px] bg-[#2B211E] min-h-[270px] sm:h-[340px] lg:h-[400px] xl:h-[430px] border border-[#282321] shadow-sm flex items-center">
             <img
               src={heroData.imageUrl}
               alt={`${heroData.eyebrow} — ${heroData.titleLine1} ${heroData.titleAccent}`}
@@ -299,14 +299,14 @@ export const HomePage: React.FC<HomePageProps> = ({
             <div className="absolute inset-0 bg-gradient-to-r from-[#2B211E]/95 via-[#2B211E]/60 to-[#2B211E]/15 pointer-events-none" />
 
             {/* Left Editorial Headline & Champagne CTA */}
-            <div className="relative sm:absolute inset-0 z-10 flex items-center py-8 sm:py-0 w-full">
-              <div className="w-full px-5 sm:px-10 lg:px-14">
-                <div className="max-w-xl space-y-3 sm:space-y-4">
-                  <p className="text-[11px] sm:text-xs uppercase tracking-[0.22em] sm:tracking-[0.26em] text-[#C69B45] font-semibold">
+            <div className="relative sm:absolute inset-0 z-10 flex items-center py-6 sm:py-0 w-full">
+              <div className="w-full px-5 sm:px-8 lg:px-12">
+                <div className="max-w-lg space-y-2.5 sm:space-y-3">
+                  <p className="text-[11px] uppercase tracking-[0.2em] sm:tracking-[0.24em] text-[#C69B45] font-semibold">
                     {heroData.eyebrow}
                   </p>
                   <h1
-                    className="font-luxury-serif font-normal text-3xl sm:text-5xl lg:text-[60px] leading-[1.08] break-words"
+                    className="font-luxury-serif font-normal text-[30px] sm:text-[40px] lg:text-[46px] leading-[1.08] break-words"
                     style={{ color: '#FFFFFF' }}
                   >
                     {heroData.titleLine1}{' '}
@@ -314,14 +314,14 @@ export const HomePage: React.FC<HomePageProps> = ({
                       {heroData.titleAccent}
                     </span>
                   </h1>
-                  <p className="italic text-sm sm:text-base text-[#F0EFEB]/85 tracking-wide font-light">
+                  <p className="italic text-[13px] sm:text-[15px] text-[#F0EFEB]/85 tracking-wide font-light">
                     {heroData.subtitle}
                   </p>
-                  <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <div className="flex flex-wrap items-center gap-2.5 pt-1.5">
                     <button
                       type="button"
                       onClick={() => onNavigate('SHOP')}
-                      className="px-6 py-3 rounded-[6px] bg-[#C69B45] hover:bg-[#D4AE5E] text-[#2B211E] text-xs sm:text-sm font-semibold tracking-wide inline-flex items-center gap-2 transition-colors cursor-pointer shadow-sm"
+                      className="px-5 py-2.5 rounded-[7px] bg-[#C69B45] hover:bg-[#D4AE5E] text-[#2B211E] text-xs sm:text-[13px] font-semibold tracking-wide inline-flex items-center gap-2 transition-colors cursor-pointer shadow-sm"
                     >
                       <span>{heroData.primaryCtaLabel}</span>
                       <ArrowRight className="w-4 h-4" />
@@ -329,7 +329,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <button
                       type="button"
                       onClick={() => onNavigate('TAILORING')}
-                      className="px-5 py-3 rounded-[6px] border border-[#F0EFEB]/45 bg-[#2B211E]/65 hover:bg-[#2B211E] text-[#FFFFFF] text-xs sm:text-sm font-medium tracking-wide transition-colors cursor-pointer"
+                      className="px-4 py-2.5 rounded-[7px] border border-[#F0EFEB]/45 bg-[#2B211E]/65 hover:bg-[#2B211E] text-[#FFFFFF] text-xs sm:text-[13px] font-medium tracking-wide transition-colors cursor-pointer"
                     >
                       {heroData.secondaryCtaLabel}
                     </button>
@@ -382,14 +382,14 @@ export const HomePage: React.FC<HomePageProps> = ({
       </section>
 
       {/* 2. 8-CATEGORY LUXURY PORTRAIT STRIP */}
-      <section className="bg-[#F0EFEB] py-8 sm:py-10">
-        <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 sm:gap-3.5">
+      <section className="bg-[#F0EFEB] py-5 sm:py-6">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3">
             {loadingConfig
               ? Array.from({ length: 8 }).map((_, idx) => (
-                  <div key={idx} className="rounded-[12px] overflow-hidden bg-[#E6E3DD] border border-[#D7D1C9]">
+                  <div key={idx} className="rounded-[10px] overflow-hidden bg-[#E6E3DD] border border-[#D7D1C9]">
                     <div className="aspect-[4/5] w-full bg-[#F0EFEB] animate-pulse" />
-                    <div className="h-9 bg-[#E6E3DD] animate-pulse" />
+                    <div className="h-8 bg-[#E6E3DD] animate-pulse" />
                   </div>
                 ))
               : activeCategories.map((cat: any) => (
@@ -397,7 +397,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     key={cat.title}
                     type="button"
                     onClick={() => (onSelectCategory ? onSelectCategory(cat.title) : onNavigate(cat.page))}
-                    className="group rounded-[12px] overflow-hidden bg-[#E6E3DD] border border-[#D7D1C9] hover:border-[#C69B45] hover:shadow-md transition-all flex flex-col text-center cursor-pointer"
+                    className="group rounded-[10px] overflow-hidden bg-[#E6E3DD] border border-[#D7D1C9] hover:border-[#C69B45] hover:shadow-md transition-all flex flex-col text-center cursor-pointer"
                   >
                     <div className="aspect-[4/5] w-full overflow-hidden bg-white">
                       <img
@@ -416,9 +416,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                         className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500 ease-out"
                       />
                     </div>
-                    <div className="w-full px-2 py-2.5 bg-[#E6E3DD] group-hover:bg-[#2B211E] text-[#282321] group-hover:text-white transition-colors flex items-center justify-center gap-1 text-xs sm:text-[13px] font-medium">
+                    <div className="w-full px-2 py-2 bg-[#E6E3DD] group-hover:bg-[#2B211E] text-[#282321] group-hover:text-white transition-colors flex items-center justify-center gap-1 text-xs font-medium">
                       <span className="truncate">{cat.title}</span>
-                      <ArrowRight className="w-3.5 h-3.5 shrink-0 text-[#706862] group-hover:text-[#C69B45] transition-colors" />
+                      <ArrowRight className="w-3 h-3 shrink-0 text-[#706862] group-hover:text-[#C69B45] transition-colors" />
                     </div>
                   </button>
                 ))}
@@ -428,19 +428,19 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 3B. FEATURED COLLECTIONS (FROM DATABASE) */}
       {Array.isArray(cmsHome?.collections) && cmsHome.collections.length > 0 && (
-        <section className="py-14 sm:py-18 bg-[#F0EFEB] border-b border-[#D7D1C9]">
-          <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-            <div className="flex items-end justify-between border-b border-[#D7D1C9] pb-4">
+        <section className="py-9 sm:py-11 bg-[#F0EFEB] border-b border-[#D7D1C9]">
+          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            <div className="flex items-end justify-between border-b border-[#D7D1C9] pb-3">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.24em] text-[#C69B45] font-semibold">
+                <p className="text-[11px] uppercase tracking-[0.22em] text-[#C69B45] font-semibold">
                   Curated Edits
                 </p>
-                <h2 className="font-luxury-serif font-normal text-3xl md:text-[40px] text-[#282321]">
+                <h2 className="font-luxury-serif font-normal text-[24px] sm:text-[28px] lg:text-[32px] text-[#282321]">
                   Featured Collections
                 </h2>
               </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {cmsHome.collections.map((col: any) => (
                 <div
                   key={col.id}
@@ -461,18 +461,18 @@ export const HomePage: React.FC<HomePageProps> = ({
                       </div>
                     )}
                   </div>
-                  <div className="p-6 space-y-2">
-                    <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-[#706862] font-semibold">
+                  <div className="p-4 sm:p-5 space-y-1.5">
+                    <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.18em] text-[#706862] font-semibold">
                       <span>Collection</span>
                       <span>{col.productCount ?? (col.products || []).length} Pieces</span>
                     </div>
-                    <h3 className="font-luxury-serif text-2xl text-[#282321] group-hover:text-[#2B211E] transition-colors">
+                    <h3 className="font-luxury-serif text-xl text-[#282321] group-hover:text-[#2B211E] transition-colors">
                       {col.name}
                     </h3>
                     {col.description && (
                       <p className="text-xs text-[#706862] line-clamp-2 leading-relaxed">{col.description}</p>
                     )}
-                    <div className="pt-2 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#2B211E]">
+                    <div className="pt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#2B211E]">
                       <span>Explore Collection</span>
                       <ArrowRight className="w-3.5 h-3.5 text-[#C69B45] group-hover:translate-x-1 transition-transform" />
                     </div>
@@ -486,26 +486,26 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 3C. EDITORIAL STORIES (FROM DATABASE) */}
       {Array.isArray(cmsHome?.editorials) && cmsHome.editorials.length > 0 && (
-        <section className="py-14 bg-white border-b border-[#D7D1C9]">
-          <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        <section className="py-9 sm:py-11 bg-white border-b border-[#D7D1C9]">
+          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
             {cmsHome.editorials.map((ed: any) => (
               <div
                 key={ed.id}
                 className={`${ed.desktopVisible === false ? 'md:hidden' : ''} ${ed.mobileVisible === false ? 'hidden md:block' : ''}`}
               >
                 {ed.layoutType === 'SPLIT' ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center bg-[#F0EFEB] border border-[#D7D1C9] rounded-[14px] overflow-hidden">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center bg-[#F0EFEB] border border-[#D7D1C9] rounded-[12px] overflow-hidden">
                     {ed.mainImage && (
-                      <img src={ed.mainImage} alt={ed.altText || ed.heading} loading="lazy" className="w-full aspect-[4/5] object-cover" />
+                      <img src={ed.mainImage} alt={ed.altText || ed.heading} loading="lazy" className="w-full aspect-[4/5] max-h-[420px] object-cover" />
                     )}
-                    <div className="p-8 sm:p-12 space-y-4">
-                      {ed.subtitle && <p className="text-[11px] uppercase tracking-[0.24em] text-[#C69B45] font-semibold">{ed.subtitle}</p>}
-                      <h2 className="font-luxury-serif text-3xl sm:text-4xl text-[#282321]">{ed.heading}</h2>
+                    <div className="p-6 sm:p-9 space-y-3">
+                      {ed.subtitle && <p className="text-[11px] uppercase tracking-[0.22em] text-[#C69B45] font-semibold">{ed.subtitle}</p>}
+                      <h2 className="font-luxury-serif text-[24px] sm:text-[30px] text-[#282321]">{ed.heading}</h2>
                       {ed.description && <p className="text-sm text-[#706862] leading-relaxed">{ed.description}</p>}
                       <button
                         type="button"
                         onClick={() => (ed.collectionSlug && onOpenCollection ? onOpenCollection(ed.collectionSlug) : onNavigate('SHOP'))}
-                        className="px-6 py-3 rounded-[8px] bg-[#2B211E] hover:bg-[#2B211E] text-white text-xs font-semibold uppercase tracking-[0.18em] inline-flex items-center gap-2 cursor-pointer transition-colors"
+                        className="px-5 py-2.5 rounded-[8px] bg-[#2B211E] hover:bg-[#2B211E] text-white text-xs font-semibold uppercase tracking-[0.16em] inline-flex items-center gap-2 cursor-pointer transition-colors"
                       >
                         <span>{ed.ctaText || 'Explore Story'}</span>
                         <ArrowRight className="w-4 h-4 text-[#C69B45]" />
@@ -513,19 +513,19 @@ export const HomePage: React.FC<HomePageProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <div className="relative bg-[#2B211E] text-white rounded-[14px] overflow-hidden">
+                  <div className="relative bg-[#2B211E] text-white rounded-[12px] overflow-hidden">
                     {ed.mainImage && (
-                      <img src={ed.mainImage} alt={ed.altText || ed.heading} loading="lazy" className="w-full h-[380px] sm:h-[480px] object-cover opacity-55" />
+                      <img src={ed.mainImage} alt={ed.altText || ed.heading} loading="lazy" className="w-full h-[300px] sm:h-[380px] object-cover opacity-55" />
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-[#2B211E]/85 via-[#2B211E]/30 to-transparent flex items-end">
-                      <div className="p-8 sm:p-14 max-w-2xl space-y-3">
-                        {ed.subtitle && <p className="text-[11px] uppercase tracking-[0.24em] text-[#C69B45] font-semibold">{ed.subtitle}</p>}
-                        <h2 className="font-luxury-serif text-3xl sm:text-5xl text-white">{ed.heading}</h2>
+                      <div className="p-6 sm:p-10 max-w-2xl space-y-2.5">
+                        {ed.subtitle && <p className="text-[11px] uppercase tracking-[0.22em] text-[#C69B45] font-semibold">{ed.subtitle}</p>}
+                        <h2 className="font-luxury-serif text-[26px] sm:text-[34px] text-white">{ed.heading}</h2>
                         {ed.description && <p className="text-sm text-[#F0EFEB]/85 leading-relaxed">{ed.description}</p>}
                         <button
                           type="button"
                           onClick={() => (ed.collectionSlug && onOpenCollection ? onOpenCollection(ed.collectionSlug) : onNavigate('SHOP'))}
-                          className="mt-2 px-6 py-3 rounded-[8px] bg-[#F0EFEB] text-[#2B211E] hover:bg-[#C69B45] text-xs font-semibold uppercase tracking-[0.18em] inline-flex items-center gap-2 cursor-pointer transition-colors"
+                          className="mt-1.5 px-5 py-2.5 rounded-[8px] bg-[#F0EFEB] text-[#2B211E] hover:bg-[#C69B45] text-xs font-semibold uppercase tracking-[0.16em] inline-flex items-center gap-2 cursor-pointer transition-colors"
                         >
                           <span>{ed.ctaText || 'Explore Story'}</span>
                           <ArrowRight className="w-4 h-4" />
@@ -542,30 +542,30 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 4. DYNAMIC EDITORIAL CATEGORY SHOWCASES */}
       {!loadingCatalog && dynamicCategories.length > 0 && (
-        <section className="py-12 sm:py-16 bg-white border-b border-[#D7D1C9]">
-          <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+        <section className="py-9 sm:py-12 bg-white border-b border-[#D7D1C9]">
+          <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
             {dynamicCategories.map((cat) => (
-              <div key={cat.name} className="space-y-6">
-                <div className="flex items-end justify-between border-b border-[#D7D1C9] pb-4">
+              <div key={cat.name} className="space-y-4">
+                <div className="flex items-end justify-between border-b border-[#D7D1C9] pb-3">
                   <div>
-                    <p className="text-xs uppercase tracking-[0.22em] text-[#C69B45] font-semibold">
+                    <p className="text-[11px] uppercase tracking-[0.2em] text-[#C69B45] font-semibold">
                       Curated Edit
                     </p>
-                    <h2 className="font-luxury-serif font-normal text-3xl md:text-[40px] text-[#282321]">
+                    <h2 className="font-luxury-serif font-normal text-[24px] sm:text-[28px] lg:text-[32px] text-[#282321]">
                       {cat.name}
                     </h2>
                   </div>
                   <button
                     type="button"
                     onClick={() => (onSelectCategory ? onSelectCategory(cat.name) : onNavigate('SHOP'))}
-                    className="px-5 py-2 rounded-[6px] border border-[#D7D1C9] hover:border-[#2B211E] text-xs font-semibold uppercase tracking-wider text-[#282321] hover:bg-[#2B211E] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="px-4 py-1.5 rounded-[6px] border border-[#D7D1C9] hover:border-[#2B211E] text-xs font-semibold uppercase tracking-wider text-[#282321] hover:bg-[#2B211E] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <span>View All</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4">
                   {cat.items.slice(0, cat.items.length >= 8 ? 8 : 4).map((product) => {
                     const cardItem = toCatalogItem(product);
                     return (
@@ -589,23 +589,23 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 5. BESPOKE STUDIO EDITORIAL BANNER */}
       {siteCfg?.bespokeBanner?.enabled !== false && (
-        <section className="py-16 md:py-20 bg-[#2B211E] text-white">
-          <div className="max-w-[1140px] mx-auto px-5 md:px-8 text-center space-y-5">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-[5px] border border-[#C69B45]/40 text-[10px] uppercase tracking-[0.24em] text-[#C69B45]">
+        <section className="py-10 md:py-12 bg-[#2B211E] text-white">
+          <div className="max-w-[1040px] mx-auto px-5 md:px-8 text-center space-y-4">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[5px] border border-[#C69B45]/40 text-[10px] uppercase tracking-[0.22em] text-[#C69B45]">
               <Sparkles className="w-3.5 h-3.5" />
               <span>{siteCfg?.bespokeBanner?.badge || 'Bespoke Studio'}</span>
             </div>
-            <h2 className="font-luxury-serif font-normal text-3xl md:text-5xl" style={{ color: '#FFFFFF' }}>
+            <h2 className="font-luxury-serif font-normal text-[26px] sm:text-[34px] lg:text-[38px]" style={{ color: '#FFFFFF' }}>
               {siteCfg?.bespokeBanner?.heading || 'Your Style. Your Design. Your Perfect Fit.'}
             </h2>
-            <p className="text-sm md:text-base text-[#F0EFEB]/80 max-w-2xl mx-auto leading-relaxed font-light">
+            <p className="text-sm text-[#F0EFEB]/80 max-w-xl mx-auto leading-relaxed font-light">
               {siteCfg?.bespokeBanner?.subheading || 'Create garments that reflect your personality. Choose your preferred style, fabric, measurements, and detailing.'}
             </p>
-            <div className="pt-2">
+            <div className="pt-1">
               <button
                 type="button"
                 onClick={handleStartCustomization}
-                className="px-8 py-3.5 rounded-[6px] bg-[#C69B45] hover:bg-[#D4AE5E] text-[#2B211E] text-xs font-bold uppercase tracking-[0.18em] transition-colors cursor-pointer inline-flex items-center gap-2"
+                className="px-6 py-2.5 rounded-[7px] bg-[#C69B45] hover:bg-[#D4AE5E] text-[#2B211E] text-xs font-bold uppercase tracking-[0.16em] transition-colors cursor-pointer inline-flex items-center gap-2"
               >
                 <span>{siteCfg?.bespokeBanner?.ctaLabel || 'Create Your Own Look'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -617,19 +617,19 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 6. BRAND STORY & ATELIER STANDARDS */}
       {siteCfg?.heritageSection?.enabled !== false && (
-        <section className="py-16 bg-[#F0EFEB] border-b border-[#D7D1C9]">
-          <div className="max-w-[1480px] mx-auto px-5 md:px-8 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
-            <div className="space-y-4">
-              <p className="text-[11px] uppercase tracking-[0.24em] text-[#C69B45] font-semibold">
+        <section className="py-10 sm:py-12 bg-[#F0EFEB] border-b border-[#D7D1C9]">
+          <div className="max-w-[1240px] mx-auto px-5 md:px-8 grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-10 items-center">
+            <div className="space-y-3">
+              <p className="text-[11px] uppercase tracking-[0.22em] text-[#C69B45] font-semibold">
                 {siteCfg?.heritageSection?.eyebrow || 'Heritage Atelier'}
               </p>
-              <h2 className="font-luxury-serif font-normal text-3xl sm:text-4xl text-[#282321]">
+              <h2 className="font-luxury-serif font-normal text-[24px] sm:text-[30px] lg:text-[32px] text-[#282321]">
                 {siteCfg?.heritageSection?.heading || 'Tailoring Craftsmanship Meets Contemporary Design'}
               </h2>
               <p className="text-sm text-[#706862] leading-relaxed">
                 {siteCfg?.heritageSection?.body || 'Every garment at Giriraj City Garments is cut and finished by experienced master tailors—combining traditional Indian silhouettes, precision measurement records, and modern ready-to-wear styling.'}
               </p>
-              <div className="flex flex-wrap gap-3 pt-2">
+              <div className="flex flex-wrap gap-3 pt-1.5">
                 <button
                   type="button"
                   onClick={() => onNavigate('TAILORING')}
@@ -646,14 +646,14 @@ export const HomePage: React.FC<HomePageProps> = ({
                 </button>
               </div>
             </div>
-            <div className="panel-luxury rounded-[14px] p-7 sm:p-8 space-y-5">
+            <div className="panel-luxury rounded-[14px] p-5 sm:p-6 space-y-4">
               <p className="text-[11px] uppercase tracking-[0.2em] text-[#C69B45] font-semibold">
                 Bespoke Atelier Standards
               </p>
-              <h3 className="font-luxury-serif font-normal text-2xl sm:text-3xl text-[#282321]">
+              <h3 className="font-luxury-serif font-normal text-2xl text-[#282321]">
                 Made to Measure, Built to Last
               </h3>
-              <ul className="space-y-3 text-xs sm:text-[13px] text-[#282321]">
+              <ul className="space-y-2.5 text-xs sm:text-[13px] text-[#282321]">
                 <li className="flex items-center gap-3">
                   <Scissors className="w-4 h-4 text-[#C69B45] shrink-0" />
                   <span>Saved master measurements &amp; historical order snapshots</span>
@@ -680,9 +680,9 @@ export const HomePage: React.FC<HomePageProps> = ({
       )}
 
       {/* 7. FAQ */}
-      <section className="py-16 bg-white">
-        <div className="max-w-3xl mx-auto px-5 space-y-4">
-          <h2 className="font-luxury-serif font-normal text-3xl text-center text-[#282321] mb-8">
+      <section className="py-10 sm:py-12 bg-white">
+        <div className="max-w-[820px] mx-auto px-5 space-y-3">
+          <h2 className="font-luxury-serif font-normal text-[24px] sm:text-[30px] text-center text-[#282321] mb-5">
             Frequently Asked Questions
           </h2>
           {FAQS.map((faq, idx) => (
@@ -690,13 +690,13 @@ export const HomePage: React.FC<HomePageProps> = ({
               <button
                 type="button"
                 onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
-                className="w-full px-5 py-4 flex items-center justify-between text-left cursor-pointer"
+                className="w-full px-4 py-3.5 flex items-center justify-between text-left cursor-pointer"
               >
                 <span className="text-sm font-semibold text-[#282321]">{faq.q}</span>
                 {openFaq === idx ? <ChevronUp className="w-4 h-4 text-[#2B211E]" /> : <ChevronDown className="w-4 h-4 text-[#706862]" />}
               </button>
               {openFaq === idx && (
-                <div className="px-5 pb-4 text-xs sm:text-[13px] text-[#706862] leading-relaxed">
+                <div className="px-4 pb-3.5 text-xs sm:text-[13px] text-[#706862] leading-relaxed">
                   {faq.a}
                 </div>
               )}

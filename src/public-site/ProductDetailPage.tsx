@@ -262,22 +262,22 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
   };
 
   return (
-    <div className="max-w-[1280px] mx-auto px-5 md:px-8 py-8 pb-28 md:pb-14">
+    <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-10">
       <button
         type="button"
         onClick={onBackToShop}
-        className="inline-flex items-center gap-2 text-sm font-bold uppercase tracking-wider text-[#2B211E] mb-6 cursor-pointer"
+        className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#2B211E] mb-4 cursor-pointer"
       >
-        <ArrowLeft className="w-4 h-4" />
+        <ArrowLeft className="w-3.5 h-3.5" />
         <span>Back to {product.category}</span>
       </button>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-8">
         {/* Gallery: Vertical thumbnails on the left + Large main image on the right */}
-        <div className="lg:col-span-7 space-y-4">
-          <div className="flex flex-col-reverse sm:flex-row gap-3.5 items-start">
+        <div className="lg:col-span-6 space-y-3">
+          <div className="flex flex-col-reverse sm:flex-row gap-3 items-start">
             {galleryImages.length > 1 && (
-              <div className="flex sm:flex-col gap-2.5 w-full sm:w-20 md:w-24 overflow-x-auto sm:overflow-y-auto sm:max-h-[640px] shrink-0 pb-1 sm:pb-0">
+              <div className="flex sm:flex-col gap-2 w-full sm:w-16 md:w-20 overflow-x-auto sm:overflow-y-auto sm:max-h-[520px] shrink-0 pb-1 sm:pb-0">
                 {galleryImages.map((url, idx) => {
                   const isSelected = (activeImage || galleryImages[0]) === url;
                   return (
@@ -319,7 +319,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                   setZoomOpen(true);
                 }
               }}
-              className="flex-1 w-full relative aspect-[3/4] max-h-[660px] bg-[#D7D1C9]/30 border border-[#D7D1C9] overflow-hidden cursor-zoom-in group"
+              className="flex-1 w-full relative aspect-[4/5] max-h-[520px] bg-[#D7D1C9]/30 border border-[#D7D1C9] overflow-hidden cursor-zoom-in group"
             >
               {activeImage || galleryImages[0] ? (
                 <img
@@ -366,22 +366,22 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
           </p>
         </div>
 
-        {/* Product Info (Sticky right panel with larger readable typography) */}
-        <div className="lg:col-span-5 lg:sticky lg:top-20 h-fit space-y-5">
-          <div className="border-b border-[#D7D1C9] pb-4 space-y-2.5">
+        {/* Product Info (Sticky right panel with balanced editorial typography) */}
+        <div className="lg:col-span-6 lg:sticky lg:top-20 h-fit space-y-4">
+          <div className="border-b border-[#D7D1C9] pb-3.5 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs sm:text-sm uppercase tracking-[0.18em] text-[#2B211E] font-semibold">
+              <span className="text-[11px] uppercase tracking-[0.16em] text-[#2B211E] font-semibold">
                 {product.category}
               </span>
-              <span className="text-xs sm:text-sm text-[#706862] tabular-nums">
+              <span className="text-xs text-[#706862] tabular-nums">
                 {product.sku ? `Item ID: ${product.sku}` : ''}
               </span>
             </div>
-            <h1 className="font-luxury-serif text-3xl sm:text-4xl text-[#282321] leading-snug">
+            <h1 className="font-luxury-serif text-[24px] sm:text-[30px] lg:text-[34px] text-[#282321] leading-snug">
               {product.name}
             </h1>
-            <div className="flex items-baseline gap-3 pt-1">
-              <span className="luxury-price text-3xl sm:text-4xl font-bold text-[#282321]">
+            <div className="flex items-baseline gap-2.5 pt-0.5">
+              <span className="luxury-price text-2xl sm:text-[28px] font-bold text-[#282321]">
                 {unitPrice > 0 ? `₹${unitPrice.toLocaleString('en-IN')}` : 'Custom Quote'}
               </span>
               {product.mrp && product.mrp > unitPrice && unitPrice > 0 && (

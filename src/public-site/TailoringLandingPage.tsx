@@ -31,19 +31,19 @@ export const TailoringLandingPage: React.FC<TailoringLandingPageProps> = ({
   return (
     <div className="bg-[#F0EFEB] text-[#282321]">
       {/* Hero */}
-      <section className="bg-[#2B211E] text-[#F0EFEB] py-14 sm:py-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-[1280px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-7 space-y-5">
-            <p className="text-[11px] uppercase tracking-[0.22em] text-[#C69B45] font-semibold">
+      <section className="bg-[#2B211E] text-[#F0EFEB] py-9 sm:py-12 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1240px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
+          <div className="lg:col-span-7 space-y-3.5">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-[#C69B45] font-semibold">
               Bespoke Ladies Tailoring · Giriraj City Garments
             </p>
-            <h1 className="font-luxury-serif text-4xl sm:text-5xl leading-tight">
+            <h1 className="font-luxury-serif text-[28px] sm:text-[36px] lg:text-[40px] leading-tight">
               Precision Tailoring, Guided Measurements &amp; Custom Fit
             </h1>
-            <p className="text-sm sm:text-base text-[#D7D1C9] max-w-2xl leading-relaxed">
+            <p className="text-sm text-[#D7D1C9] max-w-xl leading-relaxed">
               From bespoke saree blouses and everyday kurthis to festive anarkalis, submit your design preferences, fabric choice, and personal measurements online for an itemised atelier quotation.
             </p>
-            <div className="flex flex-wrap gap-3 pt-2">
+            <div className="flex flex-wrap gap-2.5 pt-1">
               <button
                 type="button"
                 onClick={() => onStartTailoring()}
@@ -78,12 +78,12 @@ export const TailoringLandingPage: React.FC<TailoringLandingPageProps> = ({
       </section>
 
       {/* How It Works */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-8">
-        <div className="text-center max-w-2xl mx-auto space-y-2">
+      <section className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6">
+        <div className="text-center max-w-xl mx-auto space-y-1.5">
           <p className="text-[11px] uppercase tracking-[0.2em] text-[#2B211E] font-semibold">How Custom Tailoring Works</p>
-          <h2 className="font-luxury-serif text-3xl text-[#282321]">Six Guided Steps to Your Fit</h2>
+          <h2 className="font-luxury-serif text-[24px] sm:text-[28px] text-[#282321]">Six Guided Steps to Your Fit</h2>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {[
             { icon: <Scissors className="w-5 h-5 text-[#2B211E]" />, title: '1. Select Garment', desc: 'Choose from supported GCG garments including Blouse, Long Dress, Kurthi, Salwar, and Saree Falls.' },
             { icon: <Palette className="w-5 h-5 text-[#2B211E]" />, title: '2. Design & Reference', desc: 'Pick an existing GCG design, upload reference photos, or connect from Design Studio.' },

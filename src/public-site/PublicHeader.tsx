@@ -223,11 +223,11 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
         />
 
         {/* LEVEL 2: CENTRED BRAND IDENTITY */}
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
           {/* Desktop Brand Row */}
           <div
             className={`hidden lg:grid grid-cols-[1fr_auto_1fr] items-center transition-all duration-300 ${
-              isScrolled ? 'h-[62px]' : 'h-[82px]'
+              isScrolled ? 'h-[50px]' : 'h-[60px]'
             }`}
           >
             {/* Left: Refined Search Trigger */}
@@ -318,7 +318,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
           </div>
 
           {/* Mobile & Tablet Brand Row (<lg) */}
-          <div className="lg:hidden grid grid-cols-[92px_1fr_92px] items-center h-[64px]">
+          <div className="lg:hidden grid grid-cols-[60px_1fr_84px] items-center h-[54px]">
             <div className="flex items-center justify-start">
               <button
                 type="button"
@@ -378,8 +378,8 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
         <div className="hidden lg:block border-t border-[#D7D1C9]/80">
           <nav
             aria-label="Primary Navigation"
-            className={`max-w-[1440px] mx-auto px-8 flex items-center justify-center gap-8 xl:gap-11 transition-all duration-300 ${
-              isScrolled ? 'h-10' : 'h-12'
+            className={`max-w-[1360px] mx-auto px-8 flex items-center justify-center gap-7 xl:gap-9 transition-all duration-300 ${
+              isScrolled ? 'h-9' : 'h-10'
             }`}
           >
             {PRIMARY_NAV_LINKS.map((tab) => {

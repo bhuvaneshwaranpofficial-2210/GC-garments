@@ -52,11 +52,11 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenPo
   };
 
   return (
-    <footer className="bg-[#2B211E] text-[#F0EFEB] pt-16 pb-10 px-5 md:px-8 border-t border-[#282321]">
-      <div className="max-w-[1380px] mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-10 pb-12 border-b border-[#282321]">
-        <div className="lg:col-span-2 space-y-4">
+    <footer className="bg-[#2B211E] text-[#F0EFEB] pt-10 pb-7 px-4 sm:px-6 lg:px-8 border-t border-[#282321]">
+      <div className="max-w-[1280px] mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-7 pb-8 border-b border-[#282321]">
+        <div className="lg:col-span-2 space-y-3">
           <BrandLogo variant="reverse" />
-          <p className="text-sm text-[#B8B4AC] max-w-sm leading-relaxed">
+          <p className="text-[13px] text-[#B8B4AC] max-w-sm leading-relaxed">
             Precision ladies tailoring, bespoke blouse &amp; salwar craftsmanship, and curated women&apos;s fashion designed for fit, comfort, and timeless elegance.
           </p>
           <div className="flex flex-wrap items-center gap-3 text-xs text-[#C69B45]">
@@ -101,8 +101,8 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenPo
         </div>
 
         <div>
-          <h4 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C69B45] mb-4">Shop</h4>
-          <ul className="space-y-2.5 text-sm text-[#B8B4AC]">
+          <h4 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C69B45] mb-3">Shop</h4>
+          <ul className="space-y-2 text-[13px] text-[#B8B4AC]">
             <li><a href="/shop" onClick={(e) => { e.preventDefault(); nav('SHOP'); }} className="hover:text-white transition-colors">Shop All</a></li>
             <li><a href="/collections" onClick={(e) => { e.preventDefault(); nav('COLLECTIONS'); }} className="hover:text-white transition-colors">Collections</a></li>
             <li><a href="/collections/kurthi" onClick={(e) => { e.preventDefault(); nav('COLLECTIONS'); }} className="hover:text-white transition-colors">Tops &amp; Kurthis</a></li>
@@ -112,8 +112,8 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenPo
         </div>
 
         <div>
-          <h4 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C69B45] mb-4">About Giriraj</h4>
-          <ul className="space-y-2.5 text-sm text-[#B8B4AC]">
+          <h4 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C69B45] mb-3">About Giriraj</h4>
+          <ul className="space-y-2 text-[13px] text-[#B8B4AC]">
             <li><a href="/about" onClick={(e) => { e.preventDefault(); nav('ABOUT'); }} className="hover:text-white transition-colors">Our Story</a></li>
             <li><a href="/custom-tailoring" onClick={(e) => { e.preventDefault(); nav('TAILORING'); }} className="hover:text-white transition-colors">Custom Tailoring</a></li>
             <li><a href="/design-studio" onClick={(e) => { e.preventDefault(); nav('DESIGN_STUDIO'); }} className="hover:text-white transition-colors">Design Studio</a></li>
@@ -123,8 +123,8 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenPo
         </div>
 
         <div>
-          <h4 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C69B45] mb-4">Customer Service</h4>
-          <ul className="space-y-2.5 text-sm text-[#B8B4AC]">
+          <h4 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C69B45] mb-3">Customer Service</h4>
+          <ul className="space-y-2 text-[13px] text-[#B8B4AC]">
             <li><a href="/track-order" onClick={(e) => { e.preventDefault(); nav('TRACKING'); }} className="hover:text-white transition-colors">Track Order</a></li>
             <li><a href="/faq" onClick={(e) => { e.preventDefault(); nav('FAQ'); }} className="hover:text-white transition-colors">FAQ &amp; Tailoring Guide</a></li>
             <li><a href="/custom-tailoring" onClick={(e) => { e.preventDefault(); nav('TAILORING'); }} className="hover:text-white transition-colors">Measurement Guide</a></li>
@@ -133,8 +133,8 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenPo
         </div>
 
         <div>
-          <h4 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C69B45] mb-4">Account</h4>
-          <ul className="space-y-2.5 text-sm text-[#B8B4AC]">
+          <h4 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#C69B45] mb-3">Account</h4>
+          <ul className="space-y-2 text-[13px] text-[#B8B4AC]">
             <li><a href="/account" onClick={(e) => { e.preventDefault(); nav('ACCOUNT'); }} className="hover:text-[#FFFFFF]">Login / Register</a></li>
             <li><a href="/account/orders" onClick={(e) => { e.preventDefault(); nav('ACCOUNT'); }} className="hover:text-white transition-colors">My Orders</a></li>
             <li><a href="/wishlist" onClick={(e) => { e.preventDefault(); nav('WISHLIST'); }} className="hover:text-white transition-colors">Saved Wishlist</a></li>
@@ -153,7 +153,7 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenPo
         </div>
       </div>
 
-      <div className="max-w-[1380px] mx-auto pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#9E9990]">
+      <div className="max-w-[1280px] mx-auto pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#9E9990]">
         <p>&copy; {new Date().getFullYear()} Giriraj City Garments. All rights reserved.</p>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <a href="/policies/privacy-policy" onClick={(e) => { e.preventDefault(); openPolicy('privacy-policy'); }} className="hover:text-[#C69B45] transition-colors">

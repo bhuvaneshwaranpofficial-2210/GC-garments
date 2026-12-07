@@ -86,13 +86,13 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialOrd
   const activeStageIdx = matchedOrder ? getStageIndex(matchedOrder) : -1;
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="text-center max-w-xl mx-auto mb-8">
-        <span className="text-xs font-bold uppercase tracking-widest text-[#2B211E]">Live Workshop Status</span>
-        <h1 className="font-luxury-serif text-3xl sm:text-4xl font-bold text-[#282321] mt-1">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9">
+      <div className="text-center max-w-xl mx-auto mb-6">
+        <span className="text-[11px] font-bold uppercase tracking-widest text-[#2B211E]">Live Workshop Status</span>
+        <h1 className="font-luxury-serif text-[26px] sm:text-[34px] font-bold text-[#282321] mt-1">
           Track Your Order
         </h1>
-        <p className="text-sm text-[#706862] mt-2">
+        <p className="text-[13px] text-[#706862] mt-1.5">
           Enter your Order ID or Bill Number to view current production progress.
         </p>
       </div>
@@ -102,7 +102,7 @@ export const OrderTrackingPage: React.FC<OrderTrackingPageProps> = ({ initialOrd
           e.preventDefault();
           handleTrack(query);
         }}
-        className="relative max-w-lg mx-auto mb-10 flex gap-2"
+        className="relative max-w-lg mx-auto mb-7 flex gap-2"
       >
         <div className="relative flex-1">
           <Search className="w-5 h-5 text-[#706862] absolute left-4 top-1/2 -translate-y-1/2" />

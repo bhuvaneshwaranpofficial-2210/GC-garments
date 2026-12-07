@@ -122,19 +122,19 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
   const active = POLICIES.find((p) => p.slug === policySlug) || POLICIES[0];
 
   return (
-    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="border-b border-[#D7D1C9] pb-6 mb-8">
-        <p className="text-[11px] uppercase tracking-[0.2em] text-[#706862] mb-2">
+    <div className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9">
+      <div className="border-b border-[#D7D1C9] pb-4 mb-6">
+        <p className="text-[11px] uppercase tracking-[0.18em] text-[#706862] mb-1">
           Home / Policies / {active.title}
         </p>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5">
           {active.icon}
-          <h1 className="font-luxury-serif text-3xl sm:text-4xl text-[#282321]">{active.title}</h1>
+          <h1 className="font-luxury-serif text-[26px] sm:text-[32px] text-[#282321]">{active.title}</h1>
         </div>
-        <p className="text-sm text-[#706862] mt-2">{active.summary}</p>
+        <p className="text-[13px] text-[#706862] mt-1.5">{active.summary}</p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <aside className="space-y-1.5">
           {POLICIES.map((p) => (
             <a

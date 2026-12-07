@@ -513,12 +513,12 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
   const addressIsValid = Object.keys(validatePublicAddress(deliveryAddress)).length === 0;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="mb-8">
-        <span className="text-xs font-bold uppercase tracking-widest text-[#2B211E]">
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+      <div className="mb-5">
+        <span className="text-[11px] font-bold uppercase tracking-widest text-[#2B211E]">
           Custom Tailoring Studio
         </span>
-        <h1 className="font-luxury-serif text-3xl sm:text-4xl font-bold text-[#282321] mt-1">
+        <h1 className="font-luxury-serif text-[26px] sm:text-[34px] font-bold text-[#282321] mt-1">
           Book Custom Tailoring
         </h1>
       </div>

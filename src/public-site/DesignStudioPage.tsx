@@ -299,14 +299,14 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
   return (
     <div className="bg-[#F0EFEB] min-h-screen">
       {/* Studio Landing Header */}
-      <section className="bg-[#2B211E] text-white border-b border-[#C69B45]/40 py-10 px-5 md:px-8">
-        <div className="max-w-[1360px] mx-auto flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.22em] text-[#C69B45] font-bold">
+      <section className="bg-[#2B211E] text-white border-b border-[#C69B45]/40 py-6 sm:py-8 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1360px] mx-auto flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-1.5 max-w-2xl">
+            <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-[#C69B45] font-bold">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Giriraj Custom Design Studio</span>
             </div>
-            <h1 className="font-luxury-serif text-3xl md:text-5xl text-white">
+            <h1 className="font-luxury-serif text-[26px] sm:text-[34px] lg:text-[38px] leading-tight text-white">
               Your Style. Your Design. Your Perfect Fit.
             </h1>
             <p className="text-sm text-[#F0EFEB]/80">

@@ -13,18 +13,30 @@
   --gcg-font-serif: "Cormorant Garamond", Georgia, serif;
 
   /* Morphism Radius Scale */
-  --gcg-radius-control: 9px;
-  --gcg-radius-btn: 10px;
-  --gcg-radius-card: 16px;
-  --gcg-radius-panel: 20px;
-  --gcg-radius-modal: 22px;
+  --gcg-radius-control: 8px;
+  --gcg-radius-btn: 9px;
+  --gcg-radius-card: 12px;
+  --gcg-radius-panel: 16px;
+  --gcg-radius-modal: 18px;
 
-  --gcg-max-width: 1440px;
+  /* Public-Site Container & Density Scale */
+  --gcg-container-standard: 1240px;
+  --gcg-container-wide: 1360px;
+  --gcg-container-reading: 820px;
+  --gcg-max-width: var(--gcg-container-wide);
   --gcg-transition: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Fluid Public Typography Scale (100% zoom balanced) */
+  --gcg-text-hero: clamp(1.875rem, 2.9vw, 3rem);
+  --gcg-text-page-title: clamp(1.625rem, 2.2vw, 2.375rem);
+  --gcg-text-section-title: clamp(1.375rem, 1.75vw, 1.875rem);
+  --gcg-text-body: 0.9375rem;
 
   background-color: var(--gcg-ash, #F0EFEB);
   color: var(--gcg-text, #282321);
   font-family: var(--gcg-font-sans) !important;
+  font-size: var(--gcg-text-body);
+  line-height: 1.55;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
@@ -57,15 +69,41 @@
 }
 
 .luxury-container {
-  max-width: var(--gcg-max-width);
+  max-width: var(--gcg-container-standard);
   margin-left: auto;
   margin-right: auto;
-  padding-left: 1.25rem;
-  padding-right: 1.25rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+.luxury-container-wide {
+  max-width: var(--gcg-container-wide);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+
+.luxury-container-reading {
+  max-width: var(--gcg-container-reading);
+  margin-left: auto;
+  margin-right: auto;
+  padding-left: 1rem;
+  padding-right: 1rem;
 }
 
 @media (min-width: 768px) {
-  .luxury-container {
+  .luxury-container,
+  .luxury-container-wide,
+  .luxury-container-reading {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  .luxury-container,
+  .luxury-container-wide {
     padding-left: 2rem;
     padding-right: 2rem;
   }
@@ -90,16 +128,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 0.4375rem;
   background-color: var(--gcg-cacao, #2B211E);
   color: #FFFFFF;
   font-family: var(--gcg-font-sans);
   font-weight: 600;
   font-size: 0.8125rem;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  min-height: 44px;
-  padding: 0.6875rem 1.375rem;
+  min-height: 40px;
+  padding: 0.5625rem 1.125rem;
   border: 1px solid var(--gcg-cacao, #2B211E);
   border-radius: var(--gcg-radius-btn);
   box-shadow: var(--shadow-tactile-btn);
@@ -133,16 +171,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 0.4375rem;
   background-color: rgba(255, 255, 255, 0.72);
   color: var(--gcg-cacao, #2B211E);
   font-family: var(--gcg-font-sans);
   font-weight: 600;
   font-size: 0.8125rem;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  min-height: 44px;
-  padding: 0.6875rem 1.375rem;
+  min-height: 40px;
+  padding: 0.5625rem 1.125rem;
   border: 1px solid var(--gcg-border-strong);
   border-radius: var(--gcg-radius-btn);
   box-shadow: 0 3px 10px -6px rgba(43, 33, 30, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.9);
@@ -160,16 +198,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 0.4375rem;
   background-color: var(--gcg-saffron, #C69B45);
   color: var(--gcg-cacao, #2B211E);
   font-family: var(--gcg-font-sans);
   font-weight: 700;
   font-size: 0.8125rem;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  min-height: 44px;
-  padding: 0.6875rem 1.375rem;
+  min-height: 40px;
+  padding: 0.5625rem 1.125rem;
   border: 1px solid var(--gcg-saffron, #C69B45);
   border-radius: var(--gcg-radius-btn);
   box-shadow: 0 6px 14px -6px rgba(198, 155, 69, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.35);
@@ -187,9 +225,9 @@
   border: 1px solid var(--gcg-border-strong);
   color: var(--gcg-text, #282321);
   font-family: var(--gcg-font-sans);
-  font-size: 0.9375rem;
-  min-height: 44px;
-  padding: 0 0.875rem;
+  font-size: 0.875rem;
+  min-height: 40px;
+  padding: 0 0.75rem;
   border-radius: var(--gcg-radius-control);
   box-shadow: var(--shadow-inset-input);
   transition: border-color var(--gcg-transition), box-shadow var(--gcg-transition);

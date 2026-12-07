@@ -57,23 +57,23 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
   const savedItems = items.filter((item) => wishlist.includes(item.id));
 
   return (
-    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-      <div className="border-b border-[#D7D1C9] pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-6">
+      <div className="border-b border-[#D7D1C9] pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#706862] mb-2">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-[#706862] mb-1">
             Home / Wishlist
           </p>
-          <h1 className="font-luxury-serif text-3xl sm:text-5xl text-[#282321] tracking-tight">
+          <h1 className="font-luxury-serif text-[26px] sm:text-[34px] lg:text-[38px] leading-tight text-[#282321] tracking-tight">
             Saved Wishlist
           </h1>
-          <p className="text-sm text-[#706862] mt-1.5">
+          <p className="text-[13px] text-[#706862] mt-1">
             {savedItems.length} {savedItems.length === 1 ? 'style' : 'styles'} saved for later
           </p>
         </div>
         <button
           type="button"
           onClick={onNavigateShop}
-          className="px-5 py-2.5 rounded-[8px] border border-[#D7D1C9] bg-white hover:border-[#2B211E] text-xs font-semibold uppercase tracking-wider text-[#282321] cursor-pointer transition-colors"
+          className="px-4 py-2 rounded-[7px] border border-[#D7D1C9] bg-white hover:border-[#2B211E] text-xs font-semibold uppercase tracking-wider text-[#282321] cursor-pointer transition-colors"
         >
           Continue Shopping
         </button>
@@ -103,7 +103,7 @@ export const WishlistPage: React.FC<WishlistPageProps> = ({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4">
           {savedItems.map((item) => (
             <ProductCard
               key={item.id}

@@ -121,14 +121,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     <article
-      className="group card-luxury p-3 flex flex-col justify-between transition-all duration-300 hover:border-[#C69B45]/80 hover:shadow-md"
+      className="group card-luxury p-2.5 flex flex-col justify-between transition-all duration-300 hover:border-[#C69B45]/80 hover:shadow-md"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
-      {/* 1. 3:4 Portrait Image Container */}
+      {/* 1. 4:5 Portrait Image Container */}
       <div
         onClick={() => onOpenProduct(product.id)}
-        className="relative w-full aspect-[3/4] rounded-[8px] bg-[#E6E3DD]/60 overflow-hidden border border-[#D7D1C9] cursor-pointer"
+        className="relative w-full aspect-[4/5] rounded-[8px] bg-[#E6E3DD]/60 overflow-hidden border border-[#D7D1C9] cursor-pointer"
       >
         {primaryImage && !imgError ? (
           <>
@@ -178,7 +178,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         {/* 2. Priority Badge */}
         {priorityBadge && (
           <span
-            className={`absolute top-2.5 left-2.5 px-2.5 py-1 rounded-[6px] text-[10px] font-semibold uppercase tracking-[0.12em] ${priorityBadge.tone}`}
+            className={`absolute top-2 left-2 px-2 py-0.5 rounded-[5px] text-[9.5px] font-semibold uppercase tracking-[0.1em] ${priorityBadge.tone}`}
           >
             {priorityBadge.label}
           </span>
@@ -193,9 +193,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               onToggleWishlist(product.id);
             }}
             aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-            className="absolute top-2.5 right-2.5 w-8 h-8 rounded-[6px] bg-white/95 border border-[#D7D1C9] text-[#2B211E] flex items-center justify-center hover:border-[#2B211E] transition-colors cursor-pointer shadow-xs"
+            className="absolute top-2 right-2 w-7 h-7 rounded-[6px] bg-white/95 border border-[#D7D1C9] text-[#2B211E] flex items-center justify-center hover:border-[#2B211E] transition-colors cursor-pointer shadow-xs"
           >
-            <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#2B211E]' : ''}`} />
+            <Heart className={`w-3.5 h-3.5 ${isWishlisted ? 'fill-[#2B211E]' : ''}`} />
           </button>
         )}
 
@@ -245,22 +245,22 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       {/* 5-9. Product Information */}
       <div
         onClick={() => onOpenProduct(product.id)}
-        className="pt-3 pb-0.5 space-y-1 cursor-pointer"
+        className="pt-2.5 pb-0.5 space-y-0.5 cursor-pointer"
       >
-        <p className="text-[10px] uppercase tracking-[0.16em] text-[#8E7945] font-semibold truncate">
+        <p className="text-[10px] uppercase tracking-[0.14em] text-[#8E7945] font-semibold truncate">
           {product.category}
         </p>
-        <h3 className="font-luxury-serif text-[16px] sm:text-[17px] leading-snug text-[#2B211E] transition-colors line-clamp-1">
+        <h3 className="font-luxury-serif text-[15px] sm:text-[16px] leading-snug text-[#2B211E] transition-colors line-clamp-1">
           {product.name}
         </h3>
 
-        <div className="flex flex-wrap items-baseline gap-2 pt-0.5 luxury-price">
-          <span className="text-sm sm:text-[15px] font-semibold text-[#2B211E]">
+        <div className="flex flex-wrap items-baseline gap-1.5 pt-0.5 luxury-price">
+          <span className="text-[13px] sm:text-[14px] font-semibold text-[#2B211E]">
             {price > 0 ? `₹${price.toLocaleString('en-IN')}` : 'Custom Quote'}
           </span>
           {mrp > price && price > 0 && (
             <>
-              <span className="text-xs line-through text-[#706862]">
+              <span className="text-[11px] line-through text-[#706862]">
                 ₹{mrp.toLocaleString('en-IN')}
               </span>
               <span className="text-[10px] font-semibold text-[#8E7945]">

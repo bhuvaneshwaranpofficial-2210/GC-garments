@@ -42,10 +42,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
-        <div className="px-5 py-4 bg-white/95 backdrop-blur-md border-b border-[#D7D1C9] flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <ShoppingBag className="w-5 h-5 text-[#2B211E]" />
-            <h2 className="font-luxury-serif text-2xl text-[#2B211E]">
+        <div className="px-4 py-3 bg-white/95 backdrop-blur-md border-b border-[#D7D1C9] flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <ShoppingBag className="w-4 h-4 text-[#2B211E]" />
+            <h2 className="font-luxury-serif text-xl text-[#2B211E]">
               Shopping Bag ({cart.reduce((s, e) => s + (e.quantity || 1), 0)})
             </h2>
           </div>
@@ -53,13 +53,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close shopping bag"
-            className="w-9 h-9 rounded-[6px] flex items-center justify-center text-[#706862] hover:text-[#2B211E] hover:bg-[#E6E3DD] transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-[6px] flex items-center justify-center text-[#706862] hover:text-[#2B211E] hover:bg-[#E6E3DD] transition-colors cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 space-y-3.5">
+        <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {cart.length === 0 ? (
             <div className="panel-luxury text-center py-14 px-6 space-y-4">
               <div className="w-12 h-12 rounded-[10px] bg-[#E6E3DD] mx-auto flex items-center justify-center">
@@ -85,7 +85,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               return (
                 <div
                   key={idx}
-                  className="card-luxury p-3.5 flex gap-3.5 items-start"
+                  className="card-luxury p-3 flex gap-3 items-start"
                 >
                   {entry.item.imageUrl ? (
                     <img

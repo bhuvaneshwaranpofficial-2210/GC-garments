@@ -254,45 +254,45 @@ export const ShopPage: React.FC<ShopPageProps> = ({
   };
 
   return (
-    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-7">
       {/* Breadcrumb & Editorial Page Heading */}
-      <div className="border-b border-[#D7D1C9] pb-6 mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="border-b border-[#D7D1C9] pb-4 mb-5 flex flex-col md:flex-row md:items-end justify-between gap-3">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#706862] mb-2">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-[#706862] mb-1">
             Home / New Arrivals {category !== 'ALL' ? `/ ${category}` : ''}
           </p>
-          <h1 className="font-luxury-serif text-3xl sm:text-5xl text-[#282321] tracking-tight">
+          <h1 className="font-luxury-serif text-[26px] sm:text-[34px] lg:text-[38px] leading-tight text-[#282321] tracking-tight">
             {category === 'ALL' ? 'New Arrivals' : category}
           </h1>
-          <p className="text-sm text-[#706862] mt-1.5">
+          <p className="text-[13px] text-[#706862] mt-1">
             Discover the latest additions to the Giriraj collection &middot; {filtered.length} {filtered.length === 1 ? 'Style' : 'Styles'}
           </p>
         </div>
 
         {/* Search, Mobile Filter Trigger & Sort */}
-        <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-2.5 flex-wrap">
           <button
             type="button"
             onClick={() => setMobileFiltersOpen((v) => !v)}
-            className="lg:hidden px-4 py-2 rounded-[8px] text-xs font-semibold uppercase tracking-wider bg-white border border-[#D7D1C9] text-[#282321] cursor-pointer"
+            className="lg:hidden px-3.5 py-2 rounded-[7px] text-xs font-semibold uppercase tracking-wider bg-white border border-[#D7D1C9] text-[#282321] cursor-pointer"
           >
             Filters
           </button>
           <div className="relative">
-            <Search className="w-4 h-4 text-[#706862] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[#706862] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search styles, categories..."
-              className="!pl-10 pr-3 py-2 text-sm bg-white border border-[#D7D1C9] rounded-[6px] w-56 focus:outline-none focus:border-[#C69B45]"
+              className="!pl-9 pr-3 py-1.5 text-[13px] bg-white border border-[#D7D1C9] rounded-[7px] w-48 sm:w-52 focus:outline-none focus:border-[#C69B45]"
             />
           </div>
 
           <select
             value={priceRange}
             onChange={(e) => setPriceRange(e.target.value as any)}
-            className="px-3.5 py-2 text-sm bg-white border border-[#D7D1C9] rounded-[6px] focus:outline-none focus:border-[#C69B45]"
+            className="px-3 py-1.5 text-[13px] bg-white border border-[#D7D1C9] rounded-[7px] focus:outline-none focus:border-[#C69B45]"
           >
             <option value="ALL">All Prices</option>
             <option value="UNDER_1500">Under ₹1,500</option>
@@ -303,7 +303,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as any)}
-            className="px-3.5 py-2 text-sm bg-white border border-[#D7D1C9] rounded-[6px] focus:outline-none focus:border-[#C69B45]"
+            className="px-3 py-1.5 text-[13px] bg-white border border-[#D7D1C9] rounded-[7px] focus:outline-none focus:border-[#C69B45]"
           >
             <option value="default">Sort: Recommended</option>
             <option value="price_asc">Price: Low to High</option>
@@ -381,18 +381,18 @@ export const ShopPage: React.FC<ShopPageProps> = ({
       )}
 
       {/* Main Two-Column Discovery Layout: Filter Sidebar + Product Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Filter Sidebar (Desktop + Mobile Slide-Over Drawer) */}
         <aside
           className={`${
             mobileFiltersOpen
               ? 'fixed inset-0 z-50 bg-black/40 flex justify-start lg:static lg:bg-transparent lg:block'
               : 'hidden'
-          } lg:block lg:col-span-3 space-y-6`}
+          } lg:block lg:col-span-3 xl:col-span-2 space-y-4`}
           onClick={() => setMobileFiltersOpen(false)}
         >
           <div
-            className="panel-luxury rounded-[12px] border border-[#D7D1C9] p-5 space-y-6 w-80 max-w-full h-full overflow-y-auto lg:w-auto lg:h-auto"
+            className="panel-luxury rounded-[12px] border border-[#D7D1C9] p-4 space-y-4 w-72 max-w-full h-full overflow-y-auto lg:w-auto lg:h-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between lg:hidden border-b border-[#D7D1C9] pb-3">
@@ -500,7 +500,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
         </aside>
 
         {/* Product Grid */}
-        <div className="lg:col-span-9">
+        <div className="lg:col-span-9 xl:col-span-10">
       {/* Loading / Error / Empty / Grid */}
       {loading ? (
         <div className="py-16 text-center text-sm text-[#706862]">Loading published collections...</div>
@@ -554,7 +554,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
           {filtered.map((item) => (
             <ProductCard
               key={item.id}

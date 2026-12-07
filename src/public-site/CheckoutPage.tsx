@@ -418,9 +418,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <div className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-7">
       {/* Three-Step Checkout Progress Bar */}
-      <div className="grid grid-cols-3 gap-2 sm:gap-4 mb-6">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3 mb-4">
         {[
           { key: 'details', num: 'Step 1', label: 'Customer & Address' },
           { key: 'review', num: 'Step 2', label: 'Payment Selection' },
@@ -481,13 +481,13 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-7">
           {step === 'details' ? (
-            <form onSubmit={handleContinueToReview} className="panel-luxury rounded-[14px] border border-[#D7D1C9] p-6 sm:p-8 space-y-6">
+            <form onSubmit={handleContinueToReview} className="panel-luxury rounded-[14px] border border-[#D7D1C9] p-5 sm:p-6 space-y-5">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C69B45]">Step 1 of 2 · Checkout Preparation</p>
-                <h1 className="font-luxury-serif text-3xl text-[#282321] mt-1">Delivery Details</h1>
+                <h1 className="font-luxury-serif text-[26px] sm:text-[32px] text-[#282321] mt-1">Delivery Details</h1>
               </div>
 
               {error && (

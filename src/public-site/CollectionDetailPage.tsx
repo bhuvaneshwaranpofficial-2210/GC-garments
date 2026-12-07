@@ -91,31 +91,31 @@ export const CollectionDetailPage: React.FC<CollectionDetailPageProps> = ({
             className="absolute inset-0 w-full h-full object-cover opacity-35"
           />
         )}
-        <div className="relative max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 space-y-3">
+        <div className="relative max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-12 space-y-2.5">
           <button
             type="button"
             onClick={onBackToCollections}
-            className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.2em] text-[#C69B45] hover:text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.18em] text-[#C69B45] hover:text-white cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Shop</span>
           </button>
-          <h1 className="font-luxury-serif font-normal text-3xl sm:text-5xl text-white">
+          <h1 className="font-luxury-serif font-normal text-[26px] sm:text-[34px] lg:text-[38px] leading-tight text-white">
             {collection.name}
           </h1>
           {collection.description && (
-            <p className="text-sm sm:text-base text-white/85 max-w-2xl leading-relaxed">
+            <p className="text-sm text-white/85 max-w-2xl leading-relaxed">
               {collection.description}
             </p>
           )}
-          <p className="text-xs uppercase tracking-[0.22em] text-[#C69B45] pt-1">
+          <p className="text-xs uppercase tracking-[0.2em] text-[#C69B45] pt-0.5">
             {collection.productCount ?? filtered.length} Curated Pieces
           </p>
         </div>
       </section>
 
       {/* Filters & Product Grid */}
-      <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6">
+      <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#D7D1C9]">
           <div className="flex items-center gap-2 text-xs text-[#706862]">
             <SlidersHorizontal className="w-4 h-4 text-[#2B211E]" />
@@ -148,7 +148,7 @@ export const CollectionDetailPage: React.FC<CollectionDetailPageProps> = ({
             No published pieces match the selected filter.
           </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4">
             {filtered.map((item) => (
               <ProductCard
                 key={item.id}

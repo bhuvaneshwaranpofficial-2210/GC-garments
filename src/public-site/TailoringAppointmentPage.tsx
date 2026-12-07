@@ -76,17 +76,17 @@ export const TailoringAppointmentPage: React.FC<TailoringAppointmentPageProps> =
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12">
+    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-7 sm:py-9">
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#2B211E] mb-6 cursor-pointer"
+        className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#2B211E] mb-4 cursor-pointer"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         <span>Back to Custom Tailoring</span>
       </button>
 
-      <form onSubmit={handleSubmit} className="panel-luxury rounded-[14px] border border-[#D7D1C9] p-6 sm:p-8 space-y-5">
+      <form onSubmit={handleSubmit} className="panel-luxury rounded-[14px] border border-[#D7D1C9] p-5 sm:p-6 space-y-4">
         <div className="space-y-1">
           <p className="text-[11px] uppercase tracking-[0.2em] text-[#2B211E] font-semibold flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-[#C69B45]" />

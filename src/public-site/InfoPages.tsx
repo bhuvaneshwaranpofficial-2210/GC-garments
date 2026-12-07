@@ -56,23 +56,23 @@ export const BulkEnquiryPage: React.FC = () => {
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="mb-8">
-        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#2B211E]">
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9">
+      <div className="mb-5">
+        <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-[#2B211E]">
           <Building2 className="w-4 h-4" />
           <span>Institutional &amp; Business Orders</span>
         </div>
-        <h1 className="font-luxury-serif text-3xl sm:text-4xl font-bold text-[#282321] mt-1">
+        <h1 className="font-luxury-serif text-[26px] sm:text-[34px] font-bold text-[#282321] mt-1">
           Bulk &amp; Uniform Enquiries
         </h1>
-        <p className="text-sm text-[#706862] mt-1">
+        <p className="text-[13px] text-[#706862] mt-1">
           For schools, corporate teams, boutiques, and special group orders.
         </p>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="panel-luxury rounded-[14px] border border-[#D7D1C9] p-6 sm:p-8 space-y-4 shadow-sm"
+        className="panel-luxury rounded-[14px] border border-[#D7D1C9] p-5 sm:p-6 space-y-4 shadow-sm"
       >
         {error && (
           <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#2B211E] text-red-800 text-xs font-medium flex items-center gap-2">
@@ -111,14 +111,14 @@ export const BulkEnquiryPage: React.FC = () => {
 };
 
 export const AboutPage: React.FC = () => (
-  <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+  <div className="max-w-[820px] mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-5">
     <div>
-      <span className="text-xs font-bold uppercase tracking-widest text-[#2B211E]">Our Story</span>
-      <h1 className="font-luxury-serif text-3xl sm:text-4xl font-bold text-[#282321] mt-1">
+      <span className="text-[11px] font-bold uppercase tracking-widest text-[#2B211E]">Our Story</span>
+      <h1 className="font-luxury-serif text-[26px] sm:text-[34px] font-bold text-[#282321] mt-1">
         About Giriraj City Garments
       </h1>
     </div>
-    <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 sm:p-8 space-y-4 text-sm sm:text-base text-[#706862] leading-relaxed">
+    <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 sm:p-6 space-y-3.5 text-sm text-[#706862] leading-relaxed">
       <p>
         Giriraj City Garments is a dedicated ladies tailoring studio and garment house focused on precision fit, clean finishing, and reliable delivery.
       </p>
@@ -157,14 +157,14 @@ export const ContactPage: React.FC = () => {
   };
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-6">
       <div>
-        <span className="text-xs font-bold uppercase tracking-widest text-[#2B211E]">Get In Touch</span>
-        <h1 className="font-luxury-serif text-3xl sm:text-4xl font-bold text-[#282321] mt-1">Contact Us</h1>
+        <span className="text-[11px] font-bold uppercase tracking-widest text-[#2B211E]">Get In Touch</span>
+        <h1 className="font-luxury-serif text-[26px] sm:text-[34px] font-bold text-[#282321] mt-1">Contact Us</h1>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 space-y-4 text-sm text-[#706862]">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 space-y-3.5 text-sm text-[#706862]">
           <div className="flex items-start gap-3">
             <MapPin className="w-5 h-5 text-[#2B211E] flex-shrink-0 mt-0.5" />
             <div>
@@ -236,9 +236,9 @@ export const CartPage: React.FC<{
   );
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="font-luxury-serif text-3xl font-bold text-[#282321]">Your Shopping Bag</h1>
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9">
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="font-luxury-serif text-[26px] sm:text-[32px] font-bold text-[#282321]">Your Shopping Bag</h1>
         {cart.length > 0 && onClearCart && (
           <button
             type="button"
@@ -361,15 +361,15 @@ export const FAQPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavi
   const visibleFaqs = faqTopic === 'All' ? GCG_FAQ_ITEMS : GCG_FAQ_ITEMS.filter((item) => classifyFaq(item) === faqTopic);
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-      <header className="space-y-2 border-b border-[#D7D1C9] pb-6">
-        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#C69B45]">
+    <div className="max-w-[820px] mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-6">
+      <header className="space-y-1.5 border-b border-[#D7D1C9] pb-4">
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#C69B45]">
           YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.
         </p>
-        <h1 className="font-luxury-serif text-3xl sm:text-4xl text-[#2B211E]">
+        <h1 className="font-luxury-serif text-[26px] sm:text-[34px] text-[#2B211E]">
           Frequently Asked Questions
         </h1>
-        <p className="text-sm text-[#706862] max-w-2xl">
+        <p className="text-[13px] text-[#706862] max-w-2xl">
           Clear answers about shopping Giriraj City Garments collections, custom blouse and kurthi tailoring, measurements, quotations, and order tracking.
         </p>
       </header>

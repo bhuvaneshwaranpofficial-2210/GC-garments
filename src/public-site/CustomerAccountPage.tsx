@@ -454,8 +454,8 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
 
   if (!loggedInCustomer) {
     return (
-      <div className="max-w-md mx-auto px-4 py-14">
-        <div className="panel-luxury rounded-[14px] border border-[#D7D1C9] p-7 shadow-sm space-y-5">
+      <div className="max-w-md mx-auto px-4 py-8 sm:py-10">
+        <div className="panel-luxury rounded-[14px] border border-[#D7D1C9] p-5 sm:p-6 shadow-sm space-y-4">
           {(mode === 'LOGIN' || mode === 'REGISTER') && (
             <div className="flex items-center gap-2 border-b border-[#D7D1C9] pb-3">
               <button
@@ -732,8 +732,8 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
   const myOrders = savedOrders.filter((o) => o.customer.customerId === loggedInCustomer.customerId);
 
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-      <div className="panel-luxury rounded-[14px] border border-[#D7D1C9] p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+      <div className="panel-luxury rounded-[14px] border border-[#D7D1C9] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3.5">
           <div className="w-12 h-12 rounded-[10px] bg-[#E6E3DD] text-[#2B211E] flex items-center justify-center">
             <User className="w-6 h-6 text-[#A88236]" />
