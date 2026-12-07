@@ -3,6 +3,7 @@ import { useOrder } from '../../context/OrderContext';
 import { api } from '../../services/api';
 import { CustomerRecord, Order } from '../../types/order';
 import { CustomerBulkImportModal } from './CustomerBulkImportModal';
+import { ConfirmationDialog } from '../../components/ui/Overlays';
 import {
   MAIN_BODY_MEASUREMENTS,
   TOP_TYPE_REFERENCES,
@@ -112,6 +113,8 @@ export const CustomerManagementView: React.FC = () => {
   const [formError, setFormError] = useState<string | null>(null);
   const [duplicateCustomer, setDuplicateCustomer] = useState<CustomerRecord | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [confirmDeleteCustomer, setConfirmDeleteCustomer] = useState<CustomerRecord | null>(null);
+  const [isDeletingCustomer, setIsDeletingCustomer] = useState(false);
 
   // Sprint 3 Customer Intelligence & CLV
   const [intelData, setIntelData] = useState<{
@@ -322,19 +325,24 @@ export const CustomerManagementView: React.FC = () => {
     setIsEditing(false);
   };
 
-  const handleArchiveOrDelete = async (cust: CustomerRecord) => {
-    const linkedOrders = getCustomerOrders(cust.customerId);
-    const confirmMsg =
-      linkedOrders.length > 0
-        ? `${cust.customerName} (${cust.customerId}) has ${linkedOrders.length} linked order(s). They will be safely archived without deleting any orders. Continue?`
-        : `Delete customer ${cust.customerName} (${cust.customerId})?`;
-    if (!window.confirm(confirmMsg)) return;
-    const res = await archiveOrDeleteCustomer(cust.customerId);
-    if (res.ok) {
-      setReloadTick((t) => t + 1);
-      if (selectedCustomer?.customerId === cust.customerId) {
-        setSelectedCustomer(null);
+  const handleArchiveOrDelete = (cust: CustomerRecord) => {
+    setConfirmDeleteCustomer(cust);
+  };
+
+  const executeArchiveOrDelete = async () => {
+    if (!confirmDeleteCustomer) return;
+    setIsDeletingCustomer(true);
+    try {
+      const res = await archiveOrDeleteCustomer(confirmDeleteCustomer.customerId);
+      if (res.ok) {
+        setReloadTick((t) => t + 1);
+        if (selectedCustomer?.customerId === confirmDeleteCustomer.customerId) {
+          setSelectedCustomer(null);
+        }
+        setConfirmDeleteCustomer(null);
       }
+    } finally {
+      setIsDeletingCustomer(false);
     }
   };
 
@@ -1523,6 +1531,31 @@ export const CustomerManagementView: React.FC = () => {
         isOpen={isImportOpen}
         onClose={() => setIsImportOpen(false)}
         onImportSuccess={() => setReloadTick((t) => t + 1)}
+      />
+      <ConfirmationDialog
+        isOpen={Boolean(confirmDeleteCustomer)}
+        onClose={() => !isDeletingCustomer && setConfirmDeleteCustomer(null)}
+        onConfirm={executeArchiveOrDelete}
+        title={
+          confirmDeleteCustomer && getCustomerOrders(confirmDeleteCustomer.customerId).length > 0
+            ? 'Archive Customer Profile'
+            : 'Delete Customer Profile'
+        }
+        description={
+          confirmDeleteCustomer
+            ? getCustomerOrders(confirmDeleteCustomer.customerId).length > 0
+              ? `${confirmDeleteCustomer.customerName} (${confirmDeleteCustomer.customerId}) has ${getCustomerOrders(confirmDeleteCustomer.customerId).length} linked order(s). They will be safely archived without deleting any orders.`
+              : `Permanently delete customer ${confirmDeleteCustomer.customerName} (${confirmDeleteCustomer.customerId})? This action cannot be undone.`
+            : ''
+        }
+        confirmLabel={
+          confirmDeleteCustomer && getCustomerOrders(confirmDeleteCustomer.customerId).length > 0
+            ? 'Archive Customer'
+            : 'Delete Customer'
+        }
+        cancelLabel="Cancel"
+        destructive={true}
+        loading={isDeletingCustomer}
       />
     </div>
   );

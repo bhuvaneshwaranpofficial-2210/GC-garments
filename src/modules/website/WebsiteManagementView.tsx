@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { getAuthHeaders } from '../../services/api';
+import { ConfirmationDialog } from '../../components/ui/Overlays';
 import {
   LayoutDashboard,
   Home,
@@ -99,6 +100,7 @@ export const WebsiteManagementView: React.FC = () => {
   const [mediaCategoryFilter, setMediaCategoryFilter] = useState('ALL');
   const [mediaViewMode, setMediaViewMode] = useState<'grid' | 'list'>('grid');
   const [deletingMediaId, setDeletingMediaId] = useState<string | null>(null);
+  const [confirmMediaTarget, setConfirmMediaTarget] = useState<{ fileId: string; label?: string } | null>(null);
 
   // New Category / Collection quick forms
   const [newCatName, setNewCatName] = useState('');
@@ -244,10 +246,13 @@ export const WebsiteManagementView: React.FC = () => {
     }
   };
 
-  const handleDeleteMedia = async (fileId: string, label?: string) => {
-    if (!window.confirm(`Delete "${label || fileId}" permanently from the Central Media Library?`)) {
-      return;
-    }
+  const handleDeleteMedia = (fileId: string, label?: string) => {
+    setConfirmMediaTarget({ fileId, label });
+  };
+
+  const executeDeleteMedia = async () => {
+    if (!confirmMediaTarget) return;
+    const { fileId, label } = confirmMediaTarget;
     setToast(null);
     setDeletingMediaId(fileId);
     try {
@@ -264,9 +269,11 @@ export const WebsiteManagementView: React.FC = () => {
             : '';
         throw new Error(`${data.error || 'Cannot delete media asset'}${refDetail}`);
       }
+      setConfirmMediaTarget(null);
       setToast({ type: 'ok', text: `Deleted ${label || fileId}.` });
       await loadAll();
     } catch (err: any) {
+      setConfirmMediaTarget(null);
       setToast({ type: 'err', text: err.message });
     } finally {
       setDeletingMediaId(null);
@@ -1248,6 +1255,21 @@ export const WebsiteManagementView: React.FC = () => {
         onSelect={pickerState.onPick}
         defaultCategory={pickerState.category}
         title={pickerState.title}
+      />
+      <ConfirmationDialog
+        isOpen={Boolean(confirmMediaTarget)}
+        onClose={() => !deletingMediaId && setConfirmMediaTarget(null)}
+        onConfirm={executeDeleteMedia}
+        title="Delete Media Photo"
+        description={
+          confirmMediaTarget
+            ? `Delete "${confirmMediaTarget.label || confirmMediaTarget.fileId}" permanently from the Central Media Library?`
+            : ''
+        }
+        confirmLabel="Delete Photo"
+        cancelLabel="Cancel"
+        destructive={true}
+        loading={Boolean(deletingMediaId)}
       />
     </div>
   );

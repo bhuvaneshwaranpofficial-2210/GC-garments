@@ -45,26 +45,26 @@ export const Modal: React.FC<ModalProps> = ({
       aria-modal="true"
       aria-label={title}
       onClick={closeOnBackdrop ? onClose : undefined}
-      className="fixed inset-0 z-50 bg-[#2B211E]/60 flex items-center justify-center p-4"
+      className="fixed inset-0 z-[110] bg-[#2B211E]/60 backdrop-blur-xs flex items-center justify-center p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`bg-white border border-[#E2E5E9] rounded-[12px] shadow-xl w-full ${MODAL_SIZES[size]} max-h-[90vh] flex flex-col overflow-hidden`}
+        className={`bg-white border border-[#D7D1C9] rounded-[20px] shadow-2xl w-full ${MODAL_SIZES[size]} max-h-[90vh] flex flex-col overflow-hidden`}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E5E9] bg-[#F0EFEB]">
-          <h2 className="text-base font-bold text-[#2B211E]">{title}</h2>
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#D7D1C9] bg-[#F0EFEB]">
+          <h2 className="font-display text-xl font-bold text-[#2B211E]">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="w-[34px] h-[34px] inline-flex items-center justify-center text-[#706862] hover:text-[#2B211E] hover:bg-[#D7D1C9]/60 rounded-[8px] cursor-pointer"
+            className="w-[34px] h-[34px] inline-flex items-center justify-center text-[#706862] hover:text-[#2B211E] hover:bg-[#D7D1C9]/60 rounded-[10px] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
         <div className="p-5 sm:p-[22px] overflow-y-auto flex-1">{children}</div>
         {footer && (
-          <div className="px-5 py-3.5 border-t border-[#E2E5E9] bg-[#F0EFEB]/60 flex items-center justify-end gap-2.5">
+          <div className="px-5 py-3.5 border-t border-[#D7D1C9] bg-[#F0EFEB]/60 flex items-center justify-end gap-2.5">
             {footer}
           </div>
         )}

@@ -50,7 +50,15 @@ const CATEGORY_SUBFOLDER: Record<MediaCategoryType, string> = {
  */
 export function resolveMediaStorageRoot(): string {
   const configured = (process.env.MEDIA_STORAGE_ROOT || '').trim();
-  const fallbackLocal = path.resolve(process.cwd(), '.local_private_media');
+  const cwdNorm = process.cwd().replace(/\\/g, '/');
+  const hbuildsIdx = cwdNorm.toLowerCase().indexOf('/hbuilds');
+  const publicHtmlIdx = cwdNorm.toLowerCase().indexOf('/public_html');
+  const cutIdx = hbuildsIdx >= 0 ? hbuildsIdx : publicHtmlIdx;
+  const fallbackLocal =
+    cutIdx > 0
+      ? path.resolve(cwdNorm.slice(0, cutIdx), 'private_media')
+      : path.resolve(process.cwd(), '.local_private_media');
+
   const root = configured ? path.resolve(configured) : fallbackLocal;
   const normalized = root.replace(/\\/g, '/').toLowerCase();
 

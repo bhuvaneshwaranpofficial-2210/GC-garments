@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, Search, Upload, Check, Image as ImageIcon, ShieldAlert, Trash2 } from 'lucide-react';
 import { getAuthHeaders } from '../../services/api';
+import { ConfirmationDialog } from '../../components/ui/Overlays';
 
 export interface MediaLibraryAsset {
   fileId: string;
@@ -54,6 +55,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
   const [selected, setSelected] = useState<MediaLibraryAsset | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [confirmAsset, setConfirmAsset] = useState<MediaLibraryAsset | null>(null);
 
   const loadAssets = async (catFilter = category, qFilter = search) => {
     setLoading(true);
@@ -118,11 +120,14 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
     }
   };
 
-  const handleDelete = async (asset: MediaLibraryAsset) => {
+  const handleDelete = (asset: MediaLibraryAsset) => {
+    setConfirmAsset(asset);
+  };
+
+  const executeDelete = async () => {
+    if (!confirmAsset) return;
+    const asset = confirmAsset;
     const label = asset.title || asset.originalFilename || asset.fileId;
-    if (!window.confirm(`Delete "${label}" permanently from the Central Media Library?`)) {
-      return;
-    }
     setDeletingId(asset.fileId);
     setNotice(null);
     try {
@@ -138,15 +143,18 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
             ? ` (Referenced by: ${data.references.join(', ')})`
             : '';
         setNotice(`${data.error || 'Cannot delete media asset'}${refDetail}`);
+        setConfirmAsset(null);
         return;
       }
       if (selected?.fileId === asset.fileId) {
         setSelected(null);
       }
+      setConfirmAsset(null);
       setNotice(`Deleted "${label}" from Central Media Library.`);
       await loadAssets(category, search);
     } catch {
       setNotice('Failed to delete media asset.');
+      setConfirmAsset(null);
     } finally {
       setDeletingId(null);
     }
@@ -335,6 +343,21 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
           </div>
         </div>
       </div>
+      <ConfirmationDialog
+        isOpen={Boolean(confirmAsset)}
+        onClose={() => !deletingId && setConfirmAsset(null)}
+        onConfirm={executeDelete}
+        title="Delete Media Photo"
+        description={
+          confirmAsset
+            ? `Delete "${confirmAsset.title || confirmAsset.originalFilename || confirmAsset.fileId}" permanently from the Central Media Library?`
+            : ''
+        }
+        confirmLabel="Delete Photo"
+        cancelLabel="Cancel"
+        destructive={true}
+        loading={Boolean(deletingId)}
+      />
     </div>
   );
 };

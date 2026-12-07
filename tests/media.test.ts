@@ -1,8 +1,8 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import request from 'supertest';
 import { app } from '../server/index';
 import { signAuthToken } from '../server/middleware/auth';
-import { detectImageMimeFromBytes } from '../server/services/mediaStorageService';
+import { detectImageMimeFromBytes, resolveMediaStorageRoot } from '../server/services/mediaStorageService';
 
 describe('Order Reference Image — Binary Validation & Security', () => {
   const staffToken = signAuthToken({
@@ -61,5 +61,25 @@ describe('Order Reference Image — Binary Validation & Security', () => {
       .attach('image', pngBuf, { filename: 'blouse-ref.png', contentType: 'image/png' });
     // In unit tests without live Atlas initMongo, route reaches DB guard (503) rather than 401/403
     expect([201, 503]).toContain(res.status);
+  });
+
+  it('auto-resolves persistent private_media outside Hostinger hbuilds when MEDIA_STORAGE_ROOT is unset', () => {
+    const prevEnv = process.env.MEDIA_STORAGE_ROOT;
+    const cwdSpy = vi
+      .spyOn(process, 'cwd')
+      .mockReturnValue('/home/u728224207/domains/girirajcitygarments.com/hbuilds/versions/01a24f05/nodejs');
+    try {
+      delete process.env.MEDIA_STORAGE_ROOT;
+      const resolved = resolveMediaStorageRoot().replace(/\\/g, '/');
+      expect(resolved).toContain('girirajcitygarments.com/private_media');
+      expect(resolved).not.toContain('/hbuilds');
+
+      process.env.MEDIA_STORAGE_ROOT = '/home/u728224207/domains/girirajcitygarments.com/hbuilds/versions/abc/nodejs/.local_private_media';
+      expect(() => resolveMediaStorageRoot()).toThrow(/Unsafe MEDIA_STORAGE_ROOT/);
+    } finally {
+      cwdSpy.mockRestore();
+      if (prevEnv === undefined) delete process.env.MEDIA_STORAGE_ROOT;
+      else process.env.MEDIA_STORAGE_ROOT = prevEnv;
+    }
   });
 });
