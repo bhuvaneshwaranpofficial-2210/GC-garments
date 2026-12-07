@@ -204,6 +204,24 @@ export async function requireAuth(req: AuthenticatedRequest, res: Response, next
   if (token) {
     const payload = verifyAuthToken(token);
     if (payload) {
+      if (payload.userId) {
+        try {
+          const { getPrisma } = await import('../prisma');
+          const dbUser = await getPrisma().staffUser.findUnique({
+            where: { userId: payload.userId },
+            select: { isActive: true, tokenVersion: true },
+          });
+          if (dbUser) {
+            if (!dbUser.isActive || Number(dbUser.tokenVersion) !== Number(payload.tokenVersion ?? 0)) {
+              return res.status(401).json({ error: 'Session revoked or expired. Please sign in again.' });
+            }
+          } else if (process.env.NODE_ENV === 'production') {
+            return res.status(401).json({ error: 'Account not found. Please sign in again.' });
+          }
+        } catch {
+          // Allow fallback only if DB lookup itself is unavailable in non-auth check
+        }
+      }
       req.user = payload;
       return next();
     }

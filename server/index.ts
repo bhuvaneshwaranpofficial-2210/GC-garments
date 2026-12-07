@@ -649,10 +649,24 @@ app.post('/api/orders', requireAuth, requireStaff, requirePermission('create'), 
       return res.status(400).json({ error: check.error || 'Invalid order payload' });
     }
 
-    const updated = await upsertOrderRecord({
-      ...check.sanitizedOrder,
-      branchId: targetBranchId,
-    });
+    let updated: any;
+    try {
+      updated = await upsertOrderRecord({
+        ...check.sanitizedOrder,
+        branchId: targetBranchId,
+      });
+    } catch (upsertErr: any) {
+      if (upsertErr?.code === 'P2002' && reqIdempotencyKey) {
+        const dupByKey = await findOrderByIdempotencyKey(reqIdempotencyKey);
+        if (dupByKey) {
+          if (!canAccessBranch(req.user!, dupByKey.branchId || 'BR-001')) {
+            return res.status(403).json({ error: 'Forbidden: Branch access denied' });
+          }
+          return res.status(200).json({ ...dupByKey, deduplicated: true });
+        }
+      }
+      throw upsertErr;
+    }
 
     if (!updated) {
       return res.status(500).json({ error: 'Database write acknowledgement failed for order' });

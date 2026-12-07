@@ -319,17 +319,25 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       }
 
       const passwordHash = await hashPassword(String(password));
-      const newUser = await prisma.staffUser.create({
-        data: {
-          userId: `USR-${Date.now().toString().slice(-6)}`,
-          username: cleanPhone,
-          fullName: customer!.customerName,
-          phone: customer!.primaryPhone,
-          passwordHash,
-          roleCode: 'CUSTOMER',
-          customerId: customer!.customerId,
-        },
-      });
+      let newUser;
+      try {
+        newUser = await prisma.staffUser.create({
+          data: {
+            userId: `USR-${crypto.randomUUID().replace(/-/g, '').slice(0, 12).toUpperCase()}`,
+            username: cleanPhone,
+            fullName: customer!.customerName,
+            phone: customer!.primaryPhone,
+            passwordHash,
+            roleCode: 'CUSTOMER',
+            customerId: customer!.customerId,
+          },
+        });
+      } catch (createErr: any) {
+        if (createErr?.code === 'P2002') {
+          return res.status(409).json({ error: 'An account with this mobile number already exists. Please sign in.' });
+        }
+        throw createErr;
+      }
 
       const payload = {
         userId: newUser.userId,
@@ -952,14 +960,14 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
                 AND sku = ${String(reqItem.sku)}
                 AND stock >= ${qty}
             `;
-            if (affected !== 1) {
+            if (Number(affected) !== 1) {
               throw new Error(`Insufficient stock for "${product.name}" (${reqItem.sku}).`);
             }
           }
 
           serverSubtotal += unitPrice * qty;
           verifiedItems.push({
-            id: `b-item-${Date.now()}-${verifiedItems.length + 1}`,
+            id: `b-item-${crypto.randomBytes(4).toString('hex')}-${verifiedItems.length + 1}`,
             productId: product.productId,
             itemName: product.name,
             description: reqItem.notes || 'Ready-to-wear online purchase',
@@ -969,7 +977,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
           });
         }
 
-        const orderId = `ONL-${Date.now().toString().slice(-8)}`;
+        const orderId = `ONL-${Date.now().toString().slice(-6)}${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
         const billNumber = orderId;
         const today = new Date().toISOString().slice(0, 10);
         const dueDateObj = new Date();
@@ -1061,11 +1069,27 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         });
 
         return { ok: true, orderId, billNumber, totalAmount: serverSubtotal };
-      });
+      }, { maxWait: 20000, timeout: 25000 });
 
       res.status(201).json(result);
     } catch (error: any) {
-      res.status(400).json({ ok: false, error: error.message || 'Checkout failed.' });
+      if (error?.code === 'P2002') {
+        const reqIdempotencyKey = String(req.body?.idempotencyKey || req.headers['idempotency-key'] || '').trim();
+        if (reqIdempotencyKey) {
+          const existingOrder = await findOrderByIdempotencyKey(reqIdempotencyKey);
+          if (existingOrder) {
+            return res.status(200).json({
+              ok: true,
+              deduplicated: true,
+              orderId: existingOrder.id,
+              billNumber: existingOrder.customer?.billNumber || existingOrder.id,
+              totalAmount: existingOrder.billing?.grandTotal || 0,
+            });
+          }
+        }
+      }
+      const statusCode = /insufficient stock|unavailable/i.test(String(error?.message || '')) ? 409 : 400;
+      res.status(statusCode).json({ ok: false, error: error.message || 'Checkout failed.' });
     }
   });
 

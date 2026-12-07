@@ -325,17 +325,68 @@ export async function deleteOrArchiveCustomer(customerId: string): Promise<{ del
 export async function generateNextCustomerId(namePrefix: string): Promise<string> {
   const prisma = getPrisma();
   const letter = (namePrefix.trim().charAt(0) || 'C').toUpperCase().replace(/[^A-Z]/g, '') || 'C';
-  const rows = await prisma.$queryRaw<Array<{ customer_id: string }>>`
-    SELECT customer_id FROM customers WHERE UPPER(LEFT(TRIM(customer_id), 1)) = ${letter}
+  const seqKey = `CUST_SEQ_${letter}`;
+
+  await prisma.$executeRaw`
+    INSERT IGNORE INTO site_contents (\`key\`, section, title, data_json, is_published, updated_by, created_at, updated_at)
+    VALUES (${seqKey}, 'SEQUENCE', ${seqKey}, ${JSON.stringify({ seq: 0 })}, 0, 'SYSTEM', NOW(), NOW())
   `;
-  let maxNum = 0;
-  for (const r of rows) {
-    const match = r.customer_id.trim().slice(1).match(/^\d+$/);
-    if (match) {
-      const n = Number(match[0]);
-      if (n > maxNum) maxNum = n;
+
+  for (let attempt = 0; attempt < 10; attempt++) {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const seqRows = await tx.$queryRaw<Array<{ data_json: any }>>`
+          SELECT data_json FROM site_contents WHERE \`key\` = ${seqKey} FOR UPDATE
+        `;
+        let storedSeq = 0;
+        const rawJson = seqRows[0]?.data_json;
+        if (rawJson && typeof rawJson === 'object' && Number.isFinite(Number(rawJson.seq))) {
+          storedSeq = Number(rawJson.seq);
+        } else if (typeof rawJson === 'string') {
+          try {
+            storedSeq = Number(JSON.parse(rawJson)?.seq || 0);
+          } catch {
+            storedSeq = 0;
+          }
+        }
+
+        const rows = storedSeq > 0
+          ? []
+          : await tx.$queryRaw<Array<{ customer_id: string }>>`
+              SELECT customer_id FROM customers WHERE UPPER(LEFT(TRIM(customer_id), 1)) = ${letter}
+            `;
+        let maxNum = 0;
+        for (const r of rows) {
+          const match = r.customer_id.trim().slice(1).match(/^\d+$/);
+          if (match) {
+            const n = Number(match[0]);
+            if (n > maxNum) maxNum = n;
+          }
+        }
+        const next = Math.max(storedSeq, maxNum) + 1;
+
+        await tx.$executeRaw`
+          UPDATE site_contents
+          SET data_json = ${JSON.stringify({ seq: next })}, updated_at = NOW()
+          WHERE \`key\` = ${seqKey}
+        `;
+
+        return `${letter}${String(next).padStart(3, '0')}`;
+      }, { maxWait: 20000, timeout: 25000 });
+    } catch (err: any) {
+      const msg = String(err?.message || '');
+      const isRetryable =
+        err?.code === 'P2034' ||
+        err?.code === 'P2028' ||
+        msg.includes('1213') ||
+        msg.toLowerCase().includes('deadlock') ||
+        msg.toLowerCase().includes('unable to start a transaction');
+      if (isRetryable && attempt < 9) {
+        await new Promise((r) => setTimeout(r, 20 + Math.floor(Math.random() * 50)));
+        continue;
+      }
+      throw err;
     }
   }
-  const next = maxNum + 1;
-  return `${letter}${String(next).padStart(3, '0')}`;
+  throw new Error('Failed to allocate next customer ID after retries');
 }
