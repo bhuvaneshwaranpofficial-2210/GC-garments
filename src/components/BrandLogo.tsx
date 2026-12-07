@@ -54,9 +54,9 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 }) => {
   const isReverse = variant === 'reverse';
   const isMono = variant === 'monochrome' || variant === 'label';
-  const iconColor = isReverse ? '#FFFFFF' : isMono ? '#242424' : '#171717';
-  const titleColor = isReverse ? 'text-white' : 'text-[#171717]';
-  const subColor = isReverse ? 'text-[#C8B88A]' : isMono ? 'text-[#777777]' : 'text-[#242424]';
+  const iconColor = isReverse ? '#FFFFFF' : isMono ? '#282321' : '#2B211E';
+  const titleColor = isReverse ? 'text-white' : 'text-[#2B211E]';
+  const subColor = isReverse ? 'text-[#C69B45]' : isMono ? 'text-[#706862]' : 'text-[#282321]';
 
   if (variant === 'icon' || variant === 'label') {
     const dim = size === 'sm' ? 'w-7 h-7' : size === 'lg' ? 'w-12 h-12' : 'w-9 h-9';

@@ -53,49 +53,49 @@ export const CustomerSecuritySessionsPanel: React.FC<{ onSignedOutAll?: () => vo
   };
 
   return (
-    <div className="bg-white rounded-[8px] border border-[#E8E4DC] p-6 space-y-4">
+    <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Shield className="w-5 h-5 text-[#171717]" />
+          <Shield className="w-5 h-5 text-[#2B211E]" />
           <div>
-            <h2 className="font-luxury-serif text-xl font-bold text-[#242424]">Active Sessions &amp; Trusted Devices</h2>
-            <p className="text-xs text-[#777777]">Your login remains saved securely so you do not need to re-enter passwords each visit.</p>
+            <h2 className="font-luxury-serif text-xl font-bold text-[#282321]">Active Sessions &amp; Trusted Devices</h2>
+            <p className="text-xs text-[#706862]">Your login remains saved securely so you do not need to re-enter passwords each visit.</p>
           </div>
         </div>
         <button
           type="button"
           onClick={() => handleRevokeOthers(true)}
-          className="px-4 py-2 rounded-[6px] border border-[#E8E4DC] hover:border-[#171717] text-xs font-semibold text-[#242424] cursor-pointer"
+          className="px-4 py-2 rounded-[6px] border border-[#D7D1C9] hover:border-[#2B211E] text-xs font-semibold text-[#282321] cursor-pointer"
         >
           Sign Out Other Devices
         </button>
       </div>
 
-      {msg && <p className="text-xs font-semibold text-[#171717]">{msg}</p>}
+      {msg && <p className="text-xs font-semibold text-[#2B211E]">{msg}</p>}
 
       {loading ? (
-        <p className="text-xs text-[#777777]">Loading active sessions...</p>
+        <p className="text-xs text-[#706862]">Loading active sessions...</p>
       ) : sessions.length === 0 ? (
-        <p className="text-xs text-[#777777]">No active saved device sessions found.</p>
+        <p className="text-xs text-[#706862]">No active saved device sessions found.</p>
       ) : (
         <div className="space-y-2.5">
           {sessions.map((s) => (
             <div
               key={s.sessionId}
-              className="p-4 rounded-[8px] border border-[#E8E4DC] bg-[#F7F5EF]/60 flex flex-wrap items-center justify-between gap-3 text-xs"
+              className="p-4 rounded-[8px] border border-[#D7D1C9] bg-[#F0EFEB]/60 flex flex-wrap items-center justify-between gap-3 text-xs"
             >
               <div className="flex items-start gap-2.5">
-                <Monitor className="w-4 h-4 text-[#171717] mt-0.5 shrink-0" />
+                <Monitor className="w-4 h-4 text-[#2B211E] mt-0.5 shrink-0" />
                 <div>
-                  <p className="font-bold text-[#242424]">
+                  <p className="font-bold text-[#282321]">
                     {s.deviceLabel || 'Web Browser'}
                     {s.isCurrent && (
-                      <span className="ml-2 px-2 py-0.5 rounded-[5px] bg-[#171717] text-white text-[10px] font-semibold">
+                      <span className="ml-2 px-2 py-0.5 rounded-[5px] bg-[#2B211E] text-white text-[10px] font-semibold">
                         Current Device
                       </span>
                     )}
                   </p>
-                  <p className="text-[#777777] mt-0.5">
+                  <p className="text-[#706862] mt-0.5">
                     IP: {s.lastIp || s.firstIp || '—'} · Signed in: {new Date(s.createdAt).toLocaleDateString('en-IN')} · Last active: {new Date(s.lastActiveAt).toLocaleString('en-IN')}
                   </p>
                 </div>

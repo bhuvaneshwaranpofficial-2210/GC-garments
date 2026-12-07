@@ -519,7 +519,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
   return (
     <div
       className={`min-h-screen flex flex-col lg:flex-row management-shell ${
-        isDark ? 'commerce-dark bg-[#11131B] text-[#E8EAF2]' : 'bg-[#F8F5EF] text-[#292625]'
+        isDark ? 'commerce-dark bg-[#2B211E] text-[#E8EAF2]' : 'bg-[#F0EFEB] text-[#282321]'
       }`}
     >
       {/* Mobile Sidebar Backdrop */}
@@ -534,8 +534,8 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
       <aside
         className={`fixed lg:sticky top-0 left-0 z-50 h-screen flex flex-col justify-between shrink-0 transition-all duration-200 border-r ${
           isDark
-            ? 'bg-[#181B27] text-[#E8EAF2] border-[#363D53]'
-            : 'bg-[#3E111E] text-white border-[#571B2A]'
+            ? 'bg-[#2B211E] text-[#E8EAF2] border-[#55423A]'
+            : 'bg-[#9E3F28] text-white border-[#B84F35]'
         } ${
           mobileMenuOpen ? 'translate-x-0 w-[260px]' : '-translate-x-full lg:translate-x-0'
         } ${sidebarCollapsed ? 'lg:w-[70px]' : 'lg:w-[260px]'}`}
@@ -550,7 +550,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
           <div className={`px-4 py-3 border-b flex items-center justify-between gap-2 ${isDark ? 'border-[#303642]' : 'border-white/10'}`}>
             {(!sidebarCollapsed || mobileMenuOpen) && (
               <div className="min-w-0">
-                <p className="text-[10px] uppercase tracking-widest text-[#B99A67] font-semibold truncate">
+                <p className="text-[10px] uppercase tracking-widest text-[#C69B45] font-semibold truncate">
                   Giriraj Commerce
                 </p>
                 <p className="text-xs font-bold truncate">{staffName || 'Admin'}</p>
@@ -560,7 +560,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               type="button"
               onClick={() => setSidebarCollapsed((c) => !c)}
               aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-              className="hidden lg:flex w-7 h-7 rounded-md border border-[#303642] items-center justify-center hover:border-[#B99A67] cursor-pointer shrink-0"
+              className="hidden lg:flex w-7 h-7 rounded-md border border-[#303642] items-center justify-center hover:border-[#C69B45] cursor-pointer shrink-0"
             >
               {sidebarCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
             </button>
@@ -589,8 +589,8 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                         sidebarCollapsed && !mobileMenuOpen ? 'justify-center' : ''
                       } ${
                         activeTab === item.id
-                          ? 'bg-[#A78BFA]/15 text-[#A78BFA] font-semibold border border-[#A78BFA]/30'
-                          : 'text-[#A5ADC0] hover:bg-[#2A3044]/70 hover:text-[#E8EAF2]'
+                          ? 'bg-[#C69B45]/15 text-[#C69B45] font-semibold border border-[#C69B45]/30'
+                          : 'text-[#A5ADC0] hover:bg-[#46352E]/70 hover:text-[#E8EAF2]'
                       }`}
                     >
                       {item.icon}
@@ -618,7 +618,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               type="button"
               onClick={onOpenStorefront}
               title="View Live Website"
-              className="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border border-[#B99A67]/40 hover:bg-[#252A35] text-[11px] font-semibold cursor-pointer text-[#E8EAF0]"
+              className="flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg border border-[#C69B45]/40 hover:bg-[#252A35] text-[11px] font-semibold cursor-pointer text-[#E8EAF0]"
             >
               <ExternalLink className="w-3 h-3 shrink-0" />
               {(!sidebarCollapsed || mobileMenuOpen) && <span>Store</span>}
@@ -640,7 +640,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
       <div className="flex-1 flex flex-col min-w-0">
         <header
           className={`h-[62px] px-4 sm:px-7 border-b flex items-center justify-between gap-4 shrink-0 ${
-            isDark ? 'bg-[#171A21] border-[#303642]' : 'bg-white border-[#E6DFD3]'
+            isDark ? 'bg-[#171A21] border-[#303642]' : 'bg-white border-[#D7D1C9]'
           }`}
         >
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
@@ -660,8 +660,8 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               title="Go back to previous workspace page"
               className={`h-9 px-2.5 sm:px-3 rounded-[8px] border text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed ${
                 isDark
-                  ? 'border-[#303642] bg-[#252A35] hover:bg-[#303951] text-[#E8EAF2]'
-                  : 'border-[#E6DFD3] bg-[#F8F5EF] hover:bg-[#EEEAE1] text-[#292625]'
+                  ? 'border-[#303642] bg-[#252A35] hover:bg-[#523F37] text-[#E8EAF2]'
+                  : 'border-[#D7D1C9] bg-[#F0EFEB] hover:bg-[#E6E3DD] text-[#282321]'
               }`}
             >
               <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
@@ -674,7 +674,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 value={globalSearch}
                 onChange={(e) => setGlobalSearch(e.target.value)}
                 placeholder="Search orders, SKUs, customers..."
-                className="w-full h-10 pl-9 pr-3 text-xs rounded-lg border border-[#303642] bg-[#252A35] text-[#E8EAF0] focus:outline-none focus:border-[#B99A67]"
+                className="w-full h-10 pl-9 pr-3 text-xs rounded-lg border border-[#303642] bg-[#252A35] text-[#E8EAF0] focus:outline-none focus:border-[#C69B45]"
               />
             </div>
           </div>
@@ -684,9 +684,9 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               type="button"
               onClick={() => navigateTab('OVERVIEW')}
               aria-label="Action Centre Notifications"
-              className="relative h-9 px-3 rounded-lg border border-[#303642] inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer hover:border-[#B99A67]"
+              className="relative h-9 px-3 rounded-lg border border-[#303642] inline-flex items-center gap-1.5 text-xs font-semibold cursor-pointer hover:border-[#C69B45]"
             >
-              <Bell className="w-4 h-4 text-[#B99A67]" />
+              <Bell className="w-4 h-4 text-[#C69B45]" />
               <span>{actionCount}</span>
             </button>
             <button
@@ -694,9 +694,9 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               onClick={toggleTheme}
               aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
               title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="h-9 w-9 rounded-lg border border-[#303642] inline-flex items-center justify-center cursor-pointer hover:border-[#B99A67]"
+              className="h-9 w-9 rounded-lg border border-[#303642] inline-flex items-center justify-center cursor-pointer hover:border-[#C69B45]"
             >
-              {isDark ? <Sun className="w-4 h-4 text-[#B99A67]" /> : <Moon className="w-4 h-4" />}
+              {isDark ? <Sun className="w-4 h-4 text-[#C69B45]" /> : <Moon className="w-4 h-4" />}
             </button>
             <div className="hidden md:flex items-center gap-2 pl-2 border-l border-[#303642] text-xs">
               <span className="font-semibold">{staffName || 'Admin'}</span>
@@ -726,14 +726,14 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-2xl font-black text-[#292625]">Business Overview</h2>
+                <h2 className="text-2xl font-black text-[#282321]">Business Overview</h2>
                 <p className="text-xs text-[#6E6A66]">
                   Live Commerce Seller Operations (`commerce_*`). Workshop ERP stays strictly separate until manual SEND TO ERP.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="flex items-center gap-1.5 bg-white border border-[#E6DFD3] rounded-lg px-2.5 py-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-[#571B2A]" />
+                <div className="flex items-center gap-1.5 bg-white border border-[#D7D1C9] rounded-lg px-2.5 py-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-[#B84F35]" />
                   <select
                     value={dateRange}
                     onChange={(e) => setDateRange(e.target.value as DateRangePreset)}
@@ -755,18 +755,18 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                       type="date"
                       value={customFrom}
                       onChange={(e) => setCustomFrom(e.target.value)}
-                      className="px-2 py-1.5 text-xs bg-white border border-[#E6DFD3] rounded-lg"
+                      className="px-2 py-1.5 text-xs bg-white border border-[#D7D1C9] rounded-lg"
                     />
                     <input
                       type="date"
                       value={customTo}
                       onChange={(e) => setCustomTo(e.target.value)}
-                      className="px-2 py-1.5 text-xs bg-white border border-[#E6DFD3] rounded-lg"
+                      className="px-2 py-1.5 text-xs bg-white border border-[#D7D1C9] rounded-lg"
                     />
                     <button
                       type="button"
                       onClick={loadCommerceData}
-                      className="px-2.5 py-1.5 rounded-lg bg-[#571B2A] text-white text-xs font-bold cursor-pointer"
+                      className="px-2.5 py-1.5 rounded-lg bg-[#B84F35] text-white text-xs font-bold cursor-pointer"
                     >
                       Apply
                     </button>
@@ -775,7 +775,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 <button
                   type="button"
                   onClick={loadCommerceData}
-                  className="px-3.5 py-2 rounded-lg border border-[#E6DFD3] bg-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:border-[#571B2A]"
+                  className="px-3.5 py-2 rounded-lg border border-[#D7D1C9] bg-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:border-[#B84F35]"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                   <span>Refresh</span>
@@ -785,7 +785,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
 
             {/* 8-Card KPI Grid (4-column desktop with Vibrant Accents) */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 flex items-start justify-between gap-3">
+              <div className="bg-[#362822] border border-[#55423A] rounded-[8px] p-5 flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-medium text-[#A5ADC0]">Gross Sales</p>
                   <p className="text-[27px] font-semibold mt-1 text-[#4ADE80] tabular-nums">{INR(kpis.grossSales)}</p>
@@ -796,7 +796,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 </div>
               </div>
 
-              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 flex items-start justify-between gap-3">
+              <div className="bg-[#362822] border border-[#55423A] rounded-[8px] p-5 flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-medium text-[#A5ADC0]">Orders Placed</p>
                   <p className="text-[27px] font-semibold mt-1 text-[#60A5FA] tabular-nums">{kpis.ordersReceived ?? 0}</p>
@@ -807,7 +807,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 </div>
               </div>
 
-              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 flex items-start justify-between gap-3">
+              <div className="bg-[#362822] border border-[#55423A] rounded-[8px] p-5 flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-medium text-[#A5ADC0]">Payments Collected</p>
                   <p className="text-[27px] font-semibold mt-1 text-[#4ADE80] tabular-nums">{INR(kpis.paymentsCollected)}</p>
@@ -818,18 +818,18 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 </div>
               </div>
 
-              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 flex items-start justify-between gap-3">
+              <div className="bg-[#362822] border border-[#55423A] rounded-[8px] p-5 flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-medium text-[#A5ADC0]">Average Order Value</p>
-                  <p className="text-[27px] font-semibold mt-1 text-[#A78BFA] tabular-nums">{INR(kpis.averageOrderValue)}</p>
+                  <p className="text-[27px] font-semibold mt-1 text-[#C69B45] tabular-nums">{INR(kpis.averageOrderValue)}</p>
                   <p className="text-xs text-[#7F899F] mt-1">{kpis.totalCustomers ?? 0} online customers</p>
                 </div>
-                <div className="w-10 h-10 rounded-lg bg-[#A78BFA]/15 text-[#A78BFA] flex items-center justify-center shrink-0">
+                <div className="w-10 h-10 rounded-lg bg-[#C69B45]/15 text-[#C69B45] flex items-center justify-center shrink-0">
                   <BarChart3 className="w-5 h-5" />
                 </div>
               </div>
 
-              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 flex items-start justify-between gap-3">
+              <div className="bg-[#362822] border border-[#55423A] rounded-[8px] p-5 flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-medium text-[#A5ADC0]">Inventory Value</p>
                   <p className="text-[27px] font-semibold mt-1 text-[#22D3EE] tabular-nums">{INR(kpis.availableStockValue)}</p>
@@ -842,7 +842,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 </div>
               </div>
 
-              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 flex items-start justify-between gap-3">
+              <div className="bg-[#362822] border border-[#55423A] rounded-[8px] p-5 flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-medium text-[#A5ADC0]">Fulfilment Queue</p>
                   <p className="text-[27px] font-semibold mt-1 text-[#60A5FA] tabular-nums">{kpis.fulfilmentPendingCount ?? 0}</p>
@@ -853,7 +853,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 </div>
               </div>
 
-              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 flex items-start justify-between gap-3">
+              <div className="bg-[#362822] border border-[#55423A] rounded-[8px] p-5 flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-medium text-[#A5ADC0]">Open Returns</p>
                   <p className="text-[27px] font-semibold mt-1 text-[#FB7185] tabular-nums">{kpis.returnsPendingCount ?? 0}</p>
@@ -864,7 +864,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 </div>
               </div>
 
-              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 flex items-start justify-between gap-3">
+              <div className="bg-[#362822] border border-[#55423A] rounded-[8px] p-5 flex items-start justify-between gap-3">
                 <div>
                   <p className="text-xs font-medium text-[#A5ADC0]">Pending Settlements</p>
                   <p className="text-[27px] font-semibold mt-1 text-[#FB923C] tabular-nums">{kpis.pendingSettlementsCount ?? 0}</p>
@@ -877,7 +877,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
             </div>
 
             {/* Action Centre */}
-            <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 space-y-3">
+            <div className="bg-[#362822] border border-[#55423A] rounded-[8px] p-5 space-y-3">
               <div className="flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 text-[#FBBF24]" />
                 <h3 className="text-[17px] font-medium text-[#E8EAF2]">Action Centre</h3>
@@ -889,13 +889,13 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   { label: 'Shipments Pending', count: actionCentre.shipmentsPending || 0, tab: 'FULFILMENT' as CommerceTab, color: 'text-[#22D3EE]' },
                   { label: 'Stock Alerts', count: actionCentre.lowStockAlerts || 0, tab: 'INVENTORY' as CommerceTab, color: 'text-[#FB923C]' },
                   { label: 'Returns to Inspect', count: actionCentre.returnsPending || 0, tab: 'RETURNS' as CommerceTab, color: 'text-[#FB7185]' },
-                  { label: 'Listing Issues', count: actionCentre.listingIssues || 0, tab: 'CATALOGUE' as CommerceTab, color: 'text-[#A78BFA]' },
+                  { label: 'Listing Issues', count: actionCentre.listingIssues || 0, tab: 'CATALOGUE' as CommerceTab, color: 'text-[#C69B45]' },
                 ].map((act) => (
                   <button
                     key={act.label}
                     type="button"
                     onClick={() => navigateTab(act.tab)}
-                    className="text-left p-3.5 rounded-[8px] bg-[#2A3044] border border-[#363D53] hover:border-[#A78BFA] transition-colors cursor-pointer"
+                    className="text-left p-3.5 rounded-[8px] bg-[#46352E] border border-[#55423A] hover:border-[#C69B45] transition-colors cursor-pointer"
                   >
                     <p className="text-xs font-medium text-[#A5ADC0]">{act.label}</p>
                     <p className={`text-2xl font-semibold mt-1 tabular-nums ${act.count > 0 ? act.color : 'text-[#4ADE80]'}`}>
@@ -908,14 +908,14 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
 
             {/* Top Products, Recent Orders & Reviews */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5">
+              <div className="bg-[#362822] border border-[#55423A] rounded-[8px] p-5">
                 <h3 className="text-[15px] font-medium mb-3 text-[#E8EAF2]">Top Selling Products</h3>
                 {(opsOverview?.topSellingProducts || []).length === 0 ? (
                   <p className="text-xs text-[#A5ADC0]">No sales recorded in selected period.</p>
                 ) : (
                   <div className="space-y-2.5">
                     {(opsOverview?.topSellingProducts || []).map((p: any, idx: number) => (
-                      <div key={p.sku || `${p.name}-${idx}`} className="flex items-center justify-between text-xs py-2 border-b border-[#363D53] last:border-b-0">
+                      <div key={p.sku || `${p.name}-${idx}`} className="flex items-center justify-between text-xs py-2 border-b border-[#55423A] last:border-b-0">
                         <div>
                           <p className="font-medium text-[#E8EAF2]">{idx + 1}. {p.name}</p>
                           <p className="text-[11px] text-[#7F899F]">SKU: {p.sku} · {p.units} units ({p.contributionPct ?? 0}%)</p>
@@ -927,10 +927,10 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 )}
               </div>
 
-              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5">
+              <div className="bg-[#362822] border border-[#55423A] rounded-[8px] p-5">
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="text-[15px] font-medium text-[#E8EAF2]">Recent Online Orders</h3>
-                  <button type="button" onClick={() => navigateTab('ORDERS')} className="text-xs text-[#A78BFA] hover:underline cursor-pointer">
+                  <button type="button" onClick={() => navigateTab('ORDERS')} className="text-xs text-[#C69B45] hover:underline cursor-pointer">
                     View All
                   </button>
                 </div>
@@ -939,7 +939,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 ) : (
                   <div className="space-y-2.5">
                     {(opsOverview?.recentOrders || []).map((o: any) => (
-                      <div key={o.orderId} className="flex items-center justify-between text-xs py-2 border-b border-[#363D53] last:border-b-0 gap-2">
+                      <div key={o.orderId} className="flex items-center justify-between text-xs py-2 border-b border-[#55423A] last:border-b-0 gap-2">
                         <div className="min-w-0">
                           <p className="font-medium text-[#E8EAF2] truncate">{o.orderId} · {o.customerName}</p>
                           <p className="text-[11px] text-[#7F899F]">{o.status} · {o.transferStatus}</p>
@@ -962,7 +962,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 )}
               </div>
 
-              <div className="bg-[#222739] border border-[#363D53] rounded-[8px] p-5 space-y-3">
+              <div className="bg-[#362822] border border-[#55423A] rounded-[8px] p-5 space-y-3">
                 <div className="flex items-center justify-between">
                   <h3 className="text-[15px] font-medium text-[#E8EAF2] flex items-center gap-1.5">
                     <Star className="w-4 h-4 text-[#FBBF24]" />
@@ -980,7 +980,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 ) : (
                   <div className="space-y-2 max-h-56 overflow-y-auto">
                     {(reviewsData?.reviews || []).slice(0, 5).map((r: any) => (
-                      <div key={r.reviewId} className="p-2.5 rounded-lg bg-[#2A3044] border border-[#363D53] text-xs space-y-1">
+                      <div key={r.reviewId} className="p-2.5 rounded-lg bg-[#46352E] border border-[#55423A] text-xs space-y-1">
                         <div className="flex items-center justify-between">
                           <span className="font-medium text-[#E8EAF2] truncate">{r.product?.name || r.productId}</span>
                           <span className="text-[#FBBF24]">{r.rating} ★</span>
@@ -1027,7 +1027,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   type="button"
                   onClick={() => setCatalogueSubTab('MANAGE')}
                   className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
-                    catalogueSubTab === 'MANAGE' ? 'bg-[#A78BFA] text-[#11131B]' : 'bg-[#2A3044] border border-[#363D53] text-[#E8EAF2]'
+                    catalogueSubTab === 'MANAGE' ? 'bg-[#C69B45] text-[#2B211E]' : 'bg-[#46352E] border border-[#55423A] text-[#E8EAF2]'
                   }`}
                 >
                   Manage Products
@@ -1036,7 +1036,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   type="button"
                   onClick={() => setCatalogueSubTab('BULK_PRICING')}
                   className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer ${
-                    catalogueSubTab === 'BULK_PRICING' ? 'bg-[#A78BFA] text-[#11131B]' : 'bg-[#2A3044] border border-[#363D53] text-[#E8EAF2]'
+                    catalogueSubTab === 'BULK_PRICING' ? 'bg-[#C69B45] text-[#2B211E]' : 'bg-[#46352E] border border-[#55423A] text-[#E8EAF2]'
                   }`}
                 >
                   Bulk Pricing &amp; Stock
@@ -1045,7 +1045,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   type="button"
                   onClick={() => setCatalogueSubTab('HEALTH')}
                   className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 ${
-                    catalogueSubTab === 'HEALTH' ? 'bg-[#A78BFA] text-[#11131B]' : 'bg-[#2A3044] border border-[#363D53] text-[#E8EAF2]'
+                    catalogueSubTab === 'HEALTH' ? 'bg-[#C69B45] text-[#2B211E]' : 'bg-[#46352E] border border-[#55423A] text-[#E8EAF2]'
                   }`}
                 >
                   <ShieldAlert className="w-3.5 h-3.5" />
@@ -1059,7 +1059,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                     if (r.ok) setImageAudit(await r.json());
                   }}
                   className={`px-3.5 py-2 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 ${
-                    catalogueSubTab === 'AUDIT' ? 'bg-[#A78BFA] text-[#11131B]' : 'bg-[#2A3044] border border-[#363D53] text-[#E8EAF2]'
+                    catalogueSubTab === 'AUDIT' ? 'bg-[#C69B45] text-[#2B211E]' : 'bg-[#46352E] border border-[#55423A] text-[#E8EAF2]'
                   }`}
                 >
                   <Camera className="w-3.5 h-3.5" />
@@ -1073,18 +1073,18 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
             ) : catalogueSubTab === 'BULK_PRICING' ? (
               <BulkPricingSpreadsheetEditor />
             ) : catalogueSubTab === 'AUDIT' ? (
-              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-5 space-y-4">
-                <h3 className="text-sm font-black uppercase text-[#571B2A]">Product Image Quality Audit Report</h3>
+              <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-5 space-y-4">
+                <h3 className="text-sm font-black uppercase text-[#B84F35]">Product Image Quality Audit Report</h3>
                 {!imageAudit ? (
                   <p className="text-xs text-[#6E6A66]">Running image audit...</p>
                 ) : (
                   <div className="space-y-4 text-xs">
                     <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                      <div className="p-3 rounded-lg bg-[#F8F5EF] border border-[#E6DFD3]"><p className="text-[10px] uppercase text-[#6E6A66] font-bold">Total Products</p><p className="text-lg font-black">{imageAudit.totalProducts}</p></div>
-                      <div className="p-3 rounded-lg bg-[#F8F5EF] border border-[#E6DFD3]"><p className="text-[10px] uppercase text-[#6E6A66] font-bold">Missing Primary</p><p className="text-lg font-black text-amber-700">{imageAudit.summary?.missingPrimaryCount ?? 0}</p></div>
-                      <div className="p-3 rounded-lg bg-[#F8F5EF] border border-[#E6DFD3]"><p className="text-[10px] uppercase text-[#6E6A66] font-bold">Duplicate Images</p><p className="text-lg font-black text-amber-700">{imageAudit.summary?.duplicateImageCount ?? 0}</p></div>
-                      <div className="p-3 rounded-lg bg-[#F8F5EF] border border-[#E6DFD3]"><p className="text-[10px] uppercase text-[#6E6A66] font-bold">Low Resolution</p><p className="text-lg font-black text-red-700">{imageAudit.summary?.lowResolutionCount ?? 0}</p></div>
-                      <div className="p-3 rounded-lg bg-[#F8F5EF] border border-[#E6DFD3]"><p className="text-[10px] uppercase text-[#6E6A66] font-bold">Wide / Collage</p><p className="text-lg font-black">{imageAudit.summary?.aspectIssueCount ?? 0}</p></div>
+                      <div className="p-3 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9]"><p className="text-[10px] uppercase text-[#6E6A66] font-bold">Total Products</p><p className="text-lg font-black">{imageAudit.totalProducts}</p></div>
+                      <div className="p-3 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9]"><p className="text-[10px] uppercase text-[#6E6A66] font-bold">Missing Primary</p><p className="text-lg font-black text-amber-700">{imageAudit.summary?.missingPrimaryCount ?? 0}</p></div>
+                      <div className="p-3 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9]"><p className="text-[10px] uppercase text-[#6E6A66] font-bold">Duplicate Images</p><p className="text-lg font-black text-amber-700">{imageAudit.summary?.duplicateImageCount ?? 0}</p></div>
+                      <div className="p-3 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9]"><p className="text-[10px] uppercase text-[#6E6A66] font-bold">Low Resolution</p><p className="text-lg font-black text-red-700">{imageAudit.summary?.lowResolutionCount ?? 0}</p></div>
+                      <div className="p-3 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9]"><p className="text-[10px] uppercase text-[#6E6A66] font-bold">Wide / Collage</p><p className="text-lg font-black">{imageAudit.summary?.aspectIssueCount ?? 0}</p></div>
                     </div>
                     {imageAudit.duplicateImages?.length > 0 && (
                       <div>
@@ -1106,9 +1106,9 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 )}
               </div>
             ) : (
-              <div className="bg-white border border-[#E6DFD3] rounded-[8px] overflow-hidden">
+              <div className="bg-white border border-[#D7D1C9] rounded-[8px] overflow-hidden">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#F8F5EF] border-b border-[#E6DFD3] text-[#6E6A66] uppercase">
+                  <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9] text-[#6E6A66] uppercase">
                     <tr>
                       <th className="p-3">SKU</th>
                       <th className="p-3">Product</th>
@@ -1176,7 +1176,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               <select
                 value={inventoryFilter}
                 onChange={(e) => setInventoryFilter(e.target.value)}
-                className="px-3 py-2 text-xs font-semibold bg-white border border-[#E6DFD3] rounded-lg"
+                className="px-3 py-2 text-xs font-semibold bg-white border border-[#D7D1C9] rounded-lg"
               >
                 <option value="ALL">All Health States</option>
                 {['HEALTHY', 'LOW_STOCK', 'OUT_OF_STOCK', 'EXCESS', 'SLOW_MOVING', 'AGED', 'DAMAGED', 'RESERVED'].map((s) => (
@@ -1185,14 +1185,14 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               </select>
             </div>
 
-            <form onSubmit={handleUpsertSku} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end">
+            <form onSubmit={handleUpsertSku} className="bg-white border border-[#D7D1C9] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-[#6E6A66] mb-1">SKU *</label>
                 <input
                   value={skuForm.sku}
                   onChange={(e) => setSkuForm({ ...skuForm, sku: e.target.value })}
                   placeholder="GCG-KRT-001"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
                   required
                 />
               </div>
@@ -1202,7 +1202,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   value={skuForm.title}
                   onChange={(e) => setSkuForm({ ...skuForm, title: e.target.value })}
                   placeholder="Crimson Silk Kurthi"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
                   required
                 />
               </div>
@@ -1212,7 +1212,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   type="number"
                   value={skuForm.onHandQty}
                   onChange={(e) => setSkuForm({ ...skuForm, onHandQty: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
                 />
               </div>
               <div>
@@ -1221,21 +1221,21 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   type="number"
                   value={skuForm.reorderPoint}
                   onChange={(e) => setSkuForm({ ...skuForm, reorderPoint: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
                 />
               </div>
               <button
                 type="submit"
-                className="px-3.5 py-2 rounded-lg bg-[#571B2A] hover:bg-[#3E111E] text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                className="px-3.5 py-2 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add / Update SKU</span>
               </button>
             </form>
 
-            <div className="bg-white border border-[#E6DFD3] rounded-[8px] overflow-x-auto">
+            <div className="bg-white border border-[#D7D1C9] rounded-[8px] overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#F8F5EF] border-b border-[#E6DFD3] text-[#6E6A66] uppercase">
+                <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9] text-[#6E6A66] uppercase">
                   <tr>
                     <th className="p-3">SKU &amp; Title</th>
                     <th className="p-3">On Hand / Avail</th>
@@ -1253,13 +1253,13 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                         <p className="text-[11px] text-[#6E6A66]">{it.title}</p>
                       </td>
                       <td className="p-3 font-bold">
-                        {it.onHandQty} / <span className="text-[#571B2A]">{it.availableQty}</span>
+                        {it.onHandQty} / <span className="text-[#B84F35]">{it.availableQty}</span>
                       </td>
                       <td className="p-3 text-[#6E6A66]">
                         {it.reservedQty} res · {it.damagedQty} dmg
                       </td>
                       <td className="p-3">
-                        <span className="px-2 py-0.5 rounded-[5px] text-[10px] font-bold bg-[#F8F5EF] border border-[#E6DFD3]">
+                        <span className="px-2 py-0.5 rounded-[5px] text-[10px] font-bold bg-[#F0EFEB] border border-[#D7D1C9]">
                           {it.healthStatus}
                         </span>
                       </td>
@@ -1318,14 +1318,14 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               </p>
             </div>
 
-            <form onSubmit={handleCreateInbound} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end">
+            <form onSubmit={handleCreateInbound} className="bg-white border border-[#D7D1C9] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-[#6E6A66] mb-1">Supplier *</label>
                 <input
                   value={poForm.supplierName}
                   onChange={(e) => setPoForm({ ...poForm, supplierName: e.target.value })}
                   placeholder="Jaipur Looms"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
                   required
                 />
               </div>
@@ -1335,7 +1335,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   value={poForm.poNumber}
                   onChange={(e) => setPoForm({ ...poForm, poNumber: e.target.value })}
                   placeholder="PO-2026-01"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
                 />
               </div>
               <div>
@@ -1344,7 +1344,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   value={poForm.sku}
                   onChange={(e) => setPoForm({ ...poForm, sku: e.target.value })}
                   placeholder="GCG-KRT-001"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
                   required
                 />
               </div>
@@ -1354,7 +1354,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   type="number"
                   value={poForm.orderedQty}
                   onChange={(e) => setPoForm({ ...poForm, orderedQty: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
                 />
               </div>
               <div>
@@ -1363,12 +1363,12 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   type="number"
                   value={poForm.purchasePrice}
                   onChange={(e) => setPoForm({ ...poForm, purchasePrice: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
                 />
               </div>
               <button
                 type="submit"
-                className="px-3.5 py-2 rounded-lg bg-[#571B2A] hover:bg-[#3E111E] text-white text-xs font-bold cursor-pointer"
+                className="px-3.5 py-2 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-bold cursor-pointer"
               >
                 Create Inbound PO
               </button>
@@ -1376,7 +1376,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
 
             <div className="space-y-3">
               {inboundShipments.map((s) => (
-                <div key={s.shipmentId} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
+                <div key={s.shipmentId} className="bg-white border border-[#D7D1C9] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="font-black text-sm">
                       {s.shipmentId} · {s.supplierName} {s.poNumber ? `(${s.poNumber})` : ''}
@@ -1390,7 +1390,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                     <button
                       type="button"
                       onClick={() => openReceiveModal(s)}
-                      className="px-3.5 py-1.5 rounded-lg bg-[#571B2A] hover:bg-[#3E111E] text-white text-xs font-bold cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-bold cursor-pointer"
                     >
                       Receive &amp; Inspect
                     </button>
@@ -1398,7 +1398,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 </div>
               ))}
               {inboundShipments.length === 0 && (
-                <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-6 text-center text-xs text-[#6E6A66]">
+                <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-6 text-center text-xs text-[#6E6A66]">
                   No inbound shipments yet.
                 </div>
               )}
@@ -1426,7 +1426,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setConfirmTransferOrder(selectedOnlineOrder)}
-                      className="px-4 py-2 rounded-lg bg-[#571B2A] hover:bg-[#3E111E] text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-2 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
                       <span>SEND TO ERP</span>
@@ -1436,15 +1436,15 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               }
             />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-5 space-y-2">
-                <h3 className="text-sm font-bold text-[#571B2A]">Customer &amp; Delivery</h3>
+              <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-5 space-y-2">
+                <h3 className="text-sm font-bold text-[#B84F35]">Customer &amp; Delivery</h3>
                 <p><strong>Name:</strong> {selectedOnlineOrder.customerName}</p>
                 <p><strong>Phone:</strong> {selectedOnlineOrder.customerPhone}</p>
                 <p><strong>Address:</strong> {selectedOnlineOrder.deliveryAddress || '—'}</p>
                 <p><strong>Special Instructions:</strong> {selectedOnlineOrder.specialInstructions || '—'}</p>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-5 space-y-2">
-                <h3 className="text-sm font-bold text-[#571B2A]">Pricing &amp; ERP Handoff</h3>
+              <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-5 space-y-2">
+                <h3 className="text-sm font-bold text-[#B84F35]">Pricing &amp; ERP Handoff</h3>
                 <p><strong>Total:</strong> {INR(selectedOnlineOrder.totalAmount)}</p>
                 <p><strong>Paid:</strong> {INR(selectedOnlineOrder.advanceAmount)}</p>
                 <p><strong>Balance:</strong> {INR(selectedOnlineOrder.balanceAmount)}</p>
@@ -1454,8 +1454,8 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 )}
               </div>
             </div>
-            <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-5 space-y-2 text-xs">
-              <h3 className="text-sm font-bold text-[#571B2A]">Order Items ({(selectedOnlineOrder.items || []).length})</h3>
+            <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-5 space-y-2 text-xs">
+              <h3 className="text-sm font-bold text-[#B84F35]">Order Items ({(selectedOnlineOrder.items || []).length})</h3>
               {(selectedOnlineOrder.items || []).map((it: any, idx: number) => (
                 <div key={idx} className="py-2 border-b border-[#F3EEE6] last:border-b-0 flex justify-between">
                   <span>{it.garmentName || it.name} × {it.quantity} {it.sku ? `(${it.sku})` : ''}</span>
@@ -1478,7 +1478,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 text-xs font-semibold bg-white border border-[#E6DFD3] rounded-lg"
+                className="px-3 py-2 text-xs font-semibold bg-white border border-[#D7D1C9] rounded-lg"
               >
                 <option value="ALL">All Statuses</option>
                 {['NEW', 'CONFIRMED', 'PAYMENT_PENDING', 'PARTIALLY_PAID', 'PAID', 'PROCESSING', 'SENT_TO_ERP', 'READY_FOR_DISPATCH', 'DISPATCHED', 'DELIVERED', 'CANCELLED', 'REFUNDED'].map((s) => (
@@ -1488,13 +1488,13 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
             </div>
 
             {orders.length === 0 ? (
-              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-8 text-center text-sm text-[#6E6A66]">
+              <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-8 text-center text-sm text-[#6E6A66]">
                 No online orders in `commerce_orders` yet.
               </div>
             ) : (
               <div className="space-y-3">
                 {orders.map((ord) => (
-                  <div key={ord.orderId} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 space-y-3">
+                  <div key={ord.orderId} className="bg-white border border-[#D7D1C9] rounded-[8px] p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <span className="font-black text-base">{ord.orderId}</span>
@@ -1503,10 +1503,10 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                         </span>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded-[5px] text-[11px] font-bold bg-[#F8F5EF] border border-[#E6DFD3]">
+                        <span className="px-2.5 py-0.5 rounded-[5px] text-[11px] font-bold bg-[#F0EFEB] border border-[#D7D1C9]">
                           Order: {ord.status}
                         </span>
-                        <span className="px-2.5 py-0.5 rounded-[5px] text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
+                        <span className="px-2.5 py-0.5 rounded-[5px] text-[11px] font-bold bg-[#F6E9E4] text-blue-800 border border-[#CC7755]/40">
                           Transfer: {ord.transferStatus}
                         </span>
                         {ord.erpReference && (
@@ -1535,7 +1535,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                         <button
                           type="button"
                           onClick={() => handleStatusChange(ord.orderId, 'CONFIRMED')}
-                          className="px-3.5 py-1.5 rounded-lg bg-[#292625] hover:bg-[#571B2A] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                          className="px-3.5 py-1.5 rounded-lg bg-[#282321] hover:bg-[#B84F35] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Confirm Order</span>
@@ -1545,7 +1545,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                         <button
                           type="button"
                           onClick={() => setConfirmTransferOrder(ord)}
-                          className="px-4 py-1.5 rounded-lg bg-[#571B2A] hover:bg-[#3E111E] text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
+                          className="px-4 py-1.5 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
                         >
                           <Send className="w-3.5 h-3.5" />
                           <span>SEND TO ERP</span>
@@ -1569,14 +1569,14 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               </p>
             </div>
 
-            <form onSubmit={handleCreateFulfilment} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-5 gap-2.5 items-end">
+            <form onSubmit={handleCreateFulfilment} className="bg-white border border-[#D7D1C9] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-5 gap-2.5 items-end">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-[#6E6A66] mb-1">Order ID *</label>
                 <input
                   value={fulfilForm.orderId}
                   onChange={(e) => setFulfilForm({ ...fulfilForm, orderId: e.target.value })}
                   placeholder="COM-..."
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
                   required
                 />
               </div>
@@ -1585,7 +1585,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 <select
                   value={fulfilForm.fulfillmentPath}
                   onChange={(e) => setFulfilForm({ ...fulfilForm, fulfillmentPath: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg bg-white"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg bg-white"
                 >
                   <option value="GCG_FULFILLED">GCG_FULFILLED</option>
                   <option value="ERP_PRODUCED">ERP_PRODUCED</option>
@@ -1597,7 +1597,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   value={fulfilForm.carrier}
                   onChange={(e) => setFulfilForm({ ...fulfilForm, carrier: e.target.value })}
                   placeholder="Delhivery / BlueDart"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
                 />
               </div>
               <div>
@@ -1606,12 +1606,12 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   value={fulfilForm.trackingNumber}
                   onChange={(e) => setFulfilForm({ ...fulfilForm, trackingNumber: e.target.value })}
                   placeholder="AWB12345"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
                 />
               </div>
               <button
                 type="submit"
-                className="px-3.5 py-2 rounded-lg bg-[#571B2A] hover:bg-[#3E111E] text-white text-xs font-bold cursor-pointer"
+                className="px-3.5 py-2 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-bold cursor-pointer"
               >
                 Start Picking
               </button>
@@ -1619,7 +1619,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
 
             <div className="space-y-2.5">
               {fulfilmentShipments.map((sh) => (
-                <div key={sh.shipmentId} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
+                <div key={sh.shipmentId} className="bg-white border border-[#D7D1C9] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="font-black text-sm">
                       {sh.shipmentId} · Order {sh.orderId}
@@ -1635,7 +1635,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                         key={next}
                         type="button"
                         onClick={() => handleAdvanceFulfilment(sh.shipmentId, next)}
-                        className="px-2.5 py-1 rounded-lg border border-[#E6DFD3] hover:border-[#571B2A] text-[11px] font-bold cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg border border-[#D7D1C9] hover:border-[#B84F35] text-[11px] font-bold cursor-pointer"
                       >
                         {next}
                       </button>
@@ -1644,7 +1644,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 </div>
               ))}
               {fulfilmentShipments.length === 0 && (
-                <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-6 text-center text-xs text-[#6E6A66]">
+                <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-6 text-center text-xs text-[#6E6A66]">
                   No fulfilment shipments created yet.
                 </div>
               )}
@@ -1662,14 +1662,14 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               </p>
             </div>
 
-            <form onSubmit={handleCreateReturn} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end">
+            <form onSubmit={handleCreateReturn} className="bg-white border border-[#D7D1C9] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-[#6E6A66] mb-1">Order ID *</label>
                 <input
                   value={returnForm.orderId}
                   onChange={(e) => setReturnForm({ ...returnForm, orderId: e.target.value })}
                   placeholder="COM-..."
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
                   required
                 />
               </div>
@@ -1679,7 +1679,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   value={returnForm.reason}
                   onChange={(e) => setReturnForm({ ...returnForm, reason: e.target.value })}
                   placeholder="Size exchange / colour mismatch"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
                   required
                 />
               </div>
@@ -1689,7 +1689,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   value={returnForm.sku}
                   onChange={(e) => setReturnForm({ ...returnForm, sku: e.target.value })}
                   placeholder="GCG-KRT-001"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
                 />
               </div>
               <div>
@@ -1698,12 +1698,12 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   type="number"
                   value={returnForm.refundAmount}
                   onChange={(e) => setReturnForm({ ...returnForm, refundAmount: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
                 />
               </div>
               <button
                 type="submit"
-                className="px-3.5 py-2 rounded-lg bg-[#571B2A] hover:bg-[#3E111E] text-white text-xs font-bold cursor-pointer"
+                className="px-3.5 py-2 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-bold cursor-pointer"
               >
                 Create Return
               </button>
@@ -1711,7 +1711,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
 
             <div className="space-y-2.5">
               {returnsList.map((r) => (
-                <div key={r.returnId} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
+                <div key={r.returnId} className="bg-white border border-[#D7D1C9] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="font-black text-sm">
                       {r.returnId} · Order {r.orderId}
@@ -1743,7 +1743,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                           `Refund recorded for ${r.returnId}.`,
                         )
                       }
-                      className="px-2.5 py-1 rounded-lg bg-[#571B2A] text-white text-[11px] font-bold cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-[#B84F35] text-white text-[11px] font-bold cursor-pointer"
                     >
                       Issue Refund
                     </button>
@@ -1751,7 +1751,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 </div>
               ))}
               {returnsList.length === 0 && (
-                <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-6 text-center text-xs text-[#6E6A66]">
+                <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-6 text-center text-xs text-[#6E6A66]">
                   No return requests recorded yet.
                 </div>
               )}
@@ -1763,9 +1763,9 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
         {activeTab === 'CUSTOMERS' && (
           <div className="space-y-4">
             <h2 className="text-2xl font-black">Online Customers (`commerce_customers`)</h2>
-            <div className="bg-white border border-[#E6DFD3] rounded-[8px] overflow-hidden">
+            <div className="bg-white border border-[#D7D1C9] rounded-[8px] overflow-hidden">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#F8F5EF] border-b border-[#E6DFD3] text-[#6E6A66] uppercase">
+                <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9] text-[#6E6A66] uppercase">
                   <tr>
                     <th className="p-3">Customer ID</th>
                     <th className="p-3">Name</th>
@@ -1810,35 +1810,35 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
             </div>
 
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-4">
+              <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-4">
                 <p className="text-[11px] uppercase text-[#6E6A66] font-bold">Collected</p>
                 <p className="text-xl font-black mt-1">{INR(finance?.summary?.collected)}</p>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-4">
+              <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-4">
                 <p className="text-[11px] uppercase text-[#6E6A66] font-bold">Gateway Fees</p>
                 <p className="text-xl font-black mt-1">{INR(finance?.summary?.gatewayFees)}</p>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-4">
+              <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-4">
                 <p className="text-[11px] uppercase text-[#6E6A66] font-bold">Refunds</p>
                 <p className="text-xl font-black mt-1">{INR(finance?.summary?.refunded)}</p>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-4">
+              <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-4">
                 <p className="text-[11px] uppercase text-[#6E6A66] font-bold">Expenses</p>
                 <p className="text-xl font-black mt-1">{INR(finance?.summary?.expenseTotal)}</p>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-4">
-                <p className="text-[11px] uppercase text-[#571B2A] font-bold">Net Online Profit</p>
-                <p className="text-xl font-black mt-1 text-[#571B2A]">{INR(finance?.summary?.netProfit)}</p>
+              <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-4">
+                <p className="text-[11px] uppercase text-[#B84F35] font-bold">Net Online Profit</p>
+                <p className="text-xl font-black mt-1 text-[#B84F35]">{INR(finance?.summary?.netProfit)}</p>
               </div>
             </div>
 
-            <form onSubmit={handleAddSettlement} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-5 gap-2.5 items-end">
+            <form onSubmit={handleAddSettlement} className="bg-white border border-[#D7D1C9] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-5 gap-2.5 items-end">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-[#6E6A66] mb-1">Gateway</label>
                 <select
                   value={settlementForm.gateway}
                   onChange={(e) => setSettlementForm({ ...settlementForm, gateway: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg bg-white"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg bg-white"
                 >
                   <option value="RAZORPAY">RAZORPAY</option>
                   <option value="CASHFREE">CASHFREE</option>
@@ -1852,7 +1852,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   type="number"
                   value={settlementForm.grossAmount}
                   onChange={(e) => setSettlementForm({ ...settlementForm, grossAmount: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
                   required
                 />
               </div>
@@ -1862,7 +1862,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   type="number"
                   value={settlementForm.feeAmount}
                   onChange={(e) => setSettlementForm({ ...settlementForm, feeAmount: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
                 />
               </div>
               <div>
@@ -1871,20 +1871,20 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   value={settlementForm.referenceNotes}
                   onChange={(e) => setSettlementForm({ ...settlementForm, referenceNotes: e.target.value })}
                   placeholder="UTR / Batch ref"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#E6DFD3] rounded-lg"
+                  className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
                 />
               </div>
               <button
                 type="submit"
-                className="px-3.5 py-2 rounded-lg bg-[#571B2A] hover:bg-[#3E111E] text-white text-xs font-bold cursor-pointer"
+                className="px-3.5 py-2 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-bold cursor-pointer"
               >
                 Record Settlement
               </button>
             </form>
 
-            <div className="bg-white border border-[#E6DFD3] rounded-[8px] overflow-hidden">
+            <div className="bg-white border border-[#D7D1C9] rounded-[8px] overflow-hidden">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#F8F5EF] border-b border-[#E6DFD3] text-[#6E6A66] uppercase">
+                <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9] text-[#6E6A66] uppercase">
                   <tr>
                     <th className="p-3">Settlement ID</th>
                     <th className="p-3">Gateway</th>
@@ -1901,7 +1901,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                       <td className="p-3">{s.gateway}</td>
                       <td className="p-3">{INR(s.grossAmount)}</td>
                       <td className="p-3">{INR(s.feeAmount)}</td>
-                      <td className="p-3 font-black text-[#571B2A]">{INR(s.netSettled ?? s.netAmount)}</td>
+                      <td className="p-3 font-black text-[#B84F35]">{INR(s.netSettled ?? s.netAmount)}</td>
                       <td className="p-3 font-bold">{s.status}</td>
                     </tr>
                   ))}
@@ -1922,27 +1922,27 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               <p className="text-xs text-[#6E6A66]">Computed from real Commerce tables (`commerce_*`) with zero fabricated estimates.</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-5 space-y-2 text-xs">
-                <h3 className="text-sm font-black uppercase text-[#571B2A]">Sales Summary</h3>
+              <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-5 space-y-2 text-xs">
+                <h3 className="text-sm font-black uppercase text-[#B84F35]">Sales Summary</h3>
                 <p>Orders: <strong>{reportsData?.sales?.orderCount ?? 0}</strong></p>
                 <p>Gross Order Value: <strong>{INR(reportsData?.sales?.grossOrderValue)}</strong></p>
                 <p>Discounts: <strong>{INR(reportsData?.sales?.discounts)}</strong></p>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-5 space-y-2 text-xs">
-                <h3 className="text-sm font-black uppercase text-[#571B2A]">Inventory Summary</h3>
+              <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-5 space-y-2 text-xs">
+                <h3 className="text-sm font-black uppercase text-[#B84F35]">Inventory Summary</h3>
                 <p>Total SKUs: <strong>{reportsData?.inventory?.totalSkus ?? 0}</strong></p>
                 <p>Available Units: <strong>{reportsData?.inventory?.totalAvailableUnits ?? 0}</strong></p>
                 <p>Valuation: <strong>{INR(reportsData?.inventory?.valuation)}</strong></p>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-5 space-y-2 text-xs">
-                <h3 className="text-sm font-black uppercase text-[#571B2A]">Operations Summary</h3>
+              <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-5 space-y-2 text-xs">
+                <h3 className="text-sm font-black uppercase text-[#B84F35]">Operations Summary</h3>
                 <p>Total Shipments: <strong>{reportsData?.operations?.totalShipments ?? 0}</strong></p>
                 <p>Delivered Shipments: <strong>{reportsData?.operations?.deliveredShipments ?? 0}</strong></p>
                 <p>Returns Logged: <strong>{reportsData?.operations?.totalReturns ?? 0}</strong></p>
                 <p>Return Rate: <strong>{reportsData?.operations?.returnRatePct ?? 0}%</strong></p>
               </div>
-              <div className="bg-white border border-[#E6DFD3] rounded-[8px] p-5 space-y-2 text-xs">
-                <h3 className="text-sm font-black uppercase text-[#571B2A]">Financial Summary</h3>
+              <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-5 space-y-2 text-xs">
+                <h3 className="text-sm font-black uppercase text-[#B84F35]">Financial Summary</h3>
                 <p>Collected: <strong>{INR(reportsData?.financial?.collected)}</strong></p>
                 <p>Net Settled: <strong>{INR(reportsData?.financial?.settled)}</strong></p>
                 <p>Refunds Issued: <strong>{INR(reportsData?.financial?.refunded)}</strong></p>
@@ -1956,8 +1956,8 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
       {/* Inbound Receive & Inspect Modal */}
       {receiveModal && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <form onSubmit={handleSubmitReceive} className="bg-white rounded-[8px] max-w-xl w-full p-6 space-y-4 shadow-2xl border border-[#E6DFD3]">
-            <div className="flex items-center justify-between border-b border-[#E6DFD3] pb-3">
+          <form onSubmit={handleSubmitReceive} className="bg-white rounded-[8px] max-w-xl w-full p-6 space-y-4 shadow-2xl border border-[#D7D1C9]">
+            <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-3">
               <h3 className="text-lg font-black">Receive &amp; Inspect {receiveModal.shipmentId}</h3>
               <button type="button" onClick={() => setReceiveModal(null)} className="cursor-pointer">
                 <X className="w-5 h-5" />
@@ -1965,7 +1965,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
             </div>
             <div className="space-y-3 max-h-80 overflow-y-auto">
               {(receiveModal.items || []).map((item: any) => (
-                <div key={item.sku} className="p-3 rounded-[8px] bg-[#F8F5EF] border border-[#E6DFD3] space-y-2 text-xs">
+                <div key={item.sku} className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9] space-y-2 text-xs">
                   <p className="font-bold">{item.sku} · Ordered {item.orderedQty}</p>
                   <div className="grid grid-cols-3 gap-2">
                     <div>
@@ -1979,7 +1979,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                             [item.sku]: { ...receiveValues[item.sku], acceptedQty: e.target.value },
                           })
                         }
-                        className="w-full px-2 py-1 border border-[#E6DFD3] rounded bg-white"
+                        className="w-full px-2 py-1 border border-[#D7D1C9] rounded bg-white"
                       />
                     </div>
                     <div>
@@ -1993,7 +1993,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                             [item.sku]: { ...receiveValues[item.sku], damagedQty: e.target.value },
                           })
                         }
-                        className="w-full px-2 py-1 border border-[#E6DFD3] rounded bg-white"
+                        className="w-full px-2 py-1 border border-[#D7D1C9] rounded bg-white"
                       />
                     </div>
                     <div>
@@ -2007,7 +2007,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                             [item.sku]: { ...receiveValues[item.sku], rejectedQty: e.target.value },
                           })
                         }
-                        className="w-full px-2 py-1 border border-[#E6DFD3] rounded bg-white"
+                        className="w-full px-2 py-1 border border-[#D7D1C9] rounded bg-white"
                       />
                     </div>
                   </div>
@@ -2018,13 +2018,13 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               <button
                 type="button"
                 onClick={() => setReceiveModal(null)}
-                className="px-4 py-2 rounded-lg border border-[#E6DFD3] text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-lg border border-[#D7D1C9] text-xs font-bold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-lg bg-[#571B2A] hover:bg-[#3E111E] text-white text-xs font-black cursor-pointer"
+                className="px-5 py-2 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-black cursor-pointer"
               >
                 Confirm Receipt
               </button>
@@ -2036,8 +2036,8 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
       {/* SEND TO ERP Confirmation Modal */}
       {confirmTransferOrder && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-[8px] max-w-lg w-full p-6 space-y-4 shadow-2xl border border-[#E6DFD3]">
-            <div className="flex items-center justify-between border-b border-[#E6DFD3] pb-3">
+          <div className="bg-white rounded-[8px] max-w-lg w-full p-6 space-y-4 shadow-2xl border border-[#D7D1C9]">
+            <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-3">
               <h3 className="text-lg font-black">Send Order to ERP?</h3>
               <button type="button" onClick={() => setConfirmTransferOrder(null)} className="cursor-pointer">
                 <X className="w-5 h-5" />
@@ -2051,7 +2051,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               {confirmTransferOrder.specialInstructions && (
                 <p><strong>Special Instructions:</strong> {confirmTransferOrder.specialInstructions}</p>
               )}
-              <p className="p-2.5 rounded-lg bg-[#F8F5EF] border border-[#E6DFD3] text-[11px]">
+              <p className="p-2.5 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9] text-[11px]">
                 This creates an operational intake record in <strong>ERP → Incoming E-commerce Work</strong> without duplicating sales, payments, revenue, or creating an ERP customer master.
               </p>
             </div>
@@ -2059,7 +2059,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmTransferOrder(null)}
-                className="px-4 py-2 rounded-lg border border-[#E6DFD3] text-xs font-bold cursor-pointer"
+                className="px-4 py-2 rounded-lg border border-[#D7D1C9] text-xs font-bold cursor-pointer"
               >
                 Cancel
               </button>
@@ -2067,7 +2067,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 type="button"
                 disabled={transferring}
                 onClick={handleConfirmSendToErp}
-                className="px-5 py-2 rounded-lg bg-[#571B2A] hover:bg-[#3E111E] text-white text-xs font-black cursor-pointer disabled:opacity-60"
+                className="px-5 py-2 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-black cursor-pointer disabled:opacity-60"
               >
                 {transferring ? 'Transferring...' : 'Confirm & Send to ERP'}
               </button>

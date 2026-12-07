@@ -33,7 +33,7 @@ export const CustomerSearchModal: React.FC<CustomerSearchModalProps> = ({ isOpen
       <div className="bg-white rounded-[12px] shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col border border-[#CBD5E1] overflow-hidden">
         
         {/* Modal Header */}
-        <div className="px-6 py-4 bg-[#1E293B] text-white flex items-center justify-between">
+        <div className="px-6 py-4 bg-[#3B2B25] text-white flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <Search className="w-5 h-5 text-[#99F2E8]" />
             <h2 className="text-[20px] font-bold">Search Existing Customer Records</h2>
@@ -47,56 +47,56 @@ export const CustomerSearchModal: React.FC<CustomerSearchModalProps> = ({ isOpen
         </div>
 
         {/* Search Input */}
-        <div className="p-5 border-b border-[#E2E8F0] bg-[#F8FAFC]">
+        <div className="p-5 border-b border-[#D7D1C9] bg-[#F0EFEB]">
           <div className="relative">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#64748B]" />
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#706862]" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search by Customer Name, Phone Number, or Customer ID..."
               autoFocus
-              className="w-full h-13 !pl-12 pr-4 bg-white border-2 border-[#CBD5E1] focus:border-[#1E293B] rounded-[8px] text-[18px] text-[#0F172A] focus:outline-none shadow-sm placeholder:text-[#94A3B8]"
+              className="w-full h-13 !pl-12 pr-4 bg-white border-2 border-[#CBD5E1] focus:border-[#3B2B25] rounded-[8px] text-[18px] text-[#2B211E] focus:outline-none shadow-sm placeholder:text-[#94A3B8]"
             />
           </div>
-          <p className="mt-2 text-[14px] text-[#64748B]">
-            Search by Customer ID (e.g. <span className="font-semibold text-[#1E293B]">A001</span>), Name (e.g. <span className="font-semibold text-[#1E293B]">Asha</span>), or Phone Number (e.g. <span className="font-semibold text-[#1E293B]">9585033030</span>)
+          <p className="mt-2 text-[14px] text-[#706862]">
+            Search by Customer ID (e.g. <span className="font-semibold text-[#3B2B25]">A001</span>), Name (e.g. <span className="font-semibold text-[#3B2B25]">Asha</span>), or Phone Number (e.g. <span className="font-semibold text-[#3B2B25]">9585033030</span>)
           </p>
         </div>
 
         {/* Results List */}
-        <div className="flex-1 overflow-y-auto p-5 divide-y divide-[#E2E8F0]">
+        <div className="flex-1 overflow-y-auto p-5 divide-y divide-[#D7D1C9]">
           {results.length > 0 ? (
             results.map((record) => (
               <div
                 key={record.id}
-                className="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between hover:bg-[#F8FAFC] p-3 rounded-lg transition-colors group cursor-pointer"
+                className="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between hover:bg-[#F0EFEB] p-3 rounded-lg transition-colors group cursor-pointer"
                 onClick={() => handleSelect(record)}
               >
                 <div className="flex flex-col gap-1">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-[18px] font-bold text-[#1E293B] group-hover:text-[#1E293B] transition-colors">
+                    <span className="text-[18px] font-bold text-[#3B2B25] group-hover:text-[#3B2B25] transition-colors">
                       {record.customer.customerName}
                     </span>
                     <OrderTypeBadge type={record.cuttingOrderType} size="sm" />
                     {(record.customer.fatherName || record.customer.husbandName) && (
-                      <span className="text-[13px] font-semibold bg-[#E2E8F0] text-[#334155] px-2 py-0.5 rounded">
+                      <span className="text-[13px] font-semibold bg-[#D7D1C9] text-[#334155] px-2 py-0.5 rounded">
                         {record.customer.relationshipType} {record.customer.fatherName || record.customer.husbandName}
                       </span>
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-3 text-[14px] text-[#64748B]">
+                  <div className="flex flex-wrap items-center gap-3 text-[14px] text-[#706862]">
                     {record.customer.primaryPhone && (
-                      <span className="flex items-center gap-1 font-semibold text-[#0F172A]">
-                        <Phone className="w-3.5 h-3.5 text-[#1E293B]" />
+                      <span className="flex items-center gap-1 font-semibold text-[#2B211E]">
+                        <Phone className="w-3.5 h-3.5 text-[#3B2B25]" />
                         +91 {record.customer.primaryPhone}
                       </span>
                     )}
                     {record.customer.secondaryPhone && (
                       <>
                         <span>•</span>
-                        <span className="text-[#64748B]">
+                        <span className="text-[#706862]">
                           Alt: {record.customer.secondaryPhone}
                         </span>
                       </>
@@ -104,7 +104,7 @@ export const CustomerSearchModal: React.FC<CustomerSearchModalProps> = ({ isOpen
                     {record.customer.additionalPhones && record.customer.additionalPhones.length > 0 && (
                       <>
                         <span>•</span>
-                        <span className="text-[#64748B]">
+                        <span className="text-[#706862]">
                           More: {record.customer.additionalPhones.join(', ')}
                         </span>
                       </>
@@ -119,7 +119,7 @@ export const CustomerSearchModal: React.FC<CustomerSearchModalProps> = ({ isOpen
                       </>
                     )}
                     <span>•</span>
-                    <span className="font-bold text-[#1E293B]">
+                    <span className="font-bold text-[#3B2B25]">
                       ID: {record.customer.customerId}
                     </span>
                     {(record.customer as any).oldRNo && (
@@ -130,7 +130,7 @@ export const CustomerSearchModal: React.FC<CustomerSearchModalProps> = ({ isOpen
                   </div>
 
                   {record.garmentQuantities && record.garmentQuantities.length > 0 && (
-                    <div className="text-[13px] text-[#64748B] mt-0.5">
+                    <div className="text-[13px] text-[#706862] mt-0.5">
                       Order: <span className="font-semibold text-[#334155]">#{record.id}</span> ({record.customer.date}) • {record.garmentQuantities.reduce((s, g) => s + g.quantity, 0)} Items
                     </div>
                   )}
@@ -138,7 +138,7 @@ export const CustomerSearchModal: React.FC<CustomerSearchModalProps> = ({ isOpen
 
                 <button
                   type="button"
-                  className="min-h-[42px] px-3.5 rounded-lg bg-[#1E293B] text-white font-bold text-[15px] flex items-center gap-1.5 opacity-90 group-hover:opacity-100 group-hover:bg-[#1E293B] transition-all shadow-sm"
+                  className="min-h-[42px] px-3.5 rounded-lg bg-[#3B2B25] text-white font-bold text-[15px] flex items-center gap-1.5 opacity-90 group-hover:opacity-100 group-hover:bg-[#3B2B25] transition-all shadow-sm"
                 >
                   <span>Select</span>
                   <ArrowRight className="w-4 h-4" />
@@ -151,13 +151,13 @@ export const CustomerSearchModal: React.FC<CustomerSearchModalProps> = ({ isOpen
               <p className="text-[18px] font-semibold text-[#334155]">
                 No customer record found matching "{searchTerm}"
               </p>
-              <p className="text-[15px] text-[#64748B] max-w-md">
+              <p className="text-[15px] text-[#706862] max-w-md">
                 You can create a brand new customer record and order directly.
               </p>
               <button
                 type="button"
                 onClick={handleCreateNew}
-                className="mt-2 min-h-[48px] px-5 rounded-lg bg-[#1E293B] hover:bg-[#0F172A] text-white font-bold text-[16px] flex items-center gap-2 shadow-sm"
+                className="mt-2 min-h-[48px] px-5 rounded-lg bg-[#3B2B25] hover:bg-[#2B211E] text-white font-bold text-[16px] flex items-center gap-2 shadow-sm"
               >
                 <UserPlus className="w-5 h-5" />
                 <span>Create New Customer Record</span>
@@ -167,16 +167,16 @@ export const CustomerSearchModal: React.FC<CustomerSearchModalProps> = ({ isOpen
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-3.5 bg-[#F1F5F9] border-t border-[#CBD5E1] flex items-center justify-between">
-          <span className="text-[14px] text-[#64748B]">
+        <div className="px-6 py-3.5 bg-[#E6E3DD] border-t border-[#CBD5E1] flex items-center justify-between">
+          <span className="text-[14px] text-[#706862]">
             Showing {results.length} record{results.length === 1 ? '' : 's'}
           </span>
           <button
             type="button"
             onClick={handleCreateNew}
-            className="min-h-[40px] px-4 rounded-lg bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] text-[#1E293B] font-bold text-[15px] flex items-center gap-1.5 transition-colors"
+            className="min-h-[40px] px-4 rounded-lg bg-white border border-[#CBD5E1] hover:bg-[#F0EFEB] text-[#3B2B25] font-bold text-[15px] flex items-center gap-1.5 transition-colors"
           >
-            <UserPlus className="w-4 h-4 text-[#1E293B]" />
+            <UserPlus className="w-4 h-4 text-[#3B2B25]" />
             <span>New Customer Walk-in</span>
           </button>
         </div>

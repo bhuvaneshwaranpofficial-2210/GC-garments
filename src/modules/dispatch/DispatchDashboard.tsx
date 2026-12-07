@@ -88,23 +88,23 @@ export const DispatchDashboard: React.FC = () => {
       <ProductionJobsPanel department="DISPATCH" title="Dispatch & Delivery — Ready Production Jobs" />
       
       {/* Top Banner */}
-      <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-[8px] bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-[8px] bg-[#2B211E] text-white flex items-center justify-center shrink-0">
             <Package className="w-5 h-5" />
           </div>
           <div className="flex flex-col">
-            <span className="text-[11px] font-bold uppercase text-[#64748B] tracking-wider">
+            <span className="text-[11px] font-bold uppercase text-[#706862] tracking-wider">
               Store Counter Operations
             </span>
-            <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] leading-tight">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#2B211E] leading-tight">
               Dispatch, Trial Handover &amp; Counter Settlement
             </h1>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs bg-[#F8FAFC] text-[#0F172A] font-semibold px-3 py-1.5 rounded-[8px] border border-[#E2E8F0] tabular-nums">
+          <span className="text-xs bg-[#F0EFEB] text-[#2B211E] font-semibold px-3 py-1.5 rounded-[8px] border border-[#D7D1C9] tabular-nums">
             Total Outstanding Balance: ₹{totalBalanceDue.toLocaleString('en-IN')}
           </span>
         </div>
@@ -112,9 +112,9 @@ export const DispatchDashboard: React.FC = () => {
 
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white p-5 rounded-[10px] border border-[#E2E8F0] shadow-2xs flex flex-col">
-          <span className="text-xs font-semibold uppercase text-[#64748B]">Ready for Customer Pickup</span>
-          <span className="text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{readyCount}</span>
+        <div className="bg-white p-5 rounded-[10px] border border-[#D7D1C9] shadow-2xs flex flex-col">
+          <span className="text-xs font-semibold uppercase text-[#706862]">Ready for Customer Pickup</span>
+          <span className="text-2xl font-bold text-[#2B211E] mt-1 tabular-nums">{readyCount}</span>
         </div>
 
         <div className="bg-white p-5 rounded-[10px] border border-red-200 shadow-2xs flex flex-col">
@@ -122,30 +122,30 @@ export const DispatchDashboard: React.FC = () => {
           <span className="text-2xl font-bold text-red-900 mt-1 tabular-nums">₹{totalBalanceDue.toLocaleString('en-IN')}</span>
         </div>
 
-        <div className="bg-white p-5 rounded-[10px] border border-[#E2E8F0] shadow-2xs flex flex-col">
-          <span className="text-xs font-semibold uppercase text-[#2563EB] flex items-center gap-1">
-            <Flame className="w-3.5 h-3.5 text-[#2563EB]" />
+        <div className="bg-white p-5 rounded-[10px] border border-[#D7D1C9] shadow-2xs flex flex-col">
+          <span className="text-xs font-semibold uppercase text-[#B84F35] flex items-center gap-1">
+            <Flame className="w-3.5 h-3.5 text-[#B84F35]" />
             Express VIP Orders
           </span>
-          <span className="text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{expressReadyCount}</span>
+          <span className="text-2xl font-bold text-[#2B211E] mt-1 tabular-nums">{expressReadyCount}</span>
         </div>
 
-        <div className="bg-white p-5 rounded-[10px] border border-[#E2E8F0] shadow-2xs flex flex-col">
+        <div className="bg-white p-5 rounded-[10px] border border-[#D7D1C9] shadow-2xs flex flex-col">
           <span className="text-xs font-semibold uppercase text-emerald-700">Completed &amp; Delivered</span>
           <span className="text-2xl font-bold text-emerald-900 mt-1 tabular-nums">{deliveredCount}</span>
         </div>
       </div>
 
       {/* Filter & Search Bar */}
-      <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-3.5 shadow-xs flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-3.5 shadow-xs flex flex-wrap items-center justify-between gap-3">
         <div className="relative flex-1 min-w-[240px]">
-          <Search className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#706862] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by Bill #, Customer Name, or Phone..."
-            className="w-full !pl-10 pr-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[14px] focus:outline-none focus:border-slate-400"
+            className="w-full !pl-10 pr-3 py-2 bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg text-[14px] focus:outline-none focus:border-slate-400"
           />
         </div>
 
@@ -153,7 +153,7 @@ export const DispatchDashboard: React.FC = () => {
           <button
             onClick={() => setFilterType('READY')}
             className={`px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all ${
-              filterType === 'READY' ? 'bg-[#1E293B] text-white' : 'bg-slate-100 text-[#475569] hover:bg-slate-200'
+              filterType === 'READY' ? 'bg-[#3B2B25] text-white' : 'bg-[#E6E3DD] text-[#706862] hover:bg-slate-200'
             }`}
           >
             Ready for Pickup ({readyCount})
@@ -169,7 +169,7 @@ export const DispatchDashboard: React.FC = () => {
           <button
             onClick={() => setFilterType('DELIVERED')}
             className={`px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all ${
-              filterType === 'DELIVERED' ? 'bg-[#1E293B] text-white' : 'bg-[#F8FAFC] text-emerald-800 hover:bg-emerald-100'
+              filterType === 'DELIVERED' ? 'bg-[#3B2B25] text-white' : 'bg-[#F0EFEB] text-emerald-800 hover:bg-emerald-100'
             }`}
           >
             Delivered Archive ({deliveredCount})
@@ -177,7 +177,7 @@ export const DispatchDashboard: React.FC = () => {
           <button
             onClick={() => setFilterType('ALL')}
             className={`px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all ${
-              filterType === 'ALL' ? 'bg-[#0F172A] text-white' : 'bg-slate-100 text-[#475569] hover:bg-slate-200'
+              filterType === 'ALL' ? 'bg-[#2B211E] text-white' : 'bg-[#E6E3DD] text-[#706862] hover:bg-slate-200'
             }`}
           >
             All Orders
@@ -186,11 +186,11 @@ export const DispatchDashboard: React.FC = () => {
       </div>
 
       {/* Orders Table */}
-      <div className="bg-white rounded-[10px] border border-[#E2E8F0] shadow-xs overflow-hidden">
+      <div className="bg-white rounded-[10px] border border-[#D7D1C9] shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-[13px] table-auto">
             <thead>
-              <tr className="bg-[#0F172A] text-white text-[11px] uppercase tracking-wider">
+              <tr className="bg-[#2B211E] text-white text-[11px] uppercase tracking-wider">
                 <th className="py-2.5 px-2 font-bold">Priority</th>
                 <th className="py-2.5 px-2 font-bold">Bill &amp; Token</th>
                 <th className="py-2.5 px-2 font-bold">Customer</th>
@@ -204,7 +204,7 @@ export const DispatchDashboard: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {sortedOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-[#475569] font-semibold">
+                  <td colSpan={8} className="py-8 text-center text-[#706862] font-semibold">
                     No orders found matching the filter.
                   </td>
                 </tr>
@@ -218,8 +218,8 @@ export const DispatchDashboard: React.FC = () => {
                   return (
                     <tr
                       key={ord.id}
-                      className={`hover:bg-[#F8FAFC] transition-colors ${
-                        isExpress ? 'bg-[#F8FAFC]/20' : ''
+                      className={`hover:bg-[#F0EFEB] transition-colors ${
+                        isExpress ? 'bg-[#F0EFEB]/20' : ''
                       }`}
                     >
                       {/* Priority */}
@@ -229,10 +229,10 @@ export const DispatchDashboard: React.FC = () => {
                             ? 'bg-purple-100 text-purple-900 border border-purple-300'
                             : isUrgent
                             ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                            : 'bg-slate-100 text-[#0F172A]'
+                            : 'bg-[#E6E3DD] text-[#2B211E]'
                         }`}>
                           {isExpress && <Flame className="w-3 h-3 text-purple-700 fill-purple-700" />}
-                          {isUrgent && <Clock className="w-3 h-3 text-[#1E293B]" />}
+                          {isUrgent && <Clock className="w-3 h-3 text-[#3B2B25]" />}
                           {ord.billing.priority}
                         </span>
                       </td>
@@ -240,22 +240,22 @@ export const DispatchDashboard: React.FC = () => {
                       {/* Bill & Token */}
                       <td className="py-2.5 px-2 whitespace-nowrap">
                         <div className="flex items-center gap-1 flex-wrap">
-                          <span className="font-mono font-black text-[#0F172A]">{ord.id}</span>
+                          <span className="font-mono font-black text-[#2B211E]">{ord.id}</span>
                           <OrderTypeBadge type={ord.cuttingOrderType} showUnclassified size="sm" />
                         </div>
-                        <span className="text-[11px] text-[#475569] font-medium block mt-0.5">{ord.serialNumber}</span>
+                        <span className="text-[11px] text-[#706862] font-medium block mt-0.5">{ord.serialNumber}</span>
                       </td>
 
                       {/* Customer */}
                       <td className="py-2.5 px-2 max-w-[140px]">
-                        <strong className="text-[#0F172A] block truncate">{ord.customer.customerName}</strong>
-                        <span className="text-[11px] text-[#475569] whitespace-nowrap">+91 {ord.customer.primaryPhone}</span>
+                        <strong className="text-[#2B211E] block truncate">{ord.customer.customerName}</strong>
+                        <span className="text-[11px] text-[#706862] whitespace-nowrap">+91 {ord.customer.primaryPhone}</span>
                       </td>
 
                       {/* Garments */}
                       <td className="py-2.5 px-2 max-w-[150px]">
-                        <div className="font-bold text-[#0F172A]">{ord.garmentSpecs.length} Pieces</div>
-                        <div className="text-[11px] text-[#475569] truncate">
+                        <div className="font-bold text-[#2B211E]">{ord.garmentSpecs.length} Pieces</div>
+                        <div className="text-[11px] text-[#706862] truncate">
                           {ord.garmentSpecs.map(g => g.title).join(', ')}
                         </div>
                       </td>
@@ -268,7 +268,7 @@ export const DispatchDashboard: React.FC = () => {
                       {/* Balance */}
                       <td className="py-2.5 px-2 whitespace-nowrap">
                         {balance === 0 ? (
-                          <span className="text-[#1E293B] font-bold flex items-center gap-1 text-[12px]">
+                          <span className="text-[#3B2B25] font-bold flex items-center gap-1 text-[12px]">
                             <CheckCheck className="w-4 h-4" /> Paid
                           </span>
                         ) : (
@@ -276,7 +276,7 @@ export const DispatchDashboard: React.FC = () => {
                             <span className="text-red-700 font-extrabold text-[13px]">
                               ₹{balance.toLocaleString('en-IN')}
                             </span>
-                            <span className="text-[11px] text-[#475569]">Due</span>
+                            <span className="text-[11px] text-[#706862]">Due</span>
                           </div>
                         )}
                       </td>
@@ -285,7 +285,7 @@ export const DispatchDashboard: React.FC = () => {
                       <td className="py-2.5 px-2 text-center whitespace-nowrap">
                         {isDelivered ? (
                           <span className="inline-flex items-center gap-1 bg-emerald-100 text-emerald-900 px-2 py-1 rounded-[8px] text-[11px] font-black uppercase">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#1E293B]" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#3B2B25]" />
                             DELIVERED
                           </span>
                         ) : (
@@ -303,19 +303,19 @@ export const DispatchDashboard: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleOpenHandover(ord)}
-                              className="px-2.5 py-1.5 rounded-lg bg-[#1E293B] hover:bg-emerald-800 text-white font-black text-[12px] flex items-center gap-1 shadow-xs cursor-pointer"
+                              className="px-2.5 py-1.5 rounded-lg bg-[#3B2B25] hover:bg-emerald-800 text-white font-black text-[12px] flex items-center gap-1 shadow-xs cursor-pointer"
                             >
                               <Package className="w-3.5 h-3.5" />
                               <span>Handover</span>
                             </button>
                           ) : (
-                            <span className="text-[11px] text-[#475569] italic">Delivered</span>
+                            <span className="text-[11px] text-[#706862] italic">Delivered</span>
                           )}
 
                           <button
                             type="button"
                             onClick={() => handleSendWhatsApp(ord)}
-                            className="p-1.5 text-[#1E293B] hover:bg-[#F8FAFC] rounded-lg cursor-pointer"
+                            className="p-1.5 text-[#3B2B25] hover:bg-[#F0EFEB] rounded-lg cursor-pointer"
                             title="Send WhatsApp Ready Notification"
                           >
                             <MessageSquare className="w-4 h-4" />
@@ -324,7 +324,7 @@ export const DispatchDashboard: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setSelectedDetailOrder(ord)}
-                            className="p-1.5 text-[#475569] hover:text-[#0F172A] hover:bg-slate-100 rounded-lg cursor-pointer"
+                            className="p-1.5 text-[#706862] hover:text-[#2B211E] hover:bg-[#E6E3DD] rounded-lg cursor-pointer"
                             title="View Full Order Details"
                           >
                             <Eye className="w-4 h-4" />

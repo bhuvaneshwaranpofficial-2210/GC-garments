@@ -166,7 +166,7 @@ export const EditorialManagerPanel: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-black text-[#292625]">Editorial Story Manager</h2>
+          <h2 className="text-2xl font-black text-[#282321]">Editorial Story Manager</h2>
           <p className="text-xs text-[#6E6A66]">
             Author full-width, split, asymmetric, and collection-linked editorial stories without code changes.
           </p>
@@ -176,7 +176,7 @@ export const EditorialManagerPanel: React.FC = () => {
             type="button"
             onClick={() => setPreviewMode('DESKTOP')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
-              previewMode === 'DESKTOP' ? 'bg-[#571B2A] text-white' : 'bg-white border border-[#E6DFD3]'
+              previewMode === 'DESKTOP' ? 'bg-[#B84F35] text-white' : 'bg-white border border-[#D7D1C9]'
             }`}
           >
             <Monitor className="w-3.5 h-3.5" /> Desktop Preview
@@ -185,7 +185,7 @@ export const EditorialManagerPanel: React.FC = () => {
             type="button"
             onClick={() => setPreviewMode('MOBILE')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1 cursor-pointer ${
-              previewMode === 'MOBILE' ? 'bg-[#571B2A] text-white' : 'bg-white border border-[#E6DFD3]'
+              previewMode === 'MOBILE' ? 'bg-[#B84F35] text-white' : 'bg-white border border-[#D7D1C9]'
             }`}
           >
             <Smartphone className="w-3.5 h-3.5" /> Mobile Preview
@@ -204,8 +204,8 @@ export const EditorialManagerPanel: React.FC = () => {
 
       {/* Editor + Live Preview */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
-        <form onSubmit={handleSave} className="xl:col-span-7 bg-white border border-[#E6DFD3] rounded-[8px] p-5 space-y-3">
-          <h3 className="text-sm font-black uppercase text-[#571B2A]">
+        <form onSubmit={handleSave} className="xl:col-span-7 bg-white border border-[#D7D1C9] rounded-[8px] p-5 space-y-3">
+          <h3 className="text-sm font-black uppercase text-[#B84F35]">
             {editing ? `Editing: ${editing.heading || editing.internalTitle}` : 'Create Editorial Story'}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -215,7 +215,7 @@ export const EditorialManagerPanel: React.FC = () => {
                 value={form.heading}
                 onChange={(e) => setForm({ ...form, heading: e.target.value })}
                 placeholder="The Art of Indian Elegance"
-                className="w-full px-3 py-2 text-xs border border-[#E6DFD3] rounded-lg"
+                className="w-full px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg"
                 required
               />
             </div>
@@ -225,7 +225,7 @@ export const EditorialManagerPanel: React.FC = () => {
                 value={form.subtitle}
                 onChange={(e) => setForm({ ...form, subtitle: e.target.value })}
                 placeholder="Handcrafted Festive Silhouettes"
-                className="w-full px-3 py-2 text-xs border border-[#E6DFD3] rounded-lg"
+                className="w-full px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg"
               />
             </div>
             <div>
@@ -233,7 +233,7 @@ export const EditorialManagerPanel: React.FC = () => {
               <select
                 value={form.layoutType}
                 onChange={(e) => setForm({ ...form, layoutType: e.target.value })}
-                className="w-full px-3 py-2 text-xs border border-[#E6DFD3] rounded-lg bg-white"
+                className="w-full px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg bg-white"
               >
                 <option value="FULL_WIDTH">Layout A — Full-Width Editorial</option>
                 <option value="SPLIT">Layout B — Split Editorial</option>
@@ -246,7 +246,7 @@ export const EditorialManagerPanel: React.FC = () => {
               <select
                 value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value })}
-                className="w-full px-3 py-2 text-xs border border-[#E6DFD3] rounded-lg bg-white"
+                className="w-full px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg bg-white"
               >
                 <option value="DRAFT">DRAFT</option>
                 <option value="PUBLISHED">PUBLISHED</option>
@@ -259,7 +259,7 @@ export const EditorialManagerPanel: React.FC = () => {
               <input
                 value={form.ctaText}
                 onChange={(e) => setForm({ ...form, ctaText: e.target.value })}
-                className="w-full px-3 py-2 text-xs border border-[#E6DFD3] rounded-lg"
+                className="w-full px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg"
               />
             </div>
             <div>
@@ -268,7 +268,7 @@ export const EditorialManagerPanel: React.FC = () => {
                 value={form.ctaLink}
                 onChange={(e) => setForm({ ...form, ctaLink: e.target.value })}
                 placeholder="/collections/festive-edit"
-                className="w-full px-3 py-2 text-xs border border-[#E6DFD3] rounded-lg"
+                className="w-full px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg"
               />
             </div>
           </div>
@@ -279,7 +279,7 @@ export const EditorialManagerPanel: React.FC = () => {
               rows={2}
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="w-full px-3 py-2 text-xs border border-[#E6DFD3] rounded-lg"
+              className="w-full px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg"
             />
           </div>
 
@@ -287,7 +287,7 @@ export const EditorialManagerPanel: React.FC = () => {
             <button
               type="button"
               onClick={() => setPickerTarget('main')}
-              className="px-3 py-2 rounded-lg bg-[#F8F5EF] border border-[#E6DFD3] hover:border-[#571B2A] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-2 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9] hover:border-[#B84F35] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <ImageIcon className="w-3.5 h-3.5" />
               <span>{form.mainImage ? 'Change Main Image' : 'Select Main Image'}</span>
@@ -295,7 +295,7 @@ export const EditorialManagerPanel: React.FC = () => {
             <button
               type="button"
               onClick={() => setPickerTarget('supporting')}
-              className="px-3 py-2 rounded-lg bg-[#F8F5EF] border border-[#E6DFD3] hover:border-[#571B2A] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-2 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9] hover:border-[#B84F35] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add Supporting Image ({form.supportingImages.length})</span>
@@ -312,32 +312,32 @@ export const EditorialManagerPanel: React.FC = () => {
 
           <div className="flex justify-end gap-2 pt-2">
             {editing && (
-              <button type="button" onClick={resetForm} className="px-4 py-2 rounded-lg border border-[#E6DFD3] text-xs font-bold cursor-pointer">
+              <button type="button" onClick={resetForm} className="px-4 py-2 rounded-lg border border-[#D7D1C9] text-xs font-bold cursor-pointer">
                 Cancel
               </button>
             )}
-            <button type="submit" className="px-5 py-2 rounded-lg bg-[#571B2A] hover:bg-[#3E111E] text-white text-xs font-bold cursor-pointer">
+            <button type="submit" className="px-5 py-2 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-bold cursor-pointer">
               {editing ? 'Update Story' : 'Save Story'}
             </button>
           </div>
         </form>
 
         {/* Live Preview */}
-        <div className="xl:col-span-5 bg-white border border-[#E6DFD3] rounded-[8px] p-5 flex flex-col items-center justify-center">
+        <div className="xl:col-span-5 bg-white border border-[#D7D1C9] rounded-[8px] p-5 flex flex-col items-center justify-center">
           <p className="text-[10px] font-bold uppercase tracking-wider text-[#6E6A66] mb-3">
             {previewMode} Preview ({form.layoutType})
           </p>
-          <div className={`border border-[#DED5CA] bg-[#F8F5EF] overflow-hidden ${previewMode === 'MOBILE' ? 'w-64' : 'w-full'}`}>
+          <div className={`border border-[#D7D1C9] bg-[#F0EFEB] overflow-hidden ${previewMode === 'MOBILE' ? 'w-64' : 'w-full'}`}>
             {form.mainImage ? (
               <img src={form.mainImage} alt={form.altText || form.heading} className="w-full h-44 object-cover" />
             ) : (
-              <div className="w-full h-44 flex items-center justify-center text-xs text-[#625C57]">Select Main Image</div>
+              <div className="w-full h-44 flex items-center justify-center text-xs text-[#706862]">Select Main Image</div>
             )}
             <div className="p-4 space-y-1.5">
-              <p className="text-[10px] uppercase tracking-[0.2em] text-[#571B2A] font-semibold">{form.subtitle || 'GCG Editorial'}</p>
-              <h4 className="font-luxury-serif text-xl text-[#292625]">{form.heading || 'Editorial Heading'}</h4>
-              <p className="text-xs text-[#625C57] line-clamp-2">{form.description || 'Story narrative appears here.'}</p>
-              <span className="inline-block mt-2 px-3 py-1 bg-[#571B2A] text-white text-[10px] font-semibold uppercase tracking-wider">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[#B84F35] font-semibold">{form.subtitle || 'GCG Editorial'}</p>
+              <h4 className="font-luxury-serif text-xl text-[#282321]">{form.heading || 'Editorial Heading'}</h4>
+              <p className="text-xs text-[#706862] line-clamp-2">{form.description || 'Story narrative appears here.'}</p>
+              <span className="inline-block mt-2 px-3 py-1 bg-[#B84F35] text-white text-[10px] font-semibold uppercase tracking-wider">
                 {form.ctaText || 'Explore'}
               </span>
             </div>
@@ -348,7 +348,7 @@ export const EditorialManagerPanel: React.FC = () => {
       {/* Saved Stories */}
       <div className="space-y-2.5">
         {editorials.map((ed, idx) => (
-          <div key={ed.id} className="bg-white border border-[#E6DFD3] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
+          <div key={ed.id} className="bg-white border border-[#D7D1C9] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="font-black text-sm">{ed.heading || ed.internalTitle}</p>
               <p className="text-[11px] text-[#6E6A66]">
@@ -356,9 +356,9 @@ export const EditorialManagerPanel: React.FC = () => {
               </p>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              <button type="button" onClick={() => moveStory(idx, -1)} className="p-1.5 border border-[#E6DFD3] rounded cursor-pointer"><ArrowUp className="w-3.5 h-3.5" /></button>
-              <button type="button" onClick={() => moveStory(idx, 1)} className="p-1.5 border border-[#E6DFD3] rounded cursor-pointer"><ArrowDown className="w-3.5 h-3.5" /></button>
-              <button type="button" onClick={() => startEdit(ed)} className="px-2.5 py-1.5 rounded bg-[#292625] text-white text-[11px] font-bold cursor-pointer">Edit</button>
+              <button type="button" onClick={() => moveStory(idx, -1)} className="p-1.5 border border-[#D7D1C9] rounded cursor-pointer"><ArrowUp className="w-3.5 h-3.5" /></button>
+              <button type="button" onClick={() => moveStory(idx, 1)} className="p-1.5 border border-[#D7D1C9] rounded cursor-pointer"><ArrowDown className="w-3.5 h-3.5" /></button>
+              <button type="button" onClick={() => startEdit(ed)} className="px-2.5 py-1.5 rounded bg-[#282321] text-white text-[11px] font-bold cursor-pointer">Edit</button>
               {ed.status !== 'PUBLISHED' && (
                 <button type="button" onClick={() => quickStatus(ed, 'PUBLISHED')} className="px-2.5 py-1.5 rounded bg-emerald-50 text-emerald-800 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"><CheckCircle2 className="w-3.5 h-3.5" />Publish</button>
               )}

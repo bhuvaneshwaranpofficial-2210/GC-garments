@@ -174,15 +174,15 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
   const costCharges = costSummary?.charges || {};
 
   return (
-    <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-6 shadow-2xs flex flex-col gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+    <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-6 shadow-2xs flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D7D1C9] pb-4">
         <div className="flex items-center gap-2.5">
-          <MessageSquare className="w-5 h-5 text-[#0F172A]" />
+          <MessageSquare className="w-5 h-5 text-[#2B211E]" />
           <div>
-            <h2 className="text-lg font-bold text-[#0F172A]">
+            <h2 className="text-lg font-bold text-[#2B211E]">
               Meta Direct &amp; WhatsApp Business Automation Controls
             </h2>
-            <p className="text-xs text-[#64748B]">
+            <p className="text-xs text-[#706862]">
               Single-provider server outbox (Meta Cloud API {statusData?.metaGraphApiVersion || 'v27.0'} Direct primary, WATI secondary) with consent, inbox &amp; cost tracking
             </p>
           </div>
@@ -203,7 +203,7 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
           <button
             type="button"
             onClick={() => handleTestConnection('meta')}
-            className="px-3 py-2 rounded-[8px] border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-2 rounded-[8px] border border-[#CBD5E1] bg-white hover:bg-[#F0EFEB] text-xs font-semibold text-[#2B211E] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Wifi className="w-3.5 h-3.5" />
             <span>Test Meta</span>
@@ -211,7 +211,7 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
           <button
             type="button"
             onClick={() => handleTestConnection('wati')}
-            className="px-3 py-2 rounded-[8px] border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-2 rounded-[8px] border border-[#CBD5E1] bg-white hover:bg-[#F0EFEB] text-xs font-semibold text-[#2B211E] inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Wifi className="w-3.5 h-3.5" />
             <span>Test WATI</span>
@@ -220,7 +220,7 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
             type="button"
             onClick={loadStatus}
             disabled={loading}
-            className="px-3 py-2 rounded-[8px] bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-3 py-2 rounded-[8px] bg-[#2B211E] hover:bg-[#3B2B25] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -249,9 +249,9 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
 
       {/* Summary Row */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="p-3 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0]">
-          <span className="text-[11px] uppercase font-bold text-[#64748B] block">Active Provider</span>
-          <strong className="text-sm text-[#0F172A] uppercase">
+        <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9]">
+          <span className="text-[11px] uppercase font-bold text-[#706862] block">Active Provider</span>
+          <strong className="text-sm text-[#2B211E] uppercase">
             {statusData?.activeProvider || 'meta'} ({statusData?.metaGraphApiVersion || 'v27.0'})
           </strong>
           <div className="mt-1.5 flex gap-1">
@@ -261,7 +261,7 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
               onClick={() => handleSwitchProvider('meta')}
               className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
                 statusData?.activeProvider === 'meta'
-                  ? 'bg-[#0F172A] text-white'
+                  ? 'bg-[#2B211E] text-white'
                   : 'border border-[#CBD5E1] bg-white text-[#334155]'
               }`}
             >
@@ -273,7 +273,7 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
               onClick={() => handleSwitchProvider('wati')}
               className={`px-2 py-0.5 rounded text-[10px] font-bold cursor-pointer ${
                 statusData?.activeProvider === 'wati'
-                  ? 'bg-[#0F172A] text-white'
+                  ? 'bg-[#2B211E] text-white'
                   : 'border border-[#CBD5E1] bg-white text-[#334155]'
               }`}
             >
@@ -281,37 +281,37 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
             </button>
           </div>
         </div>
-        <div className="p-3 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0]">
-          <span className="text-[11px] uppercase font-bold text-[#64748B] block">Channel &amp; Webhook</span>
-          <strong className="text-sm text-[#0F172A] truncate block">{statusData?.sendingChannel || 'Unconfigured'}</strong>
-          <span className="block text-[11px] text-[#64748B] mt-0.5">
+        <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9]">
+          <span className="text-[11px] uppercase font-bold text-[#706862] block">Channel &amp; Webhook</span>
+          <strong className="text-sm text-[#2B211E] truncate block">{statusData?.sendingChannel || 'Unconfigured'}</strong>
+          <span className="block text-[11px] text-[#706862] mt-0.5">
             {statusData?.webhookAuthMechanism === 'X_HUB_SIGNATURE_256' ? 'Meta HMAC Ready: ' : 'WATI Token Ready: '}
             {statusData?.webhookSecretConfigured ? 'YES' : 'NO'}
           </span>
         </div>
-        <div className="p-3 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0]">
-          <span className="text-[11px] uppercase font-bold text-[#64748B] block">Consent Registry</span>
-          <strong className="text-sm text-[#0F172A]">{statusData?.consentStats?.totalRecords ?? 0} Records</strong>
+        <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9]">
+          <span className="text-[11px] uppercase font-bold text-[#706862] block">Consent Registry</span>
+          <strong className="text-sm text-[#2B211E]">{statusData?.consentStats?.totalRecords ?? 0} Records</strong>
           <span className="block text-[11px] text-rose-700 mt-0.5">
             {statusData?.consentStats?.optedOutCount ?? 0} Opted Out
           </span>
         </div>
-        <div className="p-3 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0]">
-          <span className="text-[11px] uppercase font-bold text-[#64748B] block">Sent / Delivered</span>
+        <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9]">
+          <span className="text-[11px] uppercase font-bold text-[#706862] block">Sent / Delivered</span>
           <strong className="text-sm text-emerald-700">
             {(counts.SENT || 0) + (counts.ACCEPTED || 0)} / {(counts.DELIVERED || 0) + (counts.READ || 0)}
           </strong>
-          <span className="block text-[11px] text-[#64748B] mt-0.5">Read: {counts.READ || 0}</span>
+          <span className="block text-[11px] text-[#706862] mt-0.5">Read: {counts.READ || 0}</span>
         </div>
-        <div className="p-3 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0]">
-          <span className="text-[11px] uppercase font-bold text-[#64748B] block">Failed / Suppressed</span>
+        <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9]">
+          <span className="text-[11px] uppercase font-bold text-[#706862] block">Failed / Suppressed</span>
           <strong className="text-sm text-amber-700">
             {counts.FAILED || 0} / {counts.SUPPRESSED || 0}
           </strong>
-          <span className="block text-[11px] text-[#64748B] mt-0.5">Pending: {counts.QUEUED || 0}</span>
+          <span className="block text-[11px] text-[#706862] mt-0.5">Pending: {counts.QUEUED || 0}</span>
         </div>
-        <div className="p-3 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] flex flex-col justify-between">
-          <span className="text-[11px] uppercase font-bold text-[#64748B] block">Safety Mode</span>
+        <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9] flex flex-col justify-between">
+          <span className="text-[11px] uppercase font-bold text-[#706862] block">Safety Mode</span>
           <button
             type="button"
             disabled={saving}
@@ -328,13 +328,13 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
       </div>
 
       {/* WhatsApp Monthly Usage & Cost Dashboard (Versioned Meta Rate Card) */}
-      <div className="border border-[#E2E8F0] rounded-[8px] p-4 bg-[#F8FAFC]">
+      <div className="border border-[#D7D1C9] rounded-[8px] p-4 bg-[#F0EFEB]">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
-            <h3 className="text-sm font-bold text-[#0F172A]">
+            <h3 className="text-sm font-bold text-[#2B211E]">
               WhatsApp Usage &amp; Estimated Cost ({costSummary?.month || 'Current Month'})
             </h3>
-            <p className="text-[11px] text-[#64748B]">
+            <p className="text-[11px] text-[#706862]">
               Rate Card: {costSummary?.rateCard?.rateCardId || 'META-IN-2026-V1'} • Effective{' '}
               {costSummary?.rateCard?.effectiveFrom
                 ? new Date(costSummary.rateCard.effectiveFrom).toLocaleDateString()
@@ -342,48 +342,48 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
               • Marketing Automation Disabled by Default
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded bg-white border border-[#E2E8F0] text-xs font-bold text-[#0F172A]">
+          <span className="px-2.5 py-1 rounded bg-white border border-[#D7D1C9] text-xs font-bold text-[#2B211E]">
             Est. Total: Rs. {Number(costCharges.estimatedTotalInr || 0).toFixed(2)}
           </span>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 text-xs">
-          <div className="p-2.5 rounded bg-white border border-[#E2E8F0]">
-            <span className="text-[10px] uppercase font-bold text-[#64748B] block">Delivered</span>
-            <strong className="text-sm text-[#0F172A]">{costCounts.totalDelivered ?? 0}</strong>
+          <div className="p-2.5 rounded bg-white border border-[#D7D1C9]">
+            <span className="text-[10px] uppercase font-bold text-[#706862] block">Delivered</span>
+            <strong className="text-sm text-[#2B211E]">{costCounts.totalDelivered ?? 0}</strong>
           </div>
-          <div className="p-2.5 rounded bg-white border border-[#E2E8F0]">
-            <span className="text-[10px] uppercase font-bold text-[#64748B] block">Utility</span>
-            <strong className="text-sm text-[#0F172A]">{costCounts.utilityDelivered ?? 0}</strong>
-            <span className="block text-[10px] text-[#64748B]">Rs. {Number(costCharges.utilityChargeInr || 0).toFixed(2)}</span>
+          <div className="p-2.5 rounded bg-white border border-[#D7D1C9]">
+            <span className="text-[10px] uppercase font-bold text-[#706862] block">Utility</span>
+            <strong className="text-sm text-[#2B211E]">{costCounts.utilityDelivered ?? 0}</strong>
+            <span className="block text-[10px] text-[#706862]">Rs. {Number(costCharges.utilityChargeInr || 0).toFixed(2)}</span>
           </div>
-          <div className="p-2.5 rounded bg-white border border-[#E2E8F0]">
-            <span className="text-[10px] uppercase font-bold text-[#64748B] block">Service (1k Free)</span>
-            <strong className="text-sm text-[#0F172A]">{costCounts.serviceDelivered ?? 0}</strong>
-            <span className="block text-[10px] text-[#64748B]">Rs. {Number(costCharges.serviceChargeInr || 0).toFixed(2)}</span>
+          <div className="p-2.5 rounded bg-white border border-[#D7D1C9]">
+            <span className="text-[10px] uppercase font-bold text-[#706862] block">Service (1k Free)</span>
+            <strong className="text-sm text-[#2B211E]">{costCounts.serviceDelivered ?? 0}</strong>
+            <span className="block text-[10px] text-[#706862]">Rs. {Number(costCharges.serviceChargeInr || 0).toFixed(2)}</span>
           </div>
-          <div className="p-2.5 rounded bg-white border border-[#E2E8F0]">
-            <span className="text-[10px] uppercase font-bold text-[#64748B] block">Marketing (Off)</span>
-            <strong className="text-sm text-[#0F172A]">{costCounts.marketingDelivered ?? 0}</strong>
-            <span className="block text-[10px] text-[#64748B]">Rs. {Number(costCharges.marketingChargeInr || 0).toFixed(2)}</span>
+          <div className="p-2.5 rounded bg-white border border-[#D7D1C9]">
+            <span className="text-[10px] uppercase font-bold text-[#706862] block">Marketing (Off)</span>
+            <strong className="text-sm text-[#2B211E]">{costCounts.marketingDelivered ?? 0}</strong>
+            <span className="block text-[10px] text-[#706862]">Rs. {Number(costCharges.marketingChargeInr || 0).toFixed(2)}</span>
           </div>
-          <div className="p-2.5 rounded bg-white border border-[#E2E8F0]">
-            <span className="text-[10px] uppercase font-bold text-[#64748B] block">Auth</span>
-            <strong className="text-sm text-[#0F172A]">{costCounts.authenticationDelivered ?? 0}</strong>
-            <span className="block text-[10px] text-[#64748B]">Rs. {Number(costCharges.authenticationChargeInr || 0).toFixed(2)}</span>
+          <div className="p-2.5 rounded bg-white border border-[#D7D1C9]">
+            <span className="text-[10px] uppercase font-bold text-[#706862] block">Auth</span>
+            <strong className="text-sm text-[#2B211E]">{costCounts.authenticationDelivered ?? 0}</strong>
+            <span className="block text-[10px] text-[#706862]">Rs. {Number(costCharges.authenticationChargeInr || 0).toFixed(2)}</span>
           </div>
-          <div className="p-2.5 rounded bg-white border border-[#E2E8F0]">
-            <span className="text-[10px] uppercase font-bold text-[#64748B] block">Meta + GST (18%)</span>
+          <div className="p-2.5 rounded bg-white border border-[#D7D1C9]">
+            <span className="text-[10px] uppercase font-bold text-[#706862] block">Meta + GST (18%)</span>
             <strong className="text-sm text-emerald-700">
               Rs. {(Number(costCharges.metaChargesInr || 0) + Number(costCharges.gstTaxInr || 0)).toFixed(2)}
             </strong>
-            <span className="block text-[10px] text-[#64748B]">
+            <span className="block text-[10px] text-[#706862]">
               Meta Rs. {Number(costCharges.metaChargesInr || 0).toFixed(2)}
             </span>
           </div>
-          <div className="p-2.5 rounded bg-white border border-[#E2E8F0]">
-            <span className="text-[10px] uppercase font-bold text-[#64748B] block">BSP / Platform</span>
-            <strong className="text-sm text-[#0F172A]">Rs. {Number(costCharges.bspPlatformChargesInr || 0).toFixed(2)}</strong>
-            <span className="block text-[10px] text-[#64748B]">
+          <div className="p-2.5 rounded bg-white border border-[#D7D1C9]">
+            <span className="text-[10px] uppercase font-bold text-[#706862] block">BSP / Platform</span>
+            <strong className="text-sm text-[#2B211E]">Rs. {Number(costCharges.bspPlatformChargesInr || 0).toFixed(2)}</strong>
+            <span className="block text-[10px] text-[#706862]">
               {statusData?.activeProvider === 'meta' ? 'Meta Direct = Rs. 0' : 'Optional BSP fee'}
             </span>
           </div>
@@ -391,13 +391,13 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
       </div>
 
       {/* Event-Level Switches */}
-      <div className="border border-[#E2E8F0] rounded-[8px] p-4 bg-[#F8FAFC]">
+      <div className="border border-[#D7D1C9] rounded-[8px] p-4 bg-[#F0EFEB]">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-bold text-[#0F172A] flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-[#2563EB]" />
+          <h3 className="text-sm font-bold text-[#2B211E] flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-[#B84F35]" />
             <span>Transactional Event Triggers (Opt-In &amp; Approved Template Gated)</span>
           </h3>
-          <span className="text-xs font-semibold text-[#64748B]">
+          <span className="text-xs font-semibold text-[#706862]">
             Global Switch: {statusData?.automationEnabled ? 'ENABLED' : 'PAUSED BY ENV'}
           </span>
         </div>
@@ -407,7 +407,7 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
             return (
               <label
                 key={evKey}
-                className="flex items-center justify-between gap-2 px-3 py-2 bg-white border border-[#E2E8F0] rounded-[6px] text-xs font-semibold text-[#1E293B] cursor-pointer"
+                className="flex items-center justify-between gap-2 px-3 py-2 bg-white border border-[#D7D1C9] rounded-[6px] text-xs font-semibold text-[#3B2B25] cursor-pointer"
               >
                 <span className="truncate">{evKey.replace(/_/g, ' ')}</span>
                 <input
@@ -428,9 +428,9 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
       </div>
 
       {/* Template Registry & Preview */}
-      <div className="overflow-x-auto border border-[#E2E8F0] rounded-[8px]">
+      <div className="overflow-x-auto border border-[#D7D1C9] rounded-[8px]">
         <table className="w-full text-left text-xs">
-          <thead className="bg-[#0F172A] text-white uppercase">
+          <thead className="bg-[#2B211E] text-white uppercase">
             <tr>
               <th className="p-2.5">Event</th>
               <th className="p-2.5">Template Name</th>
@@ -439,12 +439,12 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
               <th className="p-2.5 text-right">Preview</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E2E8F0]">
+          <tbody className="divide-y divide-[#D7D1C9]">
             {templates.map((tpl) => (
-              <tr key={tpl.eventType} className="hover:bg-[#F8FAFC]">
-                <td className="p-2.5 font-semibold text-[#0F172A]">{tpl.eventType}</td>
+              <tr key={tpl.eventType} className="hover:bg-[#F0EFEB]">
+                <td className="p-2.5 font-semibold text-[#2B211E]">{tpl.eventType}</td>
                 <td className="p-2.5 font-mono text-[#334155]">{tpl.templateName}</td>
-                <td className="p-2.5 text-[#475569]">
+                <td className="p-2.5 text-[#706862]">
                   {tpl.category} ({tpl.language})
                 </td>
                 <td className="p-2.5">
@@ -460,7 +460,7 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setPreviewEvent(tpl)}
-                    className="px-2 py-1 rounded border border-[#CBD5E1] text-[#0F172A] hover:bg-slate-100 inline-flex items-center gap-1 cursor-pointer"
+                    className="px-2 py-1 rounded border border-[#CBD5E1] text-[#2B211E] hover:bg-[#E6E3DD] inline-flex items-center gap-1 cursor-pointer"
                   >
                     <Eye className="w-3 h-3" />
                     <span>Preview</span>
@@ -473,13 +473,13 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
       </div>
 
       {previewEvent && (
-        <div className="p-4 rounded-[8px] border border-[#93C5FD] bg-[#EFF6FF] text-xs text-[#0F172A] flex flex-col gap-1.5">
+        <div className="p-4 rounded-[8px] border border-[#93C5FD] bg-[#EFF6FF] text-xs text-[#2B211E] flex flex-col gap-1.5">
           <div className="flex items-center justify-between font-bold">
             <span>Template Preview: {previewEvent.templateName}</span>
             <button
               type="button"
               onClick={() => setPreviewEvent(null)}
-              className="text-[#1D4ED8] underline cursor-pointer"
+              className="text-[#9E3F28] underline cursor-pointer"
             >
               Close
             </button>
@@ -487,7 +487,7 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
           <p className="bg-white p-3 rounded border border-[#DBEAFE] whitespace-pre-line">
             {previewEvent.bodyPreview}
           </p>
-          <span className="text-[#475569]">
+          <span className="text-[#706862]">
             Variables: {previewEvent.parameters.map((p) => `{{${p}}}`).join(', ')}
           </span>
         </div>
@@ -496,10 +496,10 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
       {/* Manual Protected Resend */}
       <form
         onSubmit={handleManualResend}
-        className="p-4 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-end"
+        className="p-4 rounded-[8px] border border-[#D7D1C9] bg-[#F0EFEB] grid grid-cols-1 sm:grid-cols-5 gap-2.5 items-end"
       >
         <div>
-          <label className="text-[11px] font-bold text-[#475569] block mb-1">Event</label>
+          <label className="text-[11px] font-bold text-[#706862] block mb-1">Event</label>
           <select
             value={manualForm.eventType}
             onChange={(e) => setManualForm({ ...manualForm, eventType: e.target.value })}
@@ -513,7 +513,7 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
           </select>
         </div>
         <div>
-          <label className="text-[11px] font-bold text-[#475569] block mb-1">Order / Ref ID</label>
+          <label className="text-[11px] font-bold text-[#706862] block mb-1">Order / Ref ID</label>
           <input
             type="text"
             required
@@ -524,7 +524,7 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
           />
         </div>
         <div>
-          <label className="text-[11px] font-bold text-[#475569] block mb-1">Recipient Phone</label>
+          <label className="text-[11px] font-bold text-[#706862] block mb-1">Recipient Phone</label>
           <input
             type="text"
             required
@@ -535,7 +535,7 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
           />
         </div>
         <div>
-          <label className="text-[11px] font-bold text-[#475569] block mb-1">Customer Name</label>
+          <label className="text-[11px] font-bold text-[#706862] block mb-1">Customer Name</label>
           <input
             type="text"
             value={manualForm.customerName}
@@ -545,7 +545,7 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
         </div>
         <button
           type="submit"
-          className="px-3 py-2 rounded-[6px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+          className="px-3 py-2 rounded-[6px] bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
         >
           <Send className="w-3.5 h-3.5" />
           <span>Safe Resend</span>
@@ -553,9 +553,9 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
       </form>
 
       {/* Outbox Delivery History */}
-      <div className="overflow-x-auto border border-[#E2E8F0] rounded-[8px]">
+      <div className="overflow-x-auto border border-[#D7D1C9] rounded-[8px]">
         <table className="w-full text-left text-xs">
-          <thead className="bg-slate-100 text-[#334155] uppercase">
+          <thead className="bg-[#E6E3DD] text-[#334155] uppercase">
             <tr>
               <th className="p-2.5">Notification ID</th>
               <th className="p-2.5">Event / Order</th>
@@ -565,29 +565,29 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
               <th className="p-2.5 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E2E8F0]">
+          <tbody className="divide-y divide-[#D7D1C9]">
             {logs.slice(0, 15).map((log) => (
               <tr key={log.notificationId}>
                 <td className="p-2.5 font-mono">{log.notificationId}</td>
                 <td className="p-2.5">
-                  <strong className="block text-[#0F172A]">{log.eventType}</strong>
-                  <span className="text-[#64748B]">#{log.orderId}</span>
+                  <strong className="block text-[#2B211E]">{log.eventType}</strong>
+                  <span className="text-[#706862]">#{log.orderId}</span>
                 </td>
                 <td className="p-2.5">
                   <span>{log.provider}</span> • <span className="font-mono">{log.recipient}</span>
                 </td>
                 <td className="p-2.5">
-                  <span className="px-2 py-0.5 rounded bg-slate-100 text-[#0F172A] font-bold text-[11px]">
+                  <span className="px-2 py-0.5 rounded bg-[#E6E3DD] text-[#2B211E] font-bold text-[11px]">
                     {log.status} ({log.attempts}x)
                   </span>
                 </td>
-                <td className="p-2.5 text-[#475569] max-w-xs truncate">{log.lastError || '—'}</td>
+                <td className="p-2.5 text-[#706862] max-w-xs truncate">{log.lastError || '—'}</td>
                 <td className="p-2.5 text-right space-x-1.5">
                   {log.status === 'FAILED' && (
                     <button
                       type="button"
                       onClick={() => handleRetryLog(log.notificationId)}
-                      className="px-2 py-1 rounded border border-[#CBD5E1] hover:bg-slate-100 inline-flex items-center gap-1 cursor-pointer"
+                      className="px-2 py-1 rounded border border-[#CBD5E1] hover:bg-[#E6E3DD] inline-flex items-center gap-1 cursor-pointer"
                     >
                       <RotateCcw className="w-3 h-3" />
                       <span>Retry</span>
@@ -597,7 +597,7 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleStatusLookup(log.notificationId)}
-                      className="px-2 py-1 rounded border border-[#CBD5E1] hover:bg-slate-100 cursor-pointer"
+                      className="px-2 py-1 rounded border border-[#CBD5E1] hover:bg-[#E6E3DD] cursor-pointer"
                     >
                       Check Status
                     </button>
@@ -607,7 +607,7 @@ export const ErpWhatsAppSettingsPanel: React.FC = () => {
             ))}
             {logs.length === 0 && (
               <tr>
-                <td colSpan={6} className="p-4 text-center text-[#64748B]">
+                <td colSpan={6} className="p-4 text-center text-[#706862]">
                   No WhatsApp outbox notifications recorded yet.
                 </td>
               </tr>

@@ -185,7 +185,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
                   setOverrideReason('');
                 }
               }}
-              className="px-3.5 py-1.5 rounded-lg bg-[#64748B] text-white font-semibold cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg bg-[#706862] text-white font-semibold cursor-pointer"
             >
               Apply Override
             </button>
@@ -218,7 +218,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
               type="button"
               onClick={() => setTab(t.id as any)}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                tab === t.id ? 'bg-[#64748B] text-white' : 'bg-[#F8F9FA] text-[#111827] border border-[#CDD2D8]'
+                tab === t.id ? 'bg-[#706862] text-white' : 'bg-[#F8F9FA] text-[#111827] border border-[#CDD2D8]'
               }`}
             >
               {t.icon}
@@ -258,7 +258,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
                     key={st.stageId}
                     className={`p-4 rounded-[8px] border ${
                       isActive
-                        ? 'border-[#64748B] bg-[#F8F9FA]'
+                        ? 'border-[#706862] bg-[#F8F9FA]'
                         : isBlocked || isRework
                           ? 'border-red-300 bg-red-50/40'
                           : isDone
@@ -381,7 +381,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
                                 setBranchNoteInput('');
                               }
                             }}
-                            className="px-4 py-1.5 rounded-lg bg-[#64748B] hover:bg-[#56667D] text-white text-xs font-bold cursor-pointer"
+                            className="px-4 py-1.5 rounded-lg bg-[#706862] hover:bg-[#56667D] text-white text-xs font-bold cursor-pointer"
                           >
                             MARK AS COMPLETED
                           </button>

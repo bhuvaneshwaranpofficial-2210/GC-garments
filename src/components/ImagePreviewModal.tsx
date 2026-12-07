@@ -36,11 +36,11 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({ image, onC
       onClick={onClose}
     >
       <div
-        className="bg-white w-full max-w-4xl max-h-[94vh] rounded-[8px] shadow-2xl border border-[#E2E8F0] overflow-hidden flex flex-col"
+        className="bg-white w-full max-w-4xl max-h-[94vh] rounded-[8px] shadow-2xl border border-[#D7D1C9] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-4 sm:px-5 py-3 bg-[#1E293B] text-white flex flex-wrap items-center justify-between gap-2">
+        <div className="px-4 sm:px-5 py-3 bg-[#3B2B25] text-white flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-sm sm:text-base font-black truncate">
@@ -98,7 +98,7 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({ image, onC
             <button
               type="button"
               onClick={onClose}
-              className="h-8 px-3 rounded-lg bg-white text-[#1E293B] hover:bg-slate-100 text-xs font-black flex items-center gap-1 cursor-pointer ml-1"
+              className="h-8 px-3 rounded-lg bg-white text-[#3B2B25] hover:bg-[#E6E3DD] text-xs font-black flex items-center gap-1 cursor-pointer ml-1"
               aria-label="Close Preview"
             >
               <X className="w-4 h-4" />
@@ -108,7 +108,7 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({ image, onC
         </div>
 
         {/* Image Viewport */}
-        <div className="flex-1 bg-slate-900/95 overflow-auto flex items-center justify-center p-4 min-h-[300px]">
+        <div className="flex-1 bg-[#2B211E]/95 overflow-auto flex items-center justify-center p-4 min-h-[300px]">
           {hasError ? (
             <div className="text-center text-slate-300 space-y-2 py-12">
               <ImageOff className="w-10 h-10 mx-auto text-slate-400" />
@@ -132,8 +132,8 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({ image, onC
 
         {/* Footer Notes */}
         {image.notes && (
-          <div className="px-4 sm:px-5 py-2.5 bg-[#F8FAFC] border-t border-[#E2E8F0] text-xs font-semibold text-[#0F172A]">
-            <span className="font-black text-[#1E293B] uppercase mr-2">Design Notes:</span>
+          <div className="px-4 sm:px-5 py-2.5 bg-[#F0EFEB] border-t border-[#D7D1C9] text-xs font-semibold text-[#2B211E]">
+            <span className="font-black text-[#3B2B25] uppercase mr-2">Design Notes:</span>
             {image.notes}
           </div>
         )}

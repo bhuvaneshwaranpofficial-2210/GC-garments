@@ -141,7 +141,7 @@ export const CustomerDetailPage: React.FC<CustomerDetailPageProps> = ({
       {toast && <ToastNotification type={toast.type} text={toast.text} onDismiss={() => setToast(null)} />}
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-[#E2E8F0] pb-3">
+      <div className="flex flex-wrap gap-2 border-b border-[#D7D1C9] pb-3">
         {(
           [
             { id: 'OVERVIEW', label: 'Overview', icon: <User className="w-3.5 h-3.5" /> },
@@ -158,7 +158,7 @@ export const CustomerDetailPage: React.FC<CustomerDetailPageProps> = ({
             type="button"
             onClick={() => setActiveTab(t.id)}
             className={`h-9 px-3.5 rounded-[8px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-              activeTab === t.id ? 'bg-[#2563EB] text-white' : 'bg-white border border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC]'
+              activeTab === t.id ? 'bg-[#B84F35] text-white' : 'bg-white border border-[#D7D1C9] text-[#2B211E] hover:bg-[#F0EFEB]'
             }`}
           >
             {t.icon}
@@ -169,40 +169,40 @@ export const CustomerDetailPage: React.FC<CustomerDetailPageProps> = ({
 
       {activeTab === 'OVERVIEW' && (
         editing ? (
-          <form onSubmit={handleSave} className="bg-white border border-[#E2E8F0] rounded-[10px] p-6 space-y-4 max-w-2xl shadow-2xs">
+          <form onSubmit={handleSave} className="bg-white border border-[#D7D1C9] rounded-[10px] p-6 space-y-4 max-w-2xl shadow-2xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div>
-                <label className="block font-semibold uppercase text-[#64748B] mb-1">Customer Name</label>
+                <label className="block font-semibold uppercase text-[#706862] mb-1">Customer Name</label>
                 <input
                   value={editForm.name}
                   onChange={(e) => setEditForm({ ...editForm, name: e.target.value })}
-                  className="w-full h-10 px-3 border border-[#E2E8F0] rounded-[8px]"
+                  className="w-full h-10 px-3 border border-[#D7D1C9] rounded-[8px]"
                   required
                 />
               </div>
               <div>
-                <label className="block font-semibold uppercase text-[#64748B] mb-1">Primary Phone</label>
+                <label className="block font-semibold uppercase text-[#706862] mb-1">Primary Phone</label>
                 <input
                   value={editForm.primaryPhone}
                   onChange={(e) => setEditForm({ ...editForm, primaryPhone: e.target.value })}
-                  className="w-full h-10 px-3 border border-[#E2E8F0] rounded-[8px]"
+                  className="w-full h-10 px-3 border border-[#D7D1C9] rounded-[8px]"
                   required
                 />
               </div>
               <div>
-                <label className="block font-semibold uppercase text-[#64748B] mb-1">Email</label>
+                <label className="block font-semibold uppercase text-[#706862] mb-1">Email</label>
                 <input
                   value={editForm.email}
                   onChange={(e) => setEditForm({ ...editForm, email: e.target.value })}
-                  className="w-full h-10 px-3 border border-[#E2E8F0] rounded-[8px]"
+                  className="w-full h-10 px-3 border border-[#D7D1C9] rounded-[8px]"
                 />
               </div>
               <div>
-                <label className="block font-semibold uppercase text-[#64748B] mb-1">Address</label>
+                <label className="block font-semibold uppercase text-[#706862] mb-1">Address</label>
                 <input
                   value={editForm.address}
                   onChange={(e) => setEditForm({ ...editForm, address: e.target.value })}
-                  className="w-full h-10 px-3 border border-[#E2E8F0] rounded-[8px]"
+                  className="w-full h-10 px-3 border border-[#D7D1C9] rounded-[8px]"
                 />
               </div>
             </div>
@@ -213,8 +213,8 @@ export const CustomerDetailPage: React.FC<CustomerDetailPageProps> = ({
           </form>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-            <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5 space-y-2 shadow-2xs">
-              <h3 className="text-sm font-bold text-[#0F172A]">Personal Details</h3>
+            <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-5 space-y-2 shadow-2xs">
+              <h3 className="text-sm font-bold text-[#2B211E]">Personal Details</h3>
               <p><strong>Customer ID:</strong> {customer.customerId}</p>
               <p><strong>Name:</strong> {customer.name || customer.customerName}</p>
               <p><strong>Primary Phone:</strong> {customer.primaryPhone || '—'}</p>
@@ -222,8 +222,8 @@ export const CustomerDetailPage: React.FC<CustomerDetailPageProps> = ({
               <p><strong>Father / Husband:</strong> {customer.relationName || '—'}</p>
               <p><strong>Address:</strong> {customer.address || '—'}</p>
             </div>
-            <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5 space-y-2 shadow-2xs">
-              <h3 className="text-sm font-bold text-[#0F172A]">Order &amp; Balance Summary</h3>
+            <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-5 space-y-2 shadow-2xs">
+              <h3 className="text-sm font-bold text-[#2B211E]">Order &amp; Balance Summary</h3>
               <p><strong>Total Orders:</strong> {orders.length}</p>
               <p><strong>Measurement Unit:</strong> {customer.measurementUnit || 'INCHES'}</p>
               <p><strong>Notes:</strong> {customer.notes || '—'}</p>
@@ -233,39 +233,39 @@ export const CustomerDetailPage: React.FC<CustomerDetailPageProps> = ({
       )}
 
       {activeTab === 'PHONES' && (
-        <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5 space-y-2 text-xs shadow-2xs">
-          {phones.length === 0 ? <p className="text-[#64748B]">Only primary phone {customer.primaryPhone} recorded.</p> : phones.map((p: any, i: number) => (
-            <div key={i} className="py-2 border-b border-[#E2E8F0] last:border-b-0 flex justify-between">
-              <span className="font-semibold text-[#0F172A]">{p.phone}</span>
-              <span className="text-[#64748B]">{p.label || (p.isPrimary ? 'Primary' : 'Secondary')}</span>
+        <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-5 space-y-2 text-xs shadow-2xs">
+          {phones.length === 0 ? <p className="text-[#706862]">Only primary phone {customer.primaryPhone} recorded.</p> : phones.map((p: any, i: number) => (
+            <div key={i} className="py-2 border-b border-[#D7D1C9] last:border-b-0 flex justify-between">
+              <span className="font-semibold text-[#2B211E]">{p.phone}</span>
+              <span className="text-[#706862]">{p.label || (p.isPrimary ? 'Primary' : 'Secondary')}</span>
             </div>
           ))}
         </div>
       )}
 
       {activeTab === 'ADDRESSES' && (
-        <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5 space-y-2 text-xs shadow-2xs">
-          {addresses.length === 0 ? <p className="text-[#64748B]">{customer.address || 'No additional addresses recorded.'}</p> : addresses.map((a: any, i: number) => (
-            <div key={i} className="py-2 border-b border-[#E2E8F0] last:border-b-0">
-              <p className="font-semibold text-[#0F172A]">{a.label || 'Address'}</p>
-              <p className="text-[#64748B]">{a.addressLine || a.fullAddress}</p>
+        <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-5 space-y-2 text-xs shadow-2xs">
+          {addresses.length === 0 ? <p className="text-[#706862]">{customer.address || 'No additional addresses recorded.'}</p> : addresses.map((a: any, i: number) => (
+            <div key={i} className="py-2 border-b border-[#D7D1C9] last:border-b-0">
+              <p className="font-semibold text-[#2B211E]">{a.label || 'Address'}</p>
+              <p className="text-[#706862]">{a.addressLine || a.fullAddress}</p>
             </div>
           ))}
         </div>
       )}
 
       {activeTab === 'MEASUREMENTS' && (
-        <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5 text-xs shadow-2xs">
-          <pre className="whitespace-pre-wrap text-[#0F172A] font-sans">
+        <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-5 text-xs shadow-2xs">
+          <pre className="whitespace-pre-wrap text-[#2B211E] font-sans">
             {JSON.stringify(customer.measurements || customer.masterMeasurements || {}, null, 2)}
           </pre>
         </div>
       )}
 
       {activeTab === 'ORDERS' && (
-        <div className="bg-white border border-[#E2E8F0] rounded-[10px] overflow-hidden shadow-2xs">
+        <div className="bg-white border border-[#D7D1C9] rounded-[10px] overflow-hidden shadow-2xs">
           <table className="w-full text-left text-xs">
-            <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase">
+            <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9] text-[#706862] uppercase">
               <tr>
                 <th className="p-3">Order #</th>
                 <th className="p-3">Due Date</th>
@@ -276,43 +276,43 @@ export const CustomerDetailPage: React.FC<CustomerDetailPageProps> = ({
             </thead>
             <tbody>
               {orders.map((o: any) => (
-                <tr key={o.orderId} className="border-b border-[#E2E8F0] last:border-b-0">
-                  <td className="p-3 font-bold text-[#0F172A]">{o.orderNumber || o.orderId}</td>
+                <tr key={o.orderId} className="border-b border-[#D7D1C9] last:border-b-0">
+                  <td className="p-3 font-bold text-[#2B211E]">{o.orderNumber || o.orderId}</td>
                   <td className="p-3">{o.dueDate ? new Date(o.dueDate).toLocaleDateString('en-IN') : '—'}</td>
-                  <td className="p-3 font-bold text-[#0F172A]">₹{Number(o.grandTotal || o.totalAmount || 0).toLocaleString('en-IN')}</td>
+                  <td className="p-3 font-bold text-[#2B211E]">₹{Number(o.grandTotal || o.totalAmount || 0).toLocaleString('en-IN')}</td>
                   <td className="p-3"><StatusBadge status={o.status || 'NEW'} domain="order" /></td>
                   <td className="p-3">
                     {onOpenOrder && (
-                      <button type="button" onClick={() => onOpenOrder(o.orderId)} className="text-[#2563EB] font-bold hover:underline cursor-pointer">
+                      <button type="button" onClick={() => onOpenOrder(o.orderId)} className="text-[#B84F35] font-bold hover:underline cursor-pointer">
                         Inspect
                       </button>
                     )}
                   </td>
                 </tr>
               ))}
-              {orders.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-[#64748B]">No walk-in orders yet.</td></tr>}
+              {orders.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-[#706862]">No walk-in orders yet.</td></tr>}
             </tbody>
           </table>
         </div>
       )}
 
       {activeTab === 'PAYMENTS' && (
-        <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5 space-y-2 text-xs shadow-2xs">
-          {payments.length === 0 ? <p className="text-[#64748B]">No payments recorded.</p> : payments.map((p: any, i: number) => (
-            <div key={i} className="py-2 border-b border-[#E2E8F0] last:border-b-0 flex justify-between">
+        <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-5 space-y-2 text-xs shadow-2xs">
+          {payments.length === 0 ? <p className="text-[#706862]">No payments recorded.</p> : payments.map((p: any, i: number) => (
+            <div key={i} className="py-2 border-b border-[#D7D1C9] last:border-b-0 flex justify-between">
               <span>Order {p.orderNumber} · {p.mode || p.paymentMode}</span>
-              <span className="font-bold text-[#0F172A]">₹{Number(p.amount || 0).toLocaleString('en-IN')}</span>
+              <span className="font-bold text-[#2B211E]">₹{Number(p.amount || 0).toLocaleString('en-IN')}</span>
             </div>
           ))}
         </div>
       )}
 
       {activeTab === 'HISTORY' && (
-        <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5 space-y-2 text-xs shadow-2xs">
-          {history.length === 0 ? <p className="text-[#64748B]">No audit history entries.</p> : history.map((h: any, i: number) => (
-            <div key={i} className="py-2 border-b border-[#E2E8F0] last:border-b-0 flex justify-between">
+        <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-5 space-y-2 text-xs shadow-2xs">
+          {history.length === 0 ? <p className="text-[#706862]">No audit history entries.</p> : history.map((h: any, i: number) => (
+            <div key={i} className="py-2 border-b border-[#D7D1C9] last:border-b-0 flex justify-between">
               <span>{h.action || h.note || h.fieldChanged}</span>
-              <span className="text-[#64748B]">{h.createdAt ? new Date(h.createdAt).toLocaleString('en-IN') : ''}</span>
+              <span className="text-[#706862]">{h.createdAt ? new Date(h.createdAt).toLocaleString('en-IN') : ''}</span>
             </div>
           ))}
         </div>

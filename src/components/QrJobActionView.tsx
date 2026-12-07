@@ -80,22 +80,22 @@ export const QrJobActionView: React.FC<QrJobActionViewProps> = ({ orderId, onBac
   const stages: any[] = Array.isArray(workflow?.stages) ? workflow.stages : [];
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] p-4 sm:p-8 flex items-start justify-center">
-      <div className="w-full max-w-2xl bg-white border border-[#E2E8F0] rounded-[12px] shadow-sm p-6 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+    <div className="min-h-screen bg-[#F0EFEB] p-4 sm:p-8 flex items-start justify-center">
+      <div className="w-full max-w-2xl bg-white border border-[#D7D1C9] rounded-[12px] shadow-sm p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D7D1C9] pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-[8px] bg-[#0F172A] text-white flex items-center justify-center">
+            <div className="w-10 h-10 rounded-[8px] bg-[#2B211E] text-white flex items-center justify-center">
               <QrCode className="w-5 h-5" />
             </div>
             <div>
-              <h1 className="text-lg font-black text-[#0F172A]">Workshop QR Job Action</h1>
-              <p className="text-xs text-[#475569]">Order #{orderId} · Explicit confirmation required</p>
+              <h1 className="text-lg font-black text-[#2B211E]">Workshop QR Job Action</h1>
+              <p className="text-xs text-[#706862]">Order #{orderId} · Explicit confirmation required</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onBackToErp}
-            className="px-3.5 py-2 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-slate-100 text-xs font-bold text-[#0F172A] flex items-center gap-1.5 cursor-pointer"
+            className="px-3.5 py-2 rounded-[8px] border border-[#D7D1C9] bg-[#F0EFEB] hover:bg-[#E6E3DD] text-xs font-bold text-[#2B211E] flex items-center gap-1.5 cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to ERP</span>
@@ -103,8 +103,8 @@ export const QrJobActionView: React.FC<QrJobActionViewProps> = ({ orderId, onBac
         </div>
 
         {loading ? (
-          <div className="py-12 flex flex-col items-center gap-2 text-xs font-bold text-[#475569]">
-            <Loader2 className="w-6 h-6 animate-spin text-[#0F172A]" />
+          <div className="py-12 flex flex-col items-center gap-2 text-xs font-bold text-[#706862]">
+            <Loader2 className="w-6 h-6 animate-spin text-[#2B211E]" />
             <span>Loading order milestone...</span>
           </div>
         ) : (
@@ -127,35 +127,35 @@ export const QrJobActionView: React.FC<QrJobActionViewProps> = ({ orderId, onBac
             )}
 
             {orderInfo && (
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] p-4 text-xs">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 bg-[#F0EFEB] border border-[#D7D1C9] rounded-[10px] p-4 text-xs">
                 <div>
-                  <span className="text-[#475569] block">Customer</span>
-                  <strong className="text-[#0F172A]">{orderInfo.customerName || '—'}</strong>
+                  <span className="text-[#706862] block">Customer</span>
+                  <strong className="text-[#2B211E]">{orderInfo.customerName || '—'}</strong>
                 </div>
                 <div>
-                  <span className="text-[#475569] block">Bill / Order No</span>
-                  <strong className="text-[#0F172A]">{orderInfo.billNumber || orderInfo.orderId}</strong>
+                  <span className="text-[#706862] block">Bill / Order No</span>
+                  <strong className="text-[#2B211E]">{orderInfo.billNumber || orderInfo.orderId}</strong>
                 </div>
                 <div>
-                  <span className="text-[#475569] block">Due Date</span>
-                  <strong className="text-[#0F172A]">{orderInfo.dueDate || '—'}</strong>
+                  <span className="text-[#706862] block">Due Date</span>
+                  <strong className="text-[#2B211E]">{orderInfo.dueDate || '—'}</strong>
                 </div>
                 <div>
-                  <span className="text-[#475569] block">Order Status</span>
-                  <strong className="text-[#0F172A]">{orderInfo.status}</strong>
+                  <span className="text-[#706862] block">Order Status</span>
+                  <strong className="text-[#2B211E]">{orderInfo.status}</strong>
                 </div>
                 <div>
-                  <span className="text-[#475569] block">Balance Due</span>
-                  <strong className="text-[#0F172A]">₹{Number(orderInfo.balanceDue || 0).toLocaleString('en-IN')}</strong>
+                  <span className="text-[#706862] block">Balance Due</span>
+                  <strong className="text-[#2B211E]">₹{Number(orderInfo.balanceDue || 0).toLocaleString('en-IN')}</strong>
                 </div>
               </div>
             )}
 
             {nextStage ? (
-              <div className="border border-[#E2E8F0] rounded-[10px] p-4 space-y-3 bg-white">
+              <div className="border border-[#D7D1C9] rounded-[10px] p-4 space-y-3 bg-white">
                 <div className="flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-[#0F172A]" />
-                  <h2 className="text-sm font-black text-[#0F172A]">
+                  <Layers className="w-4 h-4 text-[#2B211E]" />
+                  <h2 className="text-sm font-black text-[#2B211E]">
                     Next Permitted Milestone: {nextStage.label || nextStage.name || nextStage.id}
                   </h2>
                 </div>
@@ -164,13 +164,13 @@ export const QrJobActionView: React.FC<QrJobActionViewProps> = ({ orderId, onBac
                   value={noteInput}
                   onChange={(e) => setNoteInput(e.target.value)}
                   placeholder="Optional workshop handoff note..."
-                  className="w-full h-10 px-3 rounded-[8px] border border-[#E2E8F0] text-xs font-medium text-[#0F172A]"
+                  className="w-full h-10 px-3 rounded-[8px] border border-[#D7D1C9] text-xs font-medium text-[#2B211E]"
                 />
                 <button
                   type="button"
                   disabled={advancing}
                   onClick={() => void handleConfirmAdvance()}
-                  className="w-full h-11 rounded-[8px] bg-[#0F172A] hover:bg-[#1E293B] disabled:opacity-50 text-white text-sm font-black flex items-center justify-center gap-2 cursor-pointer"
+                  className="w-full h-11 rounded-[8px] bg-[#2B211E] hover:bg-[#3B2B25] disabled:opacity-50 text-white text-sm font-black flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {advancing ? (
                     <Loader2 className="w-4 h-4 animate-spin" />
@@ -191,7 +191,7 @@ export const QrJobActionView: React.FC<QrJobActionViewProps> = ({ orderId, onBac
 
             {stages.length > 0 && (
               <div className="space-y-1.5">
-                <h3 className="text-xs font-black uppercase text-[#475569]">Workflow Checklist</h3>
+                <h3 className="text-xs font-black uppercase text-[#706862]">Workflow Checklist</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {stages.map((st: any) => (
                     <div
@@ -201,7 +201,7 @@ export const QrJobActionView: React.FC<QrJobActionViewProps> = ({ orderId, onBac
                           ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
                           : st.id === nextStage?.id
                           ? 'bg-amber-50 border-amber-300 text-amber-950 font-bold'
-                          : 'bg-[#F8FAFC] border-[#E2E8F0] text-[#475569]'
+                          : 'bg-[#F0EFEB] border-[#D7D1C9] text-[#706862]'
                       }`}
                     >
                       <span>{st.label || st.name || st.id}</span>

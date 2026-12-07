@@ -71,16 +71,16 @@ const KpiDeltaCard: React.FC<{
       ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
       : metric?.sentiment === 'negative'
         ? 'bg-red-50 text-red-800 border-red-200'
-        : 'bg-slate-100 text-slate-700 border-slate-200';
+        : 'bg-[#E6E3DD] text-slate-700 border-[#D7D1C9]';
 
   return (
     <button
       type="button"
       onClick={onClick}
-      className="text-left bg-white hover:bg-[#F8FAFC] rounded-[10px] border border-[#E2E8F0] p-4 transition-colors cursor-pointer flex flex-col justify-between gap-2 min-w-0 overflow-hidden"
+      className="text-left bg-white hover:bg-[#F0EFEB] rounded-[10px] border border-[#D7D1C9] p-4 transition-colors cursor-pointer flex flex-col justify-between gap-2 min-w-0 overflow-hidden"
     >
       <div className="flex flex-wrap items-center justify-between gap-1.5 min-w-0">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-[#64748B] leading-snug">{title}</span>
+        <span className="text-[11px] font-bold uppercase tracking-wider text-[#706862] leading-snug">{title}</span>
         {metric && (
           <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[6px] border text-[11px] font-semibold whitespace-nowrap shrink-0 ${badgeClass}`}>
             {metric.trend === 'up' ? (
@@ -94,8 +94,8 @@ const KpiDeltaCard: React.FC<{
           </span>
         )}
       </div>
-      <div className="text-2xl font-bold text-[#0F172A] tabular-nums">{metric ? fmt(val) : '—'}</div>
-      <div className="text-[11px] text-[#64748B] font-medium leading-snug break-words">
+      <div className="text-2xl font-bold text-[#2B211E] tabular-nums">{metric ? fmt(val) : '—'}</div>
+      <div className="text-[11px] text-[#706862] font-medium leading-snug break-words">
         {metric
           ? `Prev: ${fmt(prev)} · Diff: ${diff > 0 ? '+' : ''}${fmt(diff)}`
           : subtitle || 'Data unavailable'}
@@ -225,18 +225,18 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
               type="button"
               onClick={handleRunPriorityRecalc}
               disabled={automationRunning}
-              className="h-10 px-3.5 rounded-[8px] bg-white hover:bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-10 px-3.5 rounded-[8px] bg-white hover:bg-[#F0EFEB] text-[#2B211E] border border-[#D7D1C9] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Zap className="w-3.5 h-3.5 text-[#2563EB]" />
+              <Zap className="w-3.5 h-3.5 text-[#B84F35]" />
               <span>Run Priority Check</span>
             </button>
             <button
               type="button"
               onClick={handleSendDailySummary}
               disabled={automationRunning}
-              className="h-10 px-3.5 rounded-[8px] bg-white hover:bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              className="h-10 px-3.5 rounded-[8px] bg-white hover:bg-[#F0EFEB] text-[#2B211E] border border-[#D7D1C9] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
             >
-              <Mail className="w-3.5 h-3.5 text-[#2563EB]" />
+              <Mail className="w-3.5 h-3.5 text-[#B84F35]" />
               <span>Dispatch Summary</span>
             </button>
           </div>
@@ -248,7 +248,7 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
               createNewOrder();
               setActiveModule('FRONT_DESK');
             }}
-            className="h-10 px-4 rounded-[8px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
+            className="h-10 px-4 rounded-[8px] bg-[#B84F35] hover:bg-[#9E3F28] text-white text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-2xs"
           >
             <Plus className="w-4 h-4" />
             <span>New Order</span>
@@ -257,11 +257,11 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
       />
 
       {/* Reporting Period Selector & Quick Action Bar */}
-      <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-4 space-y-3">
+      <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 flex-wrap">
-            <Calendar className="w-4 h-4 text-[#1E293B]" />
-            <span className="text-xs font-bold uppercase text-[#475569]">Reporting Period (IST):</span>
+            <Calendar className="w-4 h-4 text-[#3B2B25]" />
+            <span className="text-xs font-bold uppercase text-[#706862]">Reporting Period (IST):</span>
             {PERIOD_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
@@ -269,8 +269,8 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
                 onClick={() => setPeriod(opt.id)}
                 className={`h-9 px-3 rounded-[8px] text-xs font-bold cursor-pointer transition-colors ${
                   period === opt.id
-                    ? 'bg-[#0F172A] text-white'
-                    : 'bg-[#F8FAFC] hover:bg-[#E2E8F0] text-[#0F172A] border border-[#E2E8F0]'
+                    ? 'bg-[#2B211E] text-white'
+                    : 'bg-[#F0EFEB] hover:bg-[#D7D1C9] text-[#2B211E] border border-[#D7D1C9]'
                 }`}
               >
                 {opt.label}
@@ -279,12 +279,12 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
           </div>
 
           <div className="flex items-center gap-2">
-            <Building2 className="w-4 h-4 text-[#475569]" />
+            <Building2 className="w-4 h-4 text-[#706862]" />
             <select
               value={branchId}
               onChange={(e) => setBranchId(e.target.value)}
               aria-label="Filter by Branch"
-              className="h-9 px-3 rounded-[8px] border border-[#E2E8F0] bg-white text-xs font-bold text-[#0F172A]"
+              className="h-9 px-3 rounded-[8px] border border-[#D7D1C9] bg-white text-xs font-bold text-[#2B211E]"
             >
               <option value="ALL">All Permitted Branches</option>
               {(analytics?.allowedBranches || []).map((b: any) => (
@@ -296,36 +296,36 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
             <button
               type="button"
               onClick={() => loadAnalytics()}
-              className="h-9 w-9 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#E2E8F0] flex items-center justify-center cursor-pointer"
+              className="h-9 w-9 rounded-[8px] border border-[#D7D1C9] bg-[#F0EFEB] hover:bg-[#D7D1C9] flex items-center justify-center cursor-pointer"
               title="Refresh BI Analytics"
             >
-              <RefreshCw className={`w-4 h-4 text-[#0F172A] ${loadingBi ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-4 h-4 text-[#2B211E] ${loadingBi ? 'animate-spin' : ''}`} />
             </button>
           </div>
         </div>
 
         {period === 'CUSTOM' && (
-          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#E2E8F0]">
-            <label className="text-xs font-bold text-[#475569]">From:</label>
+          <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[#D7D1C9]">
+            <label className="text-xs font-bold text-[#706862]">From:</label>
             <input
               type="date"
               value={customStart}
               onChange={(e) => setCustomStart(e.target.value)}
-              className="h-9 px-3 rounded-[8px] border border-[#E2E8F0] text-xs"
+              className="h-9 px-3 rounded-[8px] border border-[#D7D1C9] text-xs"
             />
-            <label className="text-xs font-bold text-[#475569]">To:</label>
+            <label className="text-xs font-bold text-[#706862]">To:</label>
             <input
               type="date"
               value={customEnd}
               onChange={(e) => setCustomEnd(e.target.value)}
-              className="h-9 px-3 rounded-[8px] border border-[#E2E8F0] text-xs"
+              className="h-9 px-3 rounded-[8px] border border-[#D7D1C9] text-xs"
             />
           </div>
         )}
 
         {/* Quick Actions */}
-        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E2E8F0]">
-          <span className="text-[11px] font-bold uppercase text-[#475569] mr-1">Quick Actions:</span>
+        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#D7D1C9]">
+          <span className="text-[11px] font-bold uppercase text-[#706862] mr-1">Quick Actions:</span>
           {[
             { label: 'Order Book', icon: BookOpen, action: () => setActiveModule('ORDERS') },
             { label: 'Overdue Orders', icon: AlertTriangle, action: () => setActiveModule('ORDERS') },
@@ -337,7 +337,7 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
               key={qa.label}
               type="button"
               onClick={qa.action}
-              className="h-8 px-3 rounded-[8px] bg-[#F8FAFC] hover:bg-[#1E293B] hover:text-white border border-[#E2E8F0] text-xs font-semibold text-[#0F172A] flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="h-8 px-3 rounded-[8px] bg-[#F0EFEB] hover:bg-[#3B2B25] hover:text-white border border-[#D7D1C9] text-xs font-semibold text-[#2B211E] flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <qa.icon className="w-3.5 h-3.5" />
               <span>{qa.label}</span>
@@ -350,7 +350,7 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
       {kpis && (
         <div className="space-y-4">
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#475569] mb-2.5">Order Metrics</h2>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#706862] mb-2.5">Order Metrics</h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
               <KpiDeltaCard title="Total Orders" metric={kpis.orders.totalOrders} onClick={() => setActiveModule('ORDERS')} />
               <KpiDeltaCard title="New Orders" metric={kpis.orders.newOrders} onClick={() => setActiveModule('ORDERS')} />
@@ -364,7 +364,7 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
           </div>
 
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#475569] mb-2.5">Financial Metrics</h2>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#706862] mb-2.5">Financial Metrics</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               <KpiDeltaCard title="Total Order Value" metric={kpis.financial.totalOrderValue} isCurrency onClick={() => setActiveModule('ACCOUNTS')} />
               <KpiDeltaCard title="Eligible Revenue" metric={kpis.financial.revenue} isCurrency onClick={() => setActiveModule('REPORTS')} />
@@ -382,7 +382,7 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
           </div>
 
           <div>
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#475569] mb-2.5">Production Metrics</h2>
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#706862] mb-2.5">Production Metrics</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
               <KpiDeltaCard title="In Cutting" metric={kpis.production.inCutting} onClick={() => setActiveModule('CUTTING_DEPT')} />
               <KpiDeltaCard title="In Stitching" metric={kpis.production.inStitching} onClick={() => setActiveModule('STITCHING_DEPT')} />
@@ -399,9 +399,9 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
       {bi?.businessHealthSummary && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {bi.businessHealthSummary.map((item: any) => (
-            <div key={item.question} className="bg-white rounded-[10px] border border-[#E2E8F0] p-4 space-y-1.5">
-              <p className="text-xs font-bold text-[#475569] uppercase">{item.question}</p>
-              <p className="text-sm font-bold text-[#0F172A]">{item.answer}</p>
+            <div key={item.question} className="bg-white rounded-[10px] border border-[#D7D1C9] p-4 space-y-1.5">
+              <p className="text-xs font-bold text-[#706862] uppercase">{item.question}</p>
+              <p className="text-sm font-bold text-[#2B211E]">{item.answer}</p>
             </div>
           ))}
         </div>
@@ -411,17 +411,17 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
       {charts && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* 1 & 10. Daily Order & Overdue Trends */}
-          <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 space-y-4">
+          <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#0F172A]">1 &amp; 10. Daily Orders &amp; Overdue Trend (14d)</h3>
-              <span className="text-xs text-[#475569]">Slate = Orders · Amber = Overdue</span>
+              <h3 className="text-sm font-bold text-[#2B211E]">1 &amp; 10. Daily Orders &amp; Overdue Trend (14d)</h3>
+              <span className="text-xs text-[#706862]">Slate = Orders · Amber = Overdue</span>
             </div>
             <div className="flex items-end gap-1.5 h-36 pt-4">
               {(charts.dailyOrderTrends || []).map((d: any) => (
                 <div key={d.date} className="flex-1 flex flex-col items-center gap-1 group" title={`${d.date}: ${d.orders} orders, ${d.overdue} overdue`}>
                   <div className="w-full flex items-end justify-center gap-0.5 h-24">
                     <div
-                      className="w-2.5 bg-[#0F172A] rounded-t-[3px]"
+                      className="w-2.5 bg-[#2B211E] rounded-t-[3px]"
                       style={{ height: `${Math.max(4, Math.round((d.orders / maxDailyOrders) * 100))}%` }}
                     />
                     {d.overdue > 0 && (
@@ -431,48 +431,48 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
                       />
                     )}
                   </div>
-                  <span className="text-[9px] text-[#475569] rotate-0">{d.date.slice(8)}</span>
+                  <span className="text-[9px] text-[#706862] rotate-0">{d.date.slice(8)}</span>
                 </div>
               ))}
             </div>
           </div>
 
           {/* 2. Weekly Revenue Trends */}
-          <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 space-y-4">
+          <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#0F172A]">2. Weekly Revenue Trends (8w)</h3>
-              <span className="text-xs text-[#475569]">Eligible Order Value (INR)</span>
+              <h3 className="text-sm font-bold text-[#2B211E]">2. Weekly Revenue Trends (8w)</h3>
+              <span className="text-xs text-[#706862]">Eligible Order Value (INR)</span>
             </div>
             <div className="space-y-2">
               {(charts.weeklyRevenueTrends || []).map((w: any) => (
                 <div key={w.weekStart} className="flex items-center gap-3 text-xs">
-                  <span className="w-20 font-mono text-[#475569] shrink-0">{w.weekStart}</span>
-                  <div className="flex-1 h-4 bg-[#F8FAFC] rounded-[4px] overflow-hidden border border-[#E2E8F0]">
+                  <span className="w-20 font-mono text-[#706862] shrink-0">{w.weekStart}</span>
+                  <div className="flex-1 h-4 bg-[#F0EFEB] rounded-[4px] overflow-hidden border border-[#D7D1C9]">
                     <div
-                      className="h-full bg-[#1E293B]"
+                      className="h-full bg-[#3B2B25]"
                       style={{ width: `${Math.round((w.revenue / maxWeeklyRev) * 100)}%` }}
                     />
                   </div>
-                  <span className="w-24 text-right font-bold text-[#0F172A]">₹{Math.round(w.revenue).toLocaleString('en-IN')}</span>
+                  <span className="w-24 text-right font-bold text-[#2B211E]">₹{Math.round(w.revenue).toLocaleString('en-IN')}</span>
                 </div>
               ))}
             </div>
           </div>
 
           {/* 3. Monthly Collection Trends */}
-          <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 space-y-4">
+          <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#0F172A]">3. Monthly Collection vs Revenue Trends (6m)</h3>
-              <span className="text-xs text-[#475569]">Calendar Months</span>
+              <h3 className="text-sm font-bold text-[#2B211E]">3. Monthly Collection vs Revenue Trends (6m)</h3>
+              <span className="text-xs text-[#706862]">Calendar Months</span>
             </div>
             <div className="space-y-2.5">
               {(charts.monthlyCollectionTrends || []).map((m: any) => (
                 <div key={m.month} className="space-y-1 text-xs">
-                  <div className="flex justify-between font-semibold text-[#0F172A]">
+                  <div className="flex justify-between font-semibold text-[#2B211E]">
                     <span>{m.month}</span>
                     <span>Collected ₹{Math.round(m.collections).toLocaleString('en-IN')} / Billed ₹{Math.round(m.revenue).toLocaleString('en-IN')}</span>
                   </div>
-                  <div className="h-3 bg-[#F8FAFC] rounded-[4px] overflow-hidden border border-[#E2E8F0]">
+                  <div className="h-3 bg-[#F0EFEB] rounded-[4px] overflow-hidden border border-[#D7D1C9]">
                     <div
                       className="h-full bg-emerald-600"
                       style={{ width: `${Math.round((m.collections / maxMonthlyCol) * 100)}%` }}
@@ -484,24 +484,24 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
           </div>
 
           {/* 4 & 6. Production Stage & Department Workload */}
-          <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 space-y-4">
-            <h3 className="text-sm font-bold text-[#0F172A]">4 &amp; 6. Department Workload &amp; Production Stages</h3>
+          <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 space-y-4">
+            <h3 className="text-sm font-bold text-[#2B211E]">4 &amp; 6. Department Workload &amp; Production Stages</h3>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
               {(charts.departmentWorkload || []).map((d: any) => (
                 <button
                   key={d.department}
                   type="button"
                   onClick={() => setActiveModule('ORDERS')}
-                  className="p-3 rounded-[10px] bg-[#F8FAFC] hover:bg-[#E2E8F0] border border-[#E2E8F0] text-left cursor-pointer"
+                  className="p-3 rounded-[10px] bg-[#F0EFEB] hover:bg-[#D7D1C9] border border-[#D7D1C9] text-left cursor-pointer"
                 >
-                  <span className="text-[11px] font-bold text-[#475569] block">{d.department}</span>
-                  <strong className="text-xl font-black text-[#0F172A]">{d.count}</strong>
+                  <span className="text-[11px] font-bold text-[#706862] block">{d.department}</span>
+                  <strong className="text-xl font-black text-[#2B211E]">{d.count}</strong>
                 </button>
               ))}
             </div>
-            <div className="pt-2 border-t border-[#E2E8F0] flex flex-wrap gap-1.5">
+            <div className="pt-2 border-t border-[#D7D1C9] flex flex-wrap gap-1.5">
               {(charts.ordersByProductionStage || []).slice(0, 8).map((st: any) => (
-                <span key={st.stage} className="px-2.5 py-1 rounded-[8px] bg-[#F1F5F9] text-xs font-semibold text-[#0F172A]">
+                <span key={st.stage} className="px-2.5 py-1 rounded-[8px] bg-[#E6E3DD] text-xs font-semibold text-[#2B211E]">
                   {st.stage}: <strong>{st.count}</strong>
                 </span>
               ))}
@@ -509,56 +509,56 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
           </div>
 
           {/* 7 & 8 & 9. Category Performance, Payment Methods & Delivery Performance */}
-          <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 space-y-4">
-            <h3 className="text-sm font-bold text-[#0F172A]">7. Garment Category Performance</h3>
+          <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 space-y-4">
+            <h3 className="text-sm font-bold text-[#2B211E]">7. Garment Category Performance</h3>
             <div className="space-y-2">
               {(charts.garmentCategoryPerformance || []).length === 0 ? (
-                <p className="text-xs text-[#475569]">No garment category records in selected period.</p>
+                <p className="text-xs text-[#706862]">No garment category records in selected period.</p>
               ) : (
                 charts.garmentCategoryPerformance.slice(0, 6).map((cat: any) => (
                   <div key={cat.category} className="flex items-center justify-between text-xs py-1.5 border-b border-slate-100">
-                    <span className="font-bold text-[#0F172A]">{cat.category}</span>
-                    <span className="text-[#475569]">{cat.units} pcs · <strong>₹{Math.round(cat.revenue).toLocaleString('en-IN')}</strong></span>
+                    <span className="font-bold text-[#2B211E]">{cat.category}</span>
+                    <span className="text-[#706862]">{cat.units} pcs · <strong>₹{Math.round(cat.revenue).toLocaleString('en-IN')}</strong></span>
                   </div>
                 ))
               )}
             </div>
           </div>
 
-          <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 space-y-4">
-            <h3 className="text-sm font-bold text-[#0F172A]">8 &amp; 9. Payment Methods &amp; Delivery Performance</h3>
+          <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 space-y-4">
+            <h3 className="text-sm font-bold text-[#2B211E]">8 &amp; 9. Payment Methods &amp; Delivery Performance</h3>
             <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-3 rounded-[10px] bg-[#F8FAFC] border border-[#E2E8F0]">
-                <span className="text-[#475569] block">On-Time Delivery Rate</span>
-                <strong className="text-lg font-black text-[#0F172A]">
+              <div className="p-3 rounded-[10px] bg-[#F0EFEB] border border-[#D7D1C9]">
+                <span className="text-[#706862] block">On-Time Delivery Rate</span>
+                <strong className="text-lg font-black text-[#2B211E]">
                   {charts.deliveryPerformance?.onTimeRatePct !== null
                     ? `${charts.deliveryPerformance.onTimeRatePct}%`
                     : 'No completed deliveries'}
                 </strong>
-                <span className="block text-[11px] text-[#475569] mt-0.5">
+                <span className="block text-[11px] text-[#706862] mt-0.5">
                   On-Time: {charts.deliveryPerformance?.onTime ?? 0} · Late: {charts.deliveryPerformance?.late ?? 0}
                 </span>
               </div>
-              <div className="p-3 rounded-[10px] bg-[#F8FAFC] border border-[#E2E8F0]">
-                <span className="text-[#475569] block">QC First-Pass / Retention</span>
-                <strong className="text-lg font-black text-[#0F172A]">
+              <div className="p-3 rounded-[10px] bg-[#F0EFEB] border border-[#D7D1C9]">
+                <span className="text-[#706862] block">QC First-Pass / Retention</span>
+                <strong className="text-lg font-black text-[#2B211E]">
                   {bi?.productionEfficiency?.qcFirstPassRatePct !== null
                     ? `${bi.productionEfficiency.qcFirstPassRatePct}% QC`
                     : '—'}
                 </strong>
-                <span className="block text-[11px] text-[#475569] mt-0.5">
+                <span className="block text-[11px] text-[#706862] mt-0.5">
                   Repeat Customers: {bi?.customerRetention?.repeatPurchaseRatePct !== null ? `${bi.customerRetention.repeatPurchaseRatePct}%` : '—'}
                 </span>
               </div>
             </div>
             <div className="space-y-1.5 text-xs">
               {(charts.paymentMethodDistribution || []).length === 0 ? (
-                <p className="text-[#475569]">No verified payments in selected period.</p>
+                <p className="text-[#706862]">No verified payments in selected period.</p>
               ) : (
                 charts.paymentMethodDistribution.map((pm: any) => (
                   <div key={pm.method} className="flex items-center justify-between py-1 border-b border-slate-100">
-                    <span className="font-bold text-[#0F172A]">{pm.method} ({pm.count} txns)</span>
-                    <strong className="text-[#0F172A]">₹{Math.round(pm.amount).toLocaleString('en-IN')}</strong>
+                    <span className="font-bold text-[#2B211E]">{pm.method} ({pm.count} txns)</span>
+                    <strong className="text-[#2B211E]">₹{Math.round(pm.amount).toLocaleString('en-IN')}</strong>
                   </div>
                 ))
               )}
@@ -569,13 +569,13 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
 
       {/* 5. Branch Comparison Table (RBAC Scoped) */}
       {charts?.branchPerformance && (
-        <div className="bg-white rounded-[10px] border border-[#E2E8F0] overflow-x-auto">
-          <div className="p-5 border-b border-[#E2E8F0] flex items-center justify-between">
-            <h3 className="text-sm font-bold text-[#0F172A] uppercase">5. Branch Performance Comparison (RBAC Scoped)</h3>
-            <span className="text-xs text-[#475569]">{charts.branchPerformance.length} visible branch(es)</span>
+        <div className="bg-white rounded-[10px] border border-[#D7D1C9] overflow-x-auto">
+          <div className="p-5 border-b border-[#D7D1C9] flex items-center justify-between">
+            <h3 className="text-sm font-bold text-[#2B211E] uppercase">5. Branch Performance Comparison (RBAC Scoped)</h3>
+            <span className="text-xs text-[#706862]">{charts.branchPerformance.length} visible branch(es)</span>
           </div>
           <table className="w-full text-left border-collapse text-sm">
-            <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-bold uppercase text-[#475569]">
+            <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9] text-xs font-bold uppercase text-[#706862]">
               <tr>
                 <th className="py-3 px-4">Branch</th>
                 <th className="py-3 px-4">Orders</th>
@@ -586,10 +586,10 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
                 <th className="py-3 px-4">On-Time Delivery</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E2E8F0]">
+            <tbody className="divide-y divide-[#D7D1C9]">
               {charts.branchPerformance.map((br: any) => (
-                <tr key={br.branchId} className="hover:bg-[#F8FAFC]">
-                  <td className="py-3 px-4 font-bold text-[#0F172A]">{br.branchName} ({br.branchId})</td>
+                <tr key={br.branchId} className="hover:bg-[#F0EFEB]">
+                  <td className="py-3 px-4 font-bold text-[#2B211E]">{br.branchName} ({br.branchId})</td>
                   <td className="py-3 px-4">{br.orders}</td>
                   <td className="py-3 px-4 font-semibold">₹{Math.round(br.revenue).toLocaleString('en-IN')}</td>
                   <td className="py-3 px-4 font-semibold text-emerald-700">₹{Math.round(br.collections).toLocaleString('en-IN')}</td>
@@ -607,43 +607,43 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
       <MyWorkTodayPanel orders={savedOrders} onOpenOrder={onOpenOrder} />
 
       {/* Recent Orders */}
-      <div className="bg-white rounded-[10px] border border-[#E2E8F0] overflow-hidden">
-        <div className="px-5 py-4 border-b border-[#E2E8F0] flex items-center justify-between">
-          <h3 className="text-sm font-bold text-[#0F172A]">Recent Orders</h3>
+      <div className="bg-white rounded-[10px] border border-[#D7D1C9] overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#D7D1C9] flex items-center justify-between">
+          <h3 className="text-sm font-bold text-[#2B211E]">Recent Orders</h3>
           <button
             type="button"
             onClick={() => setActiveModule('ORDERS')}
-            className="text-xs font-semibold text-[#1E293B] hover:underline cursor-pointer"
+            className="text-xs font-semibold text-[#3B2B25] hover:underline cursor-pointer"
           >
             View All Orders
           </button>
         </div>
         <div className="divide-y divide-slate-100">
           {recentOrders.length === 0 ? (
-            <div className="p-8 text-center text-sm text-[#475569]">No orders recorded yet.</div>
+            <div className="p-8 text-center text-sm text-[#706862]">No orders recorded yet.</div>
           ) : (
             recentOrders.map((ord) => (
               <div
                 key={ord.id}
                 onClick={() => onOpenOrder(ord)}
-                className="px-5 py-3.5 hover:bg-[#F8FAFC] flex items-center justify-between gap-4 cursor-pointer transition-colors"
+                className="px-5 py-3.5 hover:bg-[#F0EFEB] flex items-center justify-between gap-4 cursor-pointer transition-colors"
               >
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-[#0F172A] truncate">
+                  <p className="text-sm font-bold text-[#2B211E] truncate">
                     {ord.customer.customerName}{' '}
                     <span className="text-xs font-semibold text-slate-400 ml-1">
                       #{ord.customer.billNumber || ord.id}
                     </span>
                   </p>
-                  <p className="text-xs text-[#475569] mt-0.5">
+                  <p className="text-xs text-[#706862] mt-0.5">
                     ID: {ord.customer.customerId} · Date: {ord.customer.date}
                   </p>
                 </div>
                 <div className="flex items-center gap-3 flex-shrink-0">
-                  <span className="text-xs font-semibold px-2.5 py-1 rounded-[8px] bg-slate-100 text-[#0F172A]">
+                  <span className="text-xs font-semibold px-2.5 py-1 rounded-[8px] bg-[#E6E3DD] text-[#2B211E]">
                     {ord.status.replace(/_/g, ' ')}
                   </span>
-                  <span className="text-sm font-bold text-[#0F172A]">
+                  <span className="text-sm font-bold text-[#2B211E]">
                     ₹{ord.billing?.grandTotal || 0}
                   </span>
                 </div>

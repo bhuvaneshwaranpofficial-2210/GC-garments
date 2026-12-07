@@ -14,12 +14,12 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-[#1E293B] hover:bg-[#0F172A] text-white border border-transparent shadow-2xs',
-  secondary: 'bg-[#F8FAFC] hover:bg-[#E2E8F0]/70 text-[#0F172A] border border-[#E2E8F0]',
-  outline: 'bg-white hover:bg-[#F8FAFC] text-[#1E293B] border border-[#1E293B]',
-  ghost: 'bg-transparent hover:bg-[#F8FAFC] text-[#0F172A] border border-transparent',
+  primary: 'bg-[#3B2B25] hover:bg-[#2B211E] text-white border border-transparent shadow-2xs',
+  secondary: 'bg-[#F0EFEB] hover:bg-[#D7D1C9]/70 text-[#2B211E] border border-[#D7D1C9]',
+  outline: 'bg-white hover:bg-[#F0EFEB] text-[#3B2B25] border border-[#3B2B25]',
+  ghost: 'bg-transparent hover:bg-[#F0EFEB] text-[#2B211E] border border-transparent',
   destructive: 'bg-rose-600 hover:bg-rose-700 text-white border border-transparent shadow-2xs',
-  link: 'bg-transparent text-[#1E293B] hover:text-[#0F172A] underline-offset-4 hover:underline border border-transparent px-0',
+  link: 'bg-transparent text-[#3B2B25] hover:text-[#2B211E] underline-offset-4 hover:underline border border-transparent px-0',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -47,7 +47,7 @@ export const Button: React.FC<ButtonProps> = ({
       type={type}
       disabled={isDisabled}
       aria-busy={loading || undefined}
-      className={`inline-flex items-center justify-center font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E293B] ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
+      className={`inline-flex items-center justify-center font-semibold transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B2B25] ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${fullWidth ? 'w-full' : ''} ${className}`}
       {...rest}
     >
       {loading ? <Loader2 className="w-4 h-4 animate-spin shrink-0" /> : leftIcon}
@@ -82,7 +82,7 @@ export const IconButton: React.FC<IconButtonProps> = ({
     type={type}
     aria-label={label}
     title={label}
-    className={`inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E293B] ${VARIANT_CLASSES[variant]} ${ICON_SIZE_CLASSES[size]} ${className}`}
+    className={`inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B2B25] ${VARIANT_CLASSES[variant]} ${ICON_SIZE_CLASSES[size]} ${className}`}
     {...rest}
   >
     {children}

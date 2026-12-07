@@ -137,13 +137,13 @@ export const Page3BillingPayment: React.FC = () => {
   return (
     <div className="w-full py-2 space-y-6">
       {/* 1. Billing Summary Header */}
-      <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5 shadow-2xs no-print">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4 mb-4">
+      <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-5 shadow-2xs no-print">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#D7D1C9] pb-4 mb-4">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#64748B]">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#706862]">
               Step 03 · New Order Workflow
             </span>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[#0F172A] mt-0.5">
+            <h1 className="text-2xl sm:text-3xl font-bold text-[#2B211E] mt-0.5">
               Billing &amp; Payment
             </h1>
           </div>
@@ -157,7 +157,7 @@ export const Page3BillingPayment: React.FC = () => {
                   ? 'bg-amber-50 text-amber-800 border-amber-200'
                   : computedStatus === 'Refund Pending'
                   ? 'bg-orange-50 text-orange-800 border-orange-200'
-                  : 'bg-slate-100 text-slate-700 border-slate-200'
+                  : 'bg-[#E6E3DD] text-slate-700 border-[#D7D1C9]'
               }`}
             >
               {computedStatus}
@@ -182,46 +182,46 @@ export const Page3BillingPayment: React.FC = () => {
 
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 text-sm">
           <div>
-            <span className="text-xs text-[#64748B] flex items-center gap-1">
+            <span className="text-xs text-[#706862] flex items-center gap-1">
               <Receipt className="w-3.5 h-3.5" /> Order / Bill No.
             </span>
-            <p className="font-bold text-[#0F172A] tabular-nums mt-0.5">
+            <p className="font-bold text-[#2B211E] tabular-nums mt-0.5">
               {order.customer.billNumber || order.id || 'AUTO-ALLOCATED'}
             </p>
           </div>
           <div>
-            <span className="text-xs text-[#64748B] flex items-center gap-1">
+            <span className="text-xs text-[#706862] flex items-center gap-1">
               <User className="w-3.5 h-3.5" /> Customer
             </span>
-            <p className="font-bold text-[#0F172A] truncate mt-0.5">
+            <p className="font-bold text-[#2B211E] truncate mt-0.5">
               {order.customer.customerName || '—'}
             </p>
           </div>
           <div>
-            <span className="text-xs text-[#64748B] flex items-center gap-1">
+            <span className="text-xs text-[#706862] flex items-center gap-1">
               <Phone className="w-3.5 h-3.5" /> Mobile
             </span>
-            <p className="font-bold text-[#0F172A] tabular-nums mt-0.5">
+            <p className="font-bold text-[#2B211E] tabular-nums mt-0.5">
               {order.customer.primaryPhone || '—'}
             </p>
           </div>
           <div>
-            <span className="text-xs text-[#64748B] flex items-center gap-1">
+            <span className="text-xs text-[#706862] flex items-center gap-1">
               <Package className="w-3.5 h-3.5" /> Garments
             </span>
-            <p className="font-semibold text-[#0F172A] truncate mt-0.5" title={garmentSummary}>
+            <p className="font-semibold text-[#2B211E] truncate mt-0.5" title={garmentSummary}>
               {garmentSummary}
             </p>
           </div>
           <div>
-            <span className="text-xs text-[#64748B]">Quantity</span>
-            <p className="font-bold text-[#0F172A] tabular-nums mt-0.5">{totalGarmentQty} pcs</p>
+            <span className="text-xs text-[#706862]">Quantity</span>
+            <p className="font-bold text-[#2B211E] tabular-nums mt-0.5">{totalGarmentQty} pcs</p>
           </div>
           <div>
-            <span className="text-xs text-[#64748B] flex items-center gap-1">
+            <span className="text-xs text-[#706862] flex items-center gap-1">
               <Calendar className="w-3.5 h-3.5" /> Delivery Date
             </span>
-            <p className="font-bold text-[#0F172A] tabular-nums mt-0.5">
+            <p className="font-bold text-[#2B211E] tabular-nums mt-0.5">
               {order.billing?.dueDate || 'Not set'}
             </p>
           </div>
@@ -232,11 +232,11 @@ export const Page3BillingPayment: React.FC = () => {
         {/* Left Column: Itemised Billing + Price Calculation + Payment Details */}
         <div className="lg:col-span-7 space-y-6 no-print">
           {/* 2. Editable Itemised Billing Table */}
-          <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5 shadow-2xs space-y-4">
+          <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-5 shadow-2xs space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-lg font-bold text-[#0F172A]">Itemised Billing</h2>
-                <p className="text-[11px] text-[#64748B]">Optional standard rate presets fill ₹0/blank rows only (never overwrites manual prices).</p>
+                <h2 className="text-lg font-bold text-[#2B211E]">Itemised Billing</h2>
+                <p className="text-[11px] text-[#706862]">Optional standard rate presets fill ₹0/blank rows only (never overwrites manual prices).</p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
                 {[
@@ -258,7 +258,7 @@ export const Page3BillingPayment: React.FC = () => {
                         addBillingItem();
                       }
                     }}
-                    className="px-2.5 py-1 rounded-[6px] bg-[#F8FAFC] hover:bg-slate-100 border border-[#E2E8F0] text-[11px] font-semibold text-[#0F172A] cursor-pointer"
+                    className="px-2.5 py-1 rounded-[6px] bg-[#F0EFEB] hover:bg-[#E6E3DD] border border-[#D7D1C9] text-[11px] font-semibold text-[#2B211E] cursor-pointer"
                     title="Apply optional standard tailoring rate assist to unpriced row or add item"
                   >
                     + {preset.label}
@@ -267,7 +267,7 @@ export const Page3BillingPayment: React.FC = () => {
                 <button
                   type="button"
                   onClick={addBillingItem}
-                  className="px-3 py-1.5 rounded-lg bg-[#1E293B] hover:bg-[#0F172A] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-[#3B2B25] hover:bg-[#2B211E] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Add Bill Item</span>
@@ -275,9 +275,9 @@ export const Page3BillingPayment: React.FC = () => {
               </div>
             </div>
 
-            <div className="overflow-x-auto border border-[#E2E8F0] rounded-[10px]">
+            <div className="overflow-x-auto border border-[#D7D1C9] rounded-[10px]">
               <table className="w-full text-sm text-left">
-                <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
+                <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9]">
                   <tr>
                     <th className="px-3 py-2.5">Description</th>
                     <th className="px-3 py-2.5 text-right w-20">Qty</th>
@@ -286,10 +286,10 @@ export const Page3BillingPayment: React.FC = () => {
                     <th className="px-3 py-2.5 w-10"></th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-[#D7D1C9]">
                   {items.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="px-4 py-6 text-center text-[#64748B]">
+                      <td colSpan={5} className="px-4 py-6 text-center text-[#706862]">
                         No billing items yet. Click &ldquo;Add Bill Item&rdquo; to add garment charges.
                       </td>
                     </tr>
@@ -302,7 +302,7 @@ export const Page3BillingPayment: React.FC = () => {
                             value={item.itemName || item.description}
                             onChange={(e) => updateBillingItem(item.id, { itemName: e.target.value, description: e.target.value })}
                             placeholder="Garment / service description"
-                            className="w-full px-2.5 py-1.5 border border-[#E2E8F0] rounded-md text-sm"
+                            className="w-full px-2.5 py-1.5 border border-[#D7D1C9] rounded-md text-sm"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -311,7 +311,7 @@ export const Page3BillingPayment: React.FC = () => {
                             min={1}
                             value={item.quantity}
                             onChange={(e) => updateBillingItem(item.id, { quantity: Math.max(1, Number(e.target.value || 1)) })}
-                            className="w-full px-2 py-1.5 border border-[#E2E8F0] rounded-md text-sm text-right tabular-nums"
+                            className="w-full px-2 py-1.5 border border-[#D7D1C9] rounded-md text-sm text-right tabular-nums"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -320,10 +320,10 @@ export const Page3BillingPayment: React.FC = () => {
                             min={0}
                             value={item.rate}
                             onChange={(e) => updateBillingItem(item.id, { rate: Math.max(0, Number(e.target.value || 0)) })}
-                            className="w-full px-2 py-1.5 border border-[#E2E8F0] rounded-md text-sm text-right tabular-nums"
+                            className="w-full px-2 py-1.5 border border-[#D7D1C9] rounded-md text-sm text-right tabular-nums"
                           />
                         </td>
-                        <td className="px-3 py-2 text-right font-bold text-[#0F172A] tabular-nums">
+                        <td className="px-3 py-2 text-right font-bold text-[#2B211E] tabular-nums">
                           ₹{Number(item.amount || Number(item.quantity || 0) * Number(item.rate || 0)).toLocaleString('en-IN')}
                         </td>
                         <td className="px-3 py-2 text-center">
@@ -345,65 +345,65 @@ export const Page3BillingPayment: React.FC = () => {
           </div>
 
           {/* 3. Price Calculation */}
-          <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5 shadow-2xs space-y-4">
-            <h2 className="text-lg font-bold text-[#0F172A]">Price Calculation</h2>
+          <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-5 shadow-2xs space-y-4">
+            <h2 className="text-lg font-bold text-[#2B211E]">Price Calculation</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-bold text-[#475569] mb-1">Stitching Charges (₹)</label>
+                <label className="block text-xs font-bold text-[#706862] mb-1">Stitching Charges (₹)</label>
                 <input
                   type="number"
                   min={0}
                   value={charges.stitchingCharges || 0}
                   onChange={(e) => updateAdditionalCharges({ stitchingCharges: Math.max(0, Number(e.target.value || 0)) })}
-                  className="w-full px-3 py-2 border border-[#E2E8F0] rounded-lg text-sm tabular-nums"
+                  className="w-full px-3 py-2 border border-[#D7D1C9] rounded-lg text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#475569] mb-1">Material Charges (₹)</label>
+                <label className="block text-xs font-bold text-[#706862] mb-1">Material Charges (₹)</label>
                 <input
                   type="number"
                   min={0}
                   value={charges.materialCharges || 0}
                   onChange={(e) => updateAdditionalCharges({ materialCharges: Math.max(0, Number(e.target.value || 0)) })}
-                  className="w-full px-3 py-2 border border-[#E2E8F0] rounded-lg text-sm tabular-nums"
+                  className="w-full px-3 py-2 border border-[#D7D1C9] rounded-lg text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#475569] mb-1">Design / Embroidery (₹)</label>
+                <label className="block text-xs font-bold text-[#706862] mb-1">Design / Embroidery (₹)</label>
                 <input
                   type="number"
                   min={0}
                   value={charges.designCharges || 0}
                   onChange={(e) => updateAdditionalCharges({ designCharges: Math.max(0, Number(e.target.value || 0)) })}
-                  className="w-full px-3 py-2 border border-[#E2E8F0] rounded-lg text-sm tabular-nums"
+                  className="w-full px-3 py-2 border border-[#D7D1C9] rounded-lg text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#475569] mb-1">Other Charges (₹)</label>
+                <label className="block text-xs font-bold text-[#706862] mb-1">Other Charges (₹)</label>
                 <input
                   type="number"
                   min={0}
                   value={charges.otherCharges || 0}
                   onChange={(e) => updateAdditionalCharges({ otherCharges: Math.max(0, Number(e.target.value || 0)) })}
-                  className="w-full px-3 py-2 border border-[#E2E8F0] rounded-lg text-sm tabular-nums"
+                  className="w-full px-3 py-2 border border-[#D7D1C9] rounded-lg text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#475569] mb-1">Discount (₹)</label>
+                <label className="block text-xs font-bold text-[#706862] mb-1">Discount (₹)</label>
                 <input
                   type="number"
                   min={0}
                   value={charges.discount || 0}
                   onChange={(e) => updateAdditionalCharges({ discount: Math.max(0, Number(e.target.value || 0)) })}
-                  className="w-full px-3 py-2 border border-[#E2E8F0] rounded-lg text-sm tabular-nums"
+                  className="w-full px-3 py-2 border border-[#D7D1C9] rounded-lg text-sm tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#475569] mb-1">Applicable GST (%)</label>
+                <label className="block text-xs font-bold text-[#706862] mb-1">Applicable GST (%)</label>
                 <select
                   value={gstPercent}
                   onChange={(e) => updateBillingMeta({ gstPercent: Number(e.target.value) })}
-                  className="w-full px-3 py-2 border border-[#E2E8F0] rounded-lg text-sm bg-white"
+                  className="w-full px-3 py-2 border border-[#D7D1C9] rounded-lg text-sm bg-white"
                 >
                   <option value={0}>0% (No GST)</option>
                   <option value={5}>5% GST</option>
@@ -413,12 +413,12 @@ export const Page3BillingPayment: React.FC = () => {
               </div>
             </div>
 
-            <div className="pt-3 border-t border-[#E2E8F0] space-y-1.5 text-sm">
-              <div className="flex justify-between text-[#475569]">
+            <div className="pt-3 border-t border-[#D7D1C9] space-y-1.5 text-sm">
+              <div className="flex justify-between text-[#706862]">
                 <span>Itemised Subtotal</span>
                 <span className="tabular-nums">₹{itemsSubtotal.toLocaleString('en-IN')}</span>
               </div>
-              <div className="flex justify-between text-[#475569]">
+              <div className="flex justify-between text-[#706862]">
                 <span>Additional Charges</span>
                 <span className="tabular-nums">₹{additionalTotal.toLocaleString('en-IN')}</span>
               </div>
@@ -429,12 +429,12 @@ export const Page3BillingPayment: React.FC = () => {
                 </div>
               )}
               {gstPercent > 0 && (
-                <div className="flex justify-between text-[#475569]">
+                <div className="flex justify-between text-[#706862]">
                   <span>GST ({gstPercent}%)</span>
                   <span className="tabular-nums">₹{gstAmount.toLocaleString('en-IN')}</span>
                 </div>
               )}
-              <div className="flex justify-between text-lg font-bold text-[#0F172A] pt-2 border-t border-[#E2E8F0]">
+              <div className="flex justify-between text-lg font-bold text-[#2B211E] pt-2 border-t border-[#D7D1C9]">
                 <span>Total Order Amount</span>
                 <span className="tabular-nums">₹{grandTotal.toLocaleString('en-IN')}</span>
               </div>
@@ -442,10 +442,10 @@ export const Page3BillingPayment: React.FC = () => {
           </div>
 
           {/* 4 & 5. Payment Policy, Methods & Transaction Input */}
-          <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5 shadow-2xs space-y-4">
+          <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-5 shadow-2xs space-y-4">
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <h2 className="text-lg font-bold text-[#0F172A] flex items-center gap-2">
-                <CreditCard className="w-5 h-5 text-[#1E293B]" />
+              <h2 className="text-lg font-bold text-[#2B211E] flex items-center gap-2">
+                <CreditCard className="w-5 h-5 text-[#3B2B25]" />
                 <span>Payment Details &amp; Method</span>
               </h2>
               <div className="flex flex-wrap gap-1.5">
@@ -460,8 +460,8 @@ export const Page3BillingPayment: React.FC = () => {
                     onClick={() => applyPolicy(pol.id as any)}
                     className={`px-3 py-1 rounded-lg text-xs font-bold border cursor-pointer ${
                       paymentPolicy === pol.id
-                        ? 'bg-[#0F172A] text-white border-[#0F172A]'
-                        : 'bg-[#F8FAFC] text-[#475569] border-[#E2E8F0]'
+                        ? 'bg-[#2B211E] text-white border-[#2B211E]'
+                        : 'bg-[#F0EFEB] text-[#706862] border-[#D7D1C9]'
                     }`}
                   >
                     {pol.label}
@@ -478,8 +478,8 @@ export const Page3BillingPayment: React.FC = () => {
                   onClick={() => handleMethodSelect(m)}
                   className={`py-2.5 px-3 rounded-lg border text-sm font-bold cursor-pointer transition-colors ${
                     paymentMethod === m
-                      ? 'bg-[#1E293B] text-white border-[#1E293B]'
-                      : 'bg-white text-[#0F172A] border-[#E2E8F0] hover:bg-[#F8FAFC]'
+                      ? 'bg-[#3B2B25] text-white border-[#3B2B25]'
+                      : 'bg-white text-[#2B211E] border-[#D7D1C9] hover:bg-[#F0EFEB]'
                   }`}
                 >
                   {m}
@@ -489,7 +489,7 @@ export const Page3BillingPayment: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-xs font-bold text-[#475569] mb-1">Advance Amount (₹)</label>
+                <label className="block text-xs font-bold text-[#706862] mb-1">Advance Amount (₹)</label>
                 <input
                   type="number"
                   min={0}
@@ -499,11 +499,11 @@ export const Page3BillingPayment: React.FC = () => {
                     setPaymentPolicy('CUSTOM');
                     updateBillingMeta({ advanceAmount: val, amountPaid: val });
                   }}
-                  className="w-full px-3 py-2 border border-[#E2E8F0] rounded-lg text-sm font-bold tabular-nums"
+                  className="w-full px-3 py-2 border border-[#D7D1C9] rounded-lg text-sm font-bold tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#475569] mb-1">Amount Received (₹)</label>
+                <label className="block text-xs font-bold text-[#706862] mb-1">Amount Received (₹)</label>
                 <input
                   type="number"
                   min={0}
@@ -513,29 +513,29 @@ export const Page3BillingPayment: React.FC = () => {
                     setPaymentPolicy('CUSTOM');
                     updateBillingMeta({ amountPaid: val });
                   }}
-                  className="w-full px-3 py-2 border border-[#E2E8F0] rounded-lg text-sm font-bold tabular-nums"
+                  className="w-full px-3 py-2 border border-[#D7D1C9] rounded-lg text-sm font-bold tabular-nums"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-[#475569] mb-1">Transaction / UPI Ref</label>
+                <label className="block text-xs font-bold text-[#706862] mb-1">Transaction / UPI Ref</label>
                 <input
                   type="text"
                   value={txnRef}
                   onChange={(e) => updateBillingMeta({ transactionRef: e.target.value })}
                   placeholder="Optional ref no."
-                  className="w-full px-3 py-2 border border-[#E2E8F0] rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-[#D7D1C9] rounded-lg text-sm"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-[#E2E8F0] text-sm">
-              <div className="p-3 rounded-[10px] bg-[#F8FAFC] border border-[#E2E8F0]">
-                <span className="text-xs text-[#64748B] block">Total Amount</span>
-                <strong className="text-base text-[#0F172A] tabular-nums">₹{grandTotal.toLocaleString('en-IN')}</strong>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-[#D7D1C9] text-sm">
+              <div className="p-3 rounded-[10px] bg-[#F0EFEB] border border-[#D7D1C9]">
+                <span className="text-xs text-[#706862] block">Total Amount</span>
+                <strong className="text-base text-[#2B211E] tabular-nums">₹{grandTotal.toLocaleString('en-IN')}</strong>
               </div>
-              <div className="p-3 rounded-[10px] bg-[#F8FAFC] border border-[#E2E8F0]">
-                <span className="text-xs text-[#64748B] block">Advance Amount</span>
-                <strong className="text-base text-[#0F172A] tabular-nums">₹{advanceAmount.toLocaleString('en-IN')}</strong>
+              <div className="p-3 rounded-[10px] bg-[#F0EFEB] border border-[#D7D1C9]">
+                <span className="text-xs text-[#706862] block">Advance Amount</span>
+                <strong className="text-base text-[#2B211E] tabular-nums">₹{advanceAmount.toLocaleString('en-IN')}</strong>
               </div>
               <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200">
                 <span className="text-xs text-emerald-700 block">Amount Received</span>
@@ -551,8 +551,8 @@ export const Page3BillingPayment: React.FC = () => {
 
         {/* Right Column: Live Printable GCG Bill Preview */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-6 shadow-xs space-y-4">
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-4">
+          <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-6 shadow-xs space-y-4">
+            <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-4">
               <div className="flex items-center gap-3">
                 <img
                   src="/brand/giriraj-primary-logo.png"
@@ -561,42 +561,42 @@ export const Page3BillingPayment: React.FC = () => {
                   onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                 />
                 <div>
-                  <h3 className="text-base font-bold text-[#0F172A]">GIRIRAJ CITY GARMENTS</h3>
-                  <p className="text-xs text-[#64748B]">Bespoke Ladies Tailoring &amp; Ethnic Atelier</p>
+                  <h3 className="text-base font-bold text-[#2B211E]">GIRIRAJ CITY GARMENTS</h3>
+                  <p className="text-xs text-[#706862]">Bespoke Ladies Tailoring &amp; Ethnic Atelier</p>
                 </div>
               </div>
-              <div className="text-right text-xs text-[#475569]">
-                <p className="font-bold text-[#0F172A]">CUSTOMER BILL</p>
+              <div className="text-right text-xs text-[#706862]">
+                <p className="font-bold text-[#2B211E]">CUSTOMER BILL</p>
                 <p className="tabular-nums">#{order.customer.billNumber || order.id || 'NEW'}</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 text-xs bg-[#F8FAFC] p-3 rounded-[10px] border border-[#E2E8F0]">
+            <div className="grid grid-cols-2 gap-3 text-xs bg-[#F0EFEB] p-3 rounded-[10px] border border-[#D7D1C9]">
               <div>
-                <span className="text-[#64748B] block">Billed To</span>
-                <strong className="text-[#0F172A] text-sm">{order.customer.customerName || 'Walk-in Customer'}</strong>
-                <p className="text-[#475569] tabular-nums">{order.customer.primaryPhone || ''}</p>
+                <span className="text-[#706862] block">Billed To</span>
+                <strong className="text-[#2B211E] text-sm">{order.customer.customerName || 'Walk-in Customer'}</strong>
+                <p className="text-[#706862] tabular-nums">{order.customer.primaryPhone || ''}</p>
               </div>
               <div className="text-right">
-                <span className="text-[#64748B] block">Order / Delivery</span>
-                <p className="font-semibold text-[#0F172A]">Booked: {order.customer.date || 'Today'}</p>
-                <p className="font-semibold text-[#0F172A]">Due: {order.billing?.dueDate || 'TBD'}</p>
+                <span className="text-[#706862] block">Order / Delivery</span>
+                <p className="font-semibold text-[#2B211E]">Booked: {order.customer.date || 'Today'}</p>
+                <p className="font-semibold text-[#2B211E]">Due: {order.billing?.dueDate || 'TBD'}</p>
               </div>
             </div>
 
-            <div className="border border-[#E2E8F0] rounded-[10px] overflow-hidden">
+            <div className="border border-[#D7D1C9] rounded-[10px] overflow-hidden">
               <table className="w-full text-xs">
-                <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
+                <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9]">
                   <tr>
                     <th className="px-3 py-2 text-left">Item</th>
                     <th className="px-3 py-2 text-right">Qty</th>
                     <th className="px-3 py-2 text-right">Amount</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-[#D7D1C9]">
                   {items.map((it) => (
                     <tr key={it.id}>
-                      <td className="px-3 py-2 font-medium text-[#0F172A]">{it.itemName || it.description || 'Garment'}</td>
+                      <td className="px-3 py-2 font-medium text-[#2B211E]">{it.itemName || it.description || 'Garment'}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{it.quantity}</td>
                       <td className="px-3 py-2 text-right font-semibold tabular-nums">
                         ₹{Number(it.amount || Number(it.quantity || 0) * Number(it.rate || 0)).toLocaleString('en-IN')}
@@ -605,7 +605,7 @@ export const Page3BillingPayment: React.FC = () => {
                   ))}
                   {additionalTotal > 0 && (
                     <tr>
-                      <td className="px-3 py-2 text-[#475569]">Stitching / Material / Design Charges</td>
+                      <td className="px-3 py-2 text-[#706862]">Stitching / Material / Design Charges</td>
                       <td className="px-3 py-2 text-right">—</td>
                       <td className="px-3 py-2 text-right font-semibold tabular-nums">₹{additionalTotal.toLocaleString('en-IN')}</td>
                     </tr>
@@ -619,7 +619,7 @@ export const Page3BillingPayment: React.FC = () => {
                   )}
                   {gstPercent > 0 && (
                     <tr>
-                      <td className="px-3 py-2 text-[#475569]">GST ({gstPercent}%)</td>
+                      <td className="px-3 py-2 text-[#706862]">GST ({gstPercent}%)</td>
                       <td className="px-3 py-2 text-right">—</td>
                       <td className="px-3 py-2 text-right font-semibold tabular-nums">₹{gstAmount.toLocaleString('en-IN')}</td>
                     </tr>
@@ -628,8 +628,8 @@ export const Page3BillingPayment: React.FC = () => {
               </table>
             </div>
 
-            <div className="space-y-1.5 text-sm border-t border-[#E2E8F0] pt-3">
-              <div className="flex justify-between font-bold text-[#0F172A]">
+            <div className="space-y-1.5 text-sm border-t border-[#D7D1C9] pt-3">
+              <div className="flex justify-between font-bold text-[#2B211E]">
                 <span>Total Amount</span>
                 <span className="tabular-nums">₹{grandTotal.toLocaleString('en-IN')}</span>
               </div>
@@ -637,7 +637,7 @@ export const Page3BillingPayment: React.FC = () => {
                 <span>Received ({paymentMethod}{txnRef ? ` · ${txnRef}` : ''})</span>
                 <span className="tabular-nums">₹{amountReceived.toLocaleString('en-IN')}</span>
               </div>
-              <div className="flex justify-between text-amber-800 text-sm font-bold pt-1 border-t border-[#E2E8F0]">
+              <div className="flex justify-between text-amber-800 text-sm font-bold pt-1 border-t border-[#D7D1C9]">
                 <span>Balance Due</span>
                 <span className="tabular-nums">₹{remainingBalance.toLocaleString('en-IN')}</span>
               </div>
@@ -647,7 +647,7 @@ export const Page3BillingPayment: React.FC = () => {
               <button
                 type="button"
                 onClick={() => printCustomerReceipt(buildPrintableOrderSnapshot())}
-                className="flex-1 py-2 px-3 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 py-2 px-3 rounded-lg border border-[#D7D1C9] bg-white hover:bg-[#F0EFEB] text-[#2B211E] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
                 <span>Print Bill</span>
@@ -658,7 +658,7 @@ export const Page3BillingPayment: React.FC = () => {
                   showToast('Select "Save as PDF" in the print dialog to download PDF.', 'info');
                   printCustomerReceipt(buildPrintableOrderSnapshot());
                 }}
-                className="flex-1 py-2 px-3 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                className="flex-1 py-2 px-3 rounded-lg border border-[#D7D1C9] bg-white hover:bg-[#F0EFEB] text-[#2B211E] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-4 h-4" />
                 <span>Download PDF</span>
@@ -669,11 +669,11 @@ export const Page3BillingPayment: React.FC = () => {
       </div>
 
       {/* 8. Final Bottom Actions */}
-      <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3 no-print">
+      <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-4 shadow-2xs flex flex-wrap items-center justify-between gap-3 no-print">
         <button
           type="button"
           onClick={prevStep}
-          className="px-4 py-2.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-sm font-bold flex items-center gap-2 cursor-pointer"
+          className="px-4 py-2.5 rounded-lg border border-[#D7D1C9] bg-white hover:bg-[#F0EFEB] text-[#2B211E] text-sm font-bold flex items-center gap-2 cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Measurements</span>
@@ -683,7 +683,7 @@ export const Page3BillingPayment: React.FC = () => {
           <button
             type="button"
             onClick={saveDraft}
-            className="px-4 py-2.5 rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#0F172A] text-sm font-bold flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2.5 rounded-lg border border-[#D7D1C9] bg-white hover:bg-[#F0EFEB] text-[#2B211E] text-sm font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <Save className="w-4 h-4" />
             <span>Save as Draft</span>
@@ -692,7 +692,7 @@ export const Page3BillingPayment: React.FC = () => {
             type="button"
             disabled={isSubmitting}
             onClick={() => handleConfirm(false)}
-            className="px-5 py-2.5 rounded-lg bg-[#1E293B] hover:bg-[#0F172A] text-white text-sm font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="px-5 py-2.5 rounded-lg bg-[#3B2B25] hover:bg-[#2B211E] text-white text-sm font-bold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>{isSubmitting ? 'Saving...' : 'Confirm Order'}</span>

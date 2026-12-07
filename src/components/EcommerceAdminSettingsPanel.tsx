@@ -137,10 +137,10 @@ export const EcommerceAdminSettingsPanel: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* 1. External Integrations Status (Honest Server Env Check) */}
-      <div className="bg-white rounded-[8px] border border-[#DED5CA] p-6 shadow-sm space-y-4">
+      <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 shadow-sm space-y-4">
         <div className="flex items-center gap-2.5">
-          <Plug className="w-5 h-5 text-[#1E293B]" />
-          <h3 className="text-lg font-extrabold text-[#0F172A]">External Gateway &amp; Notification Status</h3>
+          <Plug className="w-5 h-5 text-[#3B2B25]" />
+          <h3 className="text-lg font-extrabold text-[#2B211E]">External Gateway &amp; Notification Status</h3>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {[
@@ -151,8 +151,8 @@ export const EcommerceAdminSettingsPanel: React.FC = () => {
           ].map((item) => {
             const ok = Boolean(item.info?.configured);
             return (
-              <div key={item.label} className="p-4 rounded-[8px] border border-[#EAE6E1] bg-[#F8F5EF]/60 space-y-1.5">
-                <p className="text-xs font-bold text-[#625C57] uppercase tracking-wider">{item.label}</p>
+              <div key={item.label} className="p-4 rounded-[8px] border border-[#EAE6E1] bg-[#F0EFEB]/60 space-y-1.5">
+                <p className="text-xs font-bold text-[#706862] uppercase tracking-wider">{item.label}</p>
                 <div className="flex items-center gap-1.5">
                   {ok ? (
                     <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
@@ -170,46 +170,46 @@ export const EcommerceAdminSettingsPanel: React.FC = () => {
       </div>
 
       {/* 2. Cash On Delivery (COD) Configuration */}
-      <div className="bg-white rounded-[8px] border border-[#DED5CA] p-6 shadow-sm space-y-4">
+      <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-2.5">
-            <CreditCard className="w-5 h-5 text-[#1E293B]" />
-            <h3 className="text-lg font-extrabold text-[#0F172A]">E-Commerce Cash on Delivery (COD) Control</h3>
+            <CreditCard className="w-5 h-5 text-[#3B2B25]" />
+            <h3 className="text-lg font-extrabold text-[#2B211E]">E-Commerce Cash on Delivery (COD) Control</h3>
           </div>
-          <label className="inline-flex items-center gap-2 text-sm font-bold text-[#0F172A] cursor-pointer">
+          <label className="inline-flex items-center gap-2 text-sm font-bold text-[#2B211E] cursor-pointer">
             <input
               type="checkbox"
               checked={codEnabled}
               onChange={(e) => setCodEnabled(e.target.checked)}
-              className="w-4 h-4 accent-[#1E293B]"
+              className="w-4 h-4 accent-[#3B2B25]"
             />
             <span>{codEnabled ? 'COD Enabled for Storefront' : 'COD Disabled (Online Payment Only)'}</span>
           </label>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
           <div>
-            <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">Minimum COD Order (₹)</label>
+            <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Minimum COD Order (₹)</label>
             <input
               type="number"
               value={codMin}
               onChange={(e) => setCodMin(Number(e.target.value || 0))}
-              className="w-full px-3 py-2 border border-[#DED5CA] rounded-[6px] text-sm font-bold"
+              className="w-full px-3 py-2 border border-[#D7D1C9] rounded-[6px] text-sm font-bold"
             />
           </div>
           <div>
-            <label className="block text-xs font-bold uppercase text-[#625C57] mb-1">Maximum COD Order (₹)</label>
+            <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Maximum COD Order (₹)</label>
             <input
               type="number"
               value={codMax}
               onChange={(e) => setCodMax(Number(e.target.value || 0))}
-              className="w-full px-3 py-2 border border-[#DED5CA] rounded-[6px] text-sm font-bold"
+              className="w-full px-3 py-2 border border-[#D7D1C9] rounded-[6px] text-sm font-bold"
             />
           </div>
           <button
             type="button"
             disabled={savingCod}
             onClick={handleSaveCod}
-            className="px-5 py-2.5 bg-[#1E293B] hover:bg-[#0F172A] text-white text-sm font-bold rounded-[6px] cursor-pointer disabled:opacity-50"
+            className="px-5 py-2.5 bg-[#3B2B25] hover:bg-[#2B211E] text-white text-sm font-bold rounded-[6px] cursor-pointer disabled:opacity-50"
           >
             {savingCod ? 'Saving...' : 'Save COD Settings'}
           </button>
@@ -217,11 +217,11 @@ export const EcommerceAdminSettingsPanel: React.FC = () => {
       </div>
 
       {/* 3. Serviceable Delivery PIN Codes */}
-      <div className="bg-white rounded-[8px] border border-[#DED5CA] p-6 shadow-sm space-y-4">
+      <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div className="flex items-center gap-2.5">
-            <MapPin className="w-5 h-5 text-[#1E293B]" />
-            <h3 className="text-lg font-extrabold text-[#0F172A]">
+            <MapPin className="w-5 h-5 text-[#3B2B25]" />
+            <h3 className="text-lg font-extrabold text-[#2B211E]">
               Delivery Area PIN Code Serviceability ({pincodes.length})
             </h3>
           </div>
@@ -230,7 +230,7 @@ export const EcommerceAdminSettingsPanel: React.FC = () => {
             value={pinSearch}
             onChange={(e) => setPinSearch(e.target.value)}
             placeholder="Search PIN, area, city..."
-            className="px-3.5 py-2 border border-[#DED5CA] rounded-[6px] text-sm w-full sm:w-64"
+            className="px-3.5 py-2 border border-[#D7D1C9] rounded-[6px] text-sm w-full sm:w-64"
           />
         </div>
 
@@ -241,39 +241,39 @@ export const EcommerceAdminSettingsPanel: React.FC = () => {
             placeholder="PIN (6 digits)"
             value={newPin.pinCode}
             onChange={(e) => setNewPin((p) => ({ ...p, pinCode: e.target.value.replace(/\D/g, '') }))}
-            className="px-3 py-2 border border-[#DED5CA] rounded-[6px] text-sm"
+            className="px-3 py-2 border border-[#D7D1C9] rounded-[6px] text-sm"
           />
           <input
             required
             placeholder="Area"
             value={newPin.area}
             onChange={(e) => setNewPin((p) => ({ ...p, area: e.target.value }))}
-            className="px-3 py-2 border border-[#DED5CA] rounded-[6px] text-sm"
+            className="px-3 py-2 border border-[#D7D1C9] rounded-[6px] text-sm"
           />
           <input
             required
             placeholder="City"
             value={newPin.city}
             onChange={(e) => setNewPin((p) => ({ ...p, city: e.target.value }))}
-            className="px-3 py-2 border border-[#DED5CA] rounded-[6px] text-sm"
+            className="px-3 py-2 border border-[#D7D1C9] rounded-[6px] text-sm"
           />
           <input
             placeholder="District"
             value={newPin.district}
             onChange={(e) => setNewPin((p) => ({ ...p, district: e.target.value }))}
-            className="px-3 py-2 border border-[#DED5CA] rounded-[6px] text-sm"
+            className="px-3 py-2 border border-[#D7D1C9] rounded-[6px] text-sm"
           />
           <input
             required
             placeholder="State"
             value={newPin.state}
             onChange={(e) => setNewPin((p) => ({ ...p, state: e.target.value }))}
-            className="px-3 py-2 border border-[#DED5CA] rounded-[6px] text-sm"
+            className="px-3 py-2 border border-[#D7D1C9] rounded-[6px] text-sm"
           />
           <button
             type="submit"
             disabled={savingPin}
-            className="px-4 py-2 bg-[#0F172A] text-white text-sm font-bold rounded-[6px] flex items-center justify-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 bg-[#2B211E] text-white text-sm font-bold rounded-[6px] flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Add PIN</span>
@@ -282,7 +282,7 @@ export const EcommerceAdminSettingsPanel: React.FC = () => {
 
         <div className="overflow-x-auto max-h-64 overflow-y-auto border border-[#EAE6E1] rounded-[8px]">
           <table className="w-full text-sm text-left">
-            <thead className="bg-[#F8FAFC] text-[#0F172A] text-xs uppercase font-bold sticky top-0">
+            <thead className="bg-[#F0EFEB] text-[#2B211E] text-xs uppercase font-bold sticky top-0">
               <tr>
                 <th className="px-3 py-2.5">PIN Code</th>
                 <th className="px-3 py-2.5">Area</th>

@@ -172,41 +172,41 @@ export const PieceRateWageLedger: React.FC<PieceRateWageLedgerProps> = ({
       
       {/* 4 Macro Wage Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-[8px] border border-[#E2E8F0] p-4 shadow-sm">
+        <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-4 shadow-sm">
           <span className="text-xs font-bold uppercase text-slate-400 block">Total Pieces Stitched</span>
-          <div className="text-2xl font-black text-[#1E293B] mt-1">{totalCompletedPieces} Pieces</div>
-          <span className="text-xs font-semibold text-[#475569] mt-0.5 block">Eligible completed work</span>
+          <div className="text-2xl font-black text-[#3B2B25] mt-1">{totalCompletedPieces} Pieces</div>
+          <span className="text-xs font-semibold text-[#706862] mt-0.5 block">Eligible completed work</span>
         </div>
 
-        <div className="bg-white rounded-[8px] border border-[#E2E8F0] p-4 shadow-sm">
+        <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-4 shadow-sm">
           <span className="text-xs font-bold uppercase text-slate-400 block">Gross Wage Earned</span>
-          <div className="text-2xl font-black text-[#0F172A] mt-1">₹{totalGrossEarnings.toLocaleString('en-IN')}</div>
-          <span className="text-xs font-semibold text-[#475569] mt-0.5 block">Calculated at piece rates</span>
+          <div className="text-2xl font-black text-[#2B211E] mt-1">₹{totalGrossEarnings.toLocaleString('en-IN')}</div>
+          <span className="text-xs font-semibold text-[#706862] mt-0.5 block">Calculated at piece rates</span>
         </div>
 
-        <div className="bg-white rounded-[8px] border border-[#E2E8F0] p-4 shadow-sm">
+        <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-4 shadow-sm">
           <span className="text-xs font-bold uppercase text-slate-400 block">Total Wages Settled</span>
           <div className="text-2xl font-black text-emerald-600 mt-1">₹{totalDisbursed.toLocaleString('en-IN')}</div>
-          <span className="text-xs font-semibold text-[#475569] mt-0.5 block">Paid via Cash / UPI</span>
+          <span className="text-xs font-semibold text-[#706862] mt-0.5 block">Paid via Cash / UPI</span>
         </div>
 
-        <div className="bg-white rounded-[8px] border border-[#E2E8F0] p-4 shadow-sm">
+        <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-4 shadow-sm">
           <span className="text-xs font-bold uppercase text-slate-400 block">Remaining Balance Due</span>
           <div className="text-2xl font-black text-red-600 mt-1">₹{totalOutstandingBalance.toLocaleString('en-IN')}</div>
-          <span className="text-xs font-semibold text-[#475569] mt-0.5 block">Pending payment to tailors</span>
+          <span className="text-xs font-semibold text-[#706862] mt-0.5 block">Pending payment to tailors</span>
         </div>
       </div>
 
       {/* Tailor Wage Summary Table */}
-      <div className="bg-white rounded-[8px] border border-[#E2E8F0] shadow-sm overflow-hidden">
+      <div className="bg-white rounded-[8px] border border-[#D7D1C9] shadow-sm overflow-hidden">
         
         {/* Table Header Strip */}
-        <div className="p-4 border-b border-[#E2E8F0] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F8FAFC]">
+        <div className="p-4 border-b border-[#D7D1C9] flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F0EFEB]">
           <div>
-            <h3 className="text-base font-black text-[#1E293B] uppercase tracking-wide">
+            <h3 className="text-base font-black text-[#3B2B25] uppercase tracking-wide">
               Weekly Master Tailor Wage Summary
             </h3>
-            <p className="text-xs text-[#475569] font-semibold">
+            <p className="text-xs text-[#706862] font-semibold">
               Strictly tracks completed garments • No double counting
             </p>
           </div>
@@ -216,7 +216,7 @@ export const PieceRateWageLedger: React.FC<PieceRateWageLedgerProps> = ({
               type="button"
               disabled={syncingWages}
               onClick={() => void handleSyncCompletedJobs()}
-              className="px-3.5 py-1.5 rounded-[8px] bg-[#0F172A] hover:bg-[#1E293B] disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
+              className="px-3.5 py-1.5 rounded-[8px] bg-[#2B211E] hover:bg-[#3B2B25] disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${syncingWages ? 'animate-spin' : ''}`} />
               <span>Sync Completed Jobs</span>
@@ -224,7 +224,7 @@ export const PieceRateWageLedger: React.FC<PieceRateWageLedgerProps> = ({
             <button
               type="button"
               onClick={() => void handleExportExcel()}
-              className="px-3.5 py-1.5 rounded-[8px] bg-white border border-[#E2E8F0] hover:bg-slate-100 text-[#0F172A] text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
+              className="px-3.5 py-1.5 rounded-[8px] bg-white border border-[#D7D1C9] hover:bg-[#E6E3DD] text-[#2B211E] text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export Excel</span>
@@ -232,7 +232,7 @@ export const PieceRateWageLedger: React.FC<PieceRateWageLedgerProps> = ({
             <button
               type="button"
               onClick={() => window.print()}
-              className="px-3.5 py-1.5 rounded-[8px] bg-white border border-[#E2E8F0] hover:bg-slate-100 text-[#0F172A] text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
+              className="px-3.5 py-1.5 rounded-[8px] bg-white border border-[#D7D1C9] hover:bg-[#E6E3DD] text-[#2B211E] text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print Wage Sheet</span>
@@ -249,7 +249,7 @@ export const PieceRateWageLedger: React.FC<PieceRateWageLedgerProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-100/80 border-b border-[#E2E8F0] text-[11px] font-black uppercase text-[#475569] tracking-wider">
+              <tr className="bg-[#E6E3DD]/80 border-b border-[#D7D1C9] text-[11px] font-black uppercase text-[#706862] tracking-wider">
                 <th className="py-3 px-4">Master Tailor</th>
                 <th className="py-3 px-4">Specialization</th>
                 <th className="py-3 px-4 text-center">Completed Pieces</th>
@@ -261,30 +261,30 @@ export const PieceRateWageLedger: React.FC<PieceRateWageLedgerProps> = ({
             </thead>
             <tbody className="divide-y divide-slate-200 text-sm">
               {filteredSummaries.map(summary => (
-                <tr key={summary.tailorId} className="hover:bg-[#F8FAFC]/80 transition-colors">
+                <tr key={summary.tailorId} className="hover:bg-[#F0EFEB]/80 transition-colors">
                   
                   {/* Tailor Info */}
                   <td className="py-4 px-4 whitespace-nowrap">
-                    <strong className="text-[#0F172A] block font-black">{summary.tailorName}</strong>
-                    <span className="text-xs text-[#475569] font-semibold">{summary.phone}</span>
+                    <strong className="text-[#2B211E] block font-black">{summary.tailorName}</strong>
+                    <span className="text-xs text-[#706862] font-semibold">{summary.phone}</span>
                   </td>
 
                   {/* Specialization */}
                   <td className="py-4 px-4 whitespace-nowrap">
-                    <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-[#1E293B]/10 text-[#1E293B]">
+                    <span className="px-2.5 py-0.5 rounded-md text-xs font-bold bg-[#3B2B25]/10 text-[#3B2B25]">
                       {summary.specialization}
                     </span>
                   </td>
 
                   {/* Completed pieces count */}
                   <td className="py-4 px-4 text-center whitespace-nowrap">
-                    <span className="px-3 py-1 rounded-[5px] text-xs font-black bg-slate-200 text-[#0F172A]">
+                    <span className="px-3 py-1 rounded-[5px] text-xs font-black bg-slate-200 text-[#2B211E]">
                       {summary.completedCount} Pcs
                     </span>
                   </td>
 
                   {/* Gross Earned */}
-                  <td className="py-4 px-4 text-right whitespace-nowrap font-bold text-[#0F172A]">
+                  <td className="py-4 px-4 text-right whitespace-nowrap font-bold text-[#2B211E]">
                     ₹{summary.totalEarnings.toLocaleString('en-IN')}
                   </td>
 
@@ -321,7 +321,7 @@ export const PieceRateWageLedger: React.FC<PieceRateWageLedgerProps> = ({
 
               {filteredSummaries.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-[#475569] font-semibold">
+                  <td colSpan={7} className="py-8 text-center text-[#706862] font-semibold">
                     No completed stitching work recorded for wages yet.
                   </td>
                 </tr>
@@ -334,8 +334,8 @@ export const PieceRateWageLedger: React.FC<PieceRateWageLedgerProps> = ({
 
       {/* Payment Settlement History */}
       {paymentRecords.length > 0 && (
-        <div className="bg-white rounded-[8px] border border-[#E2E8F0] p-5 shadow-sm space-y-3">
-          <h3 className="text-sm font-black uppercase text-[#0F172A] tracking-wider">
+        <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-5 shadow-sm space-y-3">
+          <h3 className="text-sm font-black uppercase text-[#2B211E] tracking-wider">
             Recent Wage Disbursement History
           </h3>
 
@@ -343,8 +343,8 @@ export const PieceRateWageLedger: React.FC<PieceRateWageLedgerProps> = ({
             {paymentRecords.slice().reverse().map(rec => (
               <div key={rec.id} className="py-2.5 flex items-center justify-between gap-3">
                 <div>
-                  <strong className="text-[#0F172A] text-sm font-black">{rec.tailorName}</strong>
-                  <span className="text-[#475569] block">
+                  <strong className="text-[#2B211E] text-sm font-black">{rec.tailorName}</strong>
+                  <span className="text-[#706862] block">
                     Paid via {rec.paymentMethod} on {rec.paymentDate} • {rec.notes || 'Weekly settlement'}
                   </span>
                 </div>
@@ -363,27 +363,27 @@ export const PieceRateWageLedger: React.FC<PieceRateWageLedgerProps> = ({
       {/* Settle Wage Modal */}
       {paymentModalTailor && (
         <div className="fixed inset-0 z-60 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-[8px] max-w-md w-full p-6 shadow-2xl border border-[#E2E8F0] space-y-4">
+          <div className="bg-white rounded-[8px] max-w-md w-full p-6 shadow-2xl border border-[#D7D1C9] space-y-4">
             
-            <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
+            <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-3">
               <div>
-                <h3 className="text-lg font-black text-[#1E293B]">Settle Tailor Wage</h3>
-                <p className="text-xs text-[#475569] font-semibold">
+                <h3 className="text-lg font-black text-[#3B2B25]">Settle Tailor Wage</h3>
+                <p className="text-xs text-[#706862] font-semibold">
                   Disburse piece-rate earnings to {paymentModalTailor.tailorName}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setPaymentModalTailor(null)}
-                className="text-slate-400 hover:text-[#0F172A]"
+                className="text-slate-400 hover:text-[#2B211E]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleConfirmPayment} className="space-y-4 text-xs font-bold text-[#0F172A]">
+            <form onSubmit={handleConfirmPayment} className="space-y-4 text-xs font-bold text-[#2B211E]">
               
-              <div className="bg-[#F8FAFC] p-3 rounded-[8px] border border-[#E2E8F0] flex justify-between items-center">
+              <div className="bg-[#F0EFEB] p-3 rounded-[8px] border border-[#D7D1C9] flex justify-between items-center">
                 <span>Total Outstanding Balance:</span>
                 <strong className="text-base font-black text-red-600">
                   ₹{paymentModalTailor.balanceDue.toLocaleString('en-IN')}
@@ -399,7 +399,7 @@ export const PieceRateWageLedger: React.FC<PieceRateWageLedgerProps> = ({
                   required
                   value={payAmount}
                   onChange={e => setPayAmount(Number(e.target.value) || 0)}
-                  className="w-full p-2.5 rounded-[8px] border border-[#E2E8F0] text-sm font-black text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#16834A]"
+                  className="w-full p-2.5 rounded-[8px] border border-[#D7D1C9] text-sm font-black text-[#2B211E] focus:outline-none focus:ring-2 focus:ring-[#16834A]"
                 />
               </div>
 
@@ -409,7 +409,7 @@ export const PieceRateWageLedger: React.FC<PieceRateWageLedgerProps> = ({
                   <select
                     value={payMethod}
                     onChange={e => setPayMethod(e.target.value as any)}
-                    className="w-full p-2.5 rounded-[8px] border border-[#E2E8F0] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#16834A]"
+                    className="w-full p-2.5 rounded-[8px] border border-[#D7D1C9] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#16834A]"
                   >
                     <option value="Cash">Cash</option>
                     <option value="UPI">UPI / GPay</option>
@@ -424,7 +424,7 @@ export const PieceRateWageLedger: React.FC<PieceRateWageLedgerProps> = ({
                     required
                     value={payDate}
                     onChange={e => setPayDate(e.target.value)}
-                    className="w-full p-2.5 rounded-[8px] border border-[#E2E8F0] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#16834A]"
+                    className="w-full p-2.5 rounded-[8px] border border-[#D7D1C9] text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#16834A]"
                   />
                 </div>
               </div>
@@ -436,21 +436,21 @@ export const PieceRateWageLedger: React.FC<PieceRateWageLedgerProps> = ({
                   value={payNotes}
                   onChange={e => setPayNotes(e.target.value)}
                   placeholder="e.g. Paid weekly wage in cash at workshop counter"
-                  className="w-full p-2.5 rounded-[8px] border border-[#E2E8F0] text-xs font-normal focus:outline-none focus:ring-2 focus:ring-[#16834A]"
+                  className="w-full p-2.5 rounded-[8px] border border-[#D7D1C9] text-xs font-normal focus:outline-none focus:ring-2 focus:ring-[#16834A]"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E2E8F0]">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#D7D1C9]">
                 <button
                   type="button"
                   onClick={() => setPaymentModalTailor(null)}
-                  className="px-4 py-2 rounded-[6px] bg-slate-100 text-[#0F172A] text-sm font-bold"
+                  className="px-4 py-2 rounded-[6px] bg-[#E6E3DD] text-[#2B211E] text-sm font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-[8px] bg-[#1E293B] hover:bg-[#1E293B] text-white text-sm font-black shadow"
+                  className="px-5 py-2 rounded-[8px] bg-[#3B2B25] hover:bg-[#3B2B25] text-white text-sm font-black shadow"
                 >
                   Confirm & Disburse ₹{payAmount}
                 </button>
@@ -463,20 +463,20 @@ export const PieceRateWageLedger: React.FC<PieceRateWageLedgerProps> = ({
       )}
 
       {syncedEntries.length > 0 && (
-        <div className="bg-white rounded-[8px] border border-[#E2E8F0] shadow-sm overflow-hidden">
-          <div className="p-4 border-b border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between">
+        <div className="bg-white rounded-[8px] border border-[#D7D1C9] shadow-sm overflow-hidden">
+          <div className="p-4 border-b border-[#D7D1C9] bg-[#F0EFEB] flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-black text-[#0F172A] uppercase">
+              <h3 className="text-sm font-black text-[#2B211E] uppercase">
                 Synced Workshop Production Job Ledger ({syncedEntries.length})
               </h3>
-              <p className="text-xs text-[#475569]">
+              <p className="text-xs text-[#706862]">
                 Auto-deduplicated by Production Job ID · Supports adjustments &amp; payout marking
               </p>
             </div>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100 border-b border-[#E2E8F0] text-[#475569] uppercase">
+              <thead className="bg-[#E6E3DD] border-b border-[#D7D1C9] text-[#706862] uppercase">
                 <tr>
                   <th className="px-3 py-2.5">Order</th>
                   <th className="px-3 py-2.5">Tailor</th>
@@ -487,10 +487,10 @@ export const PieceRateWageLedger: React.FC<PieceRateWageLedgerProps> = ({
                   <th className="px-3 py-2.5">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-[#D7D1C9]">
                 {syncedEntries.slice(0, 50).map((entry) => (
-                  <tr key={entry.entryId} className="hover:bg-slate-50">
-                    <td className="px-3 py-2 font-mono font-bold text-[#0F172A]">#{entry.orderId}</td>
+                  <tr key={entry.entryId} className="hover:bg-[#F0EFEB]">
+                    <td className="px-3 py-2 font-mono font-bold text-[#2B211E]">#{entry.orderId}</td>
                     <td className="px-3 py-2 font-semibold">{entry.tailorName}</td>
                     <td className="px-3 py-2">{entry.garmentType}</td>
                     <td className="px-3 py-2 text-right font-semibold">₹{Number(entry.amount || 0).toLocaleString('en-IN')}</td>
@@ -504,10 +504,10 @@ export const PieceRateWageLedger: React.FC<PieceRateWageLedgerProps> = ({
                             void handleSyncedWageUpdate(entry.entryId, { adjustment: val });
                           }
                         }}
-                        className="w-20 h-7 px-2 rounded-[6px] border border-[#E2E8F0] text-right font-bold"
+                        className="w-20 h-7 px-2 rounded-[6px] border border-[#D7D1C9] text-right font-bold"
                       />
                     </td>
-                    <td className="px-3 py-2 text-right font-black text-[#0F172A]">
+                    <td className="px-3 py-2 text-right font-black text-[#2B211E]">
                       ₹{Number(entry.netPayable || 0).toLocaleString('en-IN')}
                     </td>
                     <td className="px-3 py-2">

@@ -52,28 +52,28 @@ export const PublicBottomWearSelector: React.FC<PublicBottomWearSelectorProps> =
   };
 
   return (
-    <div className="bg-white border border-slate-200 rounded-[8px] p-4 shadow-xs space-y-4">
+    <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-4 shadow-xs space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-bold text-slate-900 uppercase">Bottom Wear Selection</h3>
-          <p className="text-xs text-slate-500">
+          <h3 className="text-sm font-bold text-[#282321] uppercase">Bottom Wear Selection</h3>
+          <p className="text-xs text-[#706862]">
             Select up to 5 bottom-wear types and pick an identification colour for each.
           </p>
         </div>
-        <span className="text-xs font-semibold px-2.5 py-1 rounded bg-slate-100 text-slate-700">
+        <span className="text-xs font-semibold px-2.5 py-1 rounded bg-[#E6E3DD] text-slate-700">
           {records.length} / 5
         </span>
       </div>
 
       {maxReached && (
-        <div className="flex items-center gap-2 p-2.5 bg-[#F7F5EF] border border-[#C8B88A] rounded-lg text-xs text-[#171717]">
+        <div className="flex items-center gap-2 p-2.5 bg-[#F0EFEB] border border-[#C69B45] rounded-lg text-xs text-[#2B211E]">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>Maximum of 5 bottom-wear types selected.</span>
         </div>
       )}
 
       {error && (
-        <div className="p-2 bg-[#F7F5EF] border border-[#171717] rounded-lg text-xs text-[#171717]">
+        <div className="p-2 bg-[#F0EFEB] border border-[#2B211E] rounded-lg text-xs text-[#2B211E]">
           {error}
         </div>
       )}
@@ -127,11 +127,11 @@ export const PublicBottomWearSelector: React.FC<PublicBottomWearSelectorProps> =
       </div>
 
       {records.length > 0 && (
-        <div className="space-y-2 pt-2 border-t border-slate-200">
+        <div className="space-y-2 pt-2 border-t border-[#D7D1C9]">
           {records.map((rec, idx) => (
             <div
               key={rec.type}
-              className="flex flex-wrap items-center justify-between gap-2 p-2.5 border border-slate-200 rounded-lg bg-slate-50"
+              className="flex flex-wrap items-center justify-between gap-2 p-2.5 border border-[#D7D1C9] rounded-lg bg-[#F0EFEB]"
             >
               <div className="flex items-center gap-2.5">
                 <button
@@ -141,13 +141,13 @@ export const PublicBottomWearSelector: React.FC<PublicBottomWearSelectorProps> =
                   style={{ backgroundColor: rec.identificationColor }}
                   title="Click to change colour"
                 />
-                <span className="text-xs font-bold text-slate-900">{rec.type}</span>
-                <span className="text-xs text-slate-600">— Qty: {rec.quantity}</span>
+                <span className="text-xs font-bold text-[#282321]">{rec.type}</span>
+                <span className="text-xs text-[#706862]">— Qty: {rec.quantity}</span>
               </div>
               <button
                 type="button"
                 onClick={() => handleRemove(idx)}
-                className="inline-flex items-center gap-1 text-xs text-[#171717] hover:text-[#0D0D0D] font-medium"
+                className="inline-flex items-center gap-1 text-xs text-[#2B211E] hover:text-[#2B211E] font-medium"
               >
                 <Trash2 className="w-3.5 h-3.5" /> Remove
               </button>

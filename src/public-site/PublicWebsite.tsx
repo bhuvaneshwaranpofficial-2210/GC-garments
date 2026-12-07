@@ -475,7 +475,7 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
   };
 
   return (
-    <div className="luxury-root min-h-screen flex flex-col bg-[#F7F5EF] text-[#242424]">
+    <div className="luxury-root min-h-screen flex flex-col bg-[#F0EFEB] text-[#282321]">
       <PublicHeader
         activePage={activePage}
         onNavigate={setActivePage}
@@ -496,7 +496,7 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
       <main className="flex-1">
         <Suspense
           fallback={
-            <div className="min-h-[60vh] flex items-center justify-center bg-[#F7F5EF] text-sm font-luxury-serif tracking-wider text-[#242424]">
+            <div className="min-h-[60vh] flex items-center justify-center bg-[#F0EFEB] text-sm font-luxury-serif tracking-wider text-[#282321]">
               Loading Giriraj City Garments...
             </div>
           }

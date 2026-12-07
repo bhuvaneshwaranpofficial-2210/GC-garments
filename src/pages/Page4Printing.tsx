@@ -75,34 +75,34 @@ export const Page4Printing: React.FC = () => {
     <div className="w-full flex flex-col gap-4 py-1">
       <OrderSummaryBillingPanel />
       {/* Header */}
-      <div className="bg-white rounded-[10px] border border-[#E2E8F0] shadow-xs p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-[10px] border border-[#D7D1C9] shadow-xs p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-lg bg-[#1E293B]/10 flex items-center justify-center text-[#1E293B]">
+          <div className="w-9 h-9 rounded-lg bg-[#3B2B25]/10 flex items-center justify-center text-[#3B2B25]">
             <Printer className="w-4 h-4 stroke-[2.5]" />
           </div>
           <div>
             <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider block leading-none">
               Page 4 — Dedicated Print Center
             </span>
-            <h2 className="text-base sm:text-lg font-black text-[#1E293B] leading-tight mt-0.5">
+            <h2 className="text-base sm:text-lg font-black text-[#3B2B25] leading-tight mt-0.5">
               Printing &amp; Document Previews
             </h2>
           </div>
         </div>
-        <div className="text-xs font-bold text-[#475569]">
-          Customer: <span className="text-[#1E293B]">{order.customer.customerName || '—'}</span> ({order.customer.customerId || order.id})
+        <div className="text-xs font-bold text-[#706862]">
+          Customer: <span className="text-[#3B2B25]">{order.customer.customerName || '—'}</span> ({order.customer.customerId || order.id})
         </div>
       </div>
 
 
 
       {/* Three Separate Dynamic Printouts Bar */}
-      <div className="bg-white rounded-[10px] border border-[#E2E8F0] shadow-xs p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-[10px] border border-[#D7D1C9] shadow-xs p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-black text-[#1E293B] uppercase tracking-wide">
+          <h3 className="text-sm font-black text-[#3B2B25] uppercase tracking-wide">
             Three Separate Dynamic Printouts
           </h3>
-          <p className="text-xs text-[#475569]">
+          <p className="text-xs text-[#706862]">
             Print Customer &amp; Order Details, Common Master Measurements, or Garment-Specific Conversion independently.
           </p>
         </div>
@@ -110,28 +110,28 @@ export const Page4Printing: React.FC = () => {
           <button
             type="button"
             onClick={() => printCustomerAndOrderDetails(order)}
-            className="h-9 px-3.5 rounded-lg border border-[#1E293B] text-[#1E293B] hover:bg-[#F8FAFC] text-xs font-bold cursor-pointer"
+            className="h-9 px-3.5 rounded-lg border border-[#3B2B25] text-[#3B2B25] hover:bg-[#F0EFEB] text-xs font-bold cursor-pointer"
           >
             CUSTOMER DETAILS
           </button>
           <button
             type="button"
             onClick={() => printCustomerMeasurementChart(buildPrintPayload())}
-            className="h-9 px-3.5 rounded-lg border border-[#1E293B] text-[#1E293B] hover:bg-[#F8FAFC] text-xs font-bold cursor-pointer"
+            className="h-9 px-3.5 rounded-lg border border-[#3B2B25] text-[#3B2B25] hover:bg-[#F0EFEB] text-xs font-bold cursor-pointer"
           >
             MASTER MEASUREMENTS
           </button>
           <button
             type="button"
             onClick={() => printBlankMeasurementForm()}
-            className="h-9 px-3.5 rounded-lg border border-[#1E293B] text-[#1E293B] hover:bg-[#F8FAFC] text-xs font-bold cursor-pointer"
+            className="h-9 px-3.5 rounded-lg border border-[#3B2B25] text-[#3B2B25] hover:bg-[#F0EFEB] text-xs font-bold cursor-pointer"
           >
             BLANK MEASUREMENT FORM
           </button>
           <button
             type="button"
             onClick={() => printGarmentConversionSheet(order, buildPrintPayload().values)}
-            className="h-9 px-3.5 rounded-lg border border-[#1E293B] text-[#1E293B] hover:bg-[#F8FAFC] text-xs font-bold cursor-pointer"
+            className="h-9 px-3.5 rounded-lg border border-[#3B2B25] text-[#3B2B25] hover:bg-[#F0EFEB] text-xs font-bold cursor-pointer"
           >
             GARMENT CONVERSION
           </button>
@@ -141,7 +141,7 @@ export const Page4Printing: React.FC = () => {
               const payload = buildPrintPayload();
               printAllThreeDocuments(order, payload.values);
             }}
-            className="h-9 px-4 rounded-lg bg-[#1E293B] hover:bg-[#0F172A] text-white text-xs font-bold cursor-pointer"
+            className="h-9 px-4 rounded-lg bg-[#3B2B25] hover:bg-[#2B211E] text-white text-xs font-bold cursor-pointer"
           >
             PRINT ALL
           </button>
@@ -151,13 +151,13 @@ export const Page4Printing: React.FC = () => {
       {/* Print Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* 1. Customer Measurement Chart */}
-        <div className="bg-white rounded-[10px] border border-[#E2E8F0] shadow-xs p-5 flex flex-col justify-between gap-4">
+        <div className="bg-white rounded-[10px] border border-[#D7D1C9] shadow-xs p-5 flex flex-col justify-between gap-4">
           <div className="space-y-2">
-            <div className="w-9 h-9 rounded-lg bg-[#1E293B]/10 text-[#1E293B] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-lg bg-[#3B2B25]/10 text-[#3B2B25] flex items-center justify-center">
               <Ruler className="w-4 h-4" />
             </div>
-            <h3 className="text-base font-black text-[#1E293B]">Customer Measurement Chart</h3>
-            <p className="text-xs text-[#475569]">
+            <h3 className="text-base font-black text-[#3B2B25]">Customer Measurement Chart</h3>
+            <p className="text-xs text-[#706862]">
               A4 Portrait measurement sheet with approved Full Body &amp; Sleeve/Armhole diagram, table (01–19 · SL1–SL5), and Bottom Wear Details.
             </p>
           </div>
@@ -165,7 +165,7 @@ export const Page4Printing: React.FC = () => {
             <button
               type="button"
               onClick={() => setIsMeasurementPreviewOpen(true)}
-              className="flex-1 h-9 px-3 rounded-lg bg-[#F8FAFC] hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 h-9 px-3 rounded-lg bg-[#F0EFEB] hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>Preview</span>
@@ -173,7 +173,7 @@ export const Page4Printing: React.FC = () => {
             <button
               type="button"
               onClick={() => printCustomerMeasurementChart(buildPrintPayload())}
-              className="flex-1 h-9 px-3 rounded-lg bg-[#1E293B] hover:bg-[#0E605A] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 h-9 px-3 rounded-lg bg-[#3B2B25] hover:bg-[#0E605A] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Print A4</span>
@@ -181,7 +181,7 @@ export const Page4Printing: React.FC = () => {
             <button
               type="button"
               onClick={() => printBlankMeasurementForm()}
-              className="h-9 px-3 rounded-lg bg-white hover:bg-[#F8FAFC] text-[#1E293B] border border-[#1E293B] text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
+              className="h-9 px-3 rounded-lg bg-white hover:bg-[#F0EFEB] text-[#3B2B25] border border-[#3B2B25] text-xs font-bold flex items-center justify-center gap-1 cursor-pointer"
               title="Print Blank Measurement Form"
             >
               <Printer className="w-3.5 h-3.5" />
@@ -191,13 +191,13 @@ export const Page4Printing: React.FC = () => {
         </div>
 
         {/* 2. 3-Fold A4 Customer Booking Form */}
-        <div className="bg-white rounded-[10px] border border-[#E2E8F0] shadow-xs p-5 flex flex-col justify-between gap-4">
+        <div className="bg-white rounded-[10px] border border-[#D7D1C9] shadow-xs p-5 flex flex-col justify-between gap-4">
           <div className="space-y-2">
-            <div className="w-9 h-9 rounded-lg bg-[#1E293B]/10 text-[#1E293B] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-lg bg-[#3B2B25]/10 text-[#3B2B25] flex items-center justify-center">
               <FileText className="w-4 h-4" />
             </div>
-            <h3 className="text-base font-black text-[#1E293B]">3-Fold A4 Booking Form</h3>
-            <p className="text-xs text-[#475569]">
+            <h3 className="text-base font-black text-[#3B2B25]">3-Fold A4 Booking Form</h3>
+            <p className="text-xs text-[#706862]">
               Standard three-fold A4 tailoring order worksheet with customer info, garment quantities, and shop copy.
             </p>
           </div>
@@ -219,8 +219,8 @@ export const Page4Printing: React.FC = () => {
                     onClick={() => printCustomerBookingForm(order, buildPrintPayload().values, { hideBottomFold: true })}
                     className={`flex-1 h-9 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
                       isBlouseOnly
-                        ? 'bg-[#1E293B] hover:bg-[#0F172A] text-white'
-                        : 'border border-[#1E293B] text-[#1E293B] hover:bg-[#F8FAFC]'
+                        ? 'bg-[#3B2B25] hover:bg-[#2B211E] text-white'
+                        : 'border border-[#3B2B25] text-[#3B2B25] hover:bg-[#F0EFEB]'
                     }`}
                   >
                     <Printer className="w-3.5 h-3.5" />
@@ -231,8 +231,8 @@ export const Page4Printing: React.FC = () => {
                     onClick={() => printCustomerBookingForm(order, buildPrintPayload().values, { hideBottomFold: false })}
                     className={`flex-1 h-9 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
                       !isBlouseOnly
-                        ? 'bg-[#1E293B] hover:bg-[#0F172A] text-white'
-                        : 'border border-[#1E293B] text-[#1E293B] hover:bg-[#F8FAFC]'
+                        ? 'bg-[#3B2B25] hover:bg-[#2B211E] text-white'
+                        : 'border border-[#3B2B25] text-[#3B2B25] hover:bg-[#F0EFEB]'
                     }`}
                   >
                     <Printer className="w-3.5 h-3.5" />
@@ -244,7 +244,7 @@ export const Page4Printing: React.FC = () => {
             <button
               type="button"
               onClick={() => printBlankBookingForm()}
-              className="h-9 px-3 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0F172A] border border-[#E2E8F0] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              className="h-9 px-3 rounded-lg bg-[#E6E3DD] hover:bg-slate-200 text-[#2B211E] border border-[#D7D1C9] text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>Blank</span>
@@ -253,20 +253,20 @@ export const Page4Printing: React.FC = () => {
         </div>
 
         {/* 3. Single Page Customer Receipt */}
-        <div className="bg-white rounded-[10px] border border-[#E2E8F0] shadow-xs p-5 flex flex-col justify-between gap-4">
+        <div className="bg-white rounded-[10px] border border-[#D7D1C9] shadow-xs p-5 flex flex-col justify-between gap-4">
           <div className="space-y-2">
-            <div className="w-9 h-9 rounded-lg bg-[#F8FAFC] text-[#1E293B] flex items-center justify-center">
+            <div className="w-9 h-9 rounded-lg bg-[#F0EFEB] text-[#3B2B25] flex items-center justify-center">
               <Printer className="w-4 h-4" />
             </div>
-            <h3 className="text-base font-black text-[#1E293B]">Customer Order Receipt</h3>
-            <p className="text-xs text-[#475569]">
+            <h3 className="text-base font-black text-[#3B2B25]">Customer Order Receipt</h3>
+            <p className="text-xs text-[#706862]">
               Single-page customer order summary &amp; billing receipt ready for handover.
             </p>
           </div>
           <button
             type="button"
             onClick={() => setIsReceiptPreviewOpen(true)}
-            className="w-full h-9 px-3 rounded-lg bg-[#1E293B] hover:bg-[#1E293B] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+            className="w-full h-9 px-3 rounded-lg bg-[#3B2B25] hover:bg-[#3B2B25] text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Eye className="w-3.5 h-3.5" />
             <span>Preview &amp; Print Receipt</span>
@@ -276,13 +276,13 @@ export const Page4Printing: React.FC = () => {
 
       {/* Department-Wise Separate Order Forms (Per Dress Type & Pant) */}
       {(order.garmentQuantities.some((g) => (Number(g.quantity) || 0) > 0) || selectedBottomWear.length > 0) && (
-        <div className="bg-white rounded-[10px] border border-[#E2E8F0] shadow-xs p-4 sm:p-5 space-y-3">
-          <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#E2E8F0] pb-2">
+        <div className="bg-white rounded-[10px] border border-[#D7D1C9] shadow-xs p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between flex-wrap gap-2 border-b border-[#D7D1C9] pb-2">
             <div>
-              <h3 className="text-sm font-black text-[#1E293B] uppercase">
+              <h3 className="text-sm font-black text-[#3B2B25] uppercase">
                 Department-Wise Separate Printouts (Per Dress Type &amp; Pant)
               </h3>
-              <p className="text-[11px] text-[#475569]">
+              <p className="text-[11px] text-[#706862]">
                 Print a separate 3-fold form with its own sub-order number for each dress type and bottom wear for easy department tracking.
               </p>
             </div>
@@ -308,20 +308,20 @@ export const Page4Printing: React.FC = () => {
                   return (
                     <div
                       key={g.id}
-                      className="p-3 rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between gap-2"
+                      className="p-3 rounded-[10px] border border-[#D7D1C9] bg-[#F0EFEB] flex items-center justify-between gap-2"
                     >
                       <div>
-                        <span className="text-[10px] font-black text-[#1E293B] uppercase block">
+                        <span className="text-[10px] font-black text-[#3B2B25] uppercase block">
                           Order #{subOrderNo}
                         </span>
-                        <span className="text-xs font-black text-[#1E293B]">
+                        <span className="text-xs font-black text-[#3B2B25]">
                           {g.label} (Qty: {g.quantity})
                         </span>
                       </div>
                       <button
                         type="button"
                         onClick={() => printDedicatedDressSheet(order, subOrderNo, g.label, g.quantity, buildPrintPayload().values)}
-                        className="h-8 px-3 rounded-lg bg-[#1E293B] hover:bg-[#0F172A] text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+                        className="h-8 px-3 rounded-lg bg-[#3B2B25] hover:bg-[#2B211E] text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
                       >
                         <Printer className="w-3.5 h-3.5" />
                         <span>Print</span>
@@ -349,13 +349,13 @@ export const Page4Printing: React.FC = () => {
               return (
                 <div
                   key={bw}
-                  className="p-3 rounded-[10px] border border-[#64748B] bg-[#F8FAFC]/50 flex items-center justify-between gap-2"
+                  className="p-3 rounded-[10px] border border-[#706862] bg-[#F0EFEB]/50 flex items-center justify-between gap-2"
                 >
                   <div>
                     <span className="text-[10px] font-black text-amber-800 uppercase block">
                       Pant Order #{subOrderNo}
                     </span>
-                    <span className="text-xs font-black text-[#1E293B]">
+                    <span className="text-xs font-black text-[#3B2B25]">
                       {bw} (No: {qty})
                     </span>
                   </div>
@@ -384,8 +384,8 @@ export const Page4Printing: React.FC = () => {
       {/* Receipt Preview Modal */}
       {isReceiptPreviewOpen && (
         <div className="fixed inset-0 z-70 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 no-print">
-          <div className="bg-white rounded-[12px] max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-[#E2E8F0] overflow-hidden">
-            <div className="px-5 py-3 bg-[#1E293B] text-white flex items-center justify-between">
+          <div className="bg-white rounded-[12px] max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-[#D7D1C9] overflow-hidden">
+            <div className="px-5 py-3 bg-[#3B2B25] text-white flex items-center justify-between">
               <h3 className="text-sm font-black uppercase">Customer Order Receipt Preview</h3>
               <button
                 type="button"
@@ -395,7 +395,7 @@ export const Page4Printing: React.FC = () => {
                 Close
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-4 bg-slate-100">
+            <div className="flex-1 overflow-y-auto p-4 bg-[#E6E3DD]">
               <SinglePageCustomerReceipt order={order} />
             </div>
           </div>

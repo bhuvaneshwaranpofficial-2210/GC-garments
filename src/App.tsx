@@ -144,7 +144,7 @@ const MainLayout: React.FC<{
   const defaultModule = getDefaultModuleForRole(staffUser.role);
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC] text-[#0F172A] management-shell erp-light">
+    <div className="min-h-screen flex bg-[#F0EFEB] text-[#2B211E] management-shell erp-light">
       
       {/* Toast Alert */}
       {toastMessage && (
@@ -154,7 +154,7 @@ const MainLayout: React.FC<{
               ? 'bg-[#16A34A] text-white border-[#15803D]'
               : toastMessage.type === 'warning'
               ? 'bg-[#D97706] text-white border-[#B45309]'
-              : 'bg-[#0F172A] text-white border-[#1E293B]'
+              : 'bg-[#2B211E] text-white border-[#3B2B25]'
           }`}>
             {toastMessage.type === 'success' && <CheckCircle className="w-5 h-5 flex-shrink-0" />}
             {toastMessage.type === 'warning' && <AlertTriangle className="w-5 h-5 flex-shrink-0" />}

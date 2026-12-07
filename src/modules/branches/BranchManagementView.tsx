@@ -156,15 +156,15 @@ export const BranchManagementView: React.FC = () => {
   const inactiveCount = branches.filter((b) => b.status !== 'ACTIVE').length;
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6 text-[#0F172A]">
-      <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6 text-[#2B211E]">
+      <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-[8px] bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-[8px] bg-[#2B211E] text-white flex items-center justify-center shrink-0">
             <Building2 className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A]">Branch Management</h1>
-            <p className="text-sm text-[#64748B] mt-0.5">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#2B211E]">Branch Management</h1>
+            <p className="text-sm text-[#706862] mt-0.5">
               Create, edit, assign managers, and control active/inactive status across Walk-in ERP branches
             </p>
           </div>
@@ -173,7 +173,7 @@ export const BranchManagementView: React.FC = () => {
           <button
             type="button"
             onClick={loadBranches}
-            className="h-10 w-10 rounded-[8px] border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#0F172A] flex items-center justify-center cursor-pointer"
+            className="h-10 w-10 rounded-[8px] border border-[#D7D1C9] bg-white hover:bg-[#F0EFEB] text-[#2B211E] flex items-center justify-center cursor-pointer"
             title="Refresh Branches"
           >
             <RefreshCw className="w-4 h-4" />
@@ -181,7 +181,7 @@ export const BranchManagementView: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowAdd(true)}
-            className="h-10 px-4 rounded-[8px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer shadow-2xs"
+            className="h-10 px-4 rounded-[8px] bg-[#B84F35] hover:bg-[#9E3F28] text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer shadow-2xs"
           >
             <Plus className="w-4 h-4" />
             <span>Add Branch</span>
@@ -381,7 +381,7 @@ export const BranchManagementView: React.FC = () => {
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2 rounded-[8px] bg-[#64748B] hover:bg-[#56667D] text-white text-sm font-bold cursor-pointer disabled:opacity-50"
+                className="px-5 py-2 rounded-[8px] bg-[#706862] hover:bg-[#56667D] text-white text-sm font-bold cursor-pointer disabled:opacity-50"
               >
                 {saving ? 'Saving...' : 'Save Branch'}
               </button>
@@ -454,7 +454,7 @@ export const BranchManagementView: React.FC = () => {
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2 rounded-[8px] bg-[#64748B] hover:bg-[#56667D] text-white text-sm font-bold cursor-pointer disabled:opacity-50"
+                className="px-5 py-2 rounded-[8px] bg-[#706862] hover:bg-[#56667D] text-white text-sm font-bold cursor-pointer disabled:opacity-50"
               >
                 {saving ? 'Updating...' : 'Save Changes'}
               </button>

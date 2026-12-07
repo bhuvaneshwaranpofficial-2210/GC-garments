@@ -148,7 +148,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       icon: Scissors,
       section: 'PRODUCTION',
       badge: cuttingCount > 0 ? String(cuttingCount) : undefined,
-      badgeColor: 'bg-[#F8FAFC] text-[#0F172A]'
+      badgeColor: 'bg-[#F0EFEB] text-[#2B211E]'
     },
     {
       id: 'DISPATCH_DEPT',
@@ -227,7 +227,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-40 bg-[#0F172A] text-slate-100 border-r border-[#1E293B] flex flex-col transition-all duration-300 no-print ${
+        className={`fixed top-0 bottom-0 left-0 z-40 bg-[#2B211E] text-slate-100 border-r border-[#3B2B25] flex flex-col transition-all duration-300 no-print ${
           // Mobile drawer classes
           isMobileOpen 
             ? 'translate-x-0 w-72 shadow-2xl' 
@@ -250,9 +250,9 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         />
 
         {/* Brand Header */}
-        <div className="h-16 px-4 flex items-center justify-between border-b border-[#1E293B] bg-[#0F172A]">
+        <div className="h-16 px-4 flex items-center justify-between border-b border-[#3B2B25] bg-[#2B211E]">
           <div className="flex items-center gap-3 overflow-hidden">
-            <div className="w-9 h-9 rounded-[8px] bg-[#2563EB] text-white flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-2xs">
+            <div className="w-9 h-9 rounded-[8px] bg-[#B84F35] text-white flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-2xs">
               GCG
             </div>
             {(!isCollapsed || isMobileOpen) && (
@@ -271,7 +271,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           <button
             type="button"
             onClick={toggleCollapse}
-            className="hidden lg:flex w-8 h-8 rounded-[8px] bg-[#1E293B] hover:bg-slate-700 text-slate-200 border border-slate-700 items-center justify-center transition-all cursor-pointer"
+            className="hidden lg:flex w-8 h-8 rounded-[8px] bg-[#3B2B25] hover:bg-slate-700 text-slate-200 border border-slate-700 items-center justify-center transition-all cursor-pointer"
             title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
           >
             {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
@@ -281,14 +281,14 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="lg:hidden w-8 h-8 rounded-[8px] bg-[#1E293B] text-white flex items-center justify-center cursor-pointer"
+            className="lg:hidden w-8 h-8 rounded-[8px] bg-[#3B2B25] text-white flex items-center justify-center cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Quick Action: New Order Booking */}
-        <div className="p-3 border-b border-[#1E293B]">
+        <div className="p-3 border-b border-[#3B2B25]">
           <button
             type="button"
             onClick={() => {
@@ -296,7 +296,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
               setActiveModule('FRONT_DESK');
               onCloseMobile();
             }}
-            className={`w-full h-10 rounded-[8px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-2xs ${
+            className={`w-full h-10 rounded-[8px] bg-[#B84F35] hover:bg-[#9E3F28] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-2xs ${
               isCollapsed && !isMobileOpen ? 'px-0' : 'px-3'
             }`}
             title="Book New Customer Order"
@@ -307,7 +307,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         </div>
 
         {/* Main Navigation List */}
-        <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-0.5 bg-[#0F172A]">
+        <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-0.5 bg-[#2B211E]">
           {NAV_ITEMS.filter((item) => !staffRole || isModuleAllowedForRole(staffRole, item.id)).map((item) => {
             const Icon = item.icon;
             const isActive = activeModule === item.id;
@@ -324,8 +324,8 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                   onClick={() => handleNavClick(item.id)}
                   className={`w-full flex items-center gap-3 px-3 py-2 rounded-[8px] text-[13px] transition-all group relative cursor-pointer ${
                     isActive
-                      ? 'bg-[#1E293B] text-white font-semibold border-l-2 border-[#2563EB] shadow-2xs'
-                      : 'text-slate-300 hover:bg-[#1E293B]/70 hover:text-white font-medium border-l-2 border-transparent'
+                      ? 'bg-[#3B2B25] text-white font-semibold border-l-2 border-[#B84F35] shadow-2xs'
+                      : 'text-slate-300 hover:bg-[#3B2B25]/70 hover:text-white font-medium border-l-2 border-transparent'
                   } ${isCollapsed && !isMobileOpen ? 'justify-center px-0' : ''}`}
                   title={isCollapsed ? item.label : undefined}
                 >
@@ -345,8 +345,8 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 {item.badge && (!isCollapsed || isMobileOpen) && (
                   <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-[6px] tabular-nums ${
                     isActive
-                      ? 'bg-[#2563EB]/25 text-blue-200'
-                      : 'bg-[#1E293B] text-slate-300'
+                      ? 'bg-[#B84F35]/25 text-blue-200'
+                      : 'bg-[#3B2B25] text-slate-300'
                   }`}>
                     {item.badge}
                   </span>
@@ -354,7 +354,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
                 {/* Collapsed Tooltip Hover */}
                 {isCollapsed && !isMobileOpen && (
-                  <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-[#0F172A] border border-[#1E293B] text-white text-xs font-semibold rounded-[8px] shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
+                  <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-[#2B211E] border border-[#3B2B25] text-white text-xs font-semibold rounded-[8px] shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
                     {item.label}
                     {item.badge && ` (${item.badge})`}
                   </div>
@@ -366,7 +366,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         </nav>
 
         {/* Bottom Section: Database & Public Site */}
-        <div className="p-3 border-t border-[#1E293B] bg-[#0F172A] space-y-2">
+        <div className="p-3 border-t border-[#3B2B25] bg-[#2B211E] space-y-2">
           {/* Staff Sign Out Button */}
           {onLogout && (
             <button
@@ -375,7 +375,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 onLogout();
                 onCloseMobile();
               }}
-              className={`w-full h-9 rounded-[8px] bg-[#1E293B] hover:bg-slate-700 text-slate-100 border border-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              className={`w-full h-9 rounded-[8px] bg-[#3B2B25] hover:bg-slate-700 text-slate-100 border border-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 isCollapsed && !isMobileOpen ? 'px-0' : 'px-3'
               }`}
               title="Sign Out of ERP"
@@ -393,7 +393,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 onOpenPublicWebsite();
                 onCloseMobile();
               }}
-              className={`w-full h-9 rounded-[8px] bg-[#1E293B] border border-slate-700 hover:border-[#2563EB] text-slate-100 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              className={`w-full h-9 rounded-[8px] bg-[#3B2B25] border border-slate-700 hover:border-[#B84F35] text-slate-100 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 isCollapsed && !isMobileOpen ? 'px-0' : 'px-3'
               }`}
               title="View Public Website"

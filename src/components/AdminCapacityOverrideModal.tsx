@@ -62,7 +62,7 @@ export const AdminCapacityOverrideModal: React.FC<AdminCapacityOverrideModalProp
         </div>
 
         {/* Body */}
-        <div className="p-6 flex flex-col gap-4 text-[#0F172A]">
+        <div className="p-6 flex flex-col gap-4 text-[#2B211E]">
           
           <div className="bg-red-50 border border-red-200 rounded-[8px] p-3.5 text-[13px] text-red-900 flex flex-col gap-1.5">
             <span className="font-bold flex items-center gap-1.5 text-red-800">
@@ -103,7 +103,7 @@ export const AdminCapacityOverrideModal: React.FC<AdminCapacityOverrideModalProp
                 value={authorizedBy}
                 onChange={(e) => setAuthorizedBy(e.target.value)}
                 placeholder="e.g. K. Ramanathan"
-                className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-[14px] font-bold text-[#0F172A] focus:outline-none focus:border-red-600"
+                className="px-3 py-2 bg-gray-50 border border-gray-300 rounded-lg text-[14px] font-bold text-[#2B211E] focus:outline-none focus:border-red-600"
               />
             </div>
             <div className="flex flex-col gap-1.5">

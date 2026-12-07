@@ -63,16 +63,16 @@ export const PublicAssistantWidget: React.FC<PublicAssistantWidgetProps> = ({ on
           type="button"
           onClick={() => setOpen(true)}
           aria-label="Open Atelier Style Assistant"
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#171717] text-[#F7F5EF] border border-[#C8B88A]/60 shadow-lg hover:bg-[#262626] text-xs font-semibold tracking-wide cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-[#2B211E] text-[#F0EFEB] border border-[#C69B45]/60 shadow-lg hover:bg-[#262626] text-xs font-semibold tracking-wide cursor-pointer"
         >
-          <Sparkles className="w-4 h-4 text-[#C8B88A]" />
+          <Sparkles className="w-4 h-4 text-[#C69B45]" />
           <span>Atelier Assistant</span>
         </button>
       ) : (
         <div className="w-[340px] max-w-[calc(100vw-2rem)] bg-white border border-[#E6E0D6] rounded-[12px] shadow-2xl overflow-hidden flex flex-col max-h-[480px]">
-          <div className="px-4 py-3 bg-[#171717] text-[#F7F5EF] flex items-center justify-between">
+          <div className="px-4 py-3 bg-[#2B211E] text-[#F0EFEB] flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <MessageSquare className="w-4 h-4 text-[#C8B88A]" />
+              <MessageSquare className="w-4 h-4 text-[#C69B45]" />
               <div>
                 <p className="text-xs font-semibold tracking-wide">Giriraj Style &amp; Fit Guide</p>
                 <p className="text-[10px] text-[#B8B4AC]">Live catalog &amp; policy grounded</p>
@@ -94,8 +94,8 @@ export const PublicAssistantWidget: React.FC<PublicAssistantWidgetProps> = ({ on
                 <div
                   className={
                     item.role === 'user'
-                      ? 'bg-[#171717] text-white px-3 py-2 rounded-[10px] max-w-[85%]'
-                      : 'bg-white border border-[#E6E0D6] text-[#171717] px-3 py-2 rounded-[10px] max-w-[92%] space-y-2'
+                      ? 'bg-[#2B211E] text-white px-3 py-2 rounded-[10px] max-w-[85%]'
+                      : 'bg-white border border-[#E6E0D6] text-[#2B211E] px-3 py-2 rounded-[10px] max-w-[92%] space-y-2'
                   }
                 >
                   <p className="leading-relaxed">{item.text}</p>
@@ -106,7 +106,7 @@ export const PublicAssistantWidget: React.FC<PublicAssistantWidgetProps> = ({ on
                           key={aIdx}
                           type="button"
                           onClick={() => onNavigatePath(act.path)}
-                          className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#F7F5EF] border border-[#D8CFBE] text-[11px] font-medium text-[#171717] hover:bg-[#EDE6D8] cursor-pointer"
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded bg-[#F0EFEB] border border-[#D8CFBE] text-[11px] font-medium text-[#2B211E] hover:bg-[#EDE6D8] cursor-pointer"
                         >
                           <span>{act.label}</span>
                           <ArrowRight className="w-3 h-3" />
@@ -126,12 +126,12 @@ export const PublicAssistantWidget: React.FC<PublicAssistantWidgetProps> = ({ on
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask e.g. Silk sarees under ₹3000"
-              className="flex-1 text-xs px-3 py-2 rounded-[8px] border border-[#D8CFBE] focus:outline-none focus:border-[#171717]"
+              className="flex-1 text-xs px-3 py-2 rounded-[8px] border border-[#D8CFBE] focus:outline-none focus:border-[#2B211E]"
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
-              className="p-2 rounded-[8px] bg-[#171717] text-white disabled:opacity-50 cursor-pointer"
+              className="p-2 rounded-[8px] bg-[#2B211E] text-white disabled:opacity-50 cursor-pointer"
               aria-label="Send question"
             >
               <Send className="w-3.5 h-3.5" />

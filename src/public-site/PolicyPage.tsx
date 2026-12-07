@@ -14,7 +14,7 @@ const POLICIES: PolicyDoc[] = [
     slug: 'privacy-policy',
     title: 'Privacy Policy',
     summary: 'How Giriraj City Garments protects your contact details, addresses, and personal measurement profiles.',
-    icon: <Shield className="w-5 h-5 text-[#171717]" />,
+    icon: <Shield className="w-5 h-5 text-[#2B211E]" />,
     sections: [
       {
         heading: 'Information We Collect',
@@ -34,7 +34,7 @@ const POLICIES: PolicyDoc[] = [
     slug: 'terms-and-conditions',
     title: 'Terms & Conditions',
     summary: 'Terms governing ready-to-wear orders, custom tailoring quotations, and storefront usage.',
-    icon: <FileText className="w-5 h-5 text-[#171717]" />,
+    icon: <FileText className="w-5 h-5 text-[#2B211E]" />,
     sections: [
       {
         heading: 'Orders & Pricing',
@@ -50,7 +50,7 @@ const POLICIES: PolicyDoc[] = [
     slug: 'shipping-policy',
     title: 'Shipping Policy',
     summary: 'Dispatch timelines and store pickup options for ready-to-wear and custom-stitched garments.',
-    icon: <Truck className="w-5 h-5 text-[#171717]" />,
+    icon: <Truck className="w-5 h-5 text-[#2B211E]" />,
     sections: [
       {
         heading: 'Ready-to-Wear vs. Made-to-Order',
@@ -66,7 +66,7 @@ const POLICIES: PolicyDoc[] = [
     slug: 'return-and-refund-policy',
     title: 'Return & Refund Policy',
     summary: 'Eligibility for returns, exchanges, and alteration support.',
-    icon: <RotateCcw className="w-5 h-5 text-[#171717]" />,
+    icon: <RotateCcw className="w-5 h-5 text-[#2B211E]" />,
     sections: [
       {
         heading: 'Ready-to-Wear Items',
@@ -82,7 +82,7 @@ const POLICIES: PolicyDoc[] = [
     slug: 'cancellation-policy',
     title: 'Cancellation Policy',
     summary: 'When and how an online or custom tailoring order can be cancelled.',
-    icon: <XCircle className="w-5 h-5 text-[#171717]" />,
+    icon: <XCircle className="w-5 h-5 text-[#2B211E]" />,
     sections: [
       {
         heading: 'Before Production or Dispatch',
@@ -94,7 +94,7 @@ const POLICIES: PolicyDoc[] = [
     slug: 'custom-tailoring-policy',
     title: 'Custom Tailoring Policy',
     summary: 'Guidelines for measurements, fabric submission, quotations, and production milestones.',
-    icon: <Scissors className="w-5 h-5 text-[#171717]" />,
+    icon: <Scissors className="w-5 h-5 text-[#2B211E]" />,
     sections: [
       {
         heading: 'Measurement Snapshots',
@@ -123,15 +123,15 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
 
   return (
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="border-b border-[#E8E4DC] pb-6 mb-8">
-        <p className="text-[11px] uppercase tracking-[0.2em] text-[#777777] mb-2">
+      <div className="border-b border-[#D7D1C9] pb-6 mb-8">
+        <p className="text-[11px] uppercase tracking-[0.2em] text-[#706862] mb-2">
           Home / Policies / {active.title}
         </p>
         <div className="flex items-center gap-3">
           {active.icon}
-          <h1 className="font-luxury-serif text-3xl sm:text-4xl text-[#242424]">{active.title}</h1>
+          <h1 className="font-luxury-serif text-3xl sm:text-4xl text-[#282321]">{active.title}</h1>
         </div>
-        <p className="text-sm text-[#777777] mt-2">{active.summary}</p>
+        <p className="text-sm text-[#706862] mt-2">{active.summary}</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
@@ -146,8 +146,8 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
               }}
               className={`block px-3.5 py-2.5 rounded-[8px] text-xs font-semibold border transition-colors ${
                 p.slug === active.slug
-                  ? 'bg-[#171717] text-white border-[#171717]'
-                  : 'bg-white text-[#242424] border-[#E5E0D5] hover:border-[#171717]'
+                  ? 'bg-[#2B211E] text-white border-[#2B211E]'
+                  : 'bg-white text-[#282321] border-[#D7D1C9] hover:border-[#2B211E]'
               }`}
             >
               {p.title}
@@ -155,20 +155,20 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
           ))}
         </aside>
 
-        <div className="md:col-span-3 panel-luxury rounded-[14px] border border-[#E5E0D5] p-6 sm:p-8 space-y-6">
+        <div className="md:col-span-3 panel-luxury rounded-[14px] border border-[#D7D1C9] p-6 sm:p-8 space-y-6">
           {active.sections.map((sec) => (
             <section key={sec.heading} className="space-y-2">
-              <h2 className="font-luxury-serif text-xl text-[#242424]">{sec.heading}</h2>
-              <p className="text-sm text-[#777777] leading-relaxed">{sec.body}</p>
+              <h2 className="font-luxury-serif text-xl text-[#282321]">{sec.heading}</h2>
+              <p className="text-sm text-[#706862] leading-relaxed">{sec.body}</p>
             </section>
           ))}
 
-          <div className="pt-4 border-t border-[#E8E4DC] flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-[#777777]">Questions about this policy?</p>
+          <div className="pt-4 border-t border-[#D7D1C9] flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-[#706862]">Questions about this policy?</p>
             <button
               type="button"
               onClick={onNavigateContact}
-              className="px-5 py-2 rounded-[6px] bg-[#171717] text-white text-xs font-semibold cursor-pointer"
+              className="px-5 py-2 rounded-[6px] bg-[#2B211E] text-white text-xs font-semibold cursor-pointer"
             >
               Contact Giriraj City Garments
             </button>

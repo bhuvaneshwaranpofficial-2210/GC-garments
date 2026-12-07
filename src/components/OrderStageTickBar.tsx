@@ -11,13 +11,13 @@ interface StageMilestone {
 }
 
 const STAGES = [
-  { milestoneId: 'MS-MATERIAL-RECEIVED', label: 'Material Received', idleBg: 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0]' },
+  { milestoneId: 'MS-MATERIAL-RECEIVED', label: 'Material Received', idleBg: 'bg-[#F0EFEB] text-[#2B211E] border-[#D7D1C9]' },
   { milestoneId: 'MS-CUTTING-FINISH', label: 'Cutting Finish', idleBg: 'bg-[#EAF2FC] text-[#4389C8] border-[#4389C8]/30' },
   { milestoneId: 'MS-WENT-FOR-STITCHING', label: 'Went for Stitching', idleBg: 'bg-[#FFF5DD] text-[#E5A329] border-[#E5A329]/30', hasNote: true },
-  { milestoneId: 'MS-STITCHING-DONE', label: 'Stitching Done', idleBg: 'bg-[#F0E8F2] text-[#1E293B] border-[#1E293B]/30' },
+  { milestoneId: 'MS-STITCHING-DONE', label: 'Stitching Done', idleBg: 'bg-[#F0E8F2] text-[#3B2B25] border-[#3B2B25]/30' },
   { milestoneId: 'MS-QC-DONE', label: 'QC Done', idleBg: 'bg-[#E6F6F5] text-[#299C9C] border-[#299C9C]/30' },
   { milestoneId: 'MS-READY-FOR-DISPATCH', label: 'Ready for Dispatch', idleBg: 'bg-[#FFF0E6] text-[#EA7835] border-[#EA7835]/30' },
-  { milestoneId: 'MS-DESPATCHED', label: 'Despatched', idleBg: 'bg-[#F8FAFC] text-[#0F172A] border-[#E2E8F0]' },
+  { milestoneId: 'MS-DESPATCHED', label: 'Despatched', idleBg: 'bg-[#F0EFEB] text-[#2B211E] border-[#D7D1C9]' },
 ];
 
 interface OrderStageTickBarProps {
@@ -152,7 +152,7 @@ export const OrderStageTickBar: React.FC<OrderStageTickBarProps> = ({
                 done
                   ? 'bg-[#E8F7EF] text-[#16A36A] border-[#16A36A]/40 cursor-pointer'
                   : isLocked
-                    ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
+                    ? 'bg-[#E6E3DD] text-slate-400 border-[#D7D1C9] cursor-not-allowed opacity-60'
                     : `${st.idleBg} cursor-pointer`
               }`}
             >

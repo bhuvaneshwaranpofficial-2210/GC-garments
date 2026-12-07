@@ -103,14 +103,14 @@ export const InventoryView: React.FC = () => {
 
   return (
     <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6">
-      <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-[8px] bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-[8px] bg-[#2B211E] text-white flex items-center justify-center shrink-0">
             <Package className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A]">Material Inventory &amp; Stock Control</h1>
-            <p className="text-sm text-[#64748B] mt-0.5">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#2B211E]">Material Inventory &amp; Stock Control</h1>
+            <p className="text-sm text-[#706862] mt-0.5">
               MariaDB-backed stock ledger with traceable movements and low-stock alerts
             </p>
           </div>
@@ -128,7 +128,7 @@ export const InventoryView: React.FC = () => {
           <button
             type="button"
             onClick={() => loadInventory()}
-            className="h-10 w-10 rounded-[8px] border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#0F172A] flex items-center justify-center cursor-pointer"
+            className="h-10 w-10 rounded-[8px] border border-[#D7D1C9] bg-white hover:bg-[#F0EFEB] text-[#2B211E] flex items-center justify-center cursor-pointer"
             title="Refresh"
           >
             <RefreshCw className="w-4 h-4" />
@@ -136,7 +136,7 @@ export const InventoryView: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="h-10 px-4 rounded-[8px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer shadow-2xs"
+            className="h-10 px-4 rounded-[8px] bg-[#B84F35] hover:bg-[#9E3F28] text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer shadow-2xs"
           >
             <Plus className="w-4 h-4" />
             <span>Add Material</span>
@@ -151,11 +151,11 @@ export const InventoryView: React.FC = () => {
       )}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 shadow-2xs">
-          <span className="text-xs font-semibold uppercase text-[#64748B]">Total Stock Items</span>
-          <p className="text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{items.length}</p>
+        <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 shadow-2xs">
+          <span className="text-xs font-semibold uppercase text-[#706862]">Total Stock Items</span>
+          <p className="text-2xl font-bold text-[#2B211E] mt-1 tabular-nums">{items.length}</p>
         </div>
-        <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 shadow-2xs">
+        <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 shadow-2xs">
           <span className="text-xs font-semibold uppercase text-amber-700 flex items-center gap-1">
             <AlertTriangle className="w-3.5 h-3.5" /> Low Stock Alerts
           </span>
@@ -169,37 +169,37 @@ export const InventoryView: React.FC = () => {
 
       <div className="relative flex gap-2.5">
         <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-[#706862] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && loadInventory(search)}
             placeholder="Search material by ID, name, or category..."
-            className="w-full h-10 !pl-10 pr-4 rounded-[8px] bg-white border border-[#E2E8F0] text-sm font-medium"
+            className="w-full h-10 !pl-10 pr-4 rounded-[8px] bg-white border border-[#D7D1C9] text-sm font-medium"
           />
         </div>
         <button
           type="button"
           onClick={() => loadInventory(search)}
-          className="h-10 px-4 rounded-[8px] bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-semibold cursor-pointer"
+          className="h-10 px-4 rounded-[8px] bg-[#2B211E] hover:bg-[#3B2B25] text-white text-sm font-semibold cursor-pointer"
         >
           Search
         </button>
       </div>
 
-      <div className="bg-white rounded-[10px] border border-[#E2E8F0] overflow-x-auto">
+      <div className="bg-white rounded-[10px] border border-[#D7D1C9] overflow-x-auto">
         {loading ? (
-          <div className="p-10 text-center text-sm text-[#475569]">Loading inventory...</div>
+          <div className="p-10 text-center text-sm text-[#706862]">Loading inventory...</div>
         ) : items.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[#475569] flex flex-col items-center gap-2">
+          <div className="p-10 text-center text-sm text-[#706862] flex flex-col items-center gap-2">
             <Package className="w-8 h-8 text-slate-300" />
             <span>No inventory items found in MySQL.</span>
           </div>
         ) : (
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-bold uppercase text-[#475569]">
+              <tr className="bg-[#F0EFEB] border-b border-[#D7D1C9] text-xs font-bold uppercase text-[#706862]">
                 <th className="p-3.5">Item ID</th>
                 <th className="p-3.5">Material Name</th>
                 <th className="p-3.5">Category</th>
@@ -213,10 +213,10 @@ export const InventoryView: React.FC = () => {
                 const isOut = item.quantity === 0;
                 const isLow = !isOut && item.quantity <= item.minStock;
                 return (
-                  <tr key={item.itemId} className="hover:bg-[#F8FAFC]/70">
-                    <td className="p-3.5 font-bold text-[#0F172A]">{item.itemId}</td>
-                    <td className="p-3.5 font-semibold text-[#0F172A]">{item.name}</td>
-                    <td className="p-3.5 text-[#475569]">{item.category}</td>
+                  <tr key={item.itemId} className="hover:bg-[#F0EFEB]/70">
+                    <td className="p-3.5 font-bold text-[#2B211E]">{item.itemId}</td>
+                    <td className="p-3.5 font-semibold text-[#2B211E]">{item.name}</td>
+                    <td className="p-3.5 text-[#706862]">{item.category}</td>
                     <td className="p-3.5 font-bold">
                       {item.quantity} {item.unit}
                     </td>
@@ -237,14 +237,14 @@ export const InventoryView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => recordMovement(item, 'RECEIVED', 10)}
-                        className="px-2.5 py-1 rounded-lg bg-[#F8FAFC] hover:bg-emerald-100 text-emerald-800 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-[#F0EFEB] hover:bg-emerald-100 text-emerald-800 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <ArrowDownLeft className="w-3.5 h-3.5" /> +10
                       </button>
                       <button
                         type="button"
                         onClick={() => recordMovement(item, 'ISSUED', 5)}
-                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0F172A] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-[#E6E3DD] hover:bg-slate-200 text-[#2B211E] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <ArrowUpRight className="w-3.5 h-3.5" /> -5
                       </button>
@@ -260,17 +260,17 @@ export const InventoryView: React.FC = () => {
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <form onSubmit={handleAddItem} className="bg-white rounded-[8px] max-w-md w-full p-6 space-y-4">
-            <h2 className="text-lg font-bold text-[#0F172A]">Add Inventory Material</h2>
-            <input required type="text" placeholder="Material Name" value={newName} onChange={(e) => setNewName(e.target.value)} className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#E2E8F0] text-sm" />
+            <h2 className="text-lg font-bold text-[#2B211E]">Add Inventory Material</h2>
+            <input required type="text" placeholder="Material Name" value={newName} onChange={(e) => setNewName(e.target.value)} className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm" />
             <div className="grid grid-cols-2 gap-3">
-              <input type="text" placeholder="Category" value={newCat} onChange={(e) => setNewCat(e.target.value)} className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#E2E8F0] text-sm" />
-              <input type="text" placeholder="Unit (Meters/Pcs)" value={newUnit} onChange={(e) => setNewUnit(e.target.value)} className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#E2E8F0] text-sm" />
-              <input type="number" placeholder="Initial Qty" value={newQty} onChange={(e) => setNewQty(e.target.value)} className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#E2E8F0] text-sm" />
-              <input type="number" placeholder="Min Stock Alert" value={newMin} onChange={(e) => setNewMin(e.target.value)} className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#E2E8F0] text-sm" />
+              <input type="text" placeholder="Category" value={newCat} onChange={(e) => setNewCat(e.target.value)} className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm" />
+              <input type="text" placeholder="Unit (Meters/Pcs)" value={newUnit} onChange={(e) => setNewUnit(e.target.value)} className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm" />
+              <input type="number" placeholder="Initial Qty" value={newQty} onChange={(e) => setNewQty(e.target.value)} className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm" />
+              <input type="number" placeholder="Min Stock Alert" value={newMin} onChange={(e) => setNewMin(e.target.value)} className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm" />
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setShowAddModal(false)} className="px-4 py-2 rounded-[8px] bg-slate-100 text-sm font-semibold cursor-pointer">Cancel</button>
-              <button type="submit" className="px-5 py-2 rounded-[8px] bg-[#1E293B] hover:bg-[#0F172A] text-white text-sm font-bold cursor-pointer">Save Material</button>
+              <button type="button" onClick={() => setShowAddModal(false)} className="px-4 py-2 rounded-[8px] bg-[#E6E3DD] text-sm font-semibold cursor-pointer">Cancel</button>
+              <button type="submit" className="px-5 py-2 rounded-[8px] bg-[#3B2B25] hover:bg-[#2B211E] text-white text-sm font-bold cursor-pointer">Save Material</button>
             </div>
           </form>
         </div>

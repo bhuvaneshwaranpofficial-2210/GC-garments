@@ -80,17 +80,17 @@ export const CustomDueDateCalendar: React.FC<CustomDueDateCalendarProps> = ({ va
   };
 
   return (
-    <div className="bg-white rounded-[8px] border-2 border-[#E2E8F0] p-4 sm:p-5 space-y-4">
+    <div className="bg-white rounded-[8px] border-2 border-[#D7D1C9] p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#1E293B]/10 text-[#1E293B] flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-[#3B2B25]/10 text-[#3B2B25] flex items-center justify-center">
             <CalendarIcon className="w-4 h-4" />
           </div>
           <div>
             <span className="text-xs font-black uppercase tracking-wider text-slate-400 block">
               Delivery Due Date
             </span>
-            <span className="text-base font-black text-[#1E293B]">
+            <span className="text-base font-black text-[#3B2B25]">
               {value || 'Select a due date'}
             </span>
           </div>
@@ -99,7 +99,7 @@ export const CustomDueDateCalendar: React.FC<CustomDueDateCalendarProps> = ({ va
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-[#0F172A] cursor-pointer transition-colors"
+          className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#E6E3DD] hover:bg-slate-200 text-[#2B211E] cursor-pointer transition-colors"
         >
           {isOpen ? 'Hide Calendar' : 'Change Date'}
         </button>
@@ -124,8 +124,8 @@ export const CustomDueDateCalendar: React.FC<CustomDueDateCalendarProps> = ({ va
               onClick={() => applyOffsetDays(preset.days)}
               className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                 isSelected
-                  ? 'bg-[#1E293B] text-white'
-                  : 'bg-slate-100 hover:bg-slate-200 text-[#0F172A]'
+                  ? 'bg-[#3B2B25] text-white'
+                  : 'bg-[#E6E3DD] hover:bg-slate-200 text-[#2B211E]'
               }`}
             >
               {preset.label}
@@ -136,23 +136,23 @@ export const CustomDueDateCalendar: React.FC<CustomDueDateCalendarProps> = ({ va
 
       {/* Custom Interactive Calendar Grid */}
       {isOpen && (
-        <div className="border border-[#E2E8F0] rounded-[8px] p-3 bg-[#F8FAFC]/70">
+        <div className="border border-[#D7D1C9] rounded-[8px] p-3 bg-[#F0EFEB]/70">
           <div className="flex items-center justify-between mb-3">
             <button
               type="button"
               onClick={handlePrevMonth}
-              className="w-8 h-8 rounded-lg bg-white border border-[#E2E8F0] hover:bg-slate-100 flex items-center justify-center text-[#0F172A] cursor-pointer"
+              className="w-8 h-8 rounded-lg bg-white border border-[#D7D1C9] hover:bg-[#E6E3DD] flex items-center justify-center text-[#2B211E] cursor-pointer"
               title="Previous month"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="text-sm font-black text-[#1E293B]">
+            <span className="text-sm font-black text-[#3B2B25]">
               {MONTH_NAMES[viewMonth]} {viewYear}
             </span>
             <button
               type="button"
               onClick={handleNextMonth}
-              className="w-8 h-8 rounded-lg bg-white border border-[#E2E8F0] hover:bg-slate-100 flex items-center justify-center text-[#0F172A] cursor-pointer"
+              className="w-8 h-8 rounded-lg bg-white border border-[#D7D1C9] hover:bg-[#E6E3DD] flex items-center justify-center text-[#2B211E] cursor-pointer"
               title="Next month"
             >
               <ChevronRight className="w-4 h-4" />
@@ -183,12 +183,12 @@ export const CustomDueDateCalendar: React.FC<CustomDueDateCalendarProps> = ({ va
                   onClick={() => onChange(cell.ymd)}
                   className={`h-8 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center ${
                     isSelected
-                      ? 'bg-[#1E293B] text-white shadow-sm ring-2 ring-[#1E293B]/40'
+                      ? 'bg-[#3B2B25] text-white shadow-sm ring-2 ring-[#3B2B25]/40'
                       : isToday
-                      ? 'bg-[#1E293B]/15 text-[#1E293B] border border-[#1E293B]/40 hover:bg-[#1E293B]/25'
+                      ? 'bg-[#3B2B25]/15 text-[#3B2B25] border border-[#3B2B25]/40 hover:bg-[#3B2B25]/25'
                       : isPast
                       ? 'text-slate-400 hover:bg-slate-200/70'
-                      : 'bg-white text-[#0F172A] hover:bg-[#D3E4FE] border border-[#E2E8F0]/60'
+                      : 'bg-white text-[#2B211E] hover:bg-[#D3E4FE] border border-[#D7D1C9]/60'
                   }`}
                 >
                   {cell.day}

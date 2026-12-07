@@ -104,7 +104,7 @@ export function printOrderReferenceImages(order: Order, targetImages: OrderRefer
         background: #ffffff;
       }
       .header-card {
-        border: 2px solid #0F172A;
+        border: 2px solid #2B211E;
         border-radius: 6px;
         padding: 8px 12px;
         margin-bottom: 10px;
@@ -121,7 +121,7 @@ export function printOrderReferenceImages(order: Order, targetImages: OrderRefer
         font-size: 13px;
         font-weight: 800;
         letter-spacing: 0.08em;
-        color: #0F172A;
+        color: #2B211E;
         text-transform: uppercase;
       }
       .doc-label {
@@ -475,29 +475,29 @@ export const OrderReferenceImageSection: React.FC<OrderReferenceImageSectionProp
   };
 
   return (
-    <div className="bg-white rounded-[10px] border border-[#E2E8F0] shadow-2xs p-5 space-y-4">
+    <div className="bg-white rounded-[10px] border border-[#D7D1C9] shadow-2xs p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#0F172A] flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9] text-[#2B211E] flex items-center justify-center shrink-0">
             <ImageIcon className="w-4 h-4" />
           </div>
           <div>
-            <h3 className="text-sm sm:text-base font-bold uppercase tracking-wider text-[#0F172A]">
+            <h3 className="text-sm sm:text-base font-bold uppercase tracking-wider text-[#2B211E]">
               {title}
             </h3>
-            <p className="text-xs font-normal text-[#64748B]">{subtitle}</p>
+            <p className="text-xs font-normal text-[#706862]">{subtitle}</p>
           </div>
         </div>
         {images.length > 0 && (
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-1 rounded-[6px] bg-[#F8FAFC] border border-[#E2E8F0] text-xs font-semibold text-[#0F172A]">
+            <span className="px-2.5 py-1 rounded-[6px] bg-[#F0EFEB] border border-[#D7D1C9] text-xs font-semibold text-[#2B211E]">
               {images.length} Image{images.length === 1 ? '' : 's'} Attached
             </span>
             {allowPrint && (
               <button
                 type="button"
                 onClick={() => printOrderReferenceImages(order, images)}
-                className="h-9 px-3.5 rounded-[8px] bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                className="h-9 px-3.5 rounded-[8px] bg-[#2B211E] hover:bg-[#3B2B25] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-2xs"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>Print Image</span>
@@ -551,19 +551,19 @@ export const OrderReferenceImageSection: React.FC<OrderReferenceImageSectionProp
           }}
           className={`p-3 rounded-[8px] border-2 transition-colors space-y-2.5 ${
             isDragging
-              ? 'bg-[#1E293B]/10 border-dashed border-[#1E293B]'
-              : 'bg-[#F8FAFC]/70 border-dashed border-[#E2E8F0]'
+              ? 'bg-[#3B2B25]/10 border-dashed border-[#3B2B25]'
+              : 'bg-[#F0EFEB]/70 border-dashed border-[#D7D1C9]'
           }`}
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <label className="block text-[10px] font-black uppercase text-[#475569] mb-1">
+              <label className="block text-[10px] font-black uppercase text-[#706862] mb-1">
                 Associate With Garment
               </label>
               <select
                 value={selectedGarmentId}
                 onChange={(e) => setSelectedGarmentId(e.target.value)}
-                className="w-full h-9 px-2.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-bold text-[#0F172A] focus:outline-none focus:border-[#1E293B]"
+                className="w-full h-9 px-2.5 rounded-lg border border-[#D7D1C9] bg-white text-xs font-bold text-[#2B211E] focus:outline-none focus:border-[#3B2B25]"
               >
                 <option value="">General Order Reference</option>
                 {garmentOptions.map((g) => (
@@ -574,7 +574,7 @@ export const OrderReferenceImageSection: React.FC<OrderReferenceImageSectionProp
               </select>
             </div>
             <div>
-              <label className="block text-[10px] font-black uppercase text-[#475569] mb-1">
+              <label className="block text-[10px] font-black uppercase text-[#706862] mb-1">
                 Design Notes (Optional)
               </label>
               <input
@@ -582,7 +582,7 @@ export const OrderReferenceImageSection: React.FC<OrderReferenceImageSectionProp
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="e.g., Boat neck, maggam sleeve, deep U back..."
-                className="w-full h-9 px-2.5 rounded-lg border border-[#E2E8F0] bg-white text-xs font-semibold text-[#0F172A] focus:outline-none focus:border-[#1E293B]"
+                className="w-full h-9 px-2.5 rounded-lg border border-[#D7D1C9] bg-white text-xs font-semibold text-[#2B211E] focus:outline-none focus:border-[#3B2B25]"
               />
             </div>
           </div>
@@ -615,7 +615,7 @@ export const OrderReferenceImageSection: React.FC<OrderReferenceImageSectionProp
               type="button"
               disabled={isUploading}
               onClick={() => uploadInputRef.current?.click()}
-              className="h-9 px-3.5 rounded-lg bg-[#1E293B] hover:bg-[#0F172A] disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
+              className="h-9 px-3.5 rounded-lg bg-[#3B2B25] hover:bg-[#2B211E] disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs"
             >
               {isUploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
               <span>{isUploading ? 'Uploading...' : 'Upload Image'}</span>
@@ -625,14 +625,14 @@ export const OrderReferenceImageSection: React.FC<OrderReferenceImageSectionProp
               type="button"
               disabled={isUploading}
               onClick={() => cameraInputRef.current?.click()}
-              className="h-9 px-3.5 rounded-lg bg-white hover:bg-slate-50 disabled:opacity-60 text-[#1E293B] border border-[#1E293B]/40 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className="h-9 px-3.5 rounded-lg bg-white hover:bg-[#F0EFEB] disabled:opacity-60 text-[#3B2B25] border border-[#3B2B25]/40 text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
               <Camera className="w-3.5 h-3.5" />
               <span>Capture Photo</span>
             </button>
 
-            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#475569] ml-auto">
-              <ClipboardPaste className="w-3.5 h-3.5 text-[#1E293B]" />
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#706862] ml-auto">
+              <ClipboardPaste className="w-3.5 h-3.5 text-[#3B2B25]" />
               <span>
                 {isDragging
                   ? 'Drop image to upload...'
@@ -649,12 +649,12 @@ export const OrderReferenceImageSection: React.FC<OrderReferenceImageSectionProp
           {images.map((img) => (
             <div
               key={img.id || img.url}
-              className="rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC]/40 overflow-hidden flex flex-col"
+              className="rounded-[8px] border border-[#D7D1C9] bg-[#F0EFEB]/40 overflow-hidden flex flex-col"
             >
               <button
                 type="button"
                 onClick={() => setPreviewImage(img)}
-                className="relative h-36 w-full bg-slate-100 overflow-hidden group cursor-pointer"
+                className="relative h-36 w-full bg-[#E6E3DD] overflow-hidden group cursor-pointer"
                 title="View Full Image"
               >
                 <img
@@ -672,26 +672,26 @@ export const OrderReferenceImageSection: React.FC<OrderReferenceImageSectionProp
               <div className="p-2.5 flex-1 flex flex-col justify-between gap-2 bg-white">
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#1E293B] truncate">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-black text-[#3B2B25] truncate">
                       <Tag className="w-3 h-3 shrink-0" />
                       {img.garmentType || 'General Design'}
                     </span>
                     {img.uploadedAt && (
-                      <span className="text-[10px] font-semibold text-[#475569] shrink-0">
+                      <span className="text-[10px] font-semibold text-[#706862] shrink-0">
                         {formatDateDDMMYYYY(img.uploadedAt)}
                       </span>
                     )}
                   </div>
                   {img.notes && (
-                    <p className="text-[11px] text-[#0F172A] font-medium line-clamp-2">{img.notes}</p>
+                    <p className="text-[11px] text-[#2B211E] font-medium line-clamp-2">{img.notes}</p>
                   )}
                 </div>
 
-                <div className="flex items-center gap-1.5 pt-1.5 border-t border-[#E2E8F0]">
+                <div className="flex items-center gap-1.5 pt-1.5 border-t border-[#D7D1C9]">
                   <button
                     type="button"
                     onClick={() => setPreviewImage(img)}
-                    className="flex-1 h-7 px-2 rounded-md bg-[#F8FAFC] hover:bg-[#E2E8F0] text-[#0F172A] text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
+                    className="flex-1 h-7 px-2 rounded-md bg-[#F0EFEB] hover:bg-[#D7D1C9] text-[#2B211E] text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <Eye className="w-3 h-3" />
                     <span>View</span>
@@ -701,7 +701,7 @@ export const OrderReferenceImageSection: React.FC<OrderReferenceImageSectionProp
                     <button
                       type="button"
                       onClick={() => printOrderReferenceImages(order, [img])}
-                      className="h-7 px-2.5 rounded-md bg-[#1E293B] hover:bg-[#0F172A] text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                      className="h-7 px-2.5 rounded-md bg-[#3B2B25] hover:bg-[#2B211E] text-white text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                       title="Print Reference Image"
                     >
                       <Printer className="w-3 h-3" />
@@ -742,7 +742,7 @@ export const OrderReferenceImageSection: React.FC<OrderReferenceImageSectionProp
           ))}
         </div>
       ) : (
-        <div className="text-center py-4 text-xs font-medium text-[#475569] bg-slate-50 rounded-lg border border-dashed border-[#E2E8F0]">
+        <div className="text-center py-4 text-xs font-medium text-[#706862] bg-[#F0EFEB] rounded-lg border border-dashed border-[#D7D1C9]">
           No customer design reference image uploaded for this order.
         </div>
       )}

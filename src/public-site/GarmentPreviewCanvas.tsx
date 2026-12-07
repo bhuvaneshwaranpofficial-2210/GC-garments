@@ -67,7 +67,7 @@ export const GarmentPreviewCanvas: React.FC<GarmentPreviewProps> = ({
   const neckCutout = getNeckPath(activeNeck, isBack);
   const hasGoldBorder = (borderStyle || '').toLowerCase().includes('gold') || (borderStyle || '').toLowerCase().includes('zari');
   const hasContrastBorder = Boolean(borderStyle && borderStyle !== 'None');
-  const borderStroke = hasGoldBorder ? '#C8B88A' : hasContrastBorder ? '#FFFFFF' : 'rgba(41,38,37,0.35)';
+  const borderStroke = hasGoldBorder ? '#C69B45' : hasContrastBorder ? '#FFFFFF' : 'rgba(41,38,37,0.35)';
 
   const fabricType = (fabricCategory || fabricName || 'Silk').toLowerCase();
   const patternId = fabricType.includes('brocade')
@@ -77,24 +77,24 @@ export const GarmentPreviewCanvas: React.FC<GarmentPreviewProps> = ({
       : 'tex-silk';
 
   return (
-    <div className="bg-[#F7F5EF] border border-[#E8E4DC] p-4 sm:p-6 space-y-4">
-      <div className="flex items-center justify-between border-b border-[#E8E4DC] pb-2">
+    <div className="bg-[#F0EFEB] border border-[#D7D1C9] p-4 sm:p-6 space-y-4">
+      <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-2">
         <div>
-          <p className="text-[10px] uppercase tracking-[0.2em] text-[#171717] font-bold">
+          <p className="text-[10px] uppercase tracking-[0.2em] text-[#2B211E] font-bold">
             Layered Preview ({view.toUpperCase()} VIEW)
           </p>
-          <p className="text-sm font-luxury-serif text-[#242424]">{garmentName || 'Select Garment'}</p>
+          <p className="text-sm font-luxury-serif text-[#282321]">{garmentName || 'Select Garment'}</p>
         </div>
-        <div className="flex items-center gap-2 text-xs text-[#777777]">
+        <div className="flex items-center gap-2 text-xs text-[#706862]">
           <span
-            className="w-4 h-4 rounded-full border border-[#E8E4DC]"
-            style={{ backgroundColor: colorHex || '#171717' }}
+            className="w-4 h-4 rounded-full border border-[#D7D1C9]"
+            style={{ backgroundColor: colorHex || '#2B211E' }}
           />
           <span>{colorName || 'Burgundy'}</span>
         </div>
       </div>
 
-      <div className="flex justify-center bg-white border border-[#E8E4DC] py-4">
+      <div className="flex justify-center bg-white border border-[#D7D1C9] py-4">
         <svg viewBox="0 0 240 320" className="w-full max-w-[260px] h-auto" role="img" aria-label={`${garmentName} ${view} preview`}>
           <defs>
             <pattern id="tex-silk" width="12" height="12" patternUnits="userSpaceOnUse">
@@ -113,13 +113,13 @@ export const GarmentPreviewCanvas: React.FC<GarmentPreviewProps> = ({
             <g>
               <path
                 d={`M 74 62 L ${52 - Math.min(18, sleeveLenPx * 0.14)} ${62 + sleeveLenPx} L ${72 - Math.min(10, sleeveLenPx * 0.08)} ${66 + sleeveLenPx} L 78 96 Z`}
-                fill={colorHex || '#171717'}
+                fill={colorHex || '#2B211E'}
                 stroke={borderStroke}
                 strokeWidth={hasContrastBorder ? '2.2' : '1.2'}
               />
               <path
                 d={`M 166 62 L ${188 + Math.min(18, sleeveLenPx * 0.14)} ${62 + sleeveLenPx} L ${168 + Math.min(10, sleeveLenPx * 0.08)} ${66 + sleeveLenPx} L 162 96 Z`}
-                fill={colorHex || '#171717'}
+                fill={colorHex || '#2B211E'}
                 stroke={borderStroke}
                 strokeWidth={hasContrastBorder ? '2.2' : '1.2'}
               />
@@ -130,14 +130,14 @@ export const GarmentPreviewCanvas: React.FC<GarmentPreviewProps> = ({
           {view === 'side' ? (
             <path
               d={`M 96 58 L 138 62 L ${146 + flareWidth * 0.4} ${bodyBottomY} L ${92 - flareWidth * 0.3} ${bodyBottomY} Z`}
-              fill={colorHex || '#171717'}
+              fill={colorHex || '#2B211E'}
               stroke={borderStroke}
               strokeWidth={hasContrastBorder ? '2.2' : '1.2'}
             />
           ) : (
             <path
               d={`M 74 62 L 98 56 L 142 56 L 166 62 L 162 118 L ${162 + flareWidth} ${bodyBottomY} L ${78 - flareWidth} ${bodyBottomY} L 78 118 Z`}
-              fill={colorHex || '#171717'}
+              fill={colorHex || '#2B211E'}
               stroke={borderStroke}
               strokeWidth={hasContrastBorder ? '2.5' : '1.2'}
             />
@@ -171,7 +171,7 @@ export const GarmentPreviewCanvas: React.FC<GarmentPreviewProps> = ({
 
           {/* Embroidery / Work Accent Dots */}
           {workNames.length > 0 && view !== 'side' && (
-            <g fill="#C8B88A">
+            <g fill="#C69B45">
               <circle cx="110" cy="112" r="2" />
               <circle cx="120" cy="116" r="2.2" />
               <circle cx="130" cy="112" r="2" />
@@ -181,17 +181,17 @@ export const GarmentPreviewCanvas: React.FC<GarmentPreviewProps> = ({
       </div>
 
       {/* Live Configuration Spec Summary */}
-      <div className="grid grid-cols-2 gap-2 text-xs bg-white border border-[#E8E4DC] p-3">
-        <div><span className="text-[#777777]">Fabric:</span> <strong>{fabricName || 'Not selected'}</strong></div>
-        <div><span className="text-[#777777]">Lining:</span> <strong>{liningOption || 'Standard'}</strong></div>
-        <div><span className="text-[#777777]">Front Neck:</span> <strong>{frontNeckName || 'Classic Round'}</strong></div>
-        <div><span className="text-[#777777]">Back Neck:</span> <strong>{backNeckName || 'Classic Round'}</strong></div>
-        <div><span className="text-[#777777]">Sleeve:</span> <strong>{sleeveName || sleeveLength || 'Elbow'}</strong></div>
-        <div><span className="text-[#777777]">Border:</span> <strong>{borderStyle || 'None'}</strong></div>
+      <div className="grid grid-cols-2 gap-2 text-xs bg-white border border-[#D7D1C9] p-3">
+        <div><span className="text-[#706862]">Fabric:</span> <strong>{fabricName || 'Not selected'}</strong></div>
+        <div><span className="text-[#706862]">Lining:</span> <strong>{liningOption || 'Standard'}</strong></div>
+        <div><span className="text-[#706862]">Front Neck:</span> <strong>{frontNeckName || 'Classic Round'}</strong></div>
+        <div><span className="text-[#706862]">Back Neck:</span> <strong>{backNeckName || 'Classic Round'}</strong></div>
+        <div><span className="text-[#706862]">Sleeve:</span> <strong>{sleeveName || sleeveLength || 'Elbow'}</strong></div>
+        <div><span className="text-[#706862]">Border:</span> <strong>{borderStyle || 'None'}</strong></div>
       </div>
 
-      <div className="flex items-start gap-2 text-[11px] text-[#777777] bg-white/70 border border-[#E8E4DC] p-2.5">
-        <Info className="w-4 h-4 text-[#171717] shrink-0 mt-0.5" />
+      <div className="flex items-start gap-2 text-[11px] text-[#706862] bg-white/70 border border-[#D7D1C9] p-2.5">
+        <Info className="w-4 h-4 text-[#2B211E] shrink-0 mt-0.5" />
         <span>
           Approximate layered silhouette preview. Exact fabric drape, handwork, and bespoke fitting are crafted by our master tailors.
         </span>

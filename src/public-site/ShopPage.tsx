@@ -256,15 +256,15 @@ export const ShopPage: React.FC<ShopPageProps> = ({
   return (
     <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Breadcrumb & Editorial Page Heading */}
-      <div className="border-b border-[#E5E0D5] pb-6 mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div className="border-b border-[#D7D1C9] pb-6 mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#777777] mb-2">
+          <p className="text-[11px] uppercase tracking-[0.2em] text-[#706862] mb-2">
             Home / New Arrivals {category !== 'ALL' ? `/ ${category}` : ''}
           </p>
-          <h1 className="font-luxury-serif text-3xl sm:text-5xl text-[#242424] tracking-tight">
+          <h1 className="font-luxury-serif text-3xl sm:text-5xl text-[#282321] tracking-tight">
             {category === 'ALL' ? 'New Arrivals' : category}
           </h1>
-          <p className="text-sm text-[#777777] mt-1.5">
+          <p className="text-sm text-[#706862] mt-1.5">
             Discover the latest additions to the Giriraj collection &middot; {filtered.length} {filtered.length === 1 ? 'Style' : 'Styles'}
           </p>
         </div>
@@ -274,25 +274,25 @@ export const ShopPage: React.FC<ShopPageProps> = ({
           <button
             type="button"
             onClick={() => setMobileFiltersOpen((v) => !v)}
-            className="lg:hidden px-4 py-2 rounded-[8px] text-xs font-semibold uppercase tracking-wider bg-white border border-[#E5E0D5] text-[#242424] cursor-pointer"
+            className="lg:hidden px-4 py-2 rounded-[8px] text-xs font-semibold uppercase tracking-wider bg-white border border-[#D7D1C9] text-[#282321] cursor-pointer"
           >
             Filters
           </button>
           <div className="relative">
-            <Search className="w-4 h-4 text-[#777777] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#706862] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search styles, categories..."
-              className="!pl-10 pr-3 py-2 text-sm bg-white border border-[#E5E0D5] rounded-[6px] w-56 focus:outline-none focus:border-[#C8B88A]"
+              className="!pl-10 pr-3 py-2 text-sm bg-white border border-[#D7D1C9] rounded-[6px] w-56 focus:outline-none focus:border-[#C69B45]"
             />
           </div>
 
           <select
             value={priceRange}
             onChange={(e) => setPriceRange(e.target.value as any)}
-            className="px-3.5 py-2 text-sm bg-white border border-[#E5E0D5] rounded-[6px] focus:outline-none focus:border-[#C8B88A]"
+            className="px-3.5 py-2 text-sm bg-white border border-[#D7D1C9] rounded-[6px] focus:outline-none focus:border-[#C69B45]"
           >
             <option value="ALL">All Prices</option>
             <option value="UNDER_1500">Under ₹1,500</option>
@@ -303,7 +303,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as any)}
-            className="px-3.5 py-2 text-sm bg-white border border-[#E5E0D5] rounded-[6px] focus:outline-none focus:border-[#C8B88A]"
+            className="px-3.5 py-2 text-sm bg-white border border-[#D7D1C9] rounded-[6px] focus:outline-none focus:border-[#C69B45]"
           >
             <option value="default">Sort: Recommended</option>
             <option value="price_asc">Price: Low to High</option>
@@ -326,7 +326,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
             <button
               type="button"
               onClick={() => setCategory('ALL')}
-              className="px-3 py-1 bg-[#F7F5EF] border border-[#E8E4DC] text-xs font-medium text-[#242424] inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1 bg-[#F0EFEB] border border-[#D7D1C9] text-xs font-medium text-[#282321] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <span>Category: {category}</span>
               <X className="w-3 h-3" />
@@ -336,7 +336,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
             <button
               type="button"
               onClick={() => setAvailabilityFilter('ALL')}
-              className="px-3 py-1 bg-[#F7F5EF] border border-[#E8E4DC] text-xs font-medium text-[#242424] inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1 bg-[#F0EFEB] border border-[#D7D1C9] text-xs font-medium text-[#282321] inline-flex items-center gap-1.5 cursor-pointer"
             >
               <span>{availabilityFilter === 'IN_STOCK' ? 'Ready to Ship' : 'Custom Fit'}</span>
               <X className="w-3 h-3" />
@@ -355,7 +355,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                 key={f.label}
                 type="button"
                 onClick={f.clear}
-                className="px-3 py-1 bg-[#F7F5EF] border border-[#E8E4DC] text-xs font-medium text-[#242424] inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1 bg-[#F0EFEB] border border-[#D7D1C9] text-xs font-medium text-[#282321] inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <span>{f.label}: {f.val}</span>
                 <X className="w-3 h-3" />
@@ -373,7 +373,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
               setSizeFilter('ALL');
               setSearch('');
             }}
-            className="text-xs font-semibold text-[#171717] underline ml-2 cursor-pointer"
+            className="text-xs font-semibold text-[#2B211E] underline ml-2 cursor-pointer"
           >
             Clear All
           </button>
@@ -392,17 +392,17 @@ export const ShopPage: React.FC<ShopPageProps> = ({
           onClick={() => setMobileFiltersOpen(false)}
         >
           <div
-            className="panel-luxury rounded-[12px] border border-[#E5E0D5] p-5 space-y-6 w-80 max-w-full h-full overflow-y-auto lg:w-auto lg:h-auto"
+            className="panel-luxury rounded-[12px] border border-[#D7D1C9] p-5 space-y-6 w-80 max-w-full h-full overflow-y-auto lg:w-auto lg:h-auto"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between lg:hidden border-b border-[#E5E0D5] pb-3">
-              <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#171717]">Filters</span>
-              <button type="button" onClick={() => setMobileFiltersOpen(false)} className="p-1 text-[#242424]">
+            <div className="flex items-center justify-between lg:hidden border-b border-[#D7D1C9] pb-3">
+              <span className="text-xs font-bold uppercase tracking-[0.18em] text-[#2B211E]">Filters</span>
+              <button type="button" onClick={() => setMobileFiltersOpen(false)} className="p-1 text-[#282321]">
                 <X className="w-4 h-4" />
               </button>
             </div>
             <div>
-              <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#171717] mb-3">
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#2B211E] mb-3">
                 Category
               </h3>
               <div className="space-y-1.5">
@@ -416,8 +416,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                     }}
                     className={`w-full text-left px-3 py-1.5 rounded-[6px] text-sm transition-colors cursor-pointer flex items-center justify-between ${
                       category === cat
-                        ? 'bg-[#171717] text-white font-semibold'
-                        : 'text-[#777777] hover:bg-[#F7F5EF] hover:text-[#242424]'
+                        ? 'bg-[#2B211E] text-white font-semibold'
+                        : 'text-[#706862] hover:bg-[#F0EFEB] hover:text-[#282321]'
                     }`}
                   >
                     <span>{cat === 'ALL' ? 'All Collections' : cat}</span>
@@ -426,8 +426,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({
               </div>
             </div>
 
-            <div className="border-t border-[#E8E4DC] pt-5">
-              <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#171717] mb-3">
+            <div className="border-t border-[#D7D1C9] pt-5">
+              <h3 className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#2B211E] mb-3">
                 Quick Filters
               </h3>
               <div className="space-y-1.5">
@@ -442,8 +442,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                     onClick={() => setAvailabilityFilter(opt.id as any)}
                     className={`w-full text-left px-2.5 py-1.5 text-sm transition-colors cursor-pointer ${
                       availabilityFilter === opt.id
-                        ? 'bg-[#F7F5EF] text-[#171717] font-semibold border-l-2 border-[#171717]'
-                        : 'text-[#777777] hover:text-[#242424]'
+                        ? 'bg-[#F0EFEB] text-[#2B211E] font-semibold border-l-2 border-[#2B211E]'
+                        : 'text-[#706862] hover:text-[#282321]'
                     }`}
                   >
                     {opt.label}
@@ -462,11 +462,11 @@ export const ShopPage: React.FC<ShopPageProps> = ({
             ].map((acc) => {
               const isOpen = Boolean(openAccordion[acc.key]);
               return (
-                <div key={acc.key} className="border-t border-[#E8E4DC] pt-4">
+                <div key={acc.key} className="border-t border-[#D7D1C9] pt-4">
                   <button
                     type="button"
                     onClick={() => setOpenAccordion((prev) => ({ ...prev, [acc.key]: !prev[acc.key] }))}
-                    className="w-full flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.18em] text-[#171717] cursor-pointer"
+                    className="w-full flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.18em] text-[#2B211E] cursor-pointer"
                   >
                     <span>{acc.label}</span>
                     {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -474,7 +474,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                   {isOpen && (
                     <div className="mt-2.5 space-y-1 max-h-40 overflow-y-auto">
                       {acc.values.length === 0 ? (
-                        <p className="text-[11px] text-[#777777] italic">No {acc.label.toLowerCase()} tags configured yet.</p>
+                        <p className="text-[11px] text-[#706862] italic">No {acc.label.toLowerCase()} tags configured yet.</p>
                       ) : (
                         ['ALL', ...acc.values].map((val) => (
                           <button
@@ -483,8 +483,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                             onClick={() => acc.setSelected(val)}
                             className={`w-full text-left px-2.5 py-1 text-xs transition-colors cursor-pointer ${
                               acc.selected === val
-                                ? 'bg-[#171717] text-white font-semibold'
-                                : 'text-[#777777] hover:bg-[#F7F5EF]'
+                                ? 'bg-[#2B211E] text-white font-semibold'
+                                : 'text-[#706862] hover:bg-[#F0EFEB]'
                             }`}
                           >
                             {val === 'ALL' ? `All ${acc.label}` : val}
@@ -503,19 +503,19 @@ export const ShopPage: React.FC<ShopPageProps> = ({
         <div className="lg:col-span-9">
       {/* Loading / Error / Empty / Grid */}
       {loading ? (
-        <div className="py-16 text-center text-sm text-[#777777]">Loading published collections...</div>
+        <div className="py-16 text-center text-sm text-[#706862]">Loading published collections...</div>
       ) : error ? (
-        <div className="p-6 bg-white border border-[#171717] text-center text-sm text-[#171717]">
+        <div className="p-6 bg-white border border-[#2B211E] text-center text-sm text-[#2B211E]">
           {error}
         </div>
       ) : filtered.length === 0 ? (
-        <div className="p-12 panel-luxury rounded-[14px] border border-[#E5E0D5] text-center space-y-4">
-          <p className="text-base font-medium text-[#242424]">
+        <div className="p-12 panel-luxury rounded-[14px] border border-[#D7D1C9] text-center space-y-4">
+          <p className="text-base font-medium text-[#282321]">
             {search.trim()
               ? `No published products matched "${search.trim()}".`
               : 'No published products match your filters.'}
           </p>
-          <p className="text-sm text-[#777777]">
+          <p className="text-sm text-[#706862]">
             Try searching for sarees, kurthis, gagra sets, anarkalis, or book bespoke made-to-measure tailoring directly with our studio.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -526,7 +526,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                   setSearch('');
                   setCategory('ALL');
                 }}
-                className="px-4 py-2 rounded-[8px] border border-[#E5E0D5] bg-[#F7F5EF] text-xs font-semibold uppercase tracking-wider text-[#242424] cursor-pointer"
+                className="px-4 py-2 rounded-[8px] border border-[#D7D1C9] bg-[#F0EFEB] text-xs font-semibold uppercase tracking-wider text-[#282321] cursor-pointer"
               >
                 Clear Search
               </button>
@@ -539,7 +539,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                   setSearch('');
                   setCategory(quickCat);
                 }}
-                className="px-3.5 py-2 rounded-[8px] border border-[#E5E0D5] bg-white hover:bg-[#F7F5EF] text-xs font-medium text-[#242424] cursor-pointer"
+                className="px-3.5 py-2 rounded-[8px] border border-[#D7D1C9] bg-white hover:bg-[#F0EFEB] text-xs font-medium text-[#282321] cursor-pointer"
               >
                 Browse {quickCat}
               </button>
@@ -576,8 +576,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({
           .slice(0, 4);
         if (recentItems.length === 0) return null;
         return (
-          <div className="mt-14 pt-8 border-t border-[#E8E4DC] space-y-5">
-            <h2 className="font-luxury-serif text-2xl text-[#242424]">Recently Viewed</h2>
+          <div className="mt-14 pt-8 border-t border-[#D7D1C9] space-y-5">
+            <h2 className="font-luxury-serif text-2xl text-[#282321]">Recently Viewed</h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
               {recentItems.map((item) => (
                 <ProductCard
@@ -637,15 +637,15 @@ export const ShopPage: React.FC<ShopPageProps> = ({
 
         return (
           <div
-            className="fixed inset-0 z-50 bg-[#242424]/50 backdrop-blur-[2px] flex items-center justify-center p-4 sm:p-6"
+            className="fixed inset-0 z-50 bg-[#282321]/50 backdrop-blur-[2px] flex items-center justify-center p-4 sm:p-6"
             onClick={() => setSelectedProduct(null)}
           >
             <div
-              className="bg-white border border-[#E8E4DC] rounded-sm max-w-3xl w-full grid grid-cols-1 md:grid-cols-12 overflow-hidden shadow-2xl max-h-[90vh]"
+              className="bg-white border border-[#D7D1C9] rounded-sm max-w-3xl w-full grid grid-cols-1 md:grid-cols-12 overflow-hidden shadow-2xl max-h-[90vh]"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Left: Full-bleed Portrait Gallery */}
-              <div className="md:col-span-5 bg-[#F7F5EF] relative flex flex-col">
+              <div className="md:col-span-5 bg-[#F0EFEB] relative flex flex-col">
                 <div className="aspect-[3/4] md:flex-1 overflow-hidden">
                   {currentImg ? (
                     <img
@@ -654,20 +654,20 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                       className="w-full h-full object-cover object-top"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-xs uppercase tracking-widest text-[#777777]">
+                    <div className="w-full h-full flex items-center justify-center text-xs uppercase tracking-widest text-[#706862]">
                       {selectedProduct.category}
                     </div>
                   )}
                 </div>
                 {galleryUrls.length > 1 && (
-                  <div className="flex gap-2 p-3 bg-white border-t border-[#E8E4DC] overflow-x-auto">
+                  <div className="flex gap-2 p-3 bg-white border-t border-[#D7D1C9] overflow-x-auto">
                     {galleryUrls.map((url, idx) => (
                       <button
                         key={`${url}-${idx}`}
                         type="button"
                         onClick={() => setActiveImageUrl(url)}
                         className={`w-12 h-14 shrink-0 border overflow-hidden cursor-pointer ${
-                          currentImg === url ? 'border-[#171717] ring-1 ring-[#171717]' : 'border-[#E8E4DC]'
+                          currentImg === url ? 'border-[#2B211E] ring-1 ring-[#2B211E]' : 'border-[#D7D1C9]'
                         }`}
                       >
                         <img src={url} alt="" className="w-full h-full object-cover object-top" />
@@ -683,16 +683,16 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                   <div className="flex items-start justify-between gap-4">
                     <div>
                       <div className="flex items-center gap-2.5">
-                        <span className="text-[11px] text-[#171717] uppercase tracking-widest font-semibold">
+                        <span className="text-[11px] text-[#2B211E] uppercase tracking-widest font-semibold">
                           {selectedProduct.category}
                         </span>
                         {(activeVariant?.sku || selectedProduct.sku) && (
-                          <span className="text-[11px] text-[#777777]">
+                          <span className="text-[11px] text-[#706862]">
                             • SKU: {activeVariant?.sku || selectedProduct.sku}
                           </span>
                         )}
                       </div>
-                      <h2 className="font-luxury-serif text-2xl text-[#242424] mt-1 leading-snug">
+                      <h2 className="font-luxury-serif text-2xl text-[#282321] mt-1 leading-snug">
                         {selectedProduct.name}
                       </h2>
                     </div>
@@ -700,18 +700,18 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                       type="button"
                       onClick={() => setSelectedProduct(null)}
                       aria-label="Close product details"
-                      className="w-8 h-8 rounded-[6px] border border-[#E8E4DC] flex items-center justify-center text-[#777777] hover:border-[#171717] hover:text-[#242424] shrink-0 cursor-pointer transition-colors"
+                      className="w-8 h-8 rounded-[6px] border border-[#D7D1C9] flex items-center justify-center text-[#706862] hover:border-[#2B211E] hover:text-[#282321] shrink-0 cursor-pointer transition-colors"
                     >
                       <X className="w-4 h-4" />
                     </button>
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <span className="text-xl font-semibold text-[#171717] tabular-nums">
+                    <span className="text-xl font-semibold text-[#2B211E] tabular-nums">
                       {effectivePrice > 0 ? `₹${effectivePrice.toLocaleString('en-IN')}` : 'Custom Quote'}
                     </span>
                     {selectedProduct.mrp && selectedProduct.mrp > effectivePrice && effectivePrice > 0 && (
-                      <span className="text-sm line-through text-[#777777] tabular-nums">
+                      <span className="text-sm line-through text-[#706862] tabular-nums">
                         ₹{selectedProduct.mrp.toLocaleString('en-IN')}
                       </span>
                     )}
@@ -719,7 +719,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                       className={`ml-auto px-2.5 py-0.5 text-[11px] font-medium rounded-sm border ${
                         isOutOfStock
                           ? 'bg-red-50 text-red-700 border-red-200'
-                          : 'bg-[#F7F5EF] text-[#242424] border-[#E8E4DC]'
+                          : 'bg-[#F0EFEB] text-[#282321] border-[#D7D1C9]'
                       }`}
                     >
                       {availabilityLabel}
@@ -727,19 +727,19 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                   </div>
 
                   {selectedProduct.description && (
-                    <p className="text-sm text-[#777777] leading-relaxed">{selectedProduct.description}</p>
+                    <p className="text-sm text-[#706862] leading-relaxed">{selectedProduct.description}</p>
                   )}
 
                   {selectedProduct.fabricNote && (
-                    <div className="text-xs text-[#777777] bg-[#F7F5EF] px-3.5 py-2.5 border border-[#E8E4DC] rounded-sm">
-                      <strong className="text-[#242424]">Fabric &amp; Craft:</strong>{' '}
+                    <div className="text-xs text-[#706862] bg-[#F0EFEB] px-3.5 py-2.5 border border-[#D7D1C9] rounded-sm">
+                      <strong className="text-[#282321]">Fabric &amp; Craft:</strong>{' '}
                       {selectedProduct.fabricNote}
                     </div>
                   )}
 
                   {variants.length > 0 && (
                     <div>
-                      <span className="text-xs font-semibold text-[#242424] block mb-2">
+                      <span className="text-xs font-semibold text-[#282321] block mb-2">
                         Size &amp; Colour
                       </span>
                       <div className="flex flex-wrap gap-2">
@@ -755,8 +755,8 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                               }}
                               className={`px-3.5 py-1.5 text-xs rounded-sm cursor-pointer transition-colors ${
                                 selected
-                                  ? 'border-2 border-[#171717] bg-[#171717] text-white font-semibold'
-                                  : 'border border-[#E8E4DC] bg-white text-[#242424] hover:border-[#171717]'
+                                  ? 'border-2 border-[#2B211E] bg-[#2B211E] text-white font-semibold'
+                                  : 'border border-[#D7D1C9] bg-white text-[#282321] hover:border-[#2B211E]'
                               }`}
                             >
                               {v.size} · {v.color}
@@ -770,54 +770,54 @@ export const ShopPage: React.FC<ShopPageProps> = ({
 
                   <div className="flex items-center justify-between gap-4 pt-1">
                     <div className="flex items-center gap-3">
-                      <span className="text-xs font-semibold text-[#242424]">Quantity</span>
-                      <div className="inline-flex items-center border border-[#E8E4DC] rounded-sm">
+                      <span className="text-xs font-semibold text-[#282321]">Quantity</span>
+                      <div className="inline-flex items-center border border-[#D7D1C9] rounded-sm">
                         <button
                           type="button"
                           onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                          className="px-2.5 py-1 text-sm text-[#242424] hover:bg-[#F7F5EF] cursor-pointer"
+                          className="px-2.5 py-1 text-sm text-[#282321] hover:bg-[#F0EFEB] cursor-pointer"
                         >
                           -
                         </button>
-                        <span className="px-3 py-1 text-sm font-medium text-[#242424] tabular-nums">
+                        <span className="px-3 py-1 text-sm font-medium text-[#282321] tabular-nums">
                           {quantity}
                         </span>
                         <button
                           type="button"
                           onClick={() => setQuantity((q) => Math.min(Math.max(1, maxQty), q + 1))}
-                          className="px-2.5 py-1 text-sm text-[#242424] hover:bg-[#F7F5EF] cursor-pointer"
+                          className="px-2.5 py-1 text-sm text-[#282321] hover:bg-[#F0EFEB] cursor-pointer"
                         >
                           +
                         </button>
                       </div>
                     </div>
                     {activeVariant && activeVariant.stock > 0 && (
-                      <span className="text-xs text-[#777777] tabular-nums">
+                      <span className="text-xs text-[#706862] tabular-nums">
                         {activeVariant.stock} in stock
                       </span>
                     )}
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-[#242424] mb-1.5">
-                      Customization Notes <span className="font-normal text-[#777777]">(Optional)</span>
+                    <label className="block text-xs font-semibold text-[#282321] mb-1.5">
+                      Customization Notes <span className="font-normal text-[#706862]">(Optional)</span>
                     </label>
                     <textarea
                       rows={2}
                       value={customNotes}
                       onChange={(e) => setCustomNotes(e.target.value)}
                       placeholder="Neckline, sleeve length, or lining preference..."
-                      className="w-full px-3 py-2 text-xs border border-[#E8E4DC] rounded-sm focus:outline-none focus:border-[#171717]"
+                      className="w-full px-3 py-2 text-xs border border-[#D7D1C9] rounded-sm focus:outline-none focus:border-[#2B211E]"
                     />
                   </div>
                 </div>
 
-                <div className="flex flex-col gap-2.5 pt-4 border-t border-[#E8E4DC]">
+                <div className="flex flex-col gap-2.5 pt-4 border-t border-[#D7D1C9]">
                   <button
                     type="button"
                     disabled={Boolean(isOutOfStock)}
                     onClick={() => handleAdd(selectedProduct, quantity, activeVariant)}
-                    className="w-full py-3 rounded-sm bg-[#171717] hover:bg-[#0D0D0D] text-white text-xs font-semibold uppercase tracking-wider text-center cursor-pointer disabled:opacity-50 transition-colors"
+                    className="w-full py-3 rounded-sm bg-[#2B211E] hover:bg-[#2B211E] text-white text-xs font-semibold uppercase tracking-wider text-center cursor-pointer disabled:opacity-50 transition-colors"
                   >
                     {isOutOfStock ? 'Out of Stock' : 'Add to Bag'}
                   </button>
@@ -830,7 +830,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                           setSelectedProduct(null);
                           onOpenProduct(pid);
                         }}
-                        className="flex-1 py-2.5 rounded-sm border border-[#171717] text-[#171717] hover:bg-[#F7F5EF] text-xs font-semibold uppercase tracking-wider text-center cursor-pointer transition-colors"
+                        className="flex-1 py-2.5 rounded-sm border border-[#2B211E] text-[#2B211E] hover:bg-[#F0EFEB] text-xs font-semibold uppercase tracking-wider text-center cursor-pointer transition-colors"
                       >
                         View Full Details
                       </button>
@@ -842,7 +842,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                           setSelectedProduct(null);
                           onBookTailoring(selectedProduct.category);
                         }}
-                        className="flex-1 py-2.5 rounded-sm border border-[#E8E4DC] text-[#242424] hover:border-[#171717] hover:bg-[#F7F5EF] text-xs font-semibold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                        className="flex-1 py-2.5 rounded-sm border border-[#D7D1C9] text-[#282321] hover:border-[#2B211E] hover:bg-[#F0EFEB] text-xs font-semibold uppercase tracking-wider inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                       >
                         <Scissors className="w-3.5 h-3.5" /> Customize Fit
                       </button>

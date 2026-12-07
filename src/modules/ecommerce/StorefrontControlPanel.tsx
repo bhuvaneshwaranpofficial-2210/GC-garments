@@ -191,7 +191,7 @@ export const StorefrontControlPanel: React.FC = () => {
 
   if (loading || !config) {
     return (
-      <div className="bg-white border border-[#E2E8F0] rounded-[8px] p-8 text-sm text-[#475569]">
+      <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-8 text-sm text-[#706862]">
         Loading Website &amp; Hero Control Panel...
       </div>
     );
@@ -213,10 +213,10 @@ export const StorefrontControlPanel: React.FC = () => {
       )}
 
       {/* Save Bar */}
-      <div className="bg-white border border-[#E2E8F0] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-[#0F172A]">Website Hero, Categories &amp; Storefront CMS</h2>
-          <p className="text-xs text-[#475569]">
+          <h2 className="text-base font-bold text-[#2B211E]">Website Hero, Categories &amp; Storefront CMS</h2>
+          <p className="text-xs text-[#706862]">
             Changes saved here update the live public homepage, category strip, and banners across all devices.
           </p>
         </div>
@@ -224,7 +224,7 @@ export const StorefrontControlPanel: React.FC = () => {
           type="button"
           disabled={saving}
           onClick={handleSave}
-          className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#1E293B] hover:bg-[#0F172A] text-white text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer disabled:opacity-50"
+          className="inline-flex items-center gap-2 px-5 py-2.5 bg-[#3B2B25] hover:bg-[#2B211E] text-white text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer disabled:opacity-50"
         >
           <Save className="w-4 h-4" />
           <span>{saving ? 'Saving...' : 'Save Website Settings'}</span>
@@ -232,15 +232,15 @@ export const StorefrontControlPanel: React.FC = () => {
       </div>
 
       {/* 1. HERO IMAGE & ANNOUNCEMENT BAR */}
-      <div className="bg-white border border-[#E2E8F0] rounded-[8px] p-6 space-y-5">
-        <div className="flex items-center gap-2 border-b border-[#E2E8F0] pb-2">
-          <ImageIcon className="w-4 h-4 text-[#1E293B]" />
-          <h3 className="text-sm font-bold text-[#0F172A] uppercase tracking-wider">1. Hero Banner &amp; Announcement Bar</h3>
+      <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-6 space-y-5">
+        <div className="flex items-center gap-2 border-b border-[#D7D1C9] pb-2">
+          <ImageIcon className="w-4 h-4 text-[#3B2B25]" />
+          <h3 className="text-sm font-bold text-[#2B211E] uppercase tracking-wider">1. Hero Banner &amp; Announcement Bar</h3>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div className="lg:col-span-5 space-y-3">
-            <div className="aspect-[16/9] bg-[#3E111E] rounded-lg overflow-hidden border border-[#E2E8F0] relative">
+            <div className="aspect-[16/9] bg-[#9E3F28] rounded-lg overflow-hidden border border-[#D7D1C9] relative">
               {config.hero.imageUrl ? (
                 <img src={config.hero.imageUrl} alt="Hero preview" className="w-full h-full object-cover object-top" />
               ) : (
@@ -248,7 +248,7 @@ export const StorefrontControlPanel: React.FC = () => {
               )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <label className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#1E293B] hover:bg-[#0F172A] text-white text-xs font-semibold rounded-lg cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#3B2B25] hover:bg-[#2B211E] text-white text-xs font-semibold rounded-lg cursor-pointer">
                 <Upload className="w-3.5 h-3.5" />
                 <span>{uploadingTarget === 'hero' ? 'Uploading...' : 'Upload New Hero Image'}</span>
                 <input
@@ -263,64 +263,64 @@ export const StorefrontControlPanel: React.FC = () => {
                 value={config.hero.imageUrl}
                 onChange={(e) => setConfig({ ...config, hero: { ...config.hero, imageUrl: e.target.value } })}
                 placeholder="Or paste /api/media/... URL"
-                className="flex-1 min-w-[180px] px-3 py-2 text-xs border border-[#E2E8F0] rounded-lg"
+                className="flex-1 min-w-[180px] px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg"
               />
             </div>
           </div>
 
           <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-[#475569] uppercase mb-1">Top Announcement Bar</label>
+              <label className="block text-xs font-semibold text-[#706862] uppercase mb-1">Top Announcement Bar</label>
               <input
                 type="text"
                 value={config.announcementText}
                 onChange={(e) => setConfig({ ...config, announcementText: e.target.value })}
-                className="w-full px-3 py-2 text-sm border border-[#E2E8F0] rounded-lg"
+                className="w-full px-3 py-2 text-sm border border-[#D7D1C9] rounded-lg"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#475569] uppercase mb-1">Hero Eyebrow</label>
+              <label className="block text-xs font-semibold text-[#706862] uppercase mb-1">Hero Eyebrow</label>
               <input
                 type="text"
                 value={config.hero.eyebrow}
                 onChange={(e) => setConfig({ ...config, hero: { ...config.hero, eyebrow: e.target.value } })}
-                className="w-full px-3 py-2 text-sm border border-[#E2E8F0] rounded-lg"
+                className="w-full px-3 py-2 text-sm border border-[#D7D1C9] rounded-lg"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#475569] uppercase mb-1">Title (White)</label>
+              <label className="block text-xs font-semibold text-[#706862] uppercase mb-1">Title (White)</label>
               <input
                 type="text"
                 value={config.hero.titleLine1}
                 onChange={(e) => setConfig({ ...config, hero: { ...config.hero, titleLine1: e.target.value } })}
-                className="w-full px-3 py-2 text-sm border border-[#E2E8F0] rounded-lg"
+                className="w-full px-3 py-2 text-sm border border-[#D7D1C9] rounded-lg"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#475569] uppercase mb-1">Title Accent (Gold)</label>
+              <label className="block text-xs font-semibold text-[#706862] uppercase mb-1">Title Accent (Gold)</label>
               <input
                 type="text"
                 value={config.hero.titleAccent}
                 onChange={(e) => setConfig({ ...config, hero: { ...config.hero, titleAccent: e.target.value } })}
-                className="w-full px-3 py-2 text-sm border border-[#E2E8F0] rounded-lg"
+                className="w-full px-3 py-2 text-sm border border-[#D7D1C9] rounded-lg"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#475569] uppercase mb-1">Primary CTA Button</label>
+              <label className="block text-xs font-semibold text-[#706862] uppercase mb-1">Primary CTA Button</label>
               <input
                 type="text"
                 value={config.hero.primaryCtaLabel}
                 onChange={(e) => setConfig({ ...config, hero: { ...config.hero, primaryCtaLabel: e.target.value } })}
-                className="w-full px-3 py-2 text-sm border border-[#E2E8F0] rounded-lg"
+                className="w-full px-3 py-2 text-sm border border-[#D7D1C9] rounded-lg"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#475569] uppercase mb-1">Secondary CTA Button</label>
+              <label className="block text-xs font-semibold text-[#706862] uppercase mb-1">Secondary CTA Button</label>
               <input
                 type="text"
                 value={config.hero.secondaryCtaLabel}
                 onChange={(e) => setConfig({ ...config, hero: { ...config.hero, secondaryCtaLabel: e.target.value } })}
-                className="w-full px-3 py-2 text-sm border border-[#E2E8F0] rounded-lg"
+                className="w-full px-3 py-2 text-sm border border-[#D7D1C9] rounded-lg"
               />
             </div>
           </div>
@@ -328,15 +328,15 @@ export const StorefrontControlPanel: React.FC = () => {
       </div>
 
       {/* 2. CATEGORY MANAGER (ADD / EDIT / CHANGE / REORDER) */}
-      <div className="bg-white border border-[#E2E8F0] rounded-[8px] p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-2">
-          <h3 className="text-sm font-bold text-[#0F172A] uppercase tracking-wider">
+      <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D7D1C9] pb-2">
+          <h3 className="text-sm font-bold text-[#2B211E] uppercase tracking-wider">
             2. Storefront Categories ({config.categories.length})
           </h3>
           <button
             type="button"
             onClick={handleAddCategory}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#1E293B] text-xs font-bold text-[#0F172A] rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F0EFEB] border border-[#D7D1C9] hover:border-[#3B2B25] text-xs font-bold text-[#2B211E] rounded-lg cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Category</span>
@@ -345,8 +345,8 @@ export const StorefrontControlPanel: React.FC = () => {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {config.categories.map((cat, idx) => (
-            <div key={cat.id || idx} className="border border-[#E2E8F0] bg-[#FAF8FB] rounded-lg p-3.5 flex gap-3.5 items-start">
-              <div className="w-20 aspect-[3/4] bg-[#292625] rounded overflow-hidden shrink-0 border border-[#E2E8F0]">
+            <div key={cat.id || idx} className="border border-[#D7D1C9] bg-[#F0EFEB] rounded-lg p-3.5 flex gap-3.5 items-start">
+              <div className="w-20 aspect-[3/4] bg-[#282321] rounded overflow-hidden shrink-0 border border-[#D7D1C9]">
                 {cat.image && <img src={cat.image} alt={cat.title} className="w-full h-full object-cover object-top" />}
               </div>
               <div className="flex-1 min-w-0 space-y-2">
@@ -360,7 +360,7 @@ export const StorefrontControlPanel: React.FC = () => {
                       setConfig({ ...config, categories: next });
                     }}
                     placeholder="Category Title"
-                    className="px-2.5 py-1.5 text-xs font-semibold bg-white border border-[#E2E8F0] rounded"
+                    className="px-2.5 py-1.5 text-xs font-semibold bg-white border border-[#D7D1C9] rounded"
                   />
                   <input
                     type="text"
@@ -371,7 +371,7 @@ export const StorefrontControlPanel: React.FC = () => {
                       setConfig({ ...config, categories: next });
                     }}
                     placeholder="Subtitle"
-                    className="px-2.5 py-1.5 text-xs bg-white border border-[#E2E8F0] rounded"
+                    className="px-2.5 py-1.5 text-xs bg-white border border-[#D7D1C9] rounded"
                   />
                 </div>
                 <input
@@ -383,10 +383,10 @@ export const StorefrontControlPanel: React.FC = () => {
                     setConfig({ ...config, categories: next });
                   }}
                   placeholder="Image URL"
-                  className="w-full px-2.5 py-1 text-[11px] bg-white border border-[#E2E8F0] rounded"
+                  className="w-full px-2.5 py-1 text-[11px] bg-white border border-[#D7D1C9] rounded"
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <label className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#1E293B] text-white text-[11px] font-medium rounded cursor-pointer">
+                  <label className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#3B2B25] text-white text-[11px] font-medium rounded cursor-pointer">
                     <Upload className="w-3 h-3" />
                     <span>{uploadingTarget === `cat-${idx}` ? 'Uploading...' : 'Change Image'}</span>
                     <input
@@ -406,15 +406,15 @@ export const StorefrontControlPanel: React.FC = () => {
                       }}
                       title={cat.enabled ? 'Visible on site' : 'Hidden on site'}
                       className={`p-1 rounded border text-xs cursor-pointer ${
-                        cat.enabled ? 'border-emerald-300 text-emerald-700 bg-emerald-50' : 'border-[#E2E8F0] text-[#475569] bg-white'
+                        cat.enabled ? 'border-emerald-300 text-emerald-700 bg-emerald-50' : 'border-[#D7D1C9] text-[#706862] bg-white'
                       }`}
                     >
                       {cat.enabled ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
                     </button>
-                    <button type="button" onClick={() => moveCategory(idx, -1)} className="p-1 rounded border border-[#E2E8F0] bg-white text-[#475569] cursor-pointer">
+                    <button type="button" onClick={() => moveCategory(idx, -1)} className="p-1 rounded border border-[#D7D1C9] bg-white text-[#706862] cursor-pointer">
                       <ArrowUp className="w-3.5 h-3.5" />
                     </button>
-                    <button type="button" onClick={() => moveCategory(idx, 1)} className="p-1 rounded border border-[#E2E8F0] bg-white text-[#475569] cursor-pointer">
+                    <button type="button" onClick={() => moveCategory(idx, 1)} className="p-1 rounded border border-[#D7D1C9] bg-white text-[#706862] cursor-pointer">
                       <ArrowDown className="w-3.5 h-3.5" />
                     </button>
                     <button
@@ -437,13 +437,13 @@ export const StorefrontControlPanel: React.FC = () => {
 
       {/* 3. BESPOKE BANNER, HERITAGE STORY & TRUST STRIP */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white border border-[#E2E8F0] rounded-[8px] p-6 space-y-3">
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
-            <h3 className="text-sm font-bold text-[#0F172A] uppercase tracking-wider flex items-center gap-1.5">
-              <Sparkles className="w-4 h-4 text-[#1E293B]" />
+        <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-6 space-y-3">
+          <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-2">
+            <h3 className="text-sm font-bold text-[#2B211E] uppercase tracking-wider flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-[#3B2B25]" />
               <span>3. Bespoke Banner Section</span>
             </h3>
-            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F172A] cursor-pointer">
+            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2B211E] cursor-pointer">
               <input
                 type="checkbox"
                 checked={config.bespokeBanner.enabled}
@@ -459,35 +459,35 @@ export const StorefrontControlPanel: React.FC = () => {
             value={config.bespokeBanner.badge}
             onChange={(e) => setConfig({ ...config, bespokeBanner: { ...config.bespokeBanner, badge: e.target.value } })}
             placeholder="Badge label"
-            className="w-full px-3 py-2 text-xs border border-[#E2E8F0] rounded-lg"
+            className="w-full px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg"
           />
           <input
             type="text"
             value={config.bespokeBanner.heading}
             onChange={(e) => setConfig({ ...config, bespokeBanner: { ...config.bespokeBanner, heading: e.target.value } })}
             placeholder="Banner Heading"
-            className="w-full px-3 py-2 text-sm border border-[#E2E8F0] rounded-lg"
+            className="w-full px-3 py-2 text-sm border border-[#D7D1C9] rounded-lg"
           />
           <textarea
             rows={2}
             value={config.bespokeBanner.subheading}
             onChange={(e) => setConfig({ ...config, bespokeBanner: { ...config.bespokeBanner, subheading: e.target.value } })}
             placeholder="Banner Subheading"
-            className="w-full px-3 py-2 text-xs border border-[#E2E8F0] rounded-lg"
+            className="w-full px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg"
           />
           <input
             type="text"
             value={config.bespokeBanner.ctaLabel}
             onChange={(e) => setConfig({ ...config, bespokeBanner: { ...config.bespokeBanner, ctaLabel: e.target.value } })}
             placeholder="CTA Button Label"
-            className="w-full px-3 py-2 text-xs border border-[#E2E8F0] rounded-lg"
+            className="w-full px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg"
           />
         </div>
 
-        <div className="bg-white border border-[#E2E8F0] rounded-[8px] p-6 space-y-3">
-          <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
-            <h3 className="text-sm font-bold text-[#0F172A] uppercase tracking-wider">4. Heritage Story &amp; Trust Strip</h3>
-            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#0F172A] cursor-pointer">
+        <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-6 space-y-3">
+          <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-2">
+            <h3 className="text-sm font-bold text-[#2B211E] uppercase tracking-wider">4. Heritage Story &amp; Trust Strip</h3>
+            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-[#2B211E] cursor-pointer">
               <input
                 type="checkbox"
                 checked={config.heritageSection.enabled}
@@ -503,17 +503,17 @@ export const StorefrontControlPanel: React.FC = () => {
             value={config.heritageSection.heading}
             onChange={(e) => setConfig({ ...config, heritageSection: { ...config.heritageSection, heading: e.target.value } })}
             placeholder="Heritage Heading"
-            className="w-full px-3 py-2 text-sm border border-[#E2E8F0] rounded-lg"
+            className="w-full px-3 py-2 text-sm border border-[#D7D1C9] rounded-lg"
           />
           <textarea
             rows={2}
             value={config.heritageSection.body}
             onChange={(e) => setConfig({ ...config, heritageSection: { ...config.heritageSection, body: e.target.value } })}
             placeholder="Heritage Description"
-            className="w-full px-3 py-2 text-xs border border-[#E2E8F0] rounded-lg"
+            className="w-full px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg"
           />
           <div>
-            <label className="block text-xs font-semibold text-[#475569] uppercase mb-1">
+            <label className="block text-xs font-semibold text-[#706862] uppercase mb-1">
               Trust Bar Highlights (comma-separated)
             </label>
             <input
@@ -525,7 +525,7 @@ export const StorefrontControlPanel: React.FC = () => {
                   trustItems: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
                 })
               }
-              className="w-full px-3 py-2 text-xs border border-[#E2E8F0] rounded-lg"
+              className="w-full px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg"
             />
           </div>
         </div>

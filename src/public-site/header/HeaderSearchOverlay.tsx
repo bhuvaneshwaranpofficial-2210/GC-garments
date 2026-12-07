@@ -59,14 +59,14 @@ export const HeaderSearchOverlay: React.FC<HeaderSearchOverlayProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-[70] bg-[#0D0D0D]/45 backdrop-blur-xs flex flex-col"
+      className="fixed inset-0 z-[70] bg-[#2B211E]/45 backdrop-blur-xs flex flex-col"
       role="dialog"
       aria-modal="true"
       aria-label="Search Giriraj City Garments"
       onClick={onClose}
     >
       <div
-        className="w-full bg-[#F7F5EF] border-b border-[#E5E0D5] shadow-2xl"
+        className="w-full bg-[#F0EFEB] border-b border-[#D7D1C9] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="max-w-[960px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-5">
@@ -81,21 +81,21 @@ export const HeaderSearchOverlay: React.FC<HeaderSearchOverlayProps> = ({
             className="flex items-center gap-3"
           >
             <div className="relative flex-1 flex items-center">
-              <Search className="w-4 h-4 text-[#6E6A63] absolute left-4 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#706862] absolute left-4 pointer-events-none" />
               <input
                 ref={inputRef}
                 type="text"
                 value={searchQuery}
                 onChange={(e) => onChangeQuery(e.target.value)}
                 placeholder="Search sarees, kurthis, anarkalis, gagra sets..."
-                className="w-full min-h-[48px] !pl-11 pr-10 py-3 text-sm sm:text-[15px] bg-white border border-[#D4CEC0] focus:border-[#171717] rounded-[8px] text-[#171717] placeholder:text-[#6E6A63] focus:outline-none"
+                className="w-full min-h-[48px] !pl-11 pr-10 py-3 text-sm sm:text-[15px] bg-white border border-[#C5BEB4] focus:border-[#2B211E] rounded-[8px] text-[#2B211E] placeholder:text-[#706862] focus:outline-none"
               />
               {trimmed && (
                 <button
                   type="button"
                   onClick={() => onChangeQuery('')}
                   aria-label="Clear search query"
-                  className="absolute right-3 p-1 text-[#6E6A63] hover:text-[#171717] cursor-pointer"
+                  className="absolute right-3 p-1 text-[#706862] hover:text-[#2B211E] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -103,7 +103,7 @@ export const HeaderSearchOverlay: React.FC<HeaderSearchOverlayProps> = ({
             </div>
             <button
               type="submit"
-              className="min-h-[48px] px-5 rounded-[8px] bg-[#171717] hover:bg-[#0D0D0D] text-white text-xs font-semibold uppercase tracking-[0.14em] cursor-pointer shrink-0 transition-colors"
+              className="min-h-[48px] px-5 rounded-[8px] bg-[#2B211E] hover:bg-[#2B211E] text-white text-xs font-semibold uppercase tracking-[0.14em] cursor-pointer shrink-0 transition-colors"
             >
               Search
             </button>
@@ -111,7 +111,7 @@ export const HeaderSearchOverlay: React.FC<HeaderSearchOverlayProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close search overlay"
-              className="min-w-[44px] min-h-[44px] rounded-[8px] border border-[#E5E0D5] bg-white hover:border-[#171717] text-[#171717] flex items-center justify-center cursor-pointer shrink-0 transition-colors"
+              className="min-w-[44px] min-h-[44px] rounded-[8px] border border-[#D7D1C9] bg-white hover:border-[#2B211E] text-[#2B211E] flex items-center justify-center cursor-pointer shrink-0 transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
@@ -120,7 +120,7 @@ export const HeaderSearchOverlay: React.FC<HeaderSearchOverlayProps> = ({
           {/* Quick Categories (when empty) or Live Suggestions */}
           {trimmed.length < 2 ? (
             <div className="space-y-2.5">
-              <p className="text-[10px] uppercase tracking-[0.2em] text-[#6E6A63] font-semibold">
+              <p className="text-[10px] uppercase tracking-[0.2em] text-[#706862] font-semibold">
                 Explore Popular Silhouettes
               </p>
               <div className="flex flex-wrap gap-2">
@@ -132,7 +132,7 @@ export const HeaderSearchOverlay: React.FC<HeaderSearchOverlayProps> = ({
                       onSelectCategory(cat.name);
                       onClose();
                     }}
-                    className="px-3.5 py-2 rounded-[6px] bg-white border border-[#E5E0D5] hover:border-[#171717] text-xs font-medium text-[#242424] cursor-pointer transition-colors"
+                    className="px-3.5 py-2 rounded-[6px] bg-white border border-[#D7D1C9] hover:border-[#2B211E] text-xs font-medium text-[#282321] cursor-pointer transition-colors"
                   >
                     {cat.name}
                   </button>
@@ -140,14 +140,14 @@ export const HeaderSearchOverlay: React.FC<HeaderSearchOverlayProps> = ({
               </div>
             </div>
           ) : (
-            <div className="bg-white border border-[#E5E0D5] rounded-[12px] overflow-hidden max-h-[60vh] overflow-y-auto divide-y divide-[#E5E0D5]">
+            <div className="bg-white border border-[#D7D1C9] rounded-[12px] overflow-hidden max-h-[60vh] overflow-y-auto divide-y divide-[#D7D1C9]">
               {suggestLoading ? (
-                <div className="px-5 py-4 text-xs text-[#6E6A63]">
+                <div className="px-5 py-4 text-xs text-[#706862]">
                   Searching garments &amp; collections...
                 </div>
               ) : !hasAnySuggestion ? (
                 <div className="px-5 py-5 flex flex-wrap items-center justify-between gap-3">
-                  <span className="text-xs text-[#6E6A63]">
+                  <span className="text-xs text-[#706862]">
                     No instant matches for &ldquo;{trimmed}&rdquo;. Press Search to browse all styles.
                   </span>
                   <button
@@ -156,7 +156,7 @@ export const HeaderSearchOverlay: React.FC<HeaderSearchOverlayProps> = ({
                       onSearch?.(trimmed);
                       onClose();
                     }}
-                    className="text-xs font-semibold text-[#171717] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                    className="text-xs font-semibold text-[#2B211E] hover:underline inline-flex items-center gap-1 cursor-pointer"
                   >
                     <span>Search Catalogue</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -166,7 +166,7 @@ export const HeaderSearchOverlay: React.FC<HeaderSearchOverlayProps> = ({
                 <>
                   {suggestions.categories.length > 0 && (
                     <div className="p-4">
-                      <p className="text-[10px] uppercase tracking-[0.18em] text-[#6E6A63] font-semibold mb-2">
+                      <p className="text-[10px] uppercase tracking-[0.18em] text-[#706862] font-semibold mb-2">
                         Categories
                       </p>
                       <div className="flex flex-wrap gap-1.5">
@@ -178,7 +178,7 @@ export const HeaderSearchOverlay: React.FC<HeaderSearchOverlayProps> = ({
                               onSelectCategory(cat);
                               onClose();
                             }}
-                            className="px-3 py-1.5 rounded-[6px] bg-[#EEEAE1] hover:bg-[#171717] hover:text-white text-xs font-medium text-[#242424] cursor-pointer transition-colors"
+                            className="px-3 py-1.5 rounded-[6px] bg-[#E6E3DD] hover:bg-[#2B211E] hover:text-white text-xs font-medium text-[#282321] cursor-pointer transition-colors"
                           >
                             {cat}
                           </button>
@@ -189,7 +189,7 @@ export const HeaderSearchOverlay: React.FC<HeaderSearchOverlayProps> = ({
 
                   {suggestions.collections.length > 0 && (
                     <div className="p-4">
-                      <p className="text-[10px] uppercase tracking-[0.18em] text-[#6E6A63] font-semibold mb-2">
+                      <p className="text-[10px] uppercase tracking-[0.18em] text-[#706862] font-semibold mb-2">
                         Collections
                       </p>
                       <div className="flex flex-wrap gap-1.5">
@@ -202,7 +202,7 @@ export const HeaderSearchOverlay: React.FC<HeaderSearchOverlayProps> = ({
                               else onNavigate('COLLECTIONS');
                               onClose();
                             }}
-                            className="px-3 py-1.5 rounded-[6px] bg-[#F7F5EF] hover:bg-[#171717] hover:text-white text-xs font-medium text-[#171717] cursor-pointer transition-colors"
+                            className="px-3 py-1.5 rounded-[6px] bg-[#F0EFEB] hover:bg-[#2B211E] hover:text-white text-xs font-medium text-[#2B211E] cursor-pointer transition-colors"
                           >
                             {col.name}
                           </button>
@@ -213,7 +213,7 @@ export const HeaderSearchOverlay: React.FC<HeaderSearchOverlayProps> = ({
 
                   {suggestions.products.length > 0 && (
                     <div className="p-3">
-                      <p className="px-2 py-1 text-[10px] uppercase tracking-[0.18em] text-[#6E6A63] font-semibold">
+                      <p className="px-2 py-1 text-[10px] uppercase tracking-[0.18em] text-[#706862] font-semibold">
                         Matching Styles
                       </p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -226,23 +226,23 @@ export const HeaderSearchOverlay: React.FC<HeaderSearchOverlayProps> = ({
                               else if (onSearch) onSearch(p.name);
                               onClose();
                             }}
-                            className="w-full flex items-center gap-3 p-2 rounded-[8px] hover:bg-[#F7F5EF] text-left cursor-pointer transition-colors"
+                            className="w-full flex items-center gap-3 p-2 rounded-[8px] hover:bg-[#F0EFEB] text-left cursor-pointer transition-colors"
                           >
                             {p.imageUrl ? (
                               <img
                                 src={p.imageUrl}
                                 alt={p.name}
-                                className="w-11 h-14 object-cover object-top rounded-[6px] border border-[#E5E0D5] shrink-0"
+                                className="w-11 h-14 object-cover object-top rounded-[6px] border border-[#D7D1C9] shrink-0"
                               />
                             ) : (
-                              <div className="w-11 h-14 rounded-[6px] bg-[#EEEAE1] border border-[#E5E0D5] shrink-0" />
+                              <div className="w-11 h-14 rounded-[6px] bg-[#E6E3DD] border border-[#D7D1C9] shrink-0" />
                             )}
                             <div className="min-w-0 flex-1">
-                              <p className="text-xs font-semibold text-[#171717] truncate">{p.name}</p>
-                              <p className="text-[11px] text-[#6E6A63]">{p.category}</p>
+                              <p className="text-xs font-semibold text-[#2B211E] truncate">{p.name}</p>
+                              <p className="text-[11px] text-[#706862]">{p.category}</p>
                             </div>
                             {p.price > 0 && (
-                              <span className="luxury-price text-xs font-semibold text-[#171717] shrink-0">
+                              <span className="luxury-price text-xs font-semibold text-[#2B211E] shrink-0">
                                 ₹{p.price.toLocaleString('en-IN')}
                               </span>
                             )}
@@ -253,15 +253,15 @@ export const HeaderSearchOverlay: React.FC<HeaderSearchOverlayProps> = ({
                   )}
 
                   {suggestions.tailoring && (
-                    <div className="px-4 py-3 bg-[#F7F5EF] flex items-center justify-between">
-                      <span className="text-xs text-[#242424]">Looking for custom stitching?</span>
+                    <div className="px-4 py-3 bg-[#F0EFEB] flex items-center justify-between">
+                      <span className="text-xs text-[#282321]">Looking for custom stitching?</span>
                       <button
                         type="button"
                         onClick={() => {
                           onNavigate('TAILORING');
                           onClose();
                         }}
-                        className="text-xs font-semibold text-[#171717] hover:underline cursor-pointer"
+                        className="text-xs font-semibold text-[#2B211E] hover:underline cursor-pointer"
                       >
                         Book Tailoring &rarr;
                       </button>
@@ -274,10 +274,10 @@ export const HeaderSearchOverlay: React.FC<HeaderSearchOverlayProps> = ({
                       onSearch?.(trimmed);
                       onClose();
                     }}
-                    className="w-full px-4 py-3 text-left text-xs font-semibold text-[#171717] hover:bg-[#F7F5EF] flex items-center justify-between cursor-pointer"
+                    className="w-full px-4 py-3 text-left text-xs font-semibold text-[#2B211E] hover:bg-[#F0EFEB] flex items-center justify-between cursor-pointer"
                   >
                     <span>View all results for &ldquo;{trimmed}&rdquo;</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#C8B88A]" />
+                    <ArrowRight className="w-3.5 h-3.5 text-[#C69B45]" />
                   </button>
                 </>
               )}

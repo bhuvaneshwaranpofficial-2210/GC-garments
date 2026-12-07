@@ -21,7 +21,7 @@ export const WorkspaceSwitcher: React.FC<WorkspaceSwitcherProps> = ({
   return (
     <div
       className={`relative px-3 pt-3 pb-2.5 border-b ${
-        isErp ? 'border-[#1E293B]' : 'border-[#303642]'
+        isErp ? 'border-[#3B2B25]' : 'border-[#303642]'
       }`}
     >
       <button
@@ -30,14 +30,14 @@ export const WorkspaceSwitcher: React.FC<WorkspaceSwitcherProps> = ({
         aria-label="Switch management workspace"
         className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-[8px] border transition-colors cursor-pointer ${
           isErp
-            ? 'bg-[#1E293B] border-[#334155] hover:border-[#2563EB] text-white'
-            : 'bg-[#1D212A] border-[#303642] hover:border-[#B99A67] text-[#E8EAF0]'
+            ? 'bg-[#3B2B25] border-[#334155] hover:border-[#B84F35] text-white'
+            : 'bg-[#1D212A] border-[#303642] hover:border-[#C69B45] text-[#E8EAF0]'
         }`}
       >
         <div className="flex items-center gap-2 min-w-0">
           <div
             className={`w-7 h-7 rounded-[6px] flex items-center justify-center shrink-0 ${
-              isErp ? 'bg-[#2563EB] text-white' : 'bg-[#B99A67] text-[#111318]'
+              isErp ? 'bg-[#B84F35] text-white' : 'bg-[#C69B45] text-[#111318]'
             }`}
           >
             {isErp ? <Building2 className="w-4 h-4" /> : <ShoppingBag className="w-4 h-4" />}
@@ -60,7 +60,7 @@ export const WorkspaceSwitcher: React.FC<WorkspaceSwitcherProps> = ({
         {!collapsed && (
           <ChevronDown
             className={`w-4 h-4 shrink-0 transition-transform ${
-              isErp ? 'text-slate-400' : 'text-[#B99A67]'
+              isErp ? 'text-slate-400' : 'text-[#C69B45]'
             } ${open ? 'rotate-180' : ''}`}
           />
         )}
@@ -70,7 +70,7 @@ export const WorkspaceSwitcher: React.FC<WorkspaceSwitcherProps> = ({
         <div
           className={`absolute left-3 right-3 top-full mt-1 z-50 rounded-[8px] border shadow-2xl overflow-hidden ${
             isErp
-              ? 'bg-[#1E293B] border-[#334155] text-white'
+              ? 'bg-[#3B2B25] border-[#334155] text-white'
               : 'bg-[#1D212A] border-[#303642] text-[#E8EAF0]'
           }`}
         >
@@ -82,7 +82,7 @@ export const WorkspaceSwitcher: React.FC<WorkspaceSwitcherProps> = ({
             }}
             className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left text-xs transition-colors cursor-pointer ${
               isErp
-                ? 'bg-[#2563EB]/20 font-bold text-white'
+                ? 'bg-[#B84F35]/20 font-bold text-white'
                 : 'hover:bg-[#252A35]'
             }`}
           >
@@ -100,13 +100,13 @@ export const WorkspaceSwitcher: React.FC<WorkspaceSwitcherProps> = ({
             }}
             className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 text-left text-xs transition-colors cursor-pointer border-t ${
               isErp ? 'border-[#334155]' : 'border-[#303642]'
-            } ${!isErp ? 'bg-[#252A35] font-bold text-[#B99A67]' : 'hover:bg-slate-700/60'}`}
+            } ${!isErp ? 'bg-[#252A35] font-bold text-[#C69B45]' : 'hover:bg-slate-700/60'}`}
           >
             <span className="flex items-center gap-2 min-w-0">
-              <ShoppingBag className="w-4 h-4 text-[#B99A67] shrink-0" />
+              <ShoppingBag className="w-4 h-4 text-[#C69B45] shrink-0" />
               <span className="truncate">E-COMMERCE MANAGEMENT</span>
             </span>
-            {!isErp && <Check className="w-3.5 h-3.5 text-[#B99A67] shrink-0" />}
+            {!isErp && <Check className="w-3.5 h-3.5 text-[#C69B45] shrink-0" />}
           </button>
         </div>
       )}

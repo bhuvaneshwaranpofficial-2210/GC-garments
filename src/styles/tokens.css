@@ -1,120 +1,138 @@
-/* GIRIRAJ CITY GARMENTS — SINGLE AUTHORITATIVE DESIGN TOKEN SOURCE OF TRUTH */
+/* GIRIRAJ CITY GARMENTS — SINGLE AUTHORITATIVE CACAO × EMBER × SAFFRON MORPHISM DESIGN SYSTEM */
 
 :root {
-  /* 1. Public Storefront & Customer Portal: Modern Luxury Palette */
-  --gcg-black: #171717;
-  --gcg-deep-black: #0D0D0D;
-  --gcg-ivory: #F7F5EF;
-  --gcg-cream: #EEEAE1;
-  --gcg-champagne: #C8B88A;
+  /* 1. Core GCG Brand Art Direction — Cacao × Ember × Saffron */
+  --gcg-cacao: #2B211E;
+  --gcg-cocoa: #3B2B25;
+  --gcg-ember: #B84F35;
+  --gcg-ember-hover: #9E3F28;
+  --gcg-terracotta: #CC7755;
+  --gcg-saffron: #C69B45;
+  --gcg-ash: #F0EFEB;
+  --gcg-stone: #E6E3DD;
   --gcg-white: #FFFFFF;
-  --gcg-text: #242424;
-  --gcg-text-secondary: #777777;
-  --gcg-border: #E8E4DC;
+  --gcg-text: #282321;
+  --gcg-text-secondary: #706862;
+  --gcg-border: #D7D1C9;
+  --gcg-border-strong: #C5BEB4;
 
-  /* 2. Global Typography (Single Approved Family: EB Garamond) */
-  --font-primary: "EB Garamond", Garamond, "Adobe Garamond Pro", Georgia, serif;
-  --font-heading: "EB Garamond", Garamond, "Adobe Garamond Pro", Georgia, serif;
-  --font-body: "EB Garamond", Garamond, "Adobe Garamond Pro", Georgia, serif;
-  --font-display: "EB Garamond", Garamond, "Adobe Garamond Pro", Georgia, serif;
-  --gcg-font-serif: var(--font-primary);
+  /* Backwards-compatible token aliases mapped to Cacao × Ember × Saffron */
+  --gcg-black: var(--gcg-cacao);
+  --gcg-deep-black: #211917;
+  --gcg-ivory: var(--gcg-ash);
+  --gcg-cream: var(--gcg-stone);
+  --gcg-champagne: var(--gcg-saffron);
+
+  /* 2. Global Typography — Cormorant Garamond (Display) + Manrope (UI & Body) */
+  --font-primary: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-heading: "Cormorant Garamond", Georgia, serif;
+  --font-body: var(--font-primary);
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --gcg-font-serif: var(--font-display);
   --gcg-font-sans: var(--font-primary);
   --gcg-max-width: 1480px;
-  --gcg-transition: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  --gcg-transition: 220ms cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* 3. Internal ERP: Slate / Charcoal + Blue Palette */
-  --erp-sidebar: #0F172A;
-  --erp-brand: #1E293B;
-  --erp-secondary-plum: #475569;
-  --erp-accent: #64748B;
-  --erp-bg: #F8FAFC;
-  --erp-selected-bg: #F1F5F9;
-  --erp-light-lilac: #E2E8F0;
+  /* 3. Internal ERP — Tactile Cacao & Mineral Ash Workspace */
+  --erp-sidebar: #2B211E;
+  --erp-brand: #3B2B25;
+  --erp-secondary-plum: #706862;
+  --erp-accent: #C69B45;
+  --erp-bg: #F0EFEB;
+  --erp-selected-bg: #E6E3DD;
+  --erp-light-lilac: #D7D1C9;
   --erp-surface: #FFFFFF;
-  --erp-text: #0F172A;
-  --erp-text-muted: #64748B;
-  --erp-border: #E2E8F0;
+  --erp-text: #282321;
+  --erp-text-muted: #706862;
+  --erp-border: #D7D1C9;
   --erp-card: #FFFFFF;
-  --erp-primary: #2563EB;
-  --erp-primary-hover: #1D4ED8;
-  --erp-accent-hover: #0F172A;
-  --erp-success: #16A34A;
-  --erp-warning: #D97706;
-  --erp-danger: #DC2626;
-  --erp-info: #2563EB;
+  --erp-primary: #B84F35;
+  --erp-primary-hover: #9E3F28;
+  --erp-accent-hover: #2B211E;
+  --erp-success: #2F6F4E;
+  --erp-warning: #B7832B;
+  --erp-danger: #B23A2B;
+  --erp-info: #6B5B53;
 
-  /* ERP Status Indicators */
-  --erp-status-completed: #16A36A;
-  --erp-status-completed-bg: #E8F7EF;
-  --erp-status-pending: #E5A329;
-  --erp-status-pending-bg: #FFF5DD;
-  --erp-status-progress: #4389C8;
-  --erp-status-progress-bg: #EAF2FC;
-  --erp-status-delayed: #EA7835;
-  --erp-status-delayed-bg: #FFF0E6;
-  --erp-status-failed: #D94B4B;
-  --erp-status-failed-bg: #FDECEC;
-  --erp-status-info: #299C9C;
-  --erp-status-info-bg: #E6F6F5;
+  /* ERP Semantic Status Indicators */
+  --erp-status-completed: #2F6F4E;
+  --erp-status-completed-bg: #E6F0EA;
+  --erp-status-pending: #B7832B;
+  --erp-status-pending-bg: #F6EFE0;
+  --erp-status-progress: #B84F35;
+  --erp-status-progress-bg: #F6E9E4;
+  --erp-status-delayed: #CC7755;
+  --erp-status-delayed-bg: #F7ECE6;
+  --erp-status-failed: #B23A2B;
+  --erp-status-failed-bg: #F8E6E4;
+  --erp-status-info: #6B5B53;
+  --erp-status-info-bg: #EAE6E1;
 
-  /* E-Commerce Admin Workspace Tokens */
-  --commerce-bg: #11131B;
-  --commerce-sidebar: #181B27;
-  --commerce-subnav: #1E2231;
-  --commerce-surface: #222739;
-  --commerce-card: #222739;
-  --commerce-elevated: #2A3044;
-  --commerce-card-hover: #303951;
-  --commerce-input: #191E2D;
-  --commerce-border: #363D53;
-  --commerce-text: #E8EAF2;
-  --commerce-secondary: #C5CCDE;
-  --commerce-muted: #A5ADC0;
-  --commerce-accent: #A78BFA;
-  --commerce-accent-hover: #C4B5FD;
+  /* E-Commerce Admin Workspace Tokens (Roasted Cocoa & Muted Saffron) */
+  --commerce-bg: #2B211E;
+  --commerce-sidebar: #231B18;
+  --commerce-subnav: #322520;
+  --commerce-surface: #3B2B25;
+  --commerce-card: #362822;
+  --commerce-elevated: #46352E;
+  --commerce-card-hover: #523F37;
+  --commerce-input: #251C19;
+  --commerce-border: #55423A;
+  --commerce-text: #F0EFEB;
+  --commerce-secondary: #D7D1C9;
+  --commerce-muted: #B0A69E;
+  --commerce-accent: #C69B45;
+  --commerce-accent-hover: #D8B15E;
 
-  --accent-purple: #A78BFA;
-  --accent-purple-bg: rgba(167, 139, 250, 0.13);
-  --accent-blue: #60A5FA;
-  --accent-blue-bg: rgba(96, 165, 250, 0.13);
-  --accent-green: #4ADE80;
-  --accent-green-bg: rgba(74, 222, 128, 0.12);
-  --accent-red: #FB7185;
-  --accent-red-bg: rgba(251, 113, 133, 0.12);
-  --accent-orange: #FB923C;
-  --accent-orange-bg: rgba(251, 146, 60, 0.12);
-  --accent-yellow: #FBBF24;
-  --accent-yellow-bg: rgba(251, 191, 36, 0.12);
-  --accent-cyan: #22D3EE;
-  --accent-cyan-bg: rgba(34, 211, 238, 0.12);
-  --accent-gold: #D6B477;
+  --accent-purple: #C69B45;
+  --accent-purple-bg: rgba(198, 155, 69, 0.14);
+  --accent-blue: #CC7755;
+  --accent-blue-bg: rgba(204, 119, 85, 0.14);
+  --accent-green: #4E9A72;
+  --accent-green-bg: rgba(78, 154, 114, 0.14);
+  --accent-red: #D66253;
+  --accent-red-bg: rgba(214, 98, 83, 0.14);
+  --accent-orange: #CC7755;
+  --accent-orange-bg: rgba(204, 119, 85, 0.14);
+  --accent-yellow: #C69B45;
+  --accent-yellow-bg: rgba(198, 155, 69, 0.14);
+  --accent-cyan: #8E7F74;
+  --accent-cyan-bg: rgba(142, 127, 116, 0.14);
+  --accent-gold: #C69B45;
 
-  /* 4. Global Rectangular Geometry & Spacing Scale */
-  --button-radius: 6px;
+  /* 4. Morphism Geometry & Tactile Depth Scale */
+  --button-radius: 10px;
   --button-height: 42px;
   --button-padding-x: 20px;
   --button-padding-y: 11px;
 
-  --input-radius: 6px;
+  --input-radius: 11px;
   --input-height: 42px;
-  --input-padding-x: 13px;
-  --input-border: #DADDE2;
+  --input-padding-x: 14px;
+  --input-border: #D7D1C9;
 
-  --card-radius: 8px;
+  --card-radius: 16px;
   --card-padding: 22px;
-  --card-border: 1px solid #E2E5E9;
+  --card-border: 1px solid #D7D1C9;
 
-  --modal-radius: 8px;
-  --badge-radius: 5px;
-  --icon-btn-radius: 6px;
+  --panel-radius: 20px;
+  --modal-radius: 22px;
+  --badge-radius: 8px;
+  --icon-btn-radius: 10px;
 
-  /* 4b. Internal ERP Rectangular Geometry Scale */
-  --erp-button-radius: 8px;
-  --erp-input-radius: 8px;
-  --erp-card-radius: 10px;
-  --erp-panel-radius: 12px;
-  --erp-modal-radius: 12px;
-  --erp-badge-radius: 6px;
+  /* 4b. Internal ERP Morphism Geometry Scale */
+  --erp-button-radius: 10px;
+  --erp-input-radius: 10px;
+  --erp-card-radius: 16px;
+  --erp-panel-radius: 18px;
+  --erp-modal-radius: 20px;
+  --erp-badge-radius: 8px;
+
+  /* 5. Tactile Dual-Layer Shadows */
+  --shadow-tactile-card: 0 10px 26px -14px rgba(43, 33, 30, 0.16), 0 2px 6px -2px rgba(43, 33, 30, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --shadow-tactile-panel: 0 18px 40px -18px rgba(43, 33, 30, 0.18), 0 4px 10px -4px rgba(43, 33, 30, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-tactile-btn: 0 6px 14px -6px rgba(43, 33, 30, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --shadow-inset-input: inset 0 1px 3px rgba(43, 33, 30, 0.07), 0 1px 0 rgba(255, 255, 255, 0.8);
 
   --space-1: 4px;
   --space-2: 8px;
@@ -123,5 +141,20 @@
   --space-5: 20px;
   --space-6: 24px;
   --space-8: 32px;
-  --space-10: 40px;
+  --space-12: 48px;
+}
+
+body {
+  background-color: var(--gcg-ash);
+  color: var(--gcg-text);
+  font-family: var(--font-primary);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, .font-serif, .font-display, .font-luxury-serif {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
 }

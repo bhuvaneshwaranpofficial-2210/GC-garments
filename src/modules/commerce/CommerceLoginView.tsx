@@ -56,7 +56,7 @@ export const CommerceLoginView: React.FC<CommerceLoginViewProps> = ({
     <div className="min-h-screen bg-[#111318] text-[#E8EAF0] flex items-center justify-center p-4 management-shell">
       <div className="max-w-md w-full bg-[#1D212A] border border-[#303642] rounded-[8px] shadow-2xl overflow-hidden">
         <div className="bg-[#171A21] text-[#E8EAF0] p-6 space-y-1.5 border-b border-[#303642]">
-          <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-widest text-[#B99A67] font-semibold">
+          <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-widest text-[#C69B45] font-semibold">
             <ShoppingBag className="w-3.5 h-3.5" />
             <span>Giriraj City Garments</span>
           </div>
@@ -78,7 +78,7 @@ export const CommerceLoginView: React.FC<CommerceLoginViewProps> = ({
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               placeholder="admin@girirajcitygarments.com"
-              className="w-full h-11 px-3.5 text-sm bg-[#252A35] text-[#E8EAF0] border border-[#303642] rounded-lg focus:outline-none focus:border-[#B99A67]"
+              className="w-full h-11 px-3.5 text-sm bg-[#252A35] text-[#E8EAF0] border border-[#303642] rounded-lg focus:outline-none focus:border-[#C69B45]"
               required
               autoFocus
             />
@@ -94,7 +94,7 @@ export const CommerceLoginView: React.FC<CommerceLoginViewProps> = ({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full h-11 pl-3.5 pr-11 text-sm bg-[#252A35] text-[#E8EAF0] border border-[#303642] rounded-lg focus:outline-none focus:border-[#B99A67]"
+                className="w-full h-11 pl-3.5 pr-11 text-sm bg-[#252A35] text-[#E8EAF0] border border-[#303642] rounded-lg focus:outline-none focus:border-[#C69B45]"
                 required
               />
               <PasswordVisibilityButton
@@ -108,7 +108,7 @@ export const CommerceLoginView: React.FC<CommerceLoginViewProps> = ({
           <button
             type="submit"
             disabled={loading}
-            className="w-full h-11 rounded-lg bg-[#B99A67] hover:bg-[#C7AD83] text-[#111318] text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition-colors"
+            className="w-full h-11 rounded-lg bg-[#C69B45] hover:bg-[#C7AD83] text-[#111318] text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 transition-colors"
           >
             <Lock className="w-3.5 h-3.5" />
             <span>{loading ? 'Signing in...' : 'Sign In to E-Commerce'}</span>
@@ -118,7 +118,7 @@ export const CommerceLoginView: React.FC<CommerceLoginViewProps> = ({
             <button
               type="button"
               onClick={onSwitchToErp}
-              className="inline-flex items-center gap-1.5 text-[#B99A67] font-semibold hover:underline cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-[#C69B45] font-semibold hover:underline cursor-pointer"
             >
               <ArrowRightLeft className="w-3.5 h-3.5" />
               <span>Walk-in ERP Login</span>

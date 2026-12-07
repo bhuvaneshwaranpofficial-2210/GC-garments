@@ -134,14 +134,14 @@ export const AccountsView: React.FC = () => {
 
   return (
     <div className="px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6 max-w-[1600px] mx-auto">
-      <div className="bg-white text-[#0F172A] rounded-[10px] border border-[#E2E8F0] p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white text-[#2B211E] rounded-[10px] border border-[#D7D1C9] p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-[8px] bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-[8px] bg-[#2B211E] text-white flex items-center justify-center shrink-0">
             <IndianRupee className="w-5 h-5" />
           </div>
           <div>
             <h1 className="text-xl sm:text-2xl font-bold">Accounts, GST &amp; Payment Reconciliation</h1>
-            <p className="text-sm text-[#64748B] mt-0.5">
+            <p className="text-sm text-[#706862] mt-0.5">
               Multi-installment payments, operational GST summaries, mismatch reconciliation, and branch finance
             </p>
           </div>
@@ -159,8 +159,8 @@ export const AccountsView: React.FC = () => {
               onClick={() => setPeriod(id)}
               className={`h-9 px-3 rounded-[8px] text-xs font-bold cursor-pointer transition-colors ${
                 period === id
-                  ? 'bg-[#0F172A] text-white shadow-2xs'
-                  : 'bg-[#F8FAFC] text-[#0F172A] border border-[#E2E8F0] hover:bg-slate-100'
+                  ? 'bg-[#2B211E] text-white shadow-2xs'
+                  : 'bg-[#F0EFEB] text-[#2B211E] border border-[#D7D1C9] hover:bg-[#E6E3DD]'
               }`}
             >
               {label}
@@ -183,8 +183,8 @@ export const AccountsView: React.FC = () => {
             onClick={() => setTab(t.id as any)}
             className={`min-h-[42px] px-4 rounded-[8px] text-xs font-bold cursor-pointer ${
               tab === t.id
-                ? 'bg-[#0F172A] text-white'
-                : 'bg-white text-[#0F172A] border border-[#E2E8F0] hover:bg-[#F8FAFC]'
+                ? 'bg-[#2B211E] text-white'
+                : 'bg-white text-[#2B211E] border border-[#D7D1C9] hover:bg-[#F0EFEB]'
             }`}
           >
             {t.label}
@@ -194,30 +194,30 @@ export const AccountsView: React.FC = () => {
 
       {/* Top KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 min-w-0">
-          <span className="text-xs font-bold uppercase text-[#475569] block leading-snug">Total Billed Value</span>
-          <p className="text-2xl font-bold text-[#0F172A] mt-1 flex items-center tabular-nums">
+        <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 min-w-0">
+          <span className="text-xs font-bold uppercase text-[#706862] block leading-snug">Total Billed Value</span>
+          <p className="text-2xl font-bold text-[#2B211E] mt-1 flex items-center tabular-nums">
             <IndianRupee className="w-5 h-5 shrink-0" />
             {totalSales.toLocaleString('en-IN')}
           </p>
         </div>
-        <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 min-w-0">
-          <span className="text-xs font-bold uppercase text-[#475569] block leading-snug">Amount Collected</span>
+        <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 min-w-0">
+          <span className="text-xs font-bold uppercase text-[#706862] block leading-snug">Amount Collected</span>
           <p className="text-2xl font-bold text-emerald-700 mt-1 flex items-center tabular-nums">
             <IndianRupee className="w-5 h-5 shrink-0" />
             {totalCollected.toLocaleString('en-IN')}
           </p>
         </div>
-        <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 min-w-0">
-          <span className="text-xs font-bold uppercase text-[#475569] block leading-snug">Outstanding Balance</span>
+        <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 min-w-0">
+          <span className="text-xs font-bold uppercase text-[#706862] block leading-snug">Outstanding Balance</span>
           <p className="text-2xl font-bold text-amber-700 mt-1 flex items-center tabular-nums">
             <IndianRupee className="w-5 h-5 shrink-0" />
             {totalOutstanding.toLocaleString('en-IN')}
           </p>
         </div>
-        <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 min-w-0">
-          <span className="text-xs font-bold uppercase text-[#475569] block leading-snug">GST Collected ({financeBi?.period?.label || period})</span>
-          <p className="text-2xl font-bold text-[#0F172A] mt-1 flex items-center tabular-nums">
+        <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 min-w-0">
+          <span className="text-xs font-bold uppercase text-[#706862] block leading-snug">GST Collected ({financeBi?.period?.label || period})</span>
+          <p className="text-2xl font-bold text-[#2B211E] mt-1 flex items-center tabular-nums">
             <IndianRupee className="w-5 h-5 shrink-0" />
             {(financeBi?.gstSummary?.gstCollected ?? 0).toLocaleString('en-IN')}
           </p>
@@ -234,7 +234,7 @@ export const AccountsView: React.FC = () => {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by Bill #, Order ID, Customer Name, or Mobile..."
-                className="w-full h-[42px] !pl-10 pr-4 rounded-[8px] bg-white border border-[#E2E8F0] text-sm font-medium"
+                className="w-full h-[42px] !pl-10 pr-4 rounded-[8px] bg-white border border-[#D7D1C9] text-sm font-medium"
               />
             </div>
             <div className="flex items-center gap-2">
@@ -244,7 +244,7 @@ export const AccountsView: React.FC = () => {
                   type="button"
                   onClick={() => setFilter(f)}
                   className={`h-[42px] px-4 rounded-[8px] text-xs font-bold cursor-pointer ${
-                    filter === f ? 'bg-[#0F172A] text-white' : 'bg-white border border-[#E2E8F0] text-[#475569]'
+                    filter === f ? 'bg-[#2B211E] text-white' : 'bg-white border border-[#D7D1C9] text-[#706862]'
                   }`}
                 >
                   {f === 'ALL' ? 'All Orders' : f === 'PENDING' ? 'Balance Due' : 'Fully Paid'}
@@ -253,10 +253,10 @@ export const AccountsView: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white rounded-[10px] border border-[#E2E8F0] overflow-x-auto">
+          <div className="bg-white rounded-[10px] border border-[#D7D1C9] overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-xs font-bold uppercase text-[#475569]">
+                <tr className="bg-[#F0EFEB] border-b border-[#D7D1C9] text-xs font-bold uppercase text-[#706862]">
                   <th className="p-3.5">Bill / Order #</th>
                   <th className="p-3.5">Customer</th>
                   <th className="p-3.5">Total</th>
@@ -272,20 +272,20 @@ export const AccountsView: React.FC = () => {
                   const paid = ord.billing?.amountPaid || 0;
                   const bal = ord.billing?.balanceAmount || 0;
                   return (
-                    <tr key={ord.id} className="hover:bg-[#F8FAFC]">
+                    <tr key={ord.id} className="hover:bg-[#F0EFEB]">
                       <td
                         onClick={() => setSelectedDetailOrder(ord)}
-                        className="p-3.5 font-bold text-[#1E293B] cursor-pointer hover:underline"
+                        className="p-3.5 font-bold text-[#3B2B25] cursor-pointer hover:underline"
                       >
                         {ord.customer.billNumber || ord.id}
                       </td>
                       <td className="p-3.5">
-                        <p className="font-semibold text-[#0F172A]">{ord.customer.customerName}</p>
+                        <p className="font-semibold text-[#2B211E]">{ord.customer.customerName}</p>
                         <p className="text-xs text-slate-400">{ord.customer.customerId}</p>
                       </td>
                       <td className="p-3.5 font-semibold">₹{total.toLocaleString('en-IN')}</td>
-                      <td className="p-3.5 font-semibold text-[#1E293B]">₹{paid.toLocaleString('en-IN')}</td>
-                      <td className="p-3.5 font-bold text-[#1E293B]">₹{bal.toLocaleString('en-IN')}</td>
+                      <td className="p-3.5 font-semibold text-[#3B2B25]">₹{paid.toLocaleString('en-IN')}</td>
+                      <td className="p-3.5 font-bold text-[#3B2B25]">₹{bal.toLocaleString('en-IN')}</td>
                       <td className="p-3.5">
                         {bal <= 0 ? (
                           <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-[8px] bg-emerald-100 text-emerald-800">
@@ -303,7 +303,7 @@ export const AccountsView: React.FC = () => {
                             type="button"
                             disabled
                             title="Order is fully paid (remaining balance is ₹0)"
-                            className="h-9 px-3 rounded-[8px] bg-slate-100 text-slate-500 border border-[#E2E8F0] text-xs font-bold inline-flex items-center gap-1 cursor-not-allowed"
+                            className="h-9 px-3 rounded-[8px] bg-[#E6E3DD] text-[#706862] border border-[#D7D1C9] text-xs font-bold inline-flex items-center gap-1 cursor-not-allowed"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700" />
                             <span>Settled</span>
@@ -318,7 +318,7 @@ export const AccountsView: React.FC = () => {
                               setPayIdempotencyKey(`ACC-${ord.id}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
                               setPayError(null);
                             }}
-                            className="h-9 px-3 rounded-[8px] bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                            className="h-9 px-3 rounded-[8px] bg-[#2B211E] hover:bg-[#3B2B25] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                           >
                             <PlusCircle className="w-3.5 h-3.5" />
                             <span>Record Payment</span>
@@ -333,16 +333,16 @@ export const AccountsView: React.FC = () => {
           </div>
 
           {payments.length > 0 && (
-            <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 space-y-3">
-              <h3 className="text-sm font-bold uppercase text-[#0F172A] flex items-center gap-2">
-                <History className="w-4 h-4 text-[#1E293B]" /> Verified Payment Transactions ({payments.length})
+            <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 space-y-3">
+              <h3 className="text-sm font-bold uppercase text-[#2B211E] flex items-center gap-2">
+                <History className="w-4 h-4 text-[#3B2B25]" /> Verified Payment Transactions ({payments.length})
               </h3>
               <div className="space-y-2 max-h-56 overflow-y-auto">
                 {payments.slice(0, 20).map((p) => (
-                  <div key={p.paymentId} className="flex items-center justify-between text-xs bg-[#F8FAFC] px-3.5 py-2.5 rounded-[8px]">
+                  <div key={p.paymentId} className="flex items-center justify-between text-xs bg-[#F0EFEB] px-3.5 py-2.5 rounded-[8px]">
                     <span>
-                      <strong className="text-[#0F172A]">{p.paymentId}</strong> · Order #{p.orderId} ·{' '}
-                      <strong className="text-[#1E293B]">₹{Number(p.amount).toLocaleString('en-IN')}</strong> ({p.paymentType} / {p.paymentMethod})
+                      <strong className="text-[#2B211E]">{p.paymentId}</strong> · Order #{p.orderId} ·{' '}
+                      <strong className="text-[#3B2B25]">₹{Number(p.amount).toLocaleString('en-IN')}</strong> ({p.paymentType} / {p.paymentMethod})
                     </span>
                     <span className="text-slate-400">{new Date(p.paymentDate).toLocaleString()}</span>
                   </div>
@@ -355,19 +355,19 @@ export const AccountsView: React.FC = () => {
 
       {tab === 'GST' && financeBi && (
         <div className="space-y-4">
-          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] p-4 text-xs text-[#475569] flex items-center gap-2">
-            <Receipt className="w-4 h-4 text-[#0F172A] shrink-0" />
+          <div className="bg-[#F0EFEB] border border-[#D7D1C9] rounded-[10px] p-4 text-xs text-[#706862] flex items-center gap-2">
+            <Receipt className="w-4 h-4 text-[#2B211E] shrink-0" />
             <span>{financeBi.disclaimer}</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 space-y-3">
-              <h3 className="text-sm font-bold uppercase text-[#0F172A]">GST Breakdown by Tax Rate</h3>
-              <div className="text-xs text-[#475569]">Taxable Sales Total: <strong className="text-[#0F172A]">₹{(financeBi.gstSummary?.taxableSales ?? 0).toLocaleString('en-IN')}</strong></div>
+            <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 space-y-3">
+              <h3 className="text-sm font-bold uppercase text-[#2B211E]">GST Breakdown by Tax Rate</h3>
+              <div className="text-xs text-[#706862]">Taxable Sales Total: <strong className="text-[#2B211E]">₹{(financeBi.gstSummary?.taxableSales ?? 0).toLocaleString('en-IN')}</strong></div>
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
+                <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9]">
                   <tr><th className="p-2.5">GST Rate</th><th className="p-2.5">Orders</th><th className="p-2.5">Taxable Value</th><th className="p-2.5">GST Collected</th></tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-[#D7D1C9]">
                   {(financeBi.gstSummary?.byRate || []).map((r: any) => (
                     <tr key={r.rate}>
                       <td className="p-2.5 font-bold">{r.rate}%</td>
@@ -379,13 +379,13 @@ export const AccountsView: React.FC = () => {
                 </tbody>
               </table>
             </div>
-            <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 space-y-3">
-              <h3 className="text-sm font-bold uppercase text-[#0F172A]">Monthly &amp; Branch GST Summary</h3>
+            <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 space-y-3">
+              <h3 className="text-sm font-bold uppercase text-[#2B211E]">Monthly &amp; Branch GST Summary</h3>
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
+                <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9]">
                   <tr><th className="p-2.5">Month</th><th className="p-2.5">Orders</th><th className="p-2.5">Taxable Sales</th><th className="p-2.5">GST</th></tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-[#D7D1C9]">
                   {(financeBi.gstSummary?.byMonth || []).map((m: any) => (
                     <tr key={m.month}>
                       <td className="p-2.5 font-mono font-bold">{m.month}</td>
@@ -411,28 +411,28 @@ export const AccountsView: React.FC = () => {
               ['Advance Payments', financeBi.reconciliation?.advancePayments],
               ['Refunds Recorded', financeBi.reconciliation?.refunds],
             ].map(([lbl, val]) => (
-              <div key={String(lbl)} className="bg-white rounded-[10px] border border-[#E2E8F0] p-4">
-                <span className="font-bold uppercase text-[#475569] block">{lbl}</span>
-                <strong className="text-lg font-black text-[#0F172A] mt-1 block">₹{Number(val || 0).toLocaleString('en-IN')}</strong>
+              <div key={String(lbl)} className="bg-white rounded-[10px] border border-[#D7D1C9] p-4">
+                <span className="font-bold uppercase text-[#706862] block">{lbl}</span>
+                <strong className="text-lg font-black text-[#2B211E] mt-1 block">₹{Number(val || 0).toLocaleString('en-IN')}</strong>
               </div>
             ))}
           </div>
 
-          <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 space-y-3">
-            <h3 className="text-sm font-bold uppercase text-[#0F172A] flex items-center gap-2">
+          <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 space-y-3">
+            <h3 className="text-sm font-bold uppercase text-[#2B211E] flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-amber-600" />
               <span>Order-to-Payment Discrepancies ({financeBi.reconciliation?.mismatchCount ?? 0})</span>
             </h3>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#706862]">
               Mismatches between Grand Total, Order Paid totals, and Verified Payment rows are flagged for review and never silently altered.
             </p>
             {financeBi.reconciliation?.overallBilledVsCollected && (
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs bg-[#F8FAFC] p-3 rounded-[8px] border border-[#E2E8F0]">
-                <div><span className="text-[#475569] block">Total Billed</span><strong>₹{Number(financeBi.reconciliation.overallBilledVsCollected.totalBilled || 0).toLocaleString('en-IN')}</strong></div>
-                <div><span className="text-[#475569] block">Verified Collected</span><strong>₹{Number(financeBi.reconciliation.overallBilledVsCollected.totalVerifiedCollected || 0).toLocaleString('en-IN')}</strong></div>
-                <div><span className="text-[#475569] block">Outstanding Due</span><strong>₹{Number(financeBi.reconciliation.overallBilledVsCollected.totalOutstanding || 0).toLocaleString('en-IN')}</strong></div>
-                <div><span className="text-[#475569] block">Excess Overpayments</span><strong className={financeBi.reconciliation.overallBilledVsCollected.excessOverpayments > 0 ? 'text-red-700' : 'text-emerald-700'}>₹{Number(financeBi.reconciliation.overallBilledVsCollected.excessOverpayments || 0).toLocaleString('en-IN')}</strong></div>
-                <div><span className="text-[#475569] block">Equation Delta</span><strong className={Math.abs(financeBi.reconciliation.overallBilledVsCollected.equationDelta || 0) > 0.01 ? 'text-red-700' : 'text-emerald-700'}>₹{Number(financeBi.reconciliation.overallBilledVsCollected.equationDelta || 0).toLocaleString('en-IN')}</strong></div>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-xs bg-[#F0EFEB] p-3 rounded-[8px] border border-[#D7D1C9]">
+                <div><span className="text-[#706862] block">Total Billed</span><strong>₹{Number(financeBi.reconciliation.overallBilledVsCollected.totalBilled || 0).toLocaleString('en-IN')}</strong></div>
+                <div><span className="text-[#706862] block">Verified Collected</span><strong>₹{Number(financeBi.reconciliation.overallBilledVsCollected.totalVerifiedCollected || 0).toLocaleString('en-IN')}</strong></div>
+                <div><span className="text-[#706862] block">Outstanding Due</span><strong>₹{Number(financeBi.reconciliation.overallBilledVsCollected.totalOutstanding || 0).toLocaleString('en-IN')}</strong></div>
+                <div><span className="text-[#706862] block">Excess Overpayments</span><strong className={financeBi.reconciliation.overallBilledVsCollected.excessOverpayments > 0 ? 'text-red-700' : 'text-emerald-700'}>₹{Number(financeBi.reconciliation.overallBilledVsCollected.excessOverpayments || 0).toLocaleString('en-IN')}</strong></div>
+                <div><span className="text-[#706862] block">Equation Delta</span><strong className={Math.abs(financeBi.reconciliation.overallBilledVsCollected.equationDelta || 0) > 0.01 ? 'text-red-700' : 'text-emerald-700'}>₹{Number(financeBi.reconciliation.overallBilledVsCollected.equationDelta || 0).toLocaleString('en-IN')}</strong></div>
               </div>
             )}
             {(financeBi.reconciliation?.mismatches || []).length === 0 ? (
@@ -442,10 +442,10 @@ export const AccountsView: React.FC = () => {
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-xs border-collapse">
-                  <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
+                  <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9]">
                     <tr><th className="p-2.5">Bill #</th><th className="p-2.5">Grand Total</th><th className="p-2.5">Order Paid</th><th className="p-2.5">Payment Rows Sum</th><th className="p-2.5">Diff</th><th className="p-2.5">Reason</th></tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
+                  <tbody className="divide-y divide-[#D7D1C9]">
                     {financeBi.reconciliation.mismatches.map((m: any) => (
                       <tr key={`${m.orderId}-${m.category || 'M'}`}>
                         <td className="p-2.5 font-mono font-bold">{m.billNumber}</td>
@@ -453,7 +453,7 @@ export const AccountsView: React.FC = () => {
                         <td className="p-2.5">₹{Number(m.orderAmountPaid || 0).toLocaleString('en-IN')}</td>
                         <td className="p-2.5">₹{Number(m.verifiedPaymentsSum || 0).toLocaleString('en-IN')}</td>
                         <td className="p-2.5 font-bold text-red-700">₹{Number(m.difference || 0).toLocaleString('en-IN')}</td>
-                        <td className="p-2.5 text-[#475569]">{m.reason}</td>
+                        <td className="p-2.5 text-[#706862]">{m.reason}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -462,7 +462,7 @@ export const AccountsView: React.FC = () => {
             )}
 
             {(financeBi.reconciliation?.duplicatePayments || []).length > 0 && (
-              <div className="pt-3 border-t border-[#E2E8F0] space-y-2">
+              <div className="pt-3 border-t border-[#D7D1C9] space-y-2">
                 <h4 className="text-xs font-bold uppercase text-red-800">
                   Potential Duplicate Payment Flags ({financeBi.reconciliation.duplicatePayments.length})
                 </h4>
@@ -481,26 +481,26 @@ export const AccountsView: React.FC = () => {
 
       {tab === 'BRANCH_MONTHLY' && financeBi && (
         <div className="space-y-4">
-          <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 grid grid-cols-2 sm:grid-cols-5 gap-4 text-xs">
-            <div><span className="text-[#475569] block font-bold uppercase">Period</span><strong className="text-sm text-[#0F172A]">{financeBi.monthlySummary?.periodLabel}</strong></div>
-            <div><span className="text-[#475569] block font-bold uppercase">Total Collections</span><strong className="text-sm text-emerald-700">₹{(financeBi.monthlySummary?.totalCollections ?? 0).toLocaleString('en-IN')}</strong></div>
-            <div><span className="text-[#475569] block font-bold uppercase">Total Expenses</span><strong className="text-sm text-[#0F172A]">₹{(financeBi.monthlySummary?.totalExpenses ?? 0).toLocaleString('en-IN')}</strong></div>
-            <div><span className="text-[#475569] block font-bold uppercase">Outstanding Due</span><strong className="text-sm text-amber-700">₹{(financeBi.monthlySummary?.outstandingPayments ?? 0).toLocaleString('en-IN')}</strong></div>
-            <div><span className="text-[#475569] block font-bold uppercase">Net Cash Flow</span><strong className="text-sm text-[#0F172A]">₹{(financeBi.monthlySummary?.netCashFlow ?? 0).toLocaleString('en-IN')}</strong></div>
+          <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 grid grid-cols-2 sm:grid-cols-5 gap-4 text-xs">
+            <div><span className="text-[#706862] block font-bold uppercase">Period</span><strong className="text-sm text-[#2B211E]">{financeBi.monthlySummary?.periodLabel}</strong></div>
+            <div><span className="text-[#706862] block font-bold uppercase">Total Collections</span><strong className="text-sm text-emerald-700">₹{(financeBi.monthlySummary?.totalCollections ?? 0).toLocaleString('en-IN')}</strong></div>
+            <div><span className="text-[#706862] block font-bold uppercase">Total Expenses</span><strong className="text-sm text-[#2B211E]">₹{(financeBi.monthlySummary?.totalExpenses ?? 0).toLocaleString('en-IN')}</strong></div>
+            <div><span className="text-[#706862] block font-bold uppercase">Outstanding Due</span><strong className="text-sm text-amber-700">₹{(financeBi.monthlySummary?.outstandingPayments ?? 0).toLocaleString('en-IN')}</strong></div>
+            <div><span className="text-[#706862] block font-bold uppercase">Net Cash Flow</span><strong className="text-sm text-[#2B211E]">₹{(financeBi.monthlySummary?.netCashFlow ?? 0).toLocaleString('en-IN')}</strong></div>
           </div>
 
-          <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 space-y-3">
-            <h3 className="text-sm font-bold uppercase text-[#0F172A] flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-[#0F172A]" /> Branch-Wise Finance
+          <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 space-y-3">
+            <h3 className="text-sm font-bold uppercase text-[#2B211E] flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-[#2B211E]" /> Branch-Wise Finance
             </h3>
             <table className="w-full text-left text-xs border-collapse">
-              <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0]">
+              <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9]">
                 <tr><th className="p-2.5">Branch</th><th className="p-2.5">Revenue</th><th className="p-2.5">Collections</th><th className="p-2.5">Expenses</th><th className="p-2.5">Outstanding</th></tr>
               </thead>
-              <tbody className="divide-y divide-[#E2E8F0]">
+              <tbody className="divide-y divide-[#D7D1C9]">
                 {(financeBi.branchFinance || []).map((bf: any) => (
                   <tr key={bf.branchId}>
-                    <td className="p-2.5 font-bold text-[#0F172A]">{bf.branchName} ({bf.branchId})</td>
+                    <td className="p-2.5 font-bold text-[#2B211E]">{bf.branchName} ({bf.branchId})</td>
                     <td className="p-2.5">₹{bf.revenue.toLocaleString('en-IN')}</td>
                     <td className="p-2.5 font-bold text-emerald-700">₹{bf.collections.toLocaleString('en-IN')}</td>
                     <td className="p-2.5">₹{bf.expenses.toLocaleString('en-IN')}</td>
@@ -517,10 +517,10 @@ export const AccountsView: React.FC = () => {
       {payModalOrder && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <form onSubmit={handleRecordPayment} className="bg-white rounded-[8px] max-w-md w-full p-6 space-y-4">
-            <h2 className="text-lg font-bold text-[#0F172A]">
+            <h2 className="text-lg font-bold text-[#2B211E]">
               Record Payment — #{payModalOrder.customer.billNumber || payModalOrder.id}
             </h2>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#706862]">
               Customer: <strong>{payModalOrder.customer.customerName}</strong> · Current Balance: ₹
               {(payModalOrder.billing?.balanceAmount || 0).toLocaleString('en-IN')}
             </p>
@@ -531,27 +531,27 @@ export const AccountsView: React.FC = () => {
             )}
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2">
-                <label className="block text-xs font-bold uppercase text-[#475569] mb-1">Amount (INR) *</label>
+                <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Amount (INR) *</label>
                 <input
                   required
                   type="number"
                   min="1"
                   value={payAmount}
                   onChange={(e) => setPayAmount(e.target.value)}
-                  className="w-full h-[42px] px-3.5 rounded-[8px] border border-[#E2E8F0] text-sm font-bold"
+                  className="w-full h-[42px] px-3.5 rounded-[8px] border border-[#D7D1C9] text-sm font-bold"
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase text-[#475569] mb-1">Type</label>
-                <select value={payType} onChange={(e) => setPayType(e.target.value as any)} className="w-full h-[42px] px-3 rounded-[8px] border border-[#E2E8F0] text-sm bg-white">
+                <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Type</label>
+                <select value={payType} onChange={(e) => setPayType(e.target.value as any)} className="w-full h-[42px] px-3 rounded-[8px] border border-[#D7D1C9] text-sm bg-white">
                   <option value="ADVANCE">Advance</option>
                   <option value="PARTIAL">Partial</option>
                   <option value="FINAL">Final</option>
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase text-[#475569] mb-1">Method</label>
-                <select value={payMethod} onChange={(e) => setPayMethod(e.target.value as any)} className="w-full h-[42px] px-3 rounded-[8px] border border-[#E2E8F0] text-sm bg-white">
+                <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Method</label>
+                <select value={payMethod} onChange={(e) => setPayMethod(e.target.value as any)} className="w-full h-[42px] px-3 rounded-[8px] border border-[#D7D1C9] text-sm bg-white">
                   <option value="CASH">Cash</option>
                   <option value="UPI">UPI</option>
                   <option value="CARD">Card</option>
@@ -559,21 +559,21 @@ export const AccountsView: React.FC = () => {
                 </select>
               </div>
               <div className="col-span-2">
-                <label className="block text-xs font-bold uppercase text-[#475569] mb-1">Transaction Ref (Optional)</label>
+                <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Transaction Ref (Optional)</label>
                 <input
                   type="text"
                   value={payRef}
                   onChange={(e) => setPayRef(e.target.value)}
                   placeholder="UPI / Receipt reference"
-                  className="w-full h-[42px] px-3.5 rounded-[8px] border border-[#E2E8F0] text-sm"
+                  className="w-full h-[42px] px-3.5 rounded-[8px] border border-[#D7D1C9] text-sm"
                 />
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setPayModalOrder(null)} className="h-[42px] px-4 rounded-[8px] bg-slate-100 text-sm font-semibold cursor-pointer">
+              <button type="button" onClick={() => setPayModalOrder(null)} className="h-[42px] px-4 rounded-[8px] bg-[#E6E3DD] text-sm font-semibold cursor-pointer">
                 Cancel
               </button>
-              <button type="submit" disabled={submitting} className="h-[42px] px-5 rounded-[8px] bg-[#0F172A] hover:bg-[#1E293B] text-white text-sm font-bold cursor-pointer disabled:opacity-50">
+              <button type="submit" disabled={submitting} className="h-[42px] px-5 rounded-[8px] bg-[#2B211E] hover:bg-[#3B2B25] text-white text-sm font-bold cursor-pointer disabled:opacity-50">
                 {submitting ? 'Saving...' : 'Save Payment'}
               </button>
             </div>

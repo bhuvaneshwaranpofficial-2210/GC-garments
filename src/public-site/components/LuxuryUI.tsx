@@ -20,7 +20,7 @@ export const LuxuryButton: React.FC<LuxuryButtonProps> = ({
       ? 'btn-luxury-secondary'
       : variant === 'champagne'
       ? 'btn-luxury-champagne'
-      : 'inline-flex items-center justify-center gap-2 rounded-[8px] font-medium text-[#242424] hover:bg-[#EEEAE1] transition-colors cursor-pointer';
+      : 'inline-flex items-center justify-center gap-2 rounded-[8px] font-medium text-[#282321] hover:bg-[#E6E3DD] transition-colors cursor-pointer';
   const sizing =
     size === 'sm'
       ? '!min-h-[36px] !px-3.5 !py-1.5 !text-xs'
@@ -42,7 +42,7 @@ export interface LuxuryInputProps extends React.InputHTMLAttributes<HTMLInputEle
 export const LuxuryInput: React.FC<LuxuryInputProps> = ({ label, error, id, className = '', ...props }) => (
   <div className="space-y-1.5">
     {label && (
-      <label htmlFor={id} className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#6E6A63]">
+      <label htmlFor={id} className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#706862]">
         {label}
       </label>
     )}
@@ -62,7 +62,7 @@ export interface LuxurySelectProps extends React.SelectHTMLAttributes<HTMLSelect
 export const LuxurySelect: React.FC<LuxurySelectProps> = ({ label, id, className = '', children, ...props }) => (
   <div className="space-y-1.5">
     {label && (
-      <label htmlFor={id} className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#6E6A63]">
+      <label htmlFor={id} className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#706862]">
         {label}
       </label>
     )}
@@ -78,12 +78,12 @@ export const LuxuryBadge: React.FC<{
   className?: string;
 }> = ({ tone = 'neutral', children, className = '' }) => {
   const styles: Record<string, string> = {
-    neutral: 'bg-[#EEEAE1] text-[#242424] border-[#E5E0D5]',
-    gold: 'bg-[#F7F5EF] text-[#7A6633] border-[#C8B88A]',
+    neutral: 'bg-[#E6E3DD] text-[#282321] border-[#D7D1C9]',
+    gold: 'bg-[#F0EFEB] text-[#7A6633] border-[#C69B45]',
     success: 'bg-emerald-50 text-emerald-800 border-emerald-200',
     warning: 'bg-amber-50 text-amber-800 border-amber-200',
     danger: 'bg-rose-50 text-rose-800 border-rose-200',
-    dark: 'bg-[#171717] text-[#F7F5EF] border-[#171717]',
+    dark: 'bg-[#2B211E] text-[#F0EFEB] border-[#2B211E]',
   };
   return (
     <span
@@ -105,7 +105,7 @@ export const LuxuryAlert: React.FC<{
       ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
       : tone === 'error'
       ? 'bg-rose-50 border-rose-200 text-rose-900'
-      : 'bg-[#EEEAE1] border-[#D4CEC0] text-[#242424]';
+      : 'bg-[#E6E3DD] border-[#C5BEB4] text-[#282321]';
   const Icon = tone === 'success' ? CheckCircle2 : tone === 'error' ? AlertCircle : Info;
   return (
     <div
@@ -125,7 +125,7 @@ export const LuxuryBreadcrumbs: React.FC<{
   items: Array<{ label: string; onClick?: () => void }>;
   className?: string;
 }> = ({ items, className = '' }) => (
-  <nav aria-label="Breadcrumb" className={`flex flex-wrap items-center gap-1.5 text-xs text-[#6E6A63] ${className}`.trim()}>
+  <nav aria-label="Breadcrumb" className={`flex flex-wrap items-center gap-1.5 text-xs text-[#706862] ${className}`.trim()}>
     {items.map((item, idx) => (
       <React.Fragment key={idx}>
         {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-[#B4AEA3]" aria-hidden="true" />}
@@ -133,12 +133,12 @@ export const LuxuryBreadcrumbs: React.FC<{
           <button
             type="button"
             onClick={item.onClick}
-            className="hover:text-[#171717] transition-colors cursor-pointer"
+            className="hover:text-[#2B211E] transition-colors cursor-pointer"
           >
             {item.label}
           </button>
         ) : (
-          <span className="text-[#171717] font-medium" aria-current="page">
+          <span className="text-[#2B211E] font-medium" aria-current="page">
             {item.label}
           </span>
         )}
@@ -163,8 +163,8 @@ export const LuxurySectionHeader: React.FC<{
       {eyebrow && (
         <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#8E7945] mb-2">{eyebrow}</p>
       )}
-      <h2 className="font-luxury-serif text-3xl md:text-4xl text-[#171717] leading-tight">{title}</h2>
-      {subtitle && <p className="text-sm md:text-base text-[#6E6A63] mt-2 leading-relaxed">{subtitle}</p>}
+      <h2 className="font-luxury-serif text-3xl md:text-4xl text-[#2B211E] leading-tight">{title}</h2>
+      {subtitle && <p className="text-sm md:text-base text-[#706862] mt-2 leading-relaxed">{subtitle}</p>}
     </div>
     {action && <div className="shrink-0">{action}</div>}
   </div>
@@ -178,11 +178,11 @@ export const LuxuryEmptyState: React.FC<{
   icon?: React.ReactNode;
 }> = ({ title, description, actionLabel, onAction, icon }) => (
   <div className="panel-luxury p-10 md:p-14 text-center max-w-xl mx-auto">
-    <div className="w-12 h-12 mx-auto mb-4 rounded-[10px] bg-[#EEEAE1] text-[#171717] flex items-center justify-center">
+    <div className="w-12 h-12 mx-auto mb-4 rounded-[10px] bg-[#E6E3DD] text-[#2B211E] flex items-center justify-center">
       {icon || <Sparkles className="w-5 h-5 text-[#8E7945]" />}
     </div>
-    <h3 className="font-luxury-serif text-2xl text-[#171717] mb-2">{title}</h3>
-    <p className="text-sm text-[#6E6A63] mb-6 leading-relaxed">{description}</p>
+    <h3 className="font-luxury-serif text-2xl text-[#2B211E] mb-2">{title}</h3>
+    <p className="text-sm text-[#706862] mb-6 leading-relaxed">{description}</p>
     {actionLabel && onAction && (
       <LuxuryButton onClick={onAction} variant="primary">
         {actionLabel}
@@ -192,5 +192,5 @@ export const LuxuryEmptyState: React.FC<{
 );
 
 export const LuxurySkeleton: React.FC<{ className?: string }> = ({ className = 'h-6 w-full' }) => (
-  <div className={`bg-[#EEEAE1] animate-pulse rounded-[8px] ${className}`.trim()} aria-hidden="true" />
+  <div className={`bg-[#E6E3DD] animate-pulse rounded-[8px] ${className}`.trim()} aria-hidden="true" />
 );

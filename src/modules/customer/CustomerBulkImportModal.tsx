@@ -181,13 +181,13 @@ export const CustomerBulkImportModal: React.FC<CustomerBulkImportModalProps> = (
 
   return (
     <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-      <div className="bg-white rounded-[12px] max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-[#E2E8F0] p-6 space-y-5">
-        <div className="flex items-center justify-between pb-4 border-b border-[#E2E8F0]">
+      <div className="bg-white rounded-[12px] max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-[#D7D1C9] p-6 space-y-5">
+        <div className="flex items-center justify-between pb-4 border-b border-[#D7D1C9]">
           <div className="flex items-center gap-2.5">
-            <FileSpreadsheet className="w-6 h-6 text-[#0F172A]" />
+            <FileSpreadsheet className="w-6 h-6 text-[#2B211E]" />
             <div>
-              <h2 className="text-xl font-black text-[#0F172A]">Bulk Customer Import (Excel / CSV)</h2>
-              <p className="text-xs text-[#475569]">
+              <h2 className="text-xl font-black text-[#2B211E]">Bulk Customer Import (Excel / CSV)</h2>
+              <p className="text-xs text-[#706862]">
                 Supports missing register entries (e.g. BA* Blouse series), Old R.No mapping, and dry-run duplicate protection.
               </p>
             </div>
@@ -195,15 +195,15 @@ export const CustomerBulkImportModal: React.FC<CustomerBulkImportModalProps> = (
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-[8px] hover:bg-slate-100 text-[#475569] cursor-pointer"
+            className="p-2 rounded-[8px] hover:bg-[#E6E3DD] text-[#706862] cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[10px] p-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-[#F0EFEB] border border-[#D7D1C9] rounded-[10px] p-4">
           <div className="flex items-center gap-3 flex-wrap">
-            <label className="px-4 py-2.5 rounded-[8px] bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-bold flex items-center gap-2 cursor-pointer">
+            <label className="px-4 py-2.5 rounded-[8px] bg-[#2B211E] hover:bg-[#3B2B25] text-white text-xs font-bold flex items-center gap-2 cursor-pointer">
               <Upload className="w-4 h-4" />
               <span>{fileName ? `Replace: ${fileName}` : 'Upload .xlsx or .csv'}</span>
               <input
@@ -216,14 +216,14 @@ export const CustomerBulkImportModal: React.FC<CustomerBulkImportModalProps> = (
             <button
               type="button"
               onClick={downloadSampleTemplate}
-              className="px-3.5 py-2.5 rounded-[8px] border border-[#E2E8F0] bg-white hover:bg-slate-50 text-[#0F172A] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+              className="px-3.5 py-2.5 rounded-[8px] border border-[#D7D1C9] bg-white hover:bg-[#F0EFEB] text-[#2B211E] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Sample Template CSV</span>
             </button>
           </div>
           {isLoading && (
-            <div className="flex items-center gap-2 text-xs font-bold text-[#0F172A]">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#2B211E]">
               <Loader2 className="w-4 h-4 animate-spin" />
               <span>Analyzing file & checking MariaDB duplicates...</span>
             </div>
@@ -247,9 +247,9 @@ export const CustomerBulkImportModal: React.FC<CustomerBulkImportModalProps> = (
         {preview && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-              <div className="rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-                <span className="text-[11px] font-bold text-[#475569] block">Total Rows</span>
-                <strong className="text-lg font-black text-[#0F172A]">{preview.summary.totalRows}</strong>
+              <div className="rounded-[8px] border border-[#D7D1C9] bg-[#F0EFEB] p-3">
+                <span className="text-[11px] font-bold text-[#706862] block">Total Rows</span>
+                <strong className="text-lg font-black text-[#2B211E]">{preview.summary.totalRows}</strong>
               </div>
               <div className="rounded-[8px] border border-emerald-200 bg-emerald-50 p-3">
                 <span className="text-[11px] font-bold text-emerald-700 block">Valid Ready</span>
@@ -270,7 +270,7 @@ export const CustomerBulkImportModal: React.FC<CustomerBulkImportModalProps> = (
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <label className="flex items-center gap-2 text-xs font-bold text-[#0F172A] cursor-pointer">
+              <label className="flex items-center gap-2 text-xs font-bold text-[#2B211E] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={allowWarnings}
@@ -294,7 +294,7 @@ export const CustomerBulkImportModal: React.FC<CustomerBulkImportModalProps> = (
                   type="button"
                   disabled={isCommitting || preview.summary.importableCount === 0 || Boolean(commitMessage)}
                   onClick={handleCommit}
-                  className="px-4 py-2 rounded-[8px] bg-[#0F172A] hover:bg-[#1E293B] disabled:opacity-40 text-white text-xs font-black flex items-center gap-2 cursor-pointer"
+                  className="px-4 py-2 rounded-[8px] bg-[#2B211E] hover:bg-[#3B2B25] disabled:opacity-40 text-white text-xs font-black flex items-center gap-2 cursor-pointer"
                 >
                   {isCommitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>
@@ -304,9 +304,9 @@ export const CustomerBulkImportModal: React.FC<CustomerBulkImportModalProps> = (
               </div>
             </div>
 
-            <div className="max-h-64 overflow-y-auto border border-[#E2E8F0] rounded-[8px]">
+            <div className="max-h-64 overflow-y-auto border border-[#D7D1C9] rounded-[8px]">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#475569] uppercase">
+                <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9] text-[#706862] uppercase">
                   <tr>
                     <th className="px-3 py-2">Row</th>
                     <th className="px-3 py-2">Status</th>
@@ -316,9 +316,9 @@ export const CustomerBulkImportModal: React.FC<CustomerBulkImportModalProps> = (
                     <th className="px-3 py-2">Note</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E2E8F0]">
+                <tbody className="divide-y divide-[#D7D1C9]">
                   {preview.rows.slice(0, 120).map((r) => (
-                    <tr key={r.rowNumber} className="hover:bg-slate-50">
+                    <tr key={r.rowNumber} className="hover:bg-[#F0EFEB]">
                       <td className="px-3 py-2 font-mono">{r.rowNumber}</td>
                       <td className="px-3 py-2">
                         <span
@@ -334,9 +334,9 @@ export const CustomerBulkImportModal: React.FC<CustomerBulkImportModalProps> = (
                         </span>
                       </td>
                       <td className="px-3 py-2 font-bold">{r.data.oldRNo || '—'}</td>
-                      <td className="px-3 py-2 font-semibold text-[#0F172A]">{r.data.customerName}</td>
+                      <td className="px-3 py-2 font-semibold text-[#2B211E]">{r.data.customerName}</td>
                       <td className="px-3 py-2">{r.data.primaryPhone}</td>
-                      <td className="px-3 py-2 text-[#475569]">{r.message}</td>
+                      <td className="px-3 py-2 text-[#706862]">{r.message}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -346,16 +346,16 @@ export const CustomerBulkImportModal: React.FC<CustomerBulkImportModalProps> = (
         )}
 
         {history.length > 0 && (
-          <div className="pt-2 border-t border-[#E2E8F0]">
-            <h3 className="text-xs font-black uppercase text-[#475569] flex items-center gap-1.5 mb-2">
+          <div className="pt-2 border-t border-[#D7D1C9]">
+            <h3 className="text-xs font-black uppercase text-[#706862] flex items-center gap-1.5 mb-2">
               <History className="w-3.5 h-3.5" />
               <span>Recent Import Runs</span>
             </h3>
             <div className="space-y-1.5 max-h-32 overflow-y-auto text-xs">
               {history.slice(0, 5).map((h: any) => (
-                <div key={h.id} className="flex items-center justify-between bg-[#F8FAFC] px-3 py-2 rounded-[8px] border border-[#E2E8F0]">
-                  <span className="font-bold text-[#0F172A]">{h.fileName}</span>
-                  <span className="text-[#475569]">
+                <div key={h.id} className="flex items-center justify-between bg-[#F0EFEB] px-3 py-2 rounded-[8px] border border-[#D7D1C9]">
+                  <span className="font-bold text-[#2B211E]">{h.fileName}</span>
+                  <span className="text-[#706862]">
                     Imported {h.importedCount} · Skipped {h.skippedCount} · {new Date(h.createdAt).toLocaleString()}
                   </span>
                 </div>

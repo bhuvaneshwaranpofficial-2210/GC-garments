@@ -99,7 +99,7 @@ export const FullColorPicker: React.FC<FullColorPickerProps> = ({ value, onChang
   const supportsEyeDropper = typeof window !== 'undefined' && 'EyeDropper' in window;
 
   return (
-    <div className="bg-white border border-slate-200 rounded-[8px] p-3 shadow-sm space-y-2.5 w-full max-w-xs">
+    <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-3 shadow-sm space-y-2.5 w-full max-w-xs">
       {/* Large 2D Rainbow Colour Selection Area */}
       <div
         ref={areaRef}
@@ -158,7 +158,7 @@ export const FullColorPicker: React.FC<FullColorPickerProps> = ({ value, onChang
             type="button"
             onClick={handleEyeDropper}
             title="Pick colour from screen"
-            className="p-1.5 border border-slate-300 rounded-lg hover:bg-slate-100 text-slate-700"
+            className="p-1.5 border border-slate-300 rounded-lg hover:bg-[#E6E3DD] text-slate-700"
           >
             <Pipette className="w-4 h-4" />
           </button>

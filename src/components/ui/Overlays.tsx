@@ -45,26 +45,26 @@ export const Modal: React.FC<ModalProps> = ({
       aria-modal="true"
       aria-label={title}
       onClick={closeOnBackdrop ? onClose : undefined}
-      className="fixed inset-0 z-50 bg-[#0F172A]/60 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#2B211E]/60 flex items-center justify-center p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
         className={`bg-white border border-[#E2E5E9] rounded-[12px] shadow-xl w-full ${MODAL_SIZES[size]} max-h-[90vh] flex flex-col overflow-hidden`}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E5E9] bg-[#F8FAFC]">
-          <h2 className="text-base font-bold text-[#0F172A]">{title}</h2>
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E5E9] bg-[#F0EFEB]">
+          <h2 className="text-base font-bold text-[#2B211E]">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="w-[34px] h-[34px] inline-flex items-center justify-center text-[#475569] hover:text-[#0F172A] hover:bg-[#E2E8F0]/60 rounded-[8px] cursor-pointer"
+            className="w-[34px] h-[34px] inline-flex items-center justify-center text-[#706862] hover:text-[#2B211E] hover:bg-[#D7D1C9]/60 rounded-[8px] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
         <div className="p-5 sm:p-[22px] overflow-y-auto flex-1">{children}</div>
         {footer && (
-          <div className="px-5 py-3.5 border-t border-[#E2E5E9] bg-[#F8FAFC]/60 flex items-center justify-end gap-2.5">
+          <div className="px-5 py-3.5 border-t border-[#E2E5E9] bg-[#F0EFEB]/60 flex items-center justify-end gap-2.5">
             {footer}
           </div>
         )}
@@ -112,7 +112,7 @@ export const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
       </>
     }
   >
-    <p className="text-sm text-[#475569] leading-relaxed">{description}</p>
+    <p className="text-sm text-[#706862] leading-relaxed">{description}</p>
   </Modal>
 );
 
@@ -140,22 +140,22 @@ export const Drawer: React.FC<DrawerProps> = ({
       aria-modal="true"
       aria-label={title}
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-[#0F172A]/50 flex"
+      className="fixed inset-0 z-50 bg-[#2B211E]/50 flex"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className={`bg-white h-full w-full max-w-md border-[#E2E8F0] shadow-2xl flex flex-col ${
+        className={`bg-white h-full w-full max-w-md border-[#D7D1C9] shadow-2xl flex flex-col ${
           side === 'right' ? 'ml-auto border-l' : 'mr-auto border-r'
         }`}
       >
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC]">
-          <h2 className="text-base font-bold text-[#0F172A]">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close drawer" className="p-1 text-[#475569] hover:text-[#0F172A] cursor-pointer">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#D7D1C9] bg-[#F0EFEB]">
+          <h2 className="text-base font-bold text-[#2B211E]">{title}</h2>
+          <button type="button" onClick={onClose} aria-label="Close drawer" className="p-1 text-[#706862] hover:text-[#2B211E] cursor-pointer">
             <X className="w-4 h-4" />
           </button>
         </div>
         <div className="p-5 overflow-y-auto flex-1">{children}</div>
-        {footer && <div className="px-5 py-3 border-t border-[#E2E8F0] bg-[#F8FAFC]">{footer}</div>}
+        {footer && <div className="px-5 py-3 border-t border-[#D7D1C9] bg-[#F0EFEB]">{footer}</div>}
       </div>
     </div>
   );
@@ -171,7 +171,7 @@ export const Tabs: React.FC<{
   activeTab: string;
   onChange: (id: string) => void;
 }> = ({ tabs, activeTab, onChange }) => (
-  <div role="tablist" className="flex border-b border-[#E2E8F0] gap-1 overflow-x-auto">
+  <div role="tablist" className="flex border-b border-[#D7D1C9] gap-1 overflow-x-auto">
     {tabs.map((t) => {
       const active = t.id === activeTab;
       return (
@@ -183,8 +183,8 @@ export const Tabs: React.FC<{
           onClick={() => onChange(t.id)}
           className={`px-4 py-2 text-xs font-semibold border-b-2 transition-colors whitespace-nowrap cursor-pointer ${
             active
-              ? 'border-[#1E293B] text-[#1E293B]'
-              : 'border-transparent text-[#475569] hover:text-[#0F172A]'
+              ? 'border-[#3B2B25] text-[#3B2B25]'
+              : 'border-transparent text-[#706862] hover:text-[#2B211E]'
           }`}
         >
           {t.label}

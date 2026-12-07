@@ -233,22 +233,22 @@ export const OrderSummaryBillingPanel: React.FC = () => {
   };
 
   return (
-    <div className="print:hidden bg-[#FFFFFF] border border-[#E2E8F0] rounded-[8px] shadow-sm p-5 mb-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-[#E2E8F0]">
+    <div className="print:hidden bg-[#FFFFFF] border border-[#D7D1C9] rounded-[8px] shadow-sm p-5 mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b border-[#D7D1C9]">
         <div className="flex items-center gap-2.5">
-          <Receipt className="w-5 h-5 text-[#1E293B]" />
+          <Receipt className="w-5 h-5 text-[#3B2B25]" />
           <div>
-            <h2 className="text-lg font-bold text-[#0F172A]">Order Summary &amp; Billing Confirmation</h2>
-            <p className="text-xs text-[#475569]">
+            <h2 className="text-lg font-bold text-[#2B211E]">Order Summary &amp; Billing Confirmation</h2>
+            <p className="text-xs text-[#706862]">
               Configure itemized rates, additional charges, discounts, advance payments, and confirm order.
             </p>
           </div>
         </div>
         <div className="flex items-center gap-2 text-xs">
-          <span className="px-2.5 py-1 bg-[#F8FAFC] border border-[#E2E8F0] rounded font-semibold text-[#0F172A]">
+          <span className="px-2.5 py-1 bg-[#F0EFEB] border border-[#D7D1C9] rounded font-semibold text-[#2B211E]">
             R.NO: {customerId || 'N/A'}
           </span>
-          <span className="px-2.5 py-1 bg-[#1E293B] text-[#FFFFFF] rounded font-bold">
+          <span className="px-2.5 py-1 bg-[#3B2B25] text-[#FFFFFF] rounded font-bold">
             Bill #{order.id}
           </span>
         </div>
@@ -256,20 +256,20 @@ export const OrderSummaryBillingPanel: React.FC = () => {
 
       {/* Top 3 Summary Boxes */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-        <div className="bg-[#F8FAFC] rounded-lg p-3.5 border border-[#E2E8F0]">
-          <div className="text-xs font-semibold text-[#475569] uppercase mb-1">Customer</div>
-          <div className="text-base font-bold text-[#0F172A]">{customerName || 'Walk-in'}</div>
-          <div className="text-xs text-[#475569] mt-1">
-            Due Date: <strong className="text-[#0F172A]">{dueDate || 'Not set'}</strong>
+        <div className="bg-[#F0EFEB] rounded-lg p-3.5 border border-[#D7D1C9]">
+          <div className="text-xs font-semibold text-[#706862] uppercase mb-1">Customer</div>
+          <div className="text-base font-bold text-[#2B211E]">{customerName || 'Walk-in'}</div>
+          <div className="text-xs text-[#706862] mt-1">
+            Due Date: <strong className="text-[#2B211E]">{dueDate || 'Not set'}</strong>
           </div>
         </div>
 
-        <div className="bg-[#F8FAFC] rounded-lg p-3.5 border border-[#E2E8F0]">
-          <div className="text-xs font-semibold text-[#475569] uppercase mb-1">Selected Garments</div>
+        <div className="bg-[#F0EFEB] rounded-lg p-3.5 border border-[#D7D1C9]">
+          <div className="text-xs font-semibold text-[#706862] uppercase mb-1">Selected Garments</div>
           {selectedGarments.length === 0 ? (
-            <div className="text-xs text-[#475569]">No garments selected</div>
+            <div className="text-xs text-[#706862]">No garments selected</div>
           ) : (
-            <ul className="text-xs text-[#0F172A] space-y-0.5">
+            <ul className="text-xs text-[#2B211E] space-y-0.5">
               {selectedGarments.map((g: any) => (
                 <li key={g.id} className="flex justify-between">
                   <span>{g.label}</span>
@@ -279,10 +279,10 @@ export const OrderSummaryBillingPanel: React.FC = () => {
             </ul>
           )}
           {bottomWearRecords.length > 0 && (
-            <div className="mt-2 pt-1.5 border-t border-[#E2E8F0]">
-              <div className="text-[11px] font-semibold text-[#475569]">Bottom Wear:</div>
+            <div className="mt-2 pt-1.5 border-t border-[#D7D1C9]">
+              <div className="text-[11px] font-semibold text-[#706862]">Bottom Wear:</div>
               {bottomWearRecords.map((bw: any, idx: number) => (
-                <div key={idx} className="text-xs text-[#0F172A] flex justify-between">
+                <div key={idx} className="text-xs text-[#2B211E] flex justify-between">
                   <span>{bw.type}</span>
                   <strong>× {bw.quantity}</strong>
                 </div>
@@ -291,28 +291,28 @@ export const OrderSummaryBillingPanel: React.FC = () => {
           )}
         </div>
 
-        <div className="bg-[#F8FAFC] rounded-lg p-3.5 border border-[#E2E8F0] space-y-1.5 text-xs">
-          <div className="flex justify-between text-[#475569]">
+        <div className="bg-[#F0EFEB] rounded-lg p-3.5 border border-[#D7D1C9] space-y-1.5 text-xs">
+          <div className="flex justify-between text-[#706862]">
             <span>Grand Total:</span>
-            <strong className="text-[#0F172A]">₹{grandTotal.toFixed(2)}</strong>
+            <strong className="text-[#2B211E]">₹{grandTotal.toFixed(2)}</strong>
           </div>
-          <div className="flex justify-between text-[#475569]">
+          <div className="flex justify-between text-[#706862]">
             <span>Verified Payments:</span>
-            <strong className="text-[#1E293B]">₹{verifiedPaid.toFixed(2)}</strong>
+            <strong className="text-[#3B2B25]">₹{verifiedPaid.toFixed(2)}</strong>
           </div>
-          <div className="flex justify-between text-sm font-bold text-[#0F172A] pt-1.5 border-t border-[#E2E8F0]">
+          <div className="flex justify-between text-sm font-bold text-[#2B211E] pt-1.5 border-t border-[#D7D1C9]">
             <span>Outstanding Balance:</span>
-            <span className="text-[#1E293B]">₹{outstandingBalance.toFixed(2)}</span>
+            <span className="text-[#3B2B25]">₹{outstandingBalance.toFixed(2)}</span>
           </div>
         </div>
       </div>
 
       {/* Itemized Rates & Additional Charges Editor */}
-      <div className="mb-4 border border-[#E2E8F0] rounded-lg overflow-hidden">
+      <div className="mb-4 border border-[#D7D1C9] rounded-lg overflow-hidden">
         <button
           type="button"
           onClick={() => setShowBillingEditor((p) => !p)}
-          className="w-full px-4 py-2.5 bg-[#F8FAFC] flex items-center justify-between text-xs font-bold text-[#0F172A] uppercase tracking-wide cursor-pointer"
+          className="w-full px-4 py-2.5 bg-[#F0EFEB] flex items-center justify-between text-xs font-bold text-[#2B211E] uppercase tracking-wide cursor-pointer"
         >
           <span>Itemized Rates, Additional Charges &amp; Discount</span>
           {showBillingEditor ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -323,8 +323,8 @@ export const OrderSummaryBillingPanel: React.FC = () => {
             {(selectedGarments.length > 0 || bottomWearRecords.length > 0) && (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {selectedGarments.map((g: any) => (
-                  <div key={g.id} className="flex items-center justify-between gap-2 p-2.5 border border-[#E2E8F0] rounded bg-[#F8FAFC]/50">
-                    <span className="text-xs font-medium text-[#0F172A]">
+                  <div key={g.id} className="flex items-center justify-between gap-2 p-2.5 border border-[#D7D1C9] rounded bg-[#F0EFEB]/50">
+                    <span className="text-xs font-medium text-[#2B211E]">
                       {g.label} (×{g.quantity})
                     </span>
                     <input
@@ -340,8 +340,8 @@ export const OrderSummaryBillingPanel: React.FC = () => {
                   </div>
                 ))}
                 {bottomWearRecords.map((bw: any, idx: number) => (
-                  <div key={idx} className="flex items-center justify-between gap-2 p-2.5 border border-[#E2E8F0] rounded bg-[#F8FAFC]/50">
-                    <span className="text-xs font-medium text-[#0F172A]">
+                  <div key={idx} className="flex items-center justify-between gap-2 p-2.5 border border-[#D7D1C9] rounded bg-[#F0EFEB]/50">
+                    <span className="text-xs font-medium text-[#2B211E]">
                       {bw.type} (×{bw.quantity})
                     </span>
                     <input
@@ -359,9 +359,9 @@ export const OrderSummaryBillingPanel: React.FC = () => {
               </div>
             )}
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2 border-t border-[#E2E8F0]">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2 border-t border-[#D7D1C9]">
               <div>
-                <label className="block text-[11px] font-semibold text-[#475569] uppercase mb-1">Stitching (₹)</label>
+                <label className="block text-[11px] font-semibold text-[#706862] uppercase mb-1">Stitching (₹)</label>
                 <input
                   type="number"
                   min={0}
@@ -371,7 +371,7 @@ export const OrderSummaryBillingPanel: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#475569] uppercase mb-1">Material (₹)</label>
+                <label className="block text-[11px] font-semibold text-[#706862] uppercase mb-1">Material (₹)</label>
                 <input
                   type="number"
                   min={0}
@@ -381,7 +381,7 @@ export const OrderSummaryBillingPanel: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#475569] uppercase mb-1">Design / Work (₹)</label>
+                <label className="block text-[11px] font-semibold text-[#706862] uppercase mb-1">Design / Work (₹)</label>
                 <input
                   type="number"
                   min={0}
@@ -391,7 +391,7 @@ export const OrderSummaryBillingPanel: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#475569] uppercase mb-1">Other (₹)</label>
+                <label className="block text-[11px] font-semibold text-[#706862] uppercase mb-1">Other (₹)</label>
                 <input
                   type="number"
                   min={0}
@@ -401,7 +401,7 @@ export const OrderSummaryBillingPanel: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#1E293B] uppercase mb-1">Discount (-₹)</label>
+                <label className="block text-[11px] font-semibold text-[#3B2B25] uppercase mb-1">Discount (-₹)</label>
                 <input
                   type="number"
                   min={0}
@@ -416,14 +416,14 @@ export const OrderSummaryBillingPanel: React.FC = () => {
       </div>
 
       {showPaymentReview && (
-        <div className="mb-4 p-3.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-xs text-[#0F172A] space-y-2">
-          <div className="font-bold text-[#1E293B] uppercase">Payment History ({paymentHistory.length})</div>
+        <div className="mb-4 p-3.5 bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg text-xs text-[#2B211E] space-y-2">
+          <div className="font-bold text-[#3B2B25] uppercase">Payment History ({paymentHistory.length})</div>
           {paymentHistory.length === 0 ? (
-            <p className="text-[#475569]">No verified payments recorded for Bill #{order.id} yet.</p>
+            <p className="text-[#706862]">No verified payments recorded for Bill #{order.id} yet.</p>
           ) : (
             <div className="space-y-1">
               {paymentHistory.map((p: any, i: number) => (
-                <div key={p._id || i} className="flex justify-between border-b border-[#E2E8F0] pb-1">
+                <div key={p._id || i} className="flex justify-between border-b border-[#D7D1C9] pb-1">
                   <span>{p.paymentMethod} ({p.paymentType || 'ADVANCE'})</span>
                   <strong>₹{Number(p.amount || 0).toFixed(2)}</strong>
                 </div>
@@ -437,8 +437,8 @@ export const OrderSummaryBillingPanel: React.FC = () => {
         <div
           className={`mb-4 p-3 rounded-lg text-xs flex items-center gap-2 border ${
             statusMsg.type === 'success'
-              ? 'bg-[#F8FAFC] border-[#64748B] text-[#1E293B]'
-              : 'bg-[#F8FAFC] border-[#1E293B] text-[#1E293B]'
+              ? 'bg-[#F0EFEB] border-[#706862] text-[#3B2B25]'
+              : 'bg-[#F0EFEB] border-[#3B2B25] text-[#3B2B25]'
           }`}
         >
           {statusMsg.type === 'success' ? (
@@ -450,12 +450,12 @@ export const OrderSummaryBillingPanel: React.FC = () => {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E2E8F0]">
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#D7D1C9]">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => window.dispatchEvent(new CustomEvent('erp:navigate-page', { detail: 1 }))}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#0F172A] bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#1E293B] rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#2B211E] bg-[#F0EFEB] border border-[#D7D1C9] hover:border-[#3B2B25] rounded-lg cursor-pointer"
           >
             <Edit3 className="w-3.5 h-3.5" /> Edit Order
           </button>
@@ -463,7 +463,7 @@ export const OrderSummaryBillingPanel: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowPaymentReview((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#1E293B] bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#1E293B] rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#3B2B25] bg-[#F0EFEB] border border-[#D7D1C9] hover:border-[#3B2B25] rounded-lg cursor-pointer"
           >
             Payment History ({paymentHistory.length})
           </button>
@@ -474,7 +474,7 @@ export const OrderSummaryBillingPanel: React.FC = () => {
               syncBillingToOrder(verifiedPaid, Number(advanceInput || order.billing?.advanceAmount || 0));
               printCustomerReceipt(order);
             }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#1E293B] bg-[#FFFFFF] border border-[#1E293B] hover:bg-[#F8FAFC] rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#3B2B25] bg-[#FFFFFF] border border-[#3B2B25] hover:bg-[#F0EFEB] rounded-lg cursor-pointer"
           >
             <Printer className="w-3.5 h-3.5" /> Print Receipt
           </button>
@@ -503,7 +503,7 @@ export const OrderSummaryBillingPanel: React.FC = () => {
             type="button"
             disabled={recordingPayment}
             onClick={handleRecordAdvance}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] bg-[#1E293B] hover:bg-[#0F172A] disabled:opacity-50 rounded-lg cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#FFFFFF] bg-[#3B2B25] hover:bg-[#2B211E] disabled:opacity-50 rounded-lg cursor-pointer"
           >
             <CreditCard className="w-3.5 h-3.5" />
             {recordingPayment ? 'Recording...' : 'Record Advance'}
@@ -513,7 +513,7 @@ export const OrderSummaryBillingPanel: React.FC = () => {
             type="button"
             disabled={submitting}
             onClick={handleConfirmOrder}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#FFFFFF] bg-[#0F172A] hover:bg-[#1E293B] disabled:opacity-50 rounded-lg shadow-sm cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-[#FFFFFF] bg-[#2B211E] hover:bg-[#3B2B25] disabled:opacity-50 rounded-lg shadow-sm cursor-pointer"
           >
             <CheckCircle2 className="w-4 h-4" />
             {submitting ? 'Confirming...' : 'Submit & Confirm Order'}

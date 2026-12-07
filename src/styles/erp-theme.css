@@ -1,5 +1,5 @@
-/* ERP Scoped Rectangular Geometry, Container & Balanced Spacing
-   Note: Core CSS tokens are defined centrally in ./tokens.css */
+/* ERP Scoped Morphism Geometry, Tactile Surfaces & Balanced Spacing
+   Core CSS tokens are defined centrally in ./tokens.css */
 
 .erp-page-container {
   width: 100%;
@@ -7,25 +7,43 @@
   margin-inline: auto;
 }
 
+.management-shell {
+  background-color: var(--erp-bg, #F0EFEB);
+  color: var(--erp-text, #282321);
+}
+
 .management-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 .management-shell select,
 .management-shell textarea {
-  border-radius: var(--erp-input-radius, 8px);
+  border-radius: var(--erp-input-radius, 10px);
   min-height: 40px;
-  border-color: var(--erp-border, #E2E8F0);
+  border-color: var(--erp-border, #D7D1C9);
+  box-shadow: var(--shadow-inset-input);
+  background-color: #FFFFFF;
+  color: var(--erp-text, #282321);
 }
 
 .management-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
 .management-shell select:focus,
 .management-shell textarea:focus {
-  border-color: var(--erp-primary, #2563EB);
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  outline: none;
+  border-color: var(--erp-primary, #B84F35);
+  box-shadow: 0 0 0 3px rgba(184, 79, 53, 0.18), var(--shadow-inset-input);
 }
 
 .management-shell button.rounded-full:not(.erp-dot):not(.erp-avatar) {
-  border-radius: var(--erp-button-radius, 8px);
+  border-radius: var(--erp-button-radius, 10px);
 }
 
 .management-shell [role="dialog"] > div {
-  border-radius: var(--erp-modal-radius, 12px);
+  border-radius: var(--erp-modal-radius, 20px);
+  box-shadow: var(--shadow-tactile-panel);
+}
+
+/* Tactile ERP Card Surface */
+.erp-tactile-card {
+  background-color: #FFFFFF;
+  border: 1px solid var(--erp-border, #D7D1C9);
+  border-radius: var(--erp-card-radius, 16px);
+  box-shadow: var(--shadow-tactile-card);
 }

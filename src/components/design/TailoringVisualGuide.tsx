@@ -27,9 +27,9 @@ export const FRONT_NECK_OPTIONS: StyleOption[] = [
         {/* Chest outline */}
         <path d="M15 35 L20 85 Q50 92 80 85 L85 35" className="stroke-slate-200 fill-slate-50" strokeWidth="1.5" />
         {/* Sweetheart Neck Cut */}
-        <path d="M38 28 Q44 55 50 48 Q56 55 62 28" className="stroke-[#1E293B] fill-white" strokeWidth="3.5" />
+        <path d="M38 28 Q44 55 50 48 Q56 55 62 28" className="stroke-[#3B2B25] fill-white" strokeWidth="3.5" />
         {/* Cleavage heart center pip */}
-        <circle cx="50" cy="48" r="2" className="fill-[#1E293B] stroke-none" />
+        <circle cx="50" cy="48" r="2" className="fill-[#3B2B25] stroke-none" />
       </svg>
     )
   },
@@ -43,7 +43,7 @@ export const FRONT_NECK_OPTIONS: StyleOption[] = [
         <path d="M15 35 Q30 32 38 28 L40 18 Q50 20 60 18 L62 28 Q70 32 85 35" className="stroke-slate-300" strokeWidth="1.5" />
         <path d="M15 35 L20 85 Q50 92 80 85 L85 35" className="stroke-slate-200 fill-slate-50" strokeWidth="1.5" />
         {/* Deep Round Curve */}
-        <path d="M38 28 C38 65 62 65 62 28" className="stroke-[#1E293B] fill-white" strokeWidth="3.5" />
+        <path d="M38 28 C38 65 62 65 62 28" className="stroke-[#3B2B25] fill-white" strokeWidth="3.5" />
       </svg>
     )
   },
@@ -57,7 +57,7 @@ export const FRONT_NECK_OPTIONS: StyleOption[] = [
         <path d="M15 35 Q30 32 38 28 L40 18 Q50 20 60 18 L62 28 Q70 32 85 35" className="stroke-slate-300" strokeWidth="1.5" />
         <path d="M15 35 L20 85 Q50 92 80 85 L85 35" className="stroke-slate-200 fill-slate-50" strokeWidth="1.5" />
         {/* Standard Round Curve */}
-        <path d="M38 28 C38 52 62 52 62 28" className="stroke-[#1E293B] fill-white" strokeWidth="3.5" />
+        <path d="M38 28 C38 52 62 52 62 28" className="stroke-[#3B2B25] fill-white" strokeWidth="3.5" />
       </svg>
     )
   },
@@ -71,7 +71,7 @@ export const FRONT_NECK_OPTIONS: StyleOption[] = [
         <path d="M15 35 Q30 32 38 28 L40 18 Q50 20 60 18 L62 28 Q70 32 85 35" className="stroke-slate-300" strokeWidth="1.5" />
         <path d="M15 35 L20 85 Q50 92 80 85 L85 35" className="stroke-slate-200 fill-slate-50" strokeWidth="1.5" />
         {/* Deep U */}
-        <path d="M38 28 L38 50 C38 68 62 68 62 50 L62 28" className="stroke-[#1E293B] fill-white" strokeWidth="3.5" />
+        <path d="M38 28 L38 50 C38 68 62 68 62 50 L62 28" className="stroke-[#3B2B25] fill-white" strokeWidth="3.5" />
       </svg>
     )
   },
@@ -85,7 +85,7 @@ export const FRONT_NECK_OPTIONS: StyleOption[] = [
         <path d="M15 35 Q30 32 38 28 L40 18 Q50 20 60 18 L62 28 Q70 32 85 35" className="stroke-slate-300" strokeWidth="1.5" />
         <path d="M15 35 L20 85 Q50 92 80 85 L85 35" className="stroke-slate-200 fill-slate-50" strokeWidth="1.5" />
         {/* Square Cut */}
-        <path d="M38 28 L38 54 L62 54 L62 28" className="stroke-[#1E293B] fill-white" strokeWidth="3.5" />
+        <path d="M38 28 L38 54 L62 54 L62 28" className="stroke-[#3B2B25] fill-white" strokeWidth="3.5" />
       </svg>
     )
   },
@@ -99,7 +99,7 @@ export const FRONT_NECK_OPTIONS: StyleOption[] = [
         <path d="M15 35 Q30 32 38 28 L40 18 Q50 20 60 18 L62 28 Q70 32 85 35" className="stroke-slate-300" strokeWidth="1.5" />
         <path d="M15 35 L20 85 Q50 92 80 85 L85 35" className="stroke-slate-200 fill-slate-50" strokeWidth="1.5" />
         {/* V Cut */}
-        <path d="M38 28 L50 62 L62 28" className="stroke-[#1E293B] fill-white" strokeWidth="3.5" />
+        <path d="M38 28 L50 62 L62 28" className="stroke-[#3B2B25] fill-white" strokeWidth="3.5" />
       </svg>
     )
   },
@@ -113,7 +113,7 @@ export const FRONT_NECK_OPTIONS: StyleOption[] = [
         <path d="M15 35 Q30 32 38 28 L40 18 Q50 20 60 18 L62 28 Q70 32 85 35" className="stroke-slate-300" strokeWidth="1.5" />
         <path d="M15 35 L20 85 Q50 92 80 85 L85 35" className="stroke-slate-200 fill-slate-50" strokeWidth="1.5" />
         {/* Paan Leaf Neck */}
-        <path d="M38 28 Q46 45 42 52 L50 60 L58 52 Q54 45 62 28" className="stroke-[#1E293B] fill-white" strokeWidth="3.5" />
+        <path d="M38 28 Q46 45 42 52 L50 60 L58 52 Q54 45 62 28" className="stroke-[#3B2B25] fill-white" strokeWidth="3.5" />
       </svg>
     )
   },
@@ -127,7 +127,7 @@ export const FRONT_NECK_OPTIONS: StyleOption[] = [
         <path d="M15 35 Q30 32 38 28 L40 18 Q50 20 60 18 L62 28 Q70 32 85 35" className="stroke-slate-300" strokeWidth="1.5" />
         <path d="M15 35 L20 85 Q50 92 80 85 L85 35" className="stroke-slate-200 fill-slate-50" strokeWidth="1.5" />
         {/* Boat Neck */}
-        <path d="M32 29 Q50 42 68 29" className="stroke-[#1E293B] fill-white" strokeWidth="3.5" />
+        <path d="M32 29 Q50 42 68 29" className="stroke-[#3B2B25] fill-white" strokeWidth="3.5" />
       </svg>
     )
   },
@@ -141,9 +141,9 @@ export const FRONT_NECK_OPTIONS: StyleOption[] = [
         <path d="M15 35 Q30 32 38 28 L40 18 Q50 20 60 18 L62 28 Q70 32 85 35" className="stroke-slate-300" strokeWidth="1.5" />
         <path d="M15 35 L20 85 Q50 92 80 85 L85 35" className="stroke-slate-200 fill-slate-50" strokeWidth="1.5" />
         {/* Standing Collar */}
-        <path d="M38 28 L40 14 Q50 16 60 14 L62 28" className="stroke-[#1E293B] fill-teal-50" strokeWidth="3" />
+        <path d="M38 28 L40 14 Q50 16 60 14 L62 28" className="stroke-[#3B2B25] fill-teal-50" strokeWidth="3" />
         {/* V-slit below collar */}
-        <path d="M48 28 L50 46 L52 28" className="stroke-[#1E293B]" strokeWidth="3" />
+        <path d="M48 28 L50 46 L52 28" className="stroke-[#3B2B25]" strokeWidth="3" />
       </svg>
     )
   },
@@ -156,7 +156,7 @@ export const FRONT_NECK_OPTIONS: StyleOption[] = [
       <svg viewBox="0 0 100 100" className="w-full h-full stroke-current fill-none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M15 35 L20 85 Q50 92 80 85 L85 35" className="stroke-slate-200 fill-slate-50" strokeWidth="1.5" />
         {/* Halter straps going around neck */}
-        <path d="M42 16 L44 26 L24 45 L20 85 Q50 92 80 85 L76 45 L56 26 L58 16" className="stroke-[#1E293B] fill-white" strokeWidth="3.5" />
+        <path d="M42 16 L44 26 L24 45 L20 85 Q50 92 80 85 L76 45 L56 26 L58 16" className="stroke-[#3B2B25] fill-white" strokeWidth="3.5" />
       </svg>
     )
   }
@@ -300,10 +300,10 @@ export const SLEEVE_STYLE_OPTIONS: StyleOption[] = [
         {/* Body outline */}
         <path d="M45 15 L25 25 L35 70 L55 70" className="stroke-slate-200 fill-slate-50" />
         {/* Arm extending to elbow */}
-        <path d="M25 25 L12 58 L28 62 L35 32" className="stroke-[#1E293B] fill-teal-50" strokeWidth="3" />
+        <path d="M25 25 L12 58 L28 62 L35 32" className="stroke-[#3B2B25] fill-teal-50" strokeWidth="3" />
         {/* Gold Border at hem */}
         <line x1="12" y1="58" x2="28" y2="62" className="stroke-amber-500" strokeWidth="4" />
-        <text x="5" y="75" className="text-[9px] fill-[#1E293B] font-bold stroke-none">10.5"</text>
+        <text x="5" y="75" className="text-[9px] fill-[#3B2B25] font-bold stroke-none">10.5"</text>
       </svg>
     )
   },
@@ -316,9 +316,9 @@ export const SLEEVE_STYLE_OPTIONS: StyleOption[] = [
       <svg viewBox="0 0 100 100" className="w-full h-full stroke-current fill-none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M45 15 L25 25 L35 70 L55 70" className="stroke-slate-200 fill-slate-50" />
         {/* Short Arm Sleeve */}
-        <path d="M25 25 L18 42 L32 45 L35 30" className="stroke-[#1E293B] fill-teal-50" strokeWidth="3" />
+        <path d="M25 25 L18 42 L32 45 L35 30" className="stroke-[#3B2B25] fill-teal-50" strokeWidth="3" />
         <line x1="18" y1="42" x2="32" y2="45" className="stroke-amber-500" strokeWidth="3.5" />
-        <text x="8" y="55" className="text-[9px] fill-[#1E293B] font-bold stroke-none">5.5"</text>
+        <text x="8" y="55" className="text-[9px] fill-[#3B2B25] font-bold stroke-none">5.5"</text>
       </svg>
     )
   },
@@ -331,8 +331,8 @@ export const SLEEVE_STYLE_OPTIONS: StyleOption[] = [
       <svg viewBox="0 0 100 100" className="w-full h-full stroke-current fill-none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M45 15 L25 25 L35 70 L55 70" className="stroke-slate-200 fill-slate-50" />
         {/* Mega Cap Sleeve */}
-        <path d="M25 25 Q18 30 22 34 L33 32" className="stroke-[#1E293B] fill-teal-50" strokeWidth="3" />
-        <text x="8" y="44" className="text-[9px] fill-[#1E293B] font-bold stroke-none">3.5"</text>
+        <path d="M25 25 Q18 30 22 34 L33 32" className="stroke-[#3B2B25] fill-teal-50" strokeWidth="3" />
+        <text x="8" y="44" className="text-[9px] fill-[#3B2B25] font-bold stroke-none">3.5"</text>
       </svg>
     )
   },
@@ -359,9 +359,9 @@ export const SLEEVE_STYLE_OPTIONS: StyleOption[] = [
       <svg viewBox="0 0 100 100" className="w-full h-full stroke-current fill-none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M45 15 L25 25 L35 70 L55 70" className="stroke-slate-200 fill-slate-50" />
         {/* 3/4th Sleeve */}
-        <path d="M25 25 L10 74 L24 77 L35 32" className="stroke-[#1E293B] fill-teal-50" strokeWidth="3" />
+        <path d="M25 25 L10 74 L24 77 L35 32" className="stroke-[#3B2B25] fill-teal-50" strokeWidth="3" />
         <line x1="10" y1="74" x2="24" y2="77" className="stroke-amber-500" strokeWidth="4" />
-        <text x="3" y="88" className="text-[9px] fill-[#1E293B] font-bold stroke-none">16.0"</text>
+        <text x="3" y="88" className="text-[9px] fill-[#3B2B25] font-bold stroke-none">16.0"</text>
       </svg>
     )
   },
@@ -374,9 +374,9 @@ export const SLEEVE_STYLE_OPTIONS: StyleOption[] = [
       <svg viewBox="0 0 100 100" className="w-full h-full stroke-current fill-none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M45 15 L25 25 L35 70 L55 70" className="stroke-slate-200 fill-slate-50" />
         {/* Full Sleeve to wrist */}
-        <path d="M25 25 L6 88 L18 90 L35 32" className="stroke-[#1E293B] fill-teal-50" strokeWidth="3" />
+        <path d="M25 25 L6 88 L18 90 L35 32" className="stroke-[#3B2B25] fill-teal-50" strokeWidth="3" />
         <line x1="6" y1="88" x2="18" y2="90" className="stroke-amber-500" strokeWidth="4" />
-        <text x="2" y="99" className="text-[9px] fill-[#1E293B] font-bold stroke-none">21.0"</text>
+        <text x="2" y="99" className="text-[9px] fill-[#3B2B25] font-bold stroke-none">21.0"</text>
       </svg>
     )
   },
@@ -389,7 +389,7 @@ export const SLEEVE_STYLE_OPTIONS: StyleOption[] = [
       <svg viewBox="0 0 100 100" className="w-full h-full stroke-current fill-none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         <path d="M45 15 L25 25 L35 70 L55 70" className="stroke-slate-200 fill-slate-50" />
         {/* Bubble gathered puff */}
-        <path d="M25 25 C10 20 8 45 16 50 L28 52 C32 45 35 35 35 30" className="stroke-[#1E293B] fill-teal-50" strokeWidth="3" />
+        <path d="M25 25 C10 20 8 45 16 50 L28 52 C32 45 35 35 35 30" className="stroke-[#3B2B25] fill-teal-50" strokeWidth="3" />
         <line x1="16" y1="50" x2="28" y2="52" className="stroke-amber-500" strokeWidth="3.5" />
       </svg>
     )
@@ -405,12 +405,12 @@ export const GARMENT_CUT_STYLE_OPTIONS: StyleOption[] = [
     category: 'garmentCut',
     svg: (
       <svg viewBox="0 0 100 100" className="w-full h-full stroke-current fill-none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M20 25 L35 20 L65 20 L80 25 L85 80 L15 80 Z" className="stroke-[#1E293B] fill-teal-50/40" strokeWidth="2" />
+        <path d="M20 25 L35 20 L65 20 L80 25 L85 80 L15 80 Z" className="stroke-[#3B2B25] fill-teal-50/40" strokeWidth="2" />
         {/* Neck */}
-        <path d="M42 20 C42 45 58 45 58 20" className="stroke-[#1E293B] fill-white" strokeWidth="2.5" />
+        <path d="M42 20 C42 45 58 45 58 20" className="stroke-[#3B2B25] fill-white" strokeWidth="2.5" />
         {/* Princess Seams from Armhole to Hem */}
-        <path d="M26 32 C38 48 38 70 36 80" className="stroke-[#1E293B]" strokeWidth="3" />
-        <path d="M74 32 C62 48 62 70 64 80" className="stroke-[#1E293B]" strokeWidth="3" />
+        <path d="M26 32 C38 48 38 70 36 80" className="stroke-[#3B2B25]" strokeWidth="3" />
+        <path d="M74 32 C62 48 62 70 64 80" className="stroke-[#3B2B25]" strokeWidth="3" />
         {/* Padded Circles */}
         <circle cx="36" cy="52" r="6" className="stroke-rose-500 fill-rose-100/60" strokeDasharray="2 2" />
         <circle cx="64" cy="52" r="6" className="stroke-rose-500 fill-rose-100/60" strokeDasharray="2 2" />
@@ -424,10 +424,10 @@ export const GARMENT_CUT_STYLE_OPTIONS: StyleOption[] = [
     category: 'garmentCut',
     svg: (
       <svg viewBox="0 0 100 100" className="w-full h-full stroke-current fill-none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M20 25 L35 20 L65 20 L80 25 L85 80 L15 80 Z" className="stroke-[#1E293B] fill-teal-50/40" strokeWidth="2" />
-        <path d="M42 20 C42 45 58 45 58 20" className="stroke-[#1E293B] fill-white" strokeWidth="2.5" />
-        <path d="M26 32 C38 48 38 70 36 80" className="stroke-[#1E293B]" strokeWidth="3" />
-        <path d="M74 32 C62 48 62 70 64 80" className="stroke-[#1E293B]" strokeWidth="3" />
+        <path d="M20 25 L35 20 L65 20 L80 25 L85 80 L15 80 Z" className="stroke-[#3B2B25] fill-teal-50/40" strokeWidth="2" />
+        <path d="M42 20 C42 45 58 45 58 20" className="stroke-[#3B2B25] fill-white" strokeWidth="2.5" />
+        <path d="M26 32 C38 48 38 70 36 80" className="stroke-[#3B2B25]" strokeWidth="3" />
+        <path d="M74 32 C62 48 62 70 64 80" className="stroke-[#3B2B25]" strokeWidth="3" />
       </svg>
     )
   },
@@ -438,8 +438,8 @@ export const GARMENT_CUT_STYLE_OPTIONS: StyleOption[] = [
     category: 'garmentCut',
     svg: (
       <svg viewBox="0 0 100 100" className="w-full h-full stroke-current fill-none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M20 25 L35 20 L65 20 L80 25 L85 80 L15 80 Z" className="stroke-[#1E293B] fill-teal-50/40" strokeWidth="2" />
-        <path d="M42 20 C42 45 58 45 58 20" className="stroke-[#1E293B] fill-white" strokeWidth="2.5" />
+        <path d="M20 25 L35 20 L65 20 L80 25 L85 80 L15 80 Z" className="stroke-[#3B2B25] fill-teal-50/40" strokeWidth="2" />
+        <path d="M42 20 C42 45 58 45 58 20" className="stroke-[#3B2B25] fill-white" strokeWidth="2.5" />
         {/* Waist Belt (Patti) */}
         <path d="M16 68 Q50 64 84 68 L85 80 L15 80 Z" className="stroke-[#092546] fill-amber-100" strokeWidth="2.5" />
         {/* 4 Darts */}
@@ -457,8 +457,8 @@ export const GARMENT_CUT_STYLE_OPTIONS: StyleOption[] = [
     category: 'garmentCut',
     svg: (
       <svg viewBox="0 0 100 100" className="w-full h-full stroke-current fill-none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M20 25 L35 20 L65 20 L80 25 L85 80 L15 80 Z" className="stroke-[#1E293B] fill-teal-50/40" strokeWidth="2" />
-        <path d="M42 20 C42 45 58 45 58 20" className="stroke-[#1E293B] fill-white" strokeWidth="2.5" />
+        <path d="M20 25 L35 20 L65 20 L80 25 L85 80 L15 80 Z" className="stroke-[#3B2B25] fill-teal-50/40" strokeWidth="2" />
+        <path d="M42 20 C42 45 58 45 58 20" className="stroke-[#3B2B25] fill-white" strokeWidth="2.5" />
         {/* Katori Cup Curves */}
         <path d="M22 66 C22 45 48 45 48 66" className="stroke-[#092546] fill-white" strokeWidth="2.5" />
         <path d="M52 66 C52 45 78 45 78 66" className="stroke-[#092546] fill-white" strokeWidth="2.5" />
@@ -473,8 +473,8 @@ export const GARMENT_CUT_STYLE_OPTIONS: StyleOption[] = [
     category: 'garmentCut',
     svg: (
       <svg viewBox="0 0 100 100" className="w-full h-full stroke-current fill-none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M30 18 L40 15 L60 15 L70 18 L72 90 L28 90 Z" className="stroke-[#1E293B] fill-teal-50/40" strokeWidth="2.5" />
-        <path d="M45 15 C45 28 55 28 55 15" className="stroke-[#1E293B] fill-white" strokeWidth="2" />
+        <path d="M30 18 L40 15 L60 15 L70 18 L72 90 L28 90 Z" className="stroke-[#3B2B25] fill-teal-50/40" strokeWidth="2.5" />
+        <path d="M45 15 C45 28 55 28 55 15" className="stroke-[#3B2B25] fill-white" strokeWidth="2" />
         {/* Side Slit Opening */}
         <line x1="28" y1="60" x2="28" y2="90" className="stroke-rose-600" strokeWidth="4" />
         <line x1="72" y1="60" x2="72" y2="90" className="stroke-rose-600" strokeWidth="4" />
@@ -489,10 +489,10 @@ export const GARMENT_CUT_STYLE_OPTIONS: StyleOption[] = [
     svg: (
       <svg viewBox="0 0 100 100" className="w-full h-full stroke-current fill-none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
         {/* Flared Kalis */}
-        <path d="M32 18 L68 18 L62 42 L88 92 L12 92 L38 42 Z" className="stroke-[#1E293B] fill-teal-50/40" strokeWidth="2.5" />
-        <line x1="50" y1="42" x2="50" y2="92" className="stroke-[#1E293B]" strokeWidth="1.5" />
-        <line x1="44" y1="42" x2="32" y2="92" className="stroke-[#1E293B]" strokeWidth="1.5" />
-        <line x1="56" y1="42" x2="68" y2="92" className="stroke-[#1E293B]" strokeWidth="1.5" />
+        <path d="M32 18 L68 18 L62 42 L88 92 L12 92 L38 42 Z" className="stroke-[#3B2B25] fill-teal-50/40" strokeWidth="2.5" />
+        <line x1="50" y1="42" x2="50" y2="92" className="stroke-[#3B2B25]" strokeWidth="1.5" />
+        <line x1="44" y1="42" x2="32" y2="92" className="stroke-[#3B2B25]" strokeWidth="1.5" />
+        <line x1="56" y1="42" x2="68" y2="92" className="stroke-[#3B2B25]" strokeWidth="1.5" />
       </svg>
     )
   }
@@ -598,10 +598,10 @@ export const FASTENING_OPTIONS: StyleOption[] = [
       <svg viewBox="0 0 100 100" className="w-full h-full fill-none stroke-current" strokeWidth="2.5">
         <rect x="25" y="15" width="50" height="70" rx="4" className="fill-slate-50 stroke-slate-300" />
         <line x1="50" y1="15" x2="50" y2="85" className="stroke-slate-700" strokeWidth="2" />
-        <circle cx="50" cy="30" r="3" className="fill-[#1E293B]" />
-        <circle cx="50" cy="45" r="3" className="fill-[#1E293B]" />
-        <circle cx="50" cy="60" r="3" className="fill-[#1E293B]" />
-        <circle cx="50" cy="75" r="3" className="fill-[#1E293B]" />
+        <circle cx="50" cy="30" r="3" className="fill-[#3B2B25]" />
+        <circle cx="50" cy="45" r="3" className="fill-[#3B2B25]" />
+        <circle cx="50" cy="60" r="3" className="fill-[#3B2B25]" />
+        <circle cx="50" cy="75" r="3" className="fill-[#3B2B25]" />
       </svg>
     )
   },
@@ -627,7 +627,7 @@ export const FASTENING_OPTIONS: StyleOption[] = [
       <svg viewBox="0 0 100 100" className="w-full h-full fill-none stroke-current" strokeWidth="2.5">
         <path d="M30 15 L70 15 L70 85 L30 85 Z" className="fill-slate-50 stroke-slate-300" />
         {/* Zipper Teeth on side seam */}
-        <line x1="30" y1="25" x2="30" y2="75" className="stroke-[#1E293B]" strokeWidth="4" />
+        <line x1="30" y1="25" x2="30" y2="75" className="stroke-[#3B2B25]" strokeWidth="4" />
         <circle cx="30" cy="35" r="3.5" className="fill-amber-500 stroke-none" />
       </svg>
     )
@@ -713,7 +713,7 @@ export const VisualPickerModal: React.FC<VisualPickerModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="bg-white rounded-[8px] shadow-2xl border-2 border-[#E2E8F0] w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div className="bg-white rounded-[8px] shadow-2xl border-2 border-[#D7D1C9] w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
         {/* Modal Header */}
         <div className="px-6 py-4 bg-[#092546] text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
@@ -735,7 +735,7 @@ export const VisualPickerModal: React.FC<VisualPickerModalProps> = ({
         </div>
 
         {/* Visual Cards Grid */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5 bg-[#F8FAFC]">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5 bg-[#F0EFEB]">
           {options.map((opt) => {
             const isSelected = selectedValue.toLowerCase() === opt.id.toLowerCase() || selectedValue.includes(opt.id);
             return (
@@ -748,25 +748,25 @@ export const VisualPickerModal: React.FC<VisualPickerModalProps> = ({
                 }}
                 className={`relative flex flex-col items-center text-center p-3 rounded-[8px] border-2 transition-all cursor-pointer group bg-white shadow-xs hover:shadow-md ${
                   isSelected
-                    ? 'border-[#1E293B] ring-4 ring-[#1E293B]/20 bg-teal-50/50'
-                    : 'border-[#E2E8F0] hover:border-slate-400'
+                    ? 'border-[#3B2B25] ring-4 ring-[#3B2B25]/20 bg-teal-50/50'
+                    : 'border-[#D7D1C9] hover:border-slate-400'
                 }`}
               >
                 {isSelected && (
-                  <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#1E293B] text-white flex items-center justify-center shadow">
+                  <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#3B2B25] text-white flex items-center justify-center shadow">
                     <Check className="w-4 h-4 stroke-[3]" />
                   </span>
                 )}
 
                 {/* SVG Visual Diagram Box */}
-                <div className="w-20 h-20 sm:w-24 sm:h-24 p-2 mb-2 flex items-center justify-center bg-[#F8FAFC] rounded-lg group-hover:scale-105 transition-transform">
+                <div className="w-20 h-20 sm:w-24 sm:h-24 p-2 mb-2 flex items-center justify-center bg-[#F0EFEB] rounded-lg group-hover:scale-105 transition-transform">
                   {opt.svg}
                 </div>
 
-                <span className="text-[15px] font-black text-[#0F172A] leading-tight">
+                <span className="text-[15px] font-black text-[#2B211E] leading-tight">
                   {opt.label}
                 </span>
-                <span className="text-[12px] text-[#475569] mt-1 line-clamp-1">
+                <span className="text-[12px] text-[#706862] mt-1 line-clamp-1">
                   {opt.sublabel}
                 </span>
               </button>
@@ -775,14 +775,14 @@ export const VisualPickerModal: React.FC<VisualPickerModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-3.5 bg-white border-t border-[#E2E8F0] flex items-center justify-between">
-          <span className="text-xs text-[#475569] font-medium">
+        <div className="px-6 py-3.5 bg-white border-t border-[#D7D1C9] flex items-center justify-between">
+          <span className="text-xs text-[#706862] font-medium">
             Visual Reference Guide • Designed for easy shop floor selection
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="px-5 py-2 rounded-[6px] bg-slate-200 hover:bg-slate-300 text-[#0F172A] font-bold text-sm cursor-pointer"
+            className="px-5 py-2 rounded-[6px] bg-slate-200 hover:bg-slate-300 text-[#2B211E] font-bold text-sm cursor-pointer"
           >
             Close
           </button>

@@ -29,9 +29,9 @@ export const OrderSummaryStrip: React.FC<OrderSummaryStripProps> = ({
   );
 
   const shellClass = dark
-    ? 'bg-[#1E293B] border-slate-700 text-white'
-    : 'bg-white border-[#E2E8F0] text-[#0F172A]';
-  const labelClass = dark ? 'text-slate-400' : 'text-[#64748B]';
+    ? 'bg-[#3B2B25] border-slate-700 text-white'
+    : 'bg-white border-[#D7D1C9] text-[#2B211E]';
+  const labelClass = dark ? 'text-slate-400' : 'text-[#706862]';
 
   return (
     <div
@@ -127,7 +127,7 @@ export const OrderSummaryStrip: React.FC<OrderSummaryStripProps> = ({
                 ? 'bg-red-100 text-red-800'
                 : sla.severity === 'DUE_TODAY' || sla.severity === 'DUE_SOON'
                   ? 'bg-amber-100 text-amber-800'
-                  : 'bg-slate-100 text-slate-700'
+                  : 'bg-[#E6E3DD] text-slate-700'
             }`}
           >
             <Clock className="w-2.5 h-2.5" />

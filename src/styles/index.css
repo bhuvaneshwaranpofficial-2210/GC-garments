@@ -105,7 +105,7 @@
 .commerce-dark .bg-\[\#A78BFA\],
 .commerce-dark .bg-\[\#1E293B\],
 .commerce-dark .bg-\[\#571B2A\] {
-  color: #11131B !important;
+  color: #2B211E !important;
 }
 
 .commerce-dark .text-\[\#6E6A66\],
@@ -125,13 +125,13 @@
 
 .commerce-dark .bg-\[\#1E293B\],
 .commerce-dark .bg-\[\#571B2A\] {
-  background-color: var(--accent-purple) !important;
-  color: #11131B !important;
+  background-color: var(--gcg-saffron, #C69B45) !important;
+  color: #2B211E !important;
 }
 
 .commerce-dark .text-\[\#1E293B\],
 .commerce-dark .text-\[\#571B2A\] {
-  color: var(--accent-purple) !important;
+  color: var(--gcg-saffron, #C69B45) !important;
 }
 
 .commerce-dark input:not([type="checkbox"]):not([type="radio"]),
@@ -140,25 +140,25 @@
   background-color: var(--commerce-input) !important;
   color: var(--commerce-text) !important;
   border-color: var(--commerce-border) !important;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 
 .commerce-dark input:not([type="checkbox"]):not([type="radio"]):focus,
 .commerce-dark select:focus,
 .commerce-dark textarea:focus {
-  border-color: var(--accent-purple) !important;
-  box-shadow: 0 0 0 2px rgba(167, 139, 250, 0.2) !important;
+  border-color: var(--gcg-saffron, #C69B45) !important;
+  box-shadow: 0 0 0 2px rgba(198, 155, 69, 0.24) !important;
 }
 
-/* Walk-in ERP Light Theme: maintain crisp WCAG-compliant Slate hierarchy */
+/* Walk-in ERP Light Theme: Cacao × Ember × Saffron Mineral Ash hierarchy */
 .erp-light {
-  color: #0F172A;
+  color: #282321;
 }
 
 .erp-light .text-\[\#292625\],
 .erp-light .text-\[\#4A4642\],
 .erp-light .text-\[\#343A40\] {
-  color: #0F172A !important;
+  color: #282321 !important;
 }
 
 .erp-light .text-\[\#6E6A66\],
@@ -166,22 +166,20 @@
 .erp-light .text-\[\#686070\],
 .erp-light .text-\[\#8E8984\],
 .erp-light .text-\[\#69727D\] {
-  color: #475569 !important;
+  color: #706862 !important;
 }
 
-/* Upgrade faint slate-400 / gray-400 labels on light ERP cards to readable Slate 600 (#475569),
-   while preserving crisp light text inside dark headers and sidebar panels */
 .erp-light .text-slate-400,
 .erp-light .text-gray-400,
 .erp-light .text-\[\#94A3B8\] {
-  color: #475569;
+  color: #706862;
 }
 
 .erp-light aside .text-slate-400,
 .erp-light aside .text-gray-400,
-.erp-light [class*="bg-[#0F172A]"] .text-slate-400,
-.erp-light [class*="bg-[#1E293B]"] .text-slate-400 {
-  color: #CBD5E1 !important;
+.erp-light [class*="bg-[#2B211E]"] .text-slate-400,
+.erp-light [class*="bg-[#3B2B25]"] .text-slate-400 {
+  color: #D7D1C9 !important;
 }
 
 .erp-light .opacity-60,
@@ -199,8 +197,8 @@
     margin: 0;
     padding: 0;
     font-family: var(--font-primary);
-    background-color: #F8FAFC;
-    color: #0F172A;
+    background-color: #F0EFEB;
+    color: #282321;
     font-size: 16px;
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;

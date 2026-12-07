@@ -82,17 +82,17 @@ export const ErpBackupStatusPanel: React.FC = () => {
   const lastRun = statusData?.lastRun;
 
   return (
-    <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-6 shadow-sm space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E2E8F0] pb-4">
+    <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-6 shadow-sm space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D7D1C9] pb-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-[8px] bg-[#0F172A] text-white flex items-center justify-center">
+          <div className="w-10 h-10 rounded-[8px] bg-[#2B211E] text-white flex items-center justify-center">
             <HardDrive className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-base font-black text-[#0F172A]">
+            <h3 className="text-base font-black text-[#2B211E]">
               Automated Backups &amp; Recovery Verification
             </h3>
-            <p className="text-xs text-[#475569]">
+            <p className="text-xs text-[#706862]">
               Daily scheduled MariaDB snapshot + private media archive stored in private non-public storage
             </p>
           </div>
@@ -102,7 +102,7 @@ export const ErpBackupStatusPanel: React.FC = () => {
             type="button"
             disabled={loading}
             onClick={() => void loadStatus()}
-            className="h-9 px-3 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-slate-100 text-xs font-bold text-[#0F172A] flex items-center gap-1.5 cursor-pointer"
+            className="h-9 px-3 rounded-[8px] border border-[#D7D1C9] bg-[#F0EFEB] hover:bg-[#E6E3DD] text-xs font-bold text-[#2B211E] flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -111,7 +111,7 @@ export const ErpBackupStatusPanel: React.FC = () => {
             type="button"
             disabled={running}
             onClick={() => void handleRunBackup()}
-            className="h-9 px-4 rounded-[8px] bg-[#0F172A] hover:bg-[#1E293B] disabled:opacity-50 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
+            className="h-9 px-4 rounded-[8px] bg-[#2B211E] hover:bg-[#3B2B25] disabled:opacity-50 text-white text-xs font-black flex items-center gap-1.5 cursor-pointer"
           >
             {running ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5" />}
             <span>Run Verified Backup Now</span>
@@ -133,41 +133,41 @@ export const ErpBackupStatusPanel: React.FC = () => {
       )}
 
       {lastRun ? (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[8px] p-3.5 text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#F0EFEB] border border-[#D7D1C9] rounded-[8px] p-3.5 text-xs">
           <div>
-            <span className="text-[#475569] block">Last Backup ID</span>
-            <strong className="font-mono text-[#0F172A]">{lastRun.backupId}</strong>
+            <span className="text-[#706862] block">Last Backup ID</span>
+            <strong className="font-mono text-[#2B211E]">{lastRun.backupId}</strong>
           </div>
           <div>
-            <span className="text-[#475569] block">Integrity Status</span>
+            <span className="text-[#706862] block">Integrity Status</span>
             <strong className={lastRun.verified ? 'text-emerald-700' : 'text-red-700'}>
               {lastRun.verified ? 'VERIFIED' : 'FAILED'}
             </strong>
           </div>
           <div>
-            <span className="text-[#475569] block">Size / Media</span>
-            <strong className="text-[#0F172A]">
+            <span className="text-[#706862] block">Size / Media</span>
+            <strong className="text-[#2B211E]">
               {Math.round(Number(lastRun.totalBytes || 0) / 1024)} KB · {lastRun.mediaFileCount} files
             </strong>
           </div>
           <div>
-            <span className="text-[#475569] block">Completed</span>
-            <strong className="text-[#0F172A]">{new Date(lastRun.createdAt).toLocaleString()}</strong>
+            <span className="text-[#706862] block">Completed</span>
+            <strong className="text-[#2B211E]">{new Date(lastRun.createdAt).toLocaleString()}</strong>
           </div>
         </div>
       ) : (
-        <p className="text-xs text-[#475569]">No verified backup run recorded yet. Click "Run Verified Backup Now" to create the first snapshot.</p>
+        <p className="text-xs text-[#706862]">No verified backup run recorded yet. Click "Run Verified Backup Now" to create the first snapshot.</p>
       )}
 
       {history.length > 0 && (
         <div className="space-y-2">
-          <h4 className="text-xs font-black uppercase text-[#475569]">Recent Backup Snapshots</h4>
-          <div className="divide-y divide-[#E2E8F0] border border-[#E2E8F0] rounded-[8px] max-h-48 overflow-y-auto text-xs">
+          <h4 className="text-xs font-black uppercase text-[#706862]">Recent Backup Snapshots</h4>
+          <div className="divide-y divide-[#D7D1C9] border border-[#D7D1C9] rounded-[8px] max-h-48 overflow-y-auto text-xs">
             {history.slice(0, 8).map((item: any) => (
               <div key={item.backupId} className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="font-mono font-bold text-[#0F172A]">{item.backupId}</span>
-                  <span className="ml-2 text-[#475569]">
+                  <span className="font-mono font-bold text-[#2B211E]">{item.backupId}</span>
+                  <span className="ml-2 text-[#706862]">
                     {item.source} · {Math.round(Number(item.totalBytes || 0) / 1024)} KB · {new Date(item.createdAt).toLocaleString()}
                   </span>
                 </div>
@@ -183,7 +183,7 @@ export const ErpBackupStatusPanel: React.FC = () => {
                     type="button"
                     disabled={verifyingId === item.backupId}
                     onClick={() => void handleVerify(item.backupId)}
-                    className="px-2.5 py-1 rounded-[6px] border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-slate-100 text-[11px] font-bold text-[#0F172A] flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1 rounded-[6px] border border-[#D7D1C9] bg-[#F0EFEB] hover:bg-[#E6E3DD] text-[11px] font-bold text-[#2B211E] flex items-center gap-1 cursor-pointer"
                   >
                     <ShieldCheck className="w-3 h-3" />
                     <span>{verifyingId === item.backupId ? 'Checking...' : 'Verify'}</span>

@@ -48,7 +48,7 @@ export const BottomNav: React.FC = () => {
 
   return (
     <footer
-      className="fixed bottom-0 right-0 z-40 bg-white border-t border-[#E2E8F0] shadow-[0_-4px_16px_rgba(15,23,42,0.06)] no-print transition-all duration-300"
+      className="fixed bottom-0 right-0 z-40 bg-white border-t border-[#D7D1C9] shadow-[0_-4px_16px_rgba(15,23,42,0.06)] no-print transition-all duration-300"
       style={footerLeft > 0 ? { left: `${footerLeft}px` } : { left: 0 }}
     >
       <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
@@ -61,27 +61,27 @@ export const BottomNav: React.FC = () => {
             disabled={currentStep === 1}
             className={`h-9 px-3.5 rounded-[8px] border text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
               currentStep === 1
-                ? 'border-[#E2E8F0] text-[#94A3B8] cursor-not-allowed bg-[#F8FAFC]'
-                : 'border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC] active:bg-slate-100'
+                ? 'border-[#D7D1C9] text-[#94A3B8] cursor-not-allowed bg-[#F0EFEB]'
+                : 'border-[#D7D1C9] text-[#2B211E] hover:bg-[#F0EFEB] active:bg-[#E6E3DD]'
             }`}
           >
             <ArrowLeft className="w-4 h-4 stroke-[2.2]" />
             <span>Previous</span>
-            <span className="hidden md:inline-block ml-1 text-[11px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] px-1.5 py-0.5 rounded-[5px] font-semibold">
+            <span className="hidden md:inline-block ml-1 text-[11px] bg-[#F0EFEB] border border-[#D7D1C9] text-[#706862] px-1.5 py-0.5 rounded-[5px] font-semibold">
               Alt+P
             </span>
           </button>
 
           {/* Real-time Save & Sync Status Badge */}
-          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] border text-xs font-semibold bg-[#F8FAFC] border-[#E2E8F0]">
+          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] border text-xs font-semibold bg-[#F0EFEB] border-[#D7D1C9]">
             {syncStatus === 'SAVING' && (
-              <span className="text-[#2563EB] flex items-center gap-1.5 animate-pulse">
-                <span className="erp-dot w-1.5 h-1.5 rounded-full bg-[#2563EB]" />
+              <span className="text-[#B84F35] flex items-center gap-1.5 animate-pulse">
+                <span className="erp-dot w-1.5 h-1.5 rounded-full bg-[#B84F35]" />
                 <span>Saving...</span>
               </span>
             )}
             {syncStatus === 'SAVED_LOCALLY' && (
-              <span className="text-[#0F172A] flex items-center gap-1.5">
+              <span className="text-[#2B211E] flex items-center gap-1.5">
                 <span className="erp-dot w-1.5 h-1.5 rounded-full bg-amber-500" />
                 <span>Saved locally</span>
               </span>
@@ -107,12 +107,12 @@ export const BottomNav: React.FC = () => {
           <button
             type="button"
             onClick={saveDraft}
-            className="h-9 px-3.5 rounded-[8px] border border-[#E2E8F0] text-[#0F172A] bg-white hover:bg-[#F8FAFC] text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
+            className="h-9 px-3.5 rounded-[8px] border border-[#D7D1C9] text-[#2B211E] bg-white hover:bg-[#F0EFEB] text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition-all cursor-pointer"
             title="Save draft to LocalStorage"
           >
-            <Save className="w-4 h-4 text-[#64748B]" />
+            <Save className="w-4 h-4 text-[#706862]" />
             <span className="hidden sm:inline">Save Draft</span>
-            <span className="hidden md:inline-block text-[11px] bg-[#F8FAFC] border border-[#E2E8F0] text-[#64748B] px-1.5 py-0.5 rounded-[5px] font-semibold">
+            <span className="hidden md:inline-block text-[11px] bg-[#F0EFEB] border border-[#D7D1C9] text-[#706862] px-1.5 py-0.5 rounded-[5px] font-semibold">
               Ctrl+S
             </span>
           </button>
@@ -122,7 +122,7 @@ export const BottomNav: React.FC = () => {
             <button
               type="button"
               onClick={nextStep}
-              className="h-9 px-4 sm:px-5 rounded-[8px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all shadow-2xs cursor-pointer"
+              className="h-9 px-4 sm:px-5 rounded-[8px] bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs sm:text-sm font-semibold flex items-center gap-2 transition-all shadow-2xs cursor-pointer"
             >
               <span>Next: {STEP_NAMES[currentStep + 1]}</span>
               <ArrowRight className="w-4 h-4 stroke-[2.2]" />

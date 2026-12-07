@@ -274,11 +274,11 @@ export const HomePage: React.FC<HomePageProps> = ({
   const slideCount = cmsSlides.length;
 
   return (
-    <div className="bg-[#F7F5EF] text-[#242424]">
+    <div className="bg-[#F0EFEB] text-[#282321]">
       {/* 1. CONTAINED MODERN LUXURY EDITORIAL HERO BANNER */}
-      <section className="bg-[#F7F5EF] pt-3 sm:pt-5 pb-2">
+      <section className="bg-[#F0EFEB] pt-3 sm:pt-5 pb-2">
         <div className="max-w-[1480px] mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="relative w-full overflow-hidden rounded-[8px] bg-[#0D0D0D] min-h-[340px] sm:h-[440px] lg:h-[520px] border border-[#242424] shadow-sm flex items-center">
+          <div className="relative w-full overflow-hidden rounded-[8px] bg-[#2B211E] min-h-[340px] sm:h-[440px] lg:h-[520px] border border-[#282321] shadow-sm flex items-center">
             <img
               src={heroData.imageUrl}
               alt={`${heroData.eyebrow} — ${heroData.titleLine1} ${heroData.titleAccent}`}
@@ -298,13 +298,13 @@ export const HomePage: React.FC<HomePageProps> = ({
             />
 
             {/* Deep Left-Weighted Dark Luxury Gradient Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0D0D0D]/95 via-[#0D0D0D]/60 to-[#0D0D0D]/15 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#2B211E]/95 via-[#2B211E]/60 to-[#2B211E]/15 pointer-events-none" />
 
             {/* Left Editorial Headline & Champagne CTA */}
             <div className="relative sm:absolute inset-0 z-10 flex items-center py-8 sm:py-0 w-full">
               <div className="w-full px-5 sm:px-10 lg:px-14">
                 <div className="max-w-xl space-y-3 sm:space-y-4">
-                  <p className="text-[11px] sm:text-xs uppercase tracking-[0.22em] sm:tracking-[0.26em] text-[#C8B88A] font-semibold">
+                  <p className="text-[11px] sm:text-xs uppercase tracking-[0.22em] sm:tracking-[0.26em] text-[#C69B45] font-semibold">
                     {heroData.eyebrow}
                   </p>
                   <h1
@@ -312,18 +312,18 @@ export const HomePage: React.FC<HomePageProps> = ({
                     style={{ color: '#FFFFFF' }}
                   >
                     {heroData.titleLine1}{' '}
-                    <span className="block italic text-[#F7F5EF] font-normal">
+                    <span className="block italic text-[#F0EFEB] font-normal">
                       {heroData.titleAccent}
                     </span>
                   </h1>
-                  <p className="italic text-sm sm:text-base text-[#F7F5EF]/85 tracking-wide font-light">
+                  <p className="italic text-sm sm:text-base text-[#F0EFEB]/85 tracking-wide font-light">
                     {heroData.subtitle}
                   </p>
                   <div className="flex flex-wrap items-center gap-3 pt-2">
                     <button
                       type="button"
                       onClick={() => onNavigate('SHOP')}
-                      className="px-6 py-3 rounded-[6px] bg-[#C8B88A] hover:bg-[#D6C79E] text-[#171717] text-xs sm:text-sm font-semibold tracking-wide inline-flex items-center gap-2 transition-colors cursor-pointer shadow-sm"
+                      className="px-6 py-3 rounded-[6px] bg-[#C69B45] hover:bg-[#D4AE5E] text-[#2B211E] text-xs sm:text-sm font-semibold tracking-wide inline-flex items-center gap-2 transition-colors cursor-pointer shadow-sm"
                     >
                       <span>{heroData.primaryCtaLabel}</span>
                       <ArrowRight className="w-4 h-4" />
@@ -331,7 +331,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <button
                       type="button"
                       onClick={() => onNavigate('TAILORING')}
-                      className="px-5 py-3 rounded-[6px] border border-[#F7F5EF]/45 bg-[#171717]/65 hover:bg-[#171717] text-[#FFFFFF] text-xs sm:text-sm font-medium tracking-wide transition-colors cursor-pointer"
+                      className="px-5 py-3 rounded-[6px] border border-[#F0EFEB]/45 bg-[#2B211E]/65 hover:bg-[#2B211E] text-[#FFFFFF] text-xs sm:text-sm font-medium tracking-wide transition-colors cursor-pointer"
                     >
                       {heroData.secondaryCtaLabel}
                     </button>
@@ -352,7 +352,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       onClick={() => setHeroIndex(idx)}
                       className={`h-2 rounded-[6px] transition-all cursor-pointer ${
                         (heroIndex % slideCount) === idx
-                          ? 'w-5 bg-[#C8B88A]'
+                          ? 'w-5 bg-[#C69B45]'
                           : 'w-2 bg-white/45 hover:bg-white/75'
                       }`}
                     />
@@ -364,7 +364,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     type="button"
                     onClick={() => setHeroIndex((prev) => (prev - 1 + slideCount) % slideCount)}
                     aria-label="Previous Slide"
-                    className="w-9 h-9 rounded-[6px] bg-[#0D0D0D]/80 hover:bg-[#171717] border border-white/25 hover:border-[#C8B88A] text-white flex items-center justify-center transition-colors cursor-pointer"
+                    className="w-9 h-9 rounded-[6px] bg-[#2B211E]/80 hover:bg-[#2B211E] border border-white/25 hover:border-[#C69B45] text-white flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
@@ -372,7 +372,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     type="button"
                     onClick={() => setHeroIndex((prev) => (prev + 1) % slideCount)}
                     aria-label="Next Slide"
-                    className="w-9 h-9 rounded-[6px] bg-[#0D0D0D]/80 hover:bg-[#171717] border border-white/25 hover:border-[#C8B88A] text-white flex items-center justify-center transition-colors cursor-pointer"
+                    className="w-9 h-9 rounded-[6px] bg-[#2B211E]/80 hover:bg-[#2B211E] border border-white/25 hover:border-[#C69B45] text-white flex items-center justify-center transition-colors cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>
@@ -384,14 +384,14 @@ export const HomePage: React.FC<HomePageProps> = ({
       </section>
 
       {/* 2. 8-CATEGORY LUXURY PORTRAIT STRIP */}
-      <section className="bg-[#F7F5EF] py-8 sm:py-10">
+      <section className="bg-[#F0EFEB] py-8 sm:py-10">
         <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 sm:gap-3.5">
             {loadingConfig
               ? Array.from({ length: 8 }).map((_, idx) => (
-                  <div key={idx} className="rounded-[12px] overflow-hidden bg-[#EEEAE1] border border-[#E5E0D5]">
-                    <div className="aspect-[4/5] w-full bg-[#F7F5EF] animate-pulse" />
-                    <div className="h-9 bg-[#EEEAE1] animate-pulse" />
+                  <div key={idx} className="rounded-[12px] overflow-hidden bg-[#E6E3DD] border border-[#D7D1C9]">
+                    <div className="aspect-[4/5] w-full bg-[#F0EFEB] animate-pulse" />
+                    <div className="h-9 bg-[#E6E3DD] animate-pulse" />
                   </div>
                 ))
               : activeCategories.map((cat: any) => (
@@ -399,7 +399,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     key={cat.title}
                     type="button"
                     onClick={() => (onSelectCategory ? onSelectCategory(cat.title) : onNavigate(cat.page))}
-                    className="group rounded-[12px] overflow-hidden bg-[#EEEAE1] border border-[#E5E0D5] hover:border-[#C8B88A] hover:shadow-md transition-all flex flex-col text-center cursor-pointer"
+                    className="group rounded-[12px] overflow-hidden bg-[#E6E3DD] border border-[#D7D1C9] hover:border-[#C69B45] hover:shadow-md transition-all flex flex-col text-center cursor-pointer"
                   >
                     <div className="aspect-[4/5] w-full overflow-hidden bg-white">
                       <img
@@ -418,9 +418,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                         className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500 ease-out"
                       />
                     </div>
-                    <div className="w-full px-2 py-2.5 bg-[#EEEAE1] group-hover:bg-[#171717] text-[#242424] group-hover:text-white transition-colors flex items-center justify-center gap-1 text-xs sm:text-[13px] font-medium">
+                    <div className="w-full px-2 py-2.5 bg-[#E6E3DD] group-hover:bg-[#2B211E] text-[#282321] group-hover:text-white transition-colors flex items-center justify-center gap-1 text-xs sm:text-[13px] font-medium">
                       <span className="truncate">{cat.title}</span>
-                      <ArrowRight className="w-3.5 h-3.5 shrink-0 text-[#777777] group-hover:text-[#C8B88A] transition-colors" />
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0 text-[#706862] group-hover:text-[#C69B45] transition-colors" />
                     </div>
                   </button>
                 ))}
@@ -429,35 +429,35 @@ export const HomePage: React.FC<HomePageProps> = ({
       </section>
 
       {/* 3. FOUR-COLUMN ATELIER SERVICE & TRUST STRIP */}
-      <section className="bg-[#F7F5EF] pb-6">
+      <section className="bg-[#F0EFEB] pb-6">
         <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bento-luxury border border-[#E5E0D5] rounded-[12px] grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 md:divide-x divide-[#E5E0D5]">
+          <div className="bento-luxury border border-[#D7D1C9] rounded-[12px] grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 md:divide-x divide-[#D7D1C9]">
             <div className="py-5 px-4 flex items-center justify-center gap-3.5">
-              <Gem className="w-7 h-7 stroke-[1.35] text-[#9E8B5B] shrink-0" />
+              <Gem className="w-7 h-7 stroke-[1.35] text-[#A88236] shrink-0" />
               <div className="text-left leading-tight">
-                <p className="text-sm font-medium text-[#242424]">Premium Quality</p>
-                <p className="text-xs text-[#777777]">Always</p>
+                <p className="text-sm font-medium text-[#282321]">Premium Quality</p>
+                <p className="text-xs text-[#706862]">Always</p>
               </div>
             </div>
             <div className="py-5 px-4 flex items-center justify-center gap-3.5">
-              <Scissors className="w-7 h-7 stroke-[1.35] text-[#9E8B5B] shrink-0" />
+              <Scissors className="w-7 h-7 stroke-[1.35] text-[#A88236] shrink-0" />
               <div className="text-left leading-tight">
-                <p className="text-sm font-medium text-[#242424]">Custom Tailoring</p>
-                <p className="text-xs text-[#777777]">Expertly Crafted</p>
+                <p className="text-sm font-medium text-[#282321]">Custom Tailoring</p>
+                <p className="text-xs text-[#706862]">Expertly Crafted</p>
               </div>
             </div>
             <div className="py-5 px-4 flex items-center justify-center gap-3.5">
-              <Truck className="w-7 h-7 stroke-[1.35] text-[#9E8B5B] shrink-0" />
+              <Truck className="w-7 h-7 stroke-[1.35] text-[#A88236] shrink-0" />
               <div className="text-left leading-tight">
-                <p className="text-sm font-medium text-[#242424]">Fast &amp; Reliable</p>
-                <p className="text-xs text-[#777777]">Delivery</p>
+                <p className="text-sm font-medium text-[#282321]">Fast &amp; Reliable</p>
+                <p className="text-xs text-[#706862]">Delivery</p>
               </div>
             </div>
             <div className="py-5 px-4 flex items-center justify-center gap-3.5">
-              <Headphones className="w-7 h-7 stroke-[1.35] text-[#9E8B5B] shrink-0" />
+              <Headphones className="w-7 h-7 stroke-[1.35] text-[#A88236] shrink-0" />
               <div className="text-left leading-tight">
-                <p className="text-sm font-medium text-[#242424]">Dedicated Support</p>
-                <p className="text-xs text-[#777777]">Always Here</p>
+                <p className="text-sm font-medium text-[#282321]">Dedicated Support</p>
+                <p className="text-xs text-[#706862]">Always Here</p>
               </div>
             </div>
           </div>
@@ -466,14 +466,14 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 3B. FEATURED COLLECTIONS (FROM DATABASE) */}
       {Array.isArray(cmsHome?.collections) && cmsHome.collections.length > 0 && (
-        <section className="py-14 sm:py-18 bg-[#F7F5EF] border-b border-[#E8E4DC]">
+        <section className="py-14 sm:py-18 bg-[#F0EFEB] border-b border-[#D7D1C9]">
           <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-            <div className="flex items-end justify-between border-b border-[#E8E4DC] pb-4">
+            <div className="flex items-end justify-between border-b border-[#D7D1C9] pb-4">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.24em] text-[#C8B88A] font-semibold">
+                <p className="text-[11px] uppercase tracking-[0.24em] text-[#C69B45] font-semibold">
                   Curated Edits
                 </p>
-                <h2 className="font-luxury-serif font-normal text-3xl md:text-[40px] text-[#242424]">
+                <h2 className="font-luxury-serif font-normal text-3xl md:text-[40px] text-[#282321]">
                   Featured Collections
                 </h2>
               </div>
@@ -483,9 +483,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <div
                   key={col.id}
                   onClick={() => (onOpenCollection ? onOpenCollection(col.slug) : onNavigate('COLLECTIONS'))}
-                  className="group card-luxury rounded-[12px] border border-[#E5E0D5] hover:border-[#C8B88A] transition-all overflow-hidden cursor-pointer flex flex-col justify-between"
+                  className="group card-luxury rounded-[12px] border border-[#D7D1C9] hover:border-[#C69B45] transition-all overflow-hidden cursor-pointer flex flex-col justify-between"
                 >
-                  <div className="relative aspect-[4/5] bg-[#EEEAE1] overflow-hidden">
+                  <div className="relative aspect-[4/5] bg-[#E6E3DD] overflow-hidden">
                     {col.coverImage ? (
                       <img
                         src={col.coverImage}
@@ -494,25 +494,25 @@ export const HomePage: React.FC<HomePageProps> = ({
                         className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center font-luxury-serif text-3xl text-[#171717]/25">
+                      <div className="w-full h-full flex items-center justify-center font-luxury-serif text-3xl text-[#2B211E]/25">
                         GCG
                       </div>
                     )}
                   </div>
                   <div className="p-6 space-y-2">
-                    <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-[#777777] font-semibold">
+                    <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.2em] text-[#706862] font-semibold">
                       <span>Collection</span>
                       <span>{col.productCount ?? (col.products || []).length} Pieces</span>
                     </div>
-                    <h3 className="font-luxury-serif text-2xl text-[#242424] group-hover:text-[#171717] transition-colors">
+                    <h3 className="font-luxury-serif text-2xl text-[#282321] group-hover:text-[#2B211E] transition-colors">
                       {col.name}
                     </h3>
                     {col.description && (
-                      <p className="text-xs text-[#777777] line-clamp-2 leading-relaxed">{col.description}</p>
+                      <p className="text-xs text-[#706862] line-clamp-2 leading-relaxed">{col.description}</p>
                     )}
-                    <div className="pt-2 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#171717]">
+                    <div className="pt-2 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#2B211E]">
                       <span>Explore Collection</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#C8B88A] group-hover:translate-x-1 transition-transform" />
+                      <ArrowRight className="w-3.5 h-3.5 text-[#C69B45] group-hover:translate-x-1 transition-transform" />
                     </div>
                   </div>
                 </div>
@@ -524,7 +524,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 3C. EDITORIAL STORIES (FROM DATABASE) */}
       {Array.isArray(cmsHome?.editorials) && cmsHome.editorials.length > 0 && (
-        <section className="py-14 bg-white border-b border-[#E8E4DC]">
+        <section className="py-14 bg-white border-b border-[#D7D1C9]">
           <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
             {cmsHome.editorials.map((ed: any) => (
               <div
@@ -532,38 +532,38 @@ export const HomePage: React.FC<HomePageProps> = ({
                 className={`${ed.desktopVisible === false ? 'md:hidden' : ''} ${ed.mobileVisible === false ? 'hidden md:block' : ''}`}
               >
                 {ed.layoutType === 'SPLIT' ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center bg-[#F7F5EF] border border-[#E5E0D5] rounded-[14px] overflow-hidden">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center bg-[#F0EFEB] border border-[#D7D1C9] rounded-[14px] overflow-hidden">
                     {ed.mainImage && (
                       <img src={ed.mainImage} alt={ed.altText || ed.heading} loading="lazy" className="w-full aspect-[4/5] object-cover" />
                     )}
                     <div className="p-8 sm:p-12 space-y-4">
-                      {ed.subtitle && <p className="text-[11px] uppercase tracking-[0.24em] text-[#C8B88A] font-semibold">{ed.subtitle}</p>}
-                      <h2 className="font-luxury-serif text-3xl sm:text-4xl text-[#242424]">{ed.heading}</h2>
-                      {ed.description && <p className="text-sm text-[#777777] leading-relaxed">{ed.description}</p>}
+                      {ed.subtitle && <p className="text-[11px] uppercase tracking-[0.24em] text-[#C69B45] font-semibold">{ed.subtitle}</p>}
+                      <h2 className="font-luxury-serif text-3xl sm:text-4xl text-[#282321]">{ed.heading}</h2>
+                      {ed.description && <p className="text-sm text-[#706862] leading-relaxed">{ed.description}</p>}
                       <button
                         type="button"
                         onClick={() => (ed.collectionSlug && onOpenCollection ? onOpenCollection(ed.collectionSlug) : onNavigate('SHOP'))}
-                        className="px-6 py-3 rounded-[8px] bg-[#171717] hover:bg-[#0D0D0D] text-white text-xs font-semibold uppercase tracking-[0.18em] inline-flex items-center gap-2 cursor-pointer transition-colors"
+                        className="px-6 py-3 rounded-[8px] bg-[#2B211E] hover:bg-[#2B211E] text-white text-xs font-semibold uppercase tracking-[0.18em] inline-flex items-center gap-2 cursor-pointer transition-colors"
                       >
                         <span>{ed.ctaText || 'Explore Story'}</span>
-                        <ArrowRight className="w-4 h-4 text-[#C8B88A]" />
+                        <ArrowRight className="w-4 h-4 text-[#C69B45]" />
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="relative bg-[#0D0D0D] text-white rounded-[14px] overflow-hidden">
+                  <div className="relative bg-[#2B211E] text-white rounded-[14px] overflow-hidden">
                     {ed.mainImage && (
                       <img src={ed.mainImage} alt={ed.altText || ed.heading} loading="lazy" className="w-full h-[380px] sm:h-[480px] object-cover opacity-55" />
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0D0D0D]/85 via-[#0D0D0D]/30 to-transparent flex items-end">
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#2B211E]/85 via-[#2B211E]/30 to-transparent flex items-end">
                       <div className="p-8 sm:p-14 max-w-2xl space-y-3">
-                        {ed.subtitle && <p className="text-[11px] uppercase tracking-[0.24em] text-[#C8B88A] font-semibold">{ed.subtitle}</p>}
+                        {ed.subtitle && <p className="text-[11px] uppercase tracking-[0.24em] text-[#C69B45] font-semibold">{ed.subtitle}</p>}
                         <h2 className="font-luxury-serif text-3xl sm:text-5xl text-white">{ed.heading}</h2>
-                        {ed.description && <p className="text-sm text-[#F7F5EF]/85 leading-relaxed">{ed.description}</p>}
+                        {ed.description && <p className="text-sm text-[#F0EFEB]/85 leading-relaxed">{ed.description}</p>}
                         <button
                           type="button"
                           onClick={() => (ed.collectionSlug && onOpenCollection ? onOpenCollection(ed.collectionSlug) : onNavigate('SHOP'))}
-                          className="mt-2 px-6 py-3 rounded-[8px] bg-[#F7F5EF] text-[#171717] hover:bg-[#C8B88A] text-xs font-semibold uppercase tracking-[0.18em] inline-flex items-center gap-2 cursor-pointer transition-colors"
+                          className="mt-2 px-6 py-3 rounded-[8px] bg-[#F0EFEB] text-[#2B211E] hover:bg-[#C69B45] text-xs font-semibold uppercase tracking-[0.18em] inline-flex items-center gap-2 cursor-pointer transition-colors"
                         >
                           <span>{ed.ctaText || 'Explore Story'}</span>
                           <ArrowRight className="w-4 h-4" />
@@ -580,23 +580,23 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 4. DYNAMIC EDITORIAL CATEGORY SHOWCASES */}
       {!loadingCatalog && dynamicCategories.length > 0 && (
-        <section className="py-12 sm:py-16 bg-white border-b border-[#E8E4DC]">
+        <section className="py-12 sm:py-16 bg-white border-b border-[#D7D1C9]">
           <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
             {dynamicCategories.map((cat) => (
               <div key={cat.name} className="space-y-6">
-                <div className="flex items-end justify-between border-b border-[#E8E4DC] pb-4">
+                <div className="flex items-end justify-between border-b border-[#D7D1C9] pb-4">
                   <div>
-                    <p className="text-xs uppercase tracking-[0.22em] text-[#C8B88A] font-semibold">
+                    <p className="text-xs uppercase tracking-[0.22em] text-[#C69B45] font-semibold">
                       Curated Edit
                     </p>
-                    <h2 className="font-luxury-serif font-normal text-3xl md:text-[40px] text-[#242424]">
+                    <h2 className="font-luxury-serif font-normal text-3xl md:text-[40px] text-[#282321]">
                       {cat.name}
                     </h2>
                   </div>
                   <button
                     type="button"
                     onClick={() => (onSelectCategory ? onSelectCategory(cat.name) : onNavigate('SHOP'))}
-                    className="px-5 py-2 rounded-[6px] border border-[#E8E4DC] hover:border-[#171717] text-xs font-semibold uppercase tracking-wider text-[#242424] hover:bg-[#171717] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="px-5 py-2 rounded-[6px] border border-[#D7D1C9] hover:border-[#2B211E] text-xs font-semibold uppercase tracking-wider text-[#282321] hover:bg-[#2B211E] hover:text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <span>View All</span>
                     <ArrowRight className="w-4 h-4" />
@@ -627,23 +627,23 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 5. BESPOKE STUDIO EDITORIAL BANNER */}
       {siteCfg?.bespokeBanner?.enabled !== false && (
-        <section className="py-16 md:py-20 bg-[#171717] text-white">
+        <section className="py-16 md:py-20 bg-[#2B211E] text-white">
           <div className="max-w-[1140px] mx-auto px-5 md:px-8 text-center space-y-5">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-[5px] border border-[#C8B88A]/40 text-[10px] uppercase tracking-[0.24em] text-[#C8B88A]">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-[5px] border border-[#C69B45]/40 text-[10px] uppercase tracking-[0.24em] text-[#C69B45]">
               <Sparkles className="w-3.5 h-3.5" />
               <span>{siteCfg?.bespokeBanner?.badge || 'Bespoke Studio'}</span>
             </div>
             <h2 className="font-luxury-serif font-normal text-3xl md:text-5xl" style={{ color: '#FFFFFF' }}>
               {siteCfg?.bespokeBanner?.heading || 'Your Style. Your Design. Your Perfect Fit.'}
             </h2>
-            <p className="text-sm md:text-base text-[#F7F5EF]/80 max-w-2xl mx-auto leading-relaxed font-light">
+            <p className="text-sm md:text-base text-[#F0EFEB]/80 max-w-2xl mx-auto leading-relaxed font-light">
               {siteCfg?.bespokeBanner?.subheading || 'Create garments that reflect your personality. Choose your preferred style, fabric, measurements, and detailing.'}
             </p>
             <div className="pt-2">
               <button
                 type="button"
                 onClick={handleStartCustomization}
-                className="px-8 py-3.5 rounded-[6px] bg-[#C8B88A] hover:bg-[#D6C79E] text-[#171717] text-xs font-bold uppercase tracking-[0.18em] transition-colors cursor-pointer inline-flex items-center gap-2"
+                className="px-8 py-3.5 rounded-[6px] bg-[#C69B45] hover:bg-[#D4AE5E] text-[#2B211E] text-xs font-bold uppercase tracking-[0.18em] transition-colors cursor-pointer inline-flex items-center gap-2"
               >
                 <span>{siteCfg?.bespokeBanner?.ctaLabel || 'Create Your Own Look'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -655,16 +655,16 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 6. BRAND STORY & ATELIER STANDARDS */}
       {siteCfg?.heritageSection?.enabled !== false && (
-        <section className="py-16 bg-[#F7F5EF] border-b border-[#E8E4DC]">
+        <section className="py-16 bg-[#F0EFEB] border-b border-[#D7D1C9]">
           <div className="max-w-[1480px] mx-auto px-5 md:px-8 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
             <div className="space-y-4">
-              <p className="text-[11px] uppercase tracking-[0.24em] text-[#C8B88A] font-semibold">
+              <p className="text-[11px] uppercase tracking-[0.24em] text-[#C69B45] font-semibold">
                 {siteCfg?.heritageSection?.eyebrow || 'Heritage Atelier'}
               </p>
-              <h2 className="font-luxury-serif font-normal text-3xl sm:text-4xl text-[#242424]">
+              <h2 className="font-luxury-serif font-normal text-3xl sm:text-4xl text-[#282321]">
                 {siteCfg?.heritageSection?.heading || 'Tailoring Craftsmanship Meets Contemporary Design'}
               </h2>
-              <p className="text-sm text-[#777777] leading-relaxed">
+              <p className="text-sm text-[#706862] leading-relaxed">
                 {siteCfg?.heritageSection?.body || 'Every garment at Giriraj City Garments is cut and finished by experienced master tailors—combining traditional Indian silhouettes, precision measurement records, and modern ready-to-wear styling.'}
               </p>
               <div className="flex flex-wrap gap-3 pt-2">
@@ -685,23 +685,23 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             </div>
             <div className="panel-luxury rounded-[14px] p-7 sm:p-8 space-y-5">
-              <p className="text-[11px] uppercase tracking-[0.2em] text-[#C8B88A] font-semibold">
+              <p className="text-[11px] uppercase tracking-[0.2em] text-[#C69B45] font-semibold">
                 Bespoke Atelier Standards
               </p>
-              <h3 className="font-luxury-serif font-normal text-2xl sm:text-3xl text-[#242424]">
+              <h3 className="font-luxury-serif font-normal text-2xl sm:text-3xl text-[#282321]">
                 Made to Measure, Built to Last
               </h3>
-              <ul className="space-y-3 text-xs sm:text-[13px] text-[#242424]">
+              <ul className="space-y-3 text-xs sm:text-[13px] text-[#282321]">
                 <li className="flex items-center gap-3">
-                  <Scissors className="w-4 h-4 text-[#C8B88A] shrink-0" />
+                  <Scissors className="w-4 h-4 text-[#C69B45] shrink-0" />
                   <span>Saved master measurements &amp; historical order snapshots</span>
                 </li>
                 <li className="flex items-center gap-3">
-                  <ShieldCheck className="w-4 h-4 text-[#C8B88A] shrink-0" />
+                  <ShieldCheck className="w-4 h-4 text-[#C69B45] shrink-0" />
                   <span>Dedicated Cutting, Stitching, and Quality Control checkpoints</span>
                 </li>
                 <li className="flex items-center gap-3">
-                  <Truck className="w-4 h-4 text-[#C8B88A] shrink-0" />
+                  <Truck className="w-4 h-4 text-[#C69B45] shrink-0" />
                   <span>Live milestone tracking from booking through doorstep delivery</span>
                 </li>
               </ul>
@@ -720,21 +720,21 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* 7. FAQ */}
       <section className="py-16 bg-white">
         <div className="max-w-3xl mx-auto px-5 space-y-4">
-          <h2 className="font-luxury-serif font-normal text-3xl text-center text-[#242424] mb-8">
+          <h2 className="font-luxury-serif font-normal text-3xl text-center text-[#282321] mb-8">
             Frequently Asked Questions
           </h2>
           {FAQS.map((faq, idx) => (
-            <div key={idx} className="border border-[#E5E0D5] rounded-[10px] bg-[#F7F5EF]/70 overflow-hidden">
+            <div key={idx} className="border border-[#D7D1C9] rounded-[10px] bg-[#F0EFEB]/70 overflow-hidden">
               <button
                 type="button"
                 onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
                 className="w-full px-5 py-4 flex items-center justify-between text-left cursor-pointer"
               >
-                <span className="text-sm font-semibold text-[#242424]">{faq.q}</span>
-                {openFaq === idx ? <ChevronUp className="w-4 h-4 text-[#171717]" /> : <ChevronDown className="w-4 h-4 text-[#777777]" />}
+                <span className="text-sm font-semibold text-[#282321]">{faq.q}</span>
+                {openFaq === idx ? <ChevronUp className="w-4 h-4 text-[#2B211E]" /> : <ChevronDown className="w-4 h-4 text-[#706862]" />}
               </button>
               {openFaq === idx && (
-                <div className="px-5 pb-4 text-xs sm:text-[13px] text-[#777777] leading-relaxed">
+                <div className="px-5 pb-4 text-xs sm:text-[13px] text-[#706862] leading-relaxed">
                   {faq.a}
                 </div>
               )}

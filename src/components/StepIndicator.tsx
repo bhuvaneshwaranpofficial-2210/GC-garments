@@ -30,7 +30,7 @@ export const StepIndicator: React.FC = () => {
   };
 
   return (
-    <div className="w-full bg-white border border-[#E2E8F0] rounded-[10px] shadow-2xs sticky top-16 z-30 no-print mt-4">
+    <div className="w-full bg-white border border-[#D7D1C9] rounded-[10px] shadow-2xs sticky top-16 z-30 no-print mt-4">
       <div className="w-full px-4 sm:px-5 py-2.5">
         <div className="flex items-center justify-between overflow-x-auto scrollbar-none gap-2">
           {STEPS.map((item, index) => {
@@ -43,22 +43,22 @@ export const StepIndicator: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleStepClick(item.step)}
-                  className={`flex items-center gap-2.5 px-3 py-1.5 rounded-[8px] transition-all text-left whitespace-nowrap cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#2563EB]/30 ${
+                  className={`flex items-center gap-2.5 px-3 py-1.5 rounded-[8px] transition-all text-left whitespace-nowrap cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#B84F35]/30 ${
                     isCurrent
-                      ? 'bg-[#2563EB] text-white shadow-2xs'
+                      ? 'bg-[#B84F35] text-white shadow-2xs'
                       : isCompleted
                       ? 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
-                      : 'bg-[#F8FAFC] text-[#64748B] border border-[#E2E8F0] hover:bg-slate-100'
+                      : 'bg-[#F0EFEB] text-[#706862] border border-[#D7D1C9] hover:bg-[#E6E3DD]'
                   }`}
                 >
                   {/* Step Number or Check */}
                   <span
                     className={`w-6 h-6 rounded-[6px] flex items-center justify-center font-bold text-[11px] ${
                       isCurrent
-                        ? 'bg-white text-[#2563EB]'
+                        ? 'bg-white text-[#B84F35]'
                         : isCompleted
                         ? 'bg-emerald-600 text-white'
-                        : 'bg-[#E2E8F0] text-[#64748B]'
+                        : 'bg-[#D7D1C9] text-[#706862]'
                     }`}
                   >
                     {isCompleted ? <Check className="w-3.5 h-3.5 stroke-[3]" /> : `0${item.step}`}
@@ -72,7 +72,7 @@ export const StepIndicator: React.FC = () => {
                           ? 'text-blue-100'
                           : isCompleted
                           ? 'text-emerald-700'
-                          : 'text-[#64748B]'
+                          : 'text-[#706862]'
                       }`}
                     >
                       Step 0{item.step}
@@ -83,7 +83,7 @@ export const StepIndicator: React.FC = () => {
                           ? 'text-white'
                           : isCompleted
                           ? 'text-emerald-900'
-                          : 'text-[#0F172A]'
+                          : 'text-[#2B211E]'
                       }`}
                     >
                       {item.label}
@@ -95,7 +95,7 @@ export const StepIndicator: React.FC = () => {
                 {index < STEPS.length - 1 && (
                   <div
                     className={`flex-1 min-w-[16px] max-w-[60px] h-0.5 mx-1 hidden sm:block ${
-                      item.step < currentStep ? 'bg-emerald-500' : 'bg-[#E2E8F0]'
+                      item.step < currentStep ? 'bg-emerald-500' : 'bg-[#D7D1C9]'
                     }`}
                   />
                 )}

@@ -1,0 +1,5 @@
+# GIRIRAJ CITY GARMENTS — PUBLIC WEBSITE REDESIGN REPORT
+
+- **Scope:** [HomePage.tsx](file:///e:/Garments/src/public-site/HomePage.tsx), [PublicHeader.tsx](file:///e:/Garments/src/public-site/PublicHeader.tsx), [PublicFooter.tsx](file:///e:/Garments/src/public-site/PublicFooter.tsx), [InfoPages.tsx](file:///e:/Garments/src/public-site/InfoPages.tsx), [PolicyPage.tsx](file:///e:/Garments/src/public-site/PolicyPage.tsx), [TailoringLandingPage.tsx](file:///e:/Garments/src/public-site/TailoringLandingPage.tsx).
+- **Transformation:** Migrated all surfaces to Mineral Ash (`#F0EFEB`), Soft Stone (`#E6E3DD`), Charred Cacao (`#2B211E`), Kiln Ember (`#B84F35`), and Muted Saffron (`#C69B45`), paired with `Cormorant Garamond` editorial headings and `Manrope` body typography while preserving the 3-level Editorial Couture header and all authentic GCG Indian ethnic fashion photography.
+- **Verification:** `90/90` Playwright viewport×route checks passed with `0` horizontal overflow and `0` broken images (`73/73` images loaded on `/`).

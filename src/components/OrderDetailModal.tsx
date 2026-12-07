@@ -86,26 +86,26 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-60 bg-black/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-y-auto">
-      <div className="bg-white w-full max-w-5xl rounded-[12px] shadow-2xl border border-[#E2E8F0] overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-150">
+      <div className="bg-white w-full max-w-5xl rounded-[12px] shadow-2xl border border-[#D7D1C9] overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-150">
         
         {/* Top Header Banner */}
-        <div className="bg-[#0F172A] text-white px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#1E293B]">
+        <div className="bg-[#2B211E] text-white px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#3B2B25]">
           <div className="flex items-center gap-3.5">
-            <div className="w-11 h-11 rounded-[8px] bg-[#2563EB] text-white flex items-center justify-center font-bold shadow-2xs shrink-0">
+            <div className="w-11 h-11 rounded-[8px] bg-[#B84F35] text-white flex items-center justify-center font-bold shadow-2xs shrink-0">
               <Scissors className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xl sm:text-2xl font-bold tracking-tight">{order.id}</span>
-                <span className="text-xs font-mono font-semibold bg-[#1E293B] border border-slate-700 text-slate-200 px-2.5 py-0.5 rounded-[6px] uppercase">
+                <span className="text-xs font-mono font-semibold bg-[#3B2B25] border border-slate-700 text-slate-200 px-2.5 py-0.5 rounded-[6px] uppercase">
                   {order.serialNumber}
                 </span>
                 <OrderTypeBadge type={order.cuttingOrderType} showUnclassified variant="dark" size="sm" />
                 <span className={`text-xs font-bold px-2.5 py-0.5 rounded-[6px] uppercase tracking-wider ${
                   order.status === 'CUTTING_COMPLETED' || order.status === 'READY_FOR_TRIAL' ? 'bg-emerald-600 text-white' :
-                  order.status === 'IN_CUTTING' || order.status === 'IN_STITCHING' ? 'bg-[#2563EB] text-white' :
+                  order.status === 'IN_CUTTING' || order.status === 'IN_STITCHING' ? 'bg-[#B84F35] text-white' :
                   order.status === 'ON_HOLD' ? 'bg-red-600 text-white' :
-                  'bg-[#1E293B] text-slate-200'
+                  'bg-[#3B2B25] text-slate-200'
                 }`}>
                   {order.status.replace(/_/g, ' ')}
                 </span>
@@ -120,7 +120,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             <button
               type="button"
               onClick={handleSendWhatsAppUpdate}
-              className="h-9 px-3.5 rounded-[8px] bg-[#1E293B] hover:bg-slate-700 border border-slate-600 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="h-9 px-3.5 rounded-[8px] bg-[#3B2B25] hover:bg-slate-700 border border-slate-600 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
               title="Send live WhatsApp update to customer"
             >
               <MessageSquare className="w-3.5 h-3.5 text-emerald-400" />
@@ -130,7 +130,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             <button
               type="button"
               onClick={() => setIsWorksheetsOpen(true)}
-              className="h-9 px-3.5 rounded-[8px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="h-9 px-3.5 rounded-[8px] bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
               title="Print 1-page A4 universal garment worksheet for each garment"
             >
               <Layers className="w-3.5 h-3.5" />
@@ -157,7 +157,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
         </div>
 
         {/* Navigation Tabs Bar */}
-        <div className="bg-slate-100 border-b border-[#E2E8F0] px-6 py-2 flex items-center gap-2 overflow-x-auto text-xs font-black">
+        <div className="bg-[#E6E3DD] border-b border-[#D7D1C9] px-6 py-2 flex items-center gap-2 overflow-x-auto text-xs font-black">
           {[
             { id: 'OVERVIEW', label: '1. Executive Overview' },
             { id: 'MEASUREMENTS', label: '2. Body Measurements' },
@@ -172,8 +172,8 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
               onClick={() => setActiveTab(tab.id as DetailTab)}
               className={`px-4 py-2 rounded-[6px] whitespace-nowrap transition-all cursor-pointer ${
                 activeTab === tab.id
-                  ? 'bg-white text-[#1E293B] shadow-sm border border-[#E2E8F0]'
-                  : 'text-[#475569] hover:text-[#0F172A] hover:bg-white/60'
+                  ? 'bg-white text-[#3B2B25] shadow-sm border border-[#D7D1C9]'
+                  : 'text-[#706862] hover:text-[#2B211E] hover:bg-white/60'
               }`}
             >
               {tab.label}
@@ -182,7 +182,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
         </div>
 
         {/* Modal Scrollable Content */}
-        <div className="p-6 sm:p-8 overflow-y-auto space-y-6 text-[#0F172A]">
+        <div className="p-6 sm:p-8 overflow-y-auto space-y-6 text-[#2B211E]">
           <OrderSummaryStrip order={order} compact />
           <DepartmentTransitionBar order={order} />
           
@@ -192,37 +192,37 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
               
               {/* Top Summary Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="bg-[#F8FAFC] p-4 rounded-[8px] border border-[#E2E8F0]">
+                <div className="bg-[#F0EFEB] p-4 rounded-[8px] border border-[#D7D1C9]">
                   <span className="text-slate-400 font-bold uppercase text-[10px] block">Customer</span>
-                  <strong className="text-base font-black text-[#0F172A] block mt-0.5">{customer.customerName}</strong>
-                  <span className="text-xs text-[#475569] font-semibold">{customer.relationshipType} {customer.fatherName || customer.husbandName || 'N/A'}</span>
+                  <strong className="text-base font-black text-[#2B211E] block mt-0.5">{customer.customerName}</strong>
+                  <span className="text-xs text-[#706862] font-semibold">{customer.relationshipType} {customer.fatherName || customer.husbandName || 'N/A'}</span>
                 </div>
 
-                <div className="bg-[#F8FAFC] p-4 rounded-[8px] border border-[#E2E8F0]">
+                <div className="bg-[#F0EFEB] p-4 rounded-[8px] border border-[#D7D1C9]">
                   <span className="text-slate-400 font-bold uppercase text-[10px] block">Contact Phone</span>
-                  <strong className="text-base font-black text-[#1E293B] block mt-0.5">+91 {customer.primaryPhone}</strong>
-                  <span className="text-xs text-[#475569] font-semibold">{customer.secondaryPhone ? `Alt: ${customer.secondaryPhone}` : 'No alternate'}</span>
+                  <strong className="text-base font-black text-[#3B2B25] block mt-0.5">+91 {customer.primaryPhone}</strong>
+                  <span className="text-xs text-[#706862] font-semibold">{customer.secondaryPhone ? `Alt: ${customer.secondaryPhone}` : 'No alternate'}</span>
                 </div>
 
-                <div className="bg-[#F8FAFC] p-4 rounded-[8px] border border-[#E2E8F0]">
+                <div className="bg-[#F0EFEB] p-4 rounded-[8px] border border-[#D7D1C9]">
                   <span className="text-slate-400 font-bold uppercase text-[10px] block">Delivery Target</span>
                   <strong className="text-base font-black text-red-600 block mt-0.5">{billing.dueDate ? formatDateDDMMYYYY(billing.dueDate) : 'Standard Schedule'}</strong>
-                  <span className="text-xs font-bold text-[#475569] uppercase">Priority: {billing.priority}</span>
+                  <span className="text-xs font-bold text-[#706862] uppercase">Priority: {billing.priority}</span>
                 </div>
 
-                <div className="bg-[#F8FAFC] p-4 rounded-[8px] border border-[#E2E8F0]">
+                <div className="bg-[#F0EFEB] p-4 rounded-[8px] border border-[#D7D1C9]">
                   <span className="text-slate-400 font-bold uppercase text-[10px] block">Balance Due</span>
-                  <strong className="text-base font-black text-[#0F172A] block mt-0.5">₹{billing.balanceAmount.toLocaleString('en-IN')}</strong>
-                  <span className="text-xs text-[#1E293B] font-bold">Advance: ₹{billing.advanceAmount.toLocaleString('en-IN')}</span>
+                  <strong className="text-base font-black text-[#2B211E] block mt-0.5">₹{billing.balanceAmount.toLocaleString('en-IN')}</strong>
+                  <span className="text-xs text-[#3B2B25] font-bold">Advance: ₹{billing.advanceAmount.toLocaleString('en-IN')}</span>
                 </div>
               </div>
 
               {/* Delivery Address Card */}
-              <div className="bg-white p-4 rounded-[8px] border border-[#E2E8F0] flex items-start gap-3">
-                <MapPin className="w-5 h-5 text-[#1E293B] flex-shrink-0 mt-0.5" />
+              <div className="bg-white p-4 rounded-[8px] border border-[#D7D1C9] flex items-start gap-3">
+                <MapPin className="w-5 h-5 text-[#3B2B25] flex-shrink-0 mt-0.5" />
                 <div>
-                  <strong className="text-sm font-black text-[#0F172A] block">Delivery Address:</strong>
-                  <p className="text-xs text-[#475569] font-medium mt-0.5">
+                  <strong className="text-sm font-black text-[#2B211E] block">Delivery Address:</strong>
+                  <p className="text-xs text-[#706862] font-medium mt-0.5">
                     {customer.fullAddress} • {customer.areaLocation}
                   </p>
                 </div>
@@ -235,10 +235,10 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                   {order.garmentSpecs.map((spec, idx) => (
-                    <div key={spec.id || idx} className="p-3.5 rounded-[8px] border border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between gap-3">
+                    <div key={spec.id || idx} className="p-3.5 rounded-[8px] border border-[#D7D1C9] bg-[#F0EFEB] flex items-center justify-between gap-3">
                       <div>
-                        <strong className="text-sm font-black text-[#0F172A] block">{spec.title || `${spec.category} 0${idx + 1}`}</strong>
-                        <span className="text-xs text-[#475569] font-semibold">{spec.sleeveType || 'Standard'} • {spec.neckType || 'Standard'}</span>
+                        <strong className="text-sm font-black text-[#2B211E] block">{spec.title || `${spec.category} 0${idx + 1}`}</strong>
+                        <span className="text-xs text-[#706862] font-semibold">{spec.sleeveType || 'Standard'} • {spec.neckType || 'Standard'}</span>
                       </div>
                       <span className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-[5px] ${
                         spec.cuttingStatus === 'Completed' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'
@@ -264,11 +264,11 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
           {/* TAB 2: MEASUREMENTS */}
           {activeTab === 'MEASUREMENTS' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
-                <h4 className="text-sm font-black uppercase text-[#0F172A] tracking-wider">
+              <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-2">
+                <h4 className="text-sm font-black uppercase text-[#2B211E] tracking-wider">
                   Customer Tailoring Specifications ({meas.unit.toUpperCase()})
                 </h4>
-                <span className="text-xs font-bold text-[#475569]">Unit: {meas.unit === 'in' ? 'Inches' : 'Centimetres'}</span>
+                <span className="text-xs font-bold text-[#706862]">Unit: {meas.unit === 'in' ? 'Inches' : 'Centimetres'}</span>
               </div>
 
               <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 text-center">
@@ -292,9 +292,9 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                   { label: 'Knee Round', val: meas.knee },
                   { label: 'Ankle Opening', val: meas.ankle },
                 ].map((m, idx) => (
-                  <div key={idx} className="bg-[#F8FAFC] p-3 rounded-[8px] border border-[#E2E8F0]">
-                    <span className="text-[10px] font-bold text-[#475569] uppercase block">{m.label}</span>
-                    <strong className="text-xl font-black text-[#0F172A] block mt-0.5">
+                  <div key={idx} className="bg-[#F0EFEB] p-3 rounded-[8px] border border-[#D7D1C9]">
+                    <span className="text-[10px] font-bold text-[#706862] uppercase block">{m.label}</span>
+                    <strong className="text-xl font-black text-[#2B211E] block mt-0.5">
                       {m.val ? `${m.val}${meas.unit}` : '—'}
                     </strong>
                   </div>
@@ -302,7 +302,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
               </div>
 
               {meas.notes && (
-                <div className="p-3.5 rounded-[8px] bg-[#F8FAFC] border border-[#64748B] text-xs text-amber-900 font-semibold">
+                <div className="p-3.5 rounded-[8px] bg-[#F0EFEB] border border-[#706862] text-xs text-amber-900 font-semibold">
                   <strong>Measurement Fitting Notes:</strong> {meas.notes}
                 </div>
               )}
@@ -313,40 +313,40 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
           {activeTab === 'GARMENTS' && (
             <div className="space-y-4">
               {order.garmentSpecs.map((spec, idx) => (
-                <div key={spec.id || idx} className="bg-white rounded-[8px] border-2 border-[#E2E8F0] p-5 space-y-3">
-                  <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-2">
+                <div key={spec.id || idx} className="bg-white rounded-[8px] border-2 border-[#D7D1C9] p-5 space-y-3">
+                  <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-2">
                     <div className="flex items-center gap-2.5">
-                      <span className="w-7 h-7 rounded-[6px] bg-[#1E293B] text-white flex items-center justify-center font-black text-xs">
+                      <span className="w-7 h-7 rounded-[6px] bg-[#3B2B25] text-white flex items-center justify-center font-black text-xs">
                         {idx + 1}
                       </span>
-                      <strong className="text-base font-black text-[#1E293B]">
+                      <strong className="text-base font-black text-[#3B2B25]">
                         {spec.title || `${spec.category} 0${idx + 1}`}
                       </strong>
                     </div>
-                    <span className="text-xs font-bold text-[#475569] uppercase">{spec.category}</span>
+                    <span className="text-xs font-bold text-[#706862] uppercase">{spec.category}</span>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                    <div className="bg-[#F8FAFC] p-2.5 rounded-[8px] border border-[#E2E8F0]">
+                    <div className="bg-[#F0EFEB] p-2.5 rounded-[8px] border border-[#D7D1C9]">
                       <span className="text-[10px] font-bold text-slate-400 uppercase block">Front Neck</span>
-                      <strong className="text-[#0F172A] font-bold block mt-0.5">{spec.frontNeckDesign || 'Standard'}</strong>
+                      <strong className="text-[#2B211E] font-bold block mt-0.5">{spec.frontNeckDesign || 'Standard'}</strong>
                     </div>
-                    <div className="bg-[#F8FAFC] p-2.5 rounded-[8px] border border-[#E2E8F0]">
+                    <div className="bg-[#F0EFEB] p-2.5 rounded-[8px] border border-[#D7D1C9]">
                       <span className="text-[10px] font-bold text-slate-400 uppercase block">Back Neck</span>
-                      <strong className="text-[#0F172A] font-bold block mt-0.5">{spec.backNeckDesign || 'Standard'}</strong>
+                      <strong className="text-[#2B211E] font-bold block mt-0.5">{spec.backNeckDesign || 'Standard'}</strong>
                     </div>
-                    <div className="bg-[#F8FAFC] p-2.5 rounded-[8px] border border-[#E2E8F0]">
+                    <div className="bg-[#F0EFEB] p-2.5 rounded-[8px] border border-[#D7D1C9]">
                       <span className="text-[10px] font-bold text-slate-400 uppercase block">Sleeve Cut</span>
-                      <strong className="text-[#0F172A] font-bold block mt-0.5">{spec.sleeveType || 'Standard'}</strong>
+                      <strong className="text-[#2B211E] font-bold block mt-0.5">{spec.sleeveType || 'Standard'}</strong>
                     </div>
-                    <div className="bg-[#F8FAFC] p-2.5 rounded-[8px] border border-[#E2E8F0]">
+                    <div className="bg-[#F0EFEB] p-2.5 rounded-[8px] border border-[#D7D1C9]">
                       <span className="text-[10px] font-bold text-slate-400 uppercase block">Fasteners</span>
-                      <strong className="text-[#0F172A] font-bold block mt-0.5">{spec.frontHookOrBack || spec.zip || 'Front Hook'}</strong>
+                      <strong className="text-[#2B211E] font-bold block mt-0.5">{spec.frontHookOrBack || spec.zip || 'Front Hook'}</strong>
                     </div>
                   </div>
 
                   {spec.tailorInstructions && (
-                    <div className="p-3 rounded-[8px] bg-[#F8FAFC] border border-[#64748B] text-xs text-amber-900 font-bold">
+                    <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#706862] text-xs text-amber-900 font-bold">
                       Directives: {spec.tailorInstructions}
                     </div>
                   )}
@@ -370,12 +370,12 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                   { label: 'Two-by-Two Material', status: cutting?.materialsCheck.twoByTwoMaterial || 'Not Required' },
                   { label: 'Trims, Zips & Hooks', status: cutting?.materialsCheck.otherMaterials || 'Received' },
                 ].map((mat, idx) => (
-                  <div key={idx} className="p-3.5 rounded-[8px] bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#0F172A]">{mat.label}</span>
+                  <div key={idx} className="p-3.5 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9] flex items-center justify-between">
+                    <span className="text-xs font-bold text-[#2B211E]">{mat.label}</span>
                     <span className={`text-xs font-black uppercase px-2.5 py-0.5 rounded-md ${
                       mat.status === 'Received' ? 'bg-emerald-100 text-emerald-800' :
                       mat.status === 'Pending' ? 'bg-amber-100 text-amber-800' :
-                      'bg-slate-200 text-[#475569]'
+                      'bg-slate-200 text-[#706862]'
                     }`}>
                       {mat.status}
                     </span>
@@ -388,10 +388,10 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
           {/* TAB 5: BILLING & PAYMENT */}
           {activeTab === 'BILLING' && (
             <div className="space-y-4">
-              <div className="bg-[#F8FAFC] p-4 rounded-[8px] border border-[#E2E8F0]">
+              <div className="bg-[#F0EFEB] p-4 rounded-[8px] border border-[#D7D1C9]">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="border-b border-[#E2E8F0] font-black text-[#475569] uppercase pb-2">
+                    <tr className="border-b border-[#D7D1C9] font-black text-[#706862] uppercase pb-2">
                       <th className="text-left pb-2">Item Description</th>
                       <th className="text-center pb-2">Qty</th>
                       <th className="text-right pb-2">Rate (₹)</th>
@@ -401,10 +401,10 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                   <tbody className="divide-y divide-slate-200">
                     {billing.items.map((item, idx) => (
                       <tr key={item.id || idx} className="py-2">
-                        <td className="py-2 font-bold text-[#0F172A]">{item.itemName || item.description}</td>
-                        <td className="py-2 text-center text-[#475569]">{item.quantity}</td>
-                        <td className="py-2 text-right text-[#475569]">₹{item.rate}</td>
-                        <td className="py-2 text-right font-black text-[#0F172A]">₹{item.amount}</td>
+                        <td className="py-2 font-bold text-[#2B211E]">{item.itemName || item.description}</td>
+                        <td className="py-2 text-center text-[#706862]">{item.quantity}</td>
+                        <td className="py-2 text-right text-[#706862]">₹{item.rate}</td>
+                        <td className="py-2 text-right font-black text-[#2B211E]">₹{item.amount}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -412,19 +412,19 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
               </div>
 
               {/* Billing Summary Box */}
-              <div className="bg-slate-100 p-4 rounded-[8px] border border-[#E2E8F0] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 text-xs font-bold">
+              <div className="bg-[#E6E3DD] p-4 rounded-[8px] border border-[#D7D1C9] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 text-xs font-bold">
                 <div>
-                  <span className="text-[#475569]">Payment Mode: </span>
-                  <strong className="text-[#0F172A]">{billing.paymentMethod}</strong>
+                  <span className="text-[#706862]">Payment Mode: </span>
+                  <strong className="text-[#2B211E]">{billing.paymentMethod}</strong>
                   <span className="mx-2 text-slate-400">•</span>
-                  <span className="text-[#475569]">Status: </span>
-                  <strong className="text-[#1E293B] uppercase">{billing.paymentStatus}</strong>
+                  <span className="text-[#706862]">Status: </span>
+                  <strong className="text-[#3B2B25] uppercase">{billing.paymentStatus}</strong>
                 </div>
 
                 <div className="flex items-center gap-4 text-right">
                   <div>
                     <span className="text-slate-400 text-[10px] uppercase block">Grand Total</span>
-                    <strong className="text-base font-black text-[#0F172A]">₹{billing.grandTotal.toLocaleString('en-IN')}</strong>
+                    <strong className="text-base font-black text-[#2B211E]">₹{billing.grandTotal.toLocaleString('en-IN')}</strong>
                   </div>
                   <div>
                     <span className="text-slate-400 text-[10px] uppercase block">Advance Paid</span>
@@ -450,25 +450,25 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 
                 {/* 1. Order Booked */}
                 <div className="relative flex items-start gap-3">
-                  <div className="absolute -left-6 top-0.5 w-4 h-4 rounded-full bg-[#1E293B] ring-4 ring-white flex items-center justify-center">
+                  <div className="absolute -left-6 top-0.5 w-4 h-4 rounded-full bg-[#3B2B25] ring-4 ring-white flex items-center justify-center">
                     <CheckCircle2 className="w-3 h-3 text-white" />
                   </div>
                   <div>
-                    <strong className="text-sm font-black text-[#0F172A] block">Order Booked & Measurements Taken</strong>
-                    <span className="text-xs text-[#475569] font-semibold">{formatDateTimeDDMMYYYY(order.createdAt)} • Front Desk Terminal</span>
+                    <strong className="text-sm font-black text-[#2B211E] block">Order Booked & Measurements Taken</strong>
+                    <span className="text-xs text-[#706862] font-semibold">{formatDateTimeDDMMYYYY(order.createdAt)} • Front Desk Terminal</span>
                   </div>
                 </div>
 
                 {/* 2. Cutting Started */}
                 <div className="relative flex items-start gap-3">
                   <div className={`absolute -left-6 top-0.5 w-4 h-4 rounded-full ring-4 ring-white flex items-center justify-center ${
-                    cutting?.startedAt ? 'bg-[#1E293B]' : 'bg-slate-300'
+                    cutting?.startedAt ? 'bg-[#3B2B25]' : 'bg-slate-300'
                   }`}>
                     {cutting?.startedAt && <CheckCircle2 className="w-3 h-3 text-white" />}
                   </div>
                   <div>
-                    <strong className="text-sm font-black text-[#0F172A] block">Fabric Inspected & Cutting Started</strong>
-                    <span className="text-xs text-[#475569] font-semibold">
+                    <strong className="text-sm font-black text-[#2B211E] block">Fabric Inspected & Cutting Started</strong>
+                    <span className="text-xs text-[#706862] font-semibold">
                       {cutting?.startedAt ? formatDateTimeDDMMYYYY(cutting.startedAt) : 'Awaiting Cutting Table'} • {cutting?.assignedMaster || 'Cutting Master'}
                     </span>
                   </div>
@@ -482,8 +482,8 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                     {isCuttingCompleted && <CheckCircle2 className="w-3 h-3 text-white" />}
                   </div>
                   <div>
-                    <strong className="text-sm font-black text-[#0F172A] block">Cutting Completed & Bundled</strong>
-                    <span className="text-xs text-[#475569] font-semibold">
+                    <strong className="text-sm font-black text-[#2B211E] block">Cutting Completed & Bundled</strong>
+                    <span className="text-xs text-[#706862] font-semibold">
                       {cutting?.completedAt ? formatDateTimeDDMMYYYY(cutting.completedAt) : 'In Progress'}
                     </span>
                   </div>
@@ -492,13 +492,13 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 {/* 4. Tailor Allocated */}
                 <div className="relative flex items-start gap-3">
                   <div className={`absolute -left-6 top-0.5 w-4 h-4 rounded-full ring-4 ring-white flex items-center justify-center ${
-                    isStitchingStarted ? 'bg-[#1E293B]' : 'bg-slate-300'
+                    isStitchingStarted ? 'bg-[#3B2B25]' : 'bg-slate-300'
                   }`}>
                     {isStitchingStarted && <CheckCircle2 className="w-3 h-3 text-white" />}
                   </div>
                   <div>
-                    <strong className="text-sm font-black text-[#0F172A] block">Garment Pieces Allocated to Specialist Tailor</strong>
-                    <span className="text-xs text-[#475569] font-semibold">
+                    <strong className="text-sm font-black text-[#2B211E] block">Garment Pieces Allocated to Specialist Tailor</strong>
+                    <span className="text-xs text-[#706862] font-semibold">
                       {isStitchingStarted ? 'Tailor sewing active' : 'Awaiting Tailor Assignment'}
                     </span>
                   </div>
@@ -507,13 +507,13 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 {/* 5. Ready for QC */}
                 <div className="relative flex items-start gap-3">
                   <div className={`absolute -left-6 top-0.5 w-4 h-4 rounded-full ring-4 ring-white flex items-center justify-center ${
-                    isReadyForQc ? 'bg-[#1E293B]' : 'bg-slate-300'
+                    isReadyForQc ? 'bg-[#3B2B25]' : 'bg-slate-300'
                   }`}>
                     {isReadyForQc && <CheckCircle2 className="w-3 h-3 text-white" />}
                   </div>
                   <div>
-                    <strong className="text-sm font-black text-[#0F172A] block">Sewing Completed & Forwarded for QC Trial</strong>
-                    <span className="text-xs text-[#475569] font-semibold">
+                    <strong className="text-sm font-black text-[#2B211E] block">Sewing Completed & Forwarded for QC Trial</strong>
+                    <span className="text-xs text-[#706862] font-semibold">
                       {isReadyForQc ? 'Ready for Customer Pickup / Trial' : 'Pending Sewing Completion'}
                     </span>
                   </div>
@@ -526,8 +526,8 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
         </div>
 
         {/* Modal Footer Bar */}
-        <div className="bg-[#F8FAFC] px-6 py-3.5 border-t border-[#E2E8F0] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-          <div className="text-[#475569] font-semibold">
+        <div className="bg-[#F0EFEB] px-6 py-3.5 border-t border-[#D7D1C9] flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <div className="text-[#706862] font-semibold">
             Token: <strong>{order.serialNumber}</strong> • Last Activity: {new Date(order.updatedAt).toLocaleTimeString()}
           </div>
 
@@ -535,7 +535,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             <button
               type="button"
               onClick={() => setJobCardOpen(true)}
-              className="px-4 py-2 bg-[#571B2A] hover:bg-[#3E111E] text-white rounded-[6px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all"
+              className="px-4 py-2 bg-[#B84F35] hover:bg-[#9E3F28] text-white rounded-[6px] font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all"
             >
               <Printer className="w-4 h-4" />
               <span>Print Stitching Job Card</span>
@@ -547,7 +547,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                   onOpenCutting(order);
                   onClose();
                 }}
-                className="px-4 py-2 bg-[#1E293B] hover:bg-[#0f635d] text-white rounded-[6px] font-bold cursor-pointer transition-all"
+                className="px-4 py-2 bg-[#3B2B25] hover:bg-[#0f635d] text-white rounded-[6px] font-bold cursor-pointer transition-all"
               >
                 Go to Cutting Table
               </button>
@@ -569,7 +569,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-[#0F172A] rounded-[6px] font-bold cursor-pointer transition-all"
+              className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-[#2B211E] rounded-[6px] font-bold cursor-pointer transition-all"
             >
               Close Inspector
             </button>
@@ -577,7 +577,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
         </div>
 
         {/* Work Checklist */}
-        <div className="px-6 py-4 border-t border-slate-200 bg-white">
+        <div className="px-6 py-4 border-t border-[#D7D1C9] bg-white">
           <OrderChecklistPanel orderId={order.id} />
         </div>
 

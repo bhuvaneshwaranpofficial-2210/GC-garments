@@ -34,7 +34,7 @@ export const OrderListModal: React.FC<OrderListModalProps> = ({ isOpen, onClose 
         return <span className="bg-[#F0FDF4] border border-[#BBF7D0] text-[#166534] px-2 py-0.5 rounded text-[12px] font-bold uppercase">Completed</span>;
       case 'NEW':
       default:
-        return <span className="bg-[#F1F5F9] border border-[#CBD5E1] text-[#475569] px-2 py-0.5 rounded text-[12px] font-bold uppercase">New Order</span>;
+        return <span className="bg-[#E6E3DD] border border-[#CBD5E1] text-[#706862] px-2 py-0.5 rounded text-[12px] font-bold uppercase">New Order</span>;
     }
   };
 
@@ -43,7 +43,7 @@ export const OrderListModal: React.FC<OrderListModalProps> = ({ isOpen, onClose 
       <div className="bg-white rounded-[8px] shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col border border-[#CBD5E1] overflow-hidden">
         
         {/* Header */}
-        <div className="px-6 py-4 bg-[#1E293B] text-white flex items-center justify-between">
+        <div className="px-6 py-4 bg-[#3B2B25] text-white flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <BookOpen className="w-5 h-5 text-[#99F2E8]" />
             <h2 className="text-[20px] font-bold">Orders Master Book (LocalStorage Ledger)</h2>
@@ -57,7 +57,7 @@ export const OrderListModal: React.FC<OrderListModalProps> = ({ isOpen, onClose 
         </div>
 
         {/* Filter bar */}
-        <div className="p-4 border-b border-[#E2E8F0] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-3">
+        <div className="p-4 border-b border-[#D7D1C9] bg-[#F0EFEB] flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {(['ALL', 'NEW', 'IN_CUTTING', 'READY_FOR_TRIAL', 'DELIVERED'] as const).map(tab => (
               <button
@@ -66,8 +66,8 @@ export const OrderListModal: React.FC<OrderListModalProps> = ({ isOpen, onClose 
                 onClick={() => setFilter(tab)}
                 className={`px-3 py-1.5 rounded-lg text-[14px] font-bold transition-colors ${
                   filter === tab
-                    ? 'bg-[#1E293B] text-white shadow-sm'
-                    : 'bg-white text-[#475569] border border-[#CBD5E1] hover:bg-[#F1F5F9]'
+                    ? 'bg-[#3B2B25] text-white shadow-sm'
+                    : 'bg-white text-[#706862] border border-[#CBD5E1] hover:bg-[#E6E3DD]'
                 }`}
               >
                 {tab === 'ALL' ? 'All Orders' : tab.replace('_', ' ')}
@@ -80,7 +80,7 @@ export const OrderListModal: React.FC<OrderListModalProps> = ({ isOpen, onClose 
               createNewOrder();
               onClose();
             }}
-            className="min-h-[40px] px-3.5 rounded-lg bg-[#1E293B] hover:bg-[#0E605A] text-white font-bold text-[14px] flex items-center gap-1.5 shadow-sm"
+            className="min-h-[40px] px-3.5 rounded-lg bg-[#3B2B25] hover:bg-[#0E605A] text-white font-bold text-[14px] flex items-center gap-1.5 shadow-sm"
           >
             <PlusCircle className="w-4 h-4" />
             <span>+ New Order</span>
@@ -88,7 +88,7 @@ export const OrderListModal: React.FC<OrderListModalProps> = ({ isOpen, onClose 
         </div>
 
         {/* Orders list */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 divide-y divide-[#E2E8F0]">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 divide-y divide-[#D7D1C9]">
           {filteredOrders.length > 0 ? (
             filteredOrders.map((ord) => {
               const totalItems = ord.garmentQuantities.reduce((sum, g) => sum + g.quantity, 0);
@@ -98,45 +98,45 @@ export const OrderListModal: React.FC<OrderListModalProps> = ({ isOpen, onClose 
                 <div
                   key={ord.id}
                   className={`py-4 first:pt-0 last:pb-0 flex flex-col md:flex-row md:items-center justify-between gap-4 p-3 rounded-[8px] transition-colors ${
-                    isCurrent ? 'bg-[#F0FDFA] border-2 border-[#1E293B]' : 'hover:bg-[#F8FAFC]'
+                    isCurrent ? 'bg-[#F0FDFA] border-2 border-[#3B2B25]' : 'hover:bg-[#F0EFEB]'
                   }`}
                 >
                   <div className="flex flex-col gap-1.5">
                     <div className="flex items-center gap-2.5 flex-wrap">
-                      <span className="text-[18px] font-bold text-[#1E293B]">
+                      <span className="text-[18px] font-bold text-[#3B2B25]">
                         #{ord.id}
                       </span>
-                      <span className="text-[13px] bg-[#E2E8F0] text-[#334155] px-2 py-0.5 rounded font-mono font-bold">
+                      <span className="text-[13px] bg-[#D7D1C9] text-[#334155] px-2 py-0.5 rounded font-mono font-bold">
                         {ord.serialNumber}
                       </span>
                       <OrderTypeBadge type={ord.cuttingOrderType} showUnclassified size="sm" />
                       {getStatusBadge(ord.status)}
                       {isCurrent && (
-                        <span className="text-[12px] bg-[#1E293B] text-white px-2 py-0.5 rounded font-bold uppercase">
+                        <span className="text-[12px] bg-[#3B2B25] text-white px-2 py-0.5 rounded font-bold uppercase">
                           Currently Active
                         </span>
                       )}
                     </div>
 
-                    <div className="flex items-center gap-2 text-[17px] font-semibold text-[#0F172A]">
+                    <div className="flex items-center gap-2 text-[17px] font-semibold text-[#2B211E]">
                       <span>{ord.customer.customerName || 'Unnamed Customer'}</span>
-                      <span className="text-[14px] text-[#64748B] font-normal">
+                      <span className="text-[14px] text-[#706862] font-normal">
                         ({ord.customer.primaryPhone})
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-4 text-[14px] text-[#64748B]">
+                    <div className="flex flex-wrap items-center gap-4 text-[14px] text-[#706862]">
                       <span className="flex items-center gap-1">
-                        <Calendar className="w-4 h-4 text-[#64748B]" />
-                        Due: <strong className="text-[#0F172A]">{formatDateDDMMYYYY(ord.billing.dueDate)}</strong>
+                        <Calendar className="w-4 h-4 text-[#706862]" />
+                        Due: <strong className="text-[#2B211E]">{formatDateDDMMYYYY(ord.billing.dueDate)}</strong>
                       </span>
                       <span>•</span>
                       <span className="flex items-center gap-1">
-                        <Scissors className="w-4 h-4 text-[#1E293B]" />
+                        <Scissors className="w-4 h-4 text-[#3B2B25]" />
                         <strong>{totalItems} Items</strong> in manifest
                       </span>
                       <span>•</span>
-                      <span className="flex items-center gap-1 font-semibold text-[#1E293B]">
+                      <span className="flex items-center gap-1 font-semibold text-[#3B2B25]">
                         <IndianRupee className="w-3.5 h-3.5" />
                         Total: ₹{ord.billing.grandTotal.toLocaleString('en-IN')} (Adv: ₹{ord.billing.advanceAmount.toLocaleString('en-IN')} | Bal: ₹{ord.billing.balanceAmount.toLocaleString('en-IN')})
                       </span>
@@ -164,7 +164,7 @@ export const OrderListModal: React.FC<OrderListModalProps> = ({ isOpen, onClose 
                         loadOrder(ord.id);
                         onClose();
                       }}
-                      className="min-h-[42px] px-4 rounded-lg bg-[#1E293B] hover:bg-[#0F172A] text-white text-[15px] font-bold flex items-center gap-1.5 shadow-sm transition-all"
+                      className="min-h-[42px] px-4 rounded-lg bg-[#3B2B25] hover:bg-[#2B211E] text-white text-[15px] font-bold flex items-center gap-1.5 shadow-sm transition-all"
                     >
                       <span>Load Order</span>
                       <ArrowUpRight className="w-4 h-4" />
@@ -185,21 +185,21 @@ export const OrderListModal: React.FC<OrderListModalProps> = ({ isOpen, onClose 
               );
             })
           ) : (
-            <div className="py-12 text-center text-[#64748B]">
+            <div className="py-12 text-center text-[#706862]">
               No orders found matching the selected filter.
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3.5 bg-[#F1F5F9] border-t border-[#CBD5E1] flex items-center justify-between">
-          <span className="text-[14px] text-[#64748B]">
+        <div className="px-6 py-3.5 bg-[#E6E3DD] border-t border-[#CBD5E1] flex items-center justify-between">
+          <span className="text-[14px] text-[#706862]">
             Total {savedOrders.length} order{savedOrders.length === 1 ? '' : 's'} stored locally
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[40px] px-5 rounded-lg bg-white border border-[#CBD5E1] hover:bg-[#F8FAFC] text-[#1E293B] font-bold text-[15px]"
+            className="min-h-[40px] px-5 rounded-lg bg-white border border-[#CBD5E1] hover:bg-[#F0EFEB] text-[#3B2B25] font-bold text-[15px]"
           >
             Close
           </button>

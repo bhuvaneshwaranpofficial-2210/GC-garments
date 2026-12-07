@@ -1,0 +1,5 @@
+# GIRIRAJ CITY GARMENTS — CUSTOMER PORTAL REDESIGN REPORT
+
+- **Scope:** [CustomerAccountPage.tsx](file:///e:/Garments/src/public-site/CustomerAccountPage.tsx), [CustomerSecuritySessionsPanel.tsx](file:///e:/Garments/src/public-site/CustomerSecuritySessionsPanel.tsx), [CustomerWhatsAppConsentPanel.tsx](file:///e:/Garments/src/public-site/CustomerWhatsAppConsentPanel.tsx), [PublicAddressForm.tsx](file:///e:/Garments/src/public-site/PublicAddressForm.tsx), [TailoringPage.tsx](file:///e:/Garments/src/public-site/TailoringPage.tsx), [TailoringAppointmentPage.tsx](file:///e:/Garments/src/public-site/TailoringAppointmentPage.tsx), [DesignStudioPage.tsx](file:///e:/Garments/src/public-site/DesignStudioPage.tsx).
+- **Transformation:** Unified Cacao × Ember × Saffron `.panel-luxury` containers, inset form controls (`11px` radius), `Cormorant Garamond` section headings, and `Manrope` labels/measurements across Login, Register, OTP, Profile, Address Book, Orders, Tailoring Studio, and Consent panels.
+- **Verification:** Tested across all 6 viewports (`360×800` to `1920×1080`) with `0` overflow and zero `/api/auth/me` `401` probe errors.

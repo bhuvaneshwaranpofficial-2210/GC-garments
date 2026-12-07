@@ -211,8 +211,8 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
         ref={headerRef}
         onMouseLeave={scheduleHoverClose}
         onMouseEnter={cancelHoverClose}
-        className={`sticky top-0 z-50 border-b border-[#E5E0D5] transition-shadow duration-300 ${
-          isScrolled ? 'bg-[#F7F5EF]/95 backdrop-blur-md shadow-sm' : 'bg-[#F7F5EF]'
+        className={`sticky top-0 z-50 border-b border-[#D7D1C9] transition-shadow duration-300 ${
+          isScrolled ? 'bg-[#F0EFEB]/95 backdrop-blur-md shadow-sm' : 'bg-[#F0EFEB]'
         }`}
       >
         {/* LEVEL 1: SLIM EDITORIAL ANNOUNCEMENT RIBBON */}
@@ -239,9 +239,9 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                   setSearchOverlayOpen(true);
                 }}
                 aria-label="Open Search"
-                className="inline-flex items-center gap-2 py-2 pr-3 text-[#242424] hover:text-[#171717] transition-colors cursor-pointer group"
+                className="inline-flex items-center gap-2 py-2 pr-3 text-[#282321] hover:text-[#2B211E] transition-colors cursor-pointer group"
               >
-                <Search className="w-[18px] h-[18px] stroke-[1.5] text-[#171717] group-hover:text-[#C8B88A] transition-colors" />
+                <Search className="w-[18px] h-[18px] stroke-[1.5] text-[#2B211E] group-hover:text-[#C69B45] transition-colors" />
                 <span className="text-[11px] uppercase tracking-[0.18em] font-medium">Search</span>
               </button>
             </div>
@@ -273,9 +273,9 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                 }}
                 aria-label={loggedInCustomerName ? `Account: ${loggedInCustomerName}` : 'My Account'}
                 title={loggedInCustomerName ? `Signed in as ${loggedInCustomerName}` : 'Sign In / My Account'}
-                className="inline-flex items-center gap-1.5 py-1.5 text-[#242424] hover:text-[#171717] transition-colors group"
+                className="inline-flex items-center gap-1.5 py-1.5 text-[#282321] hover:text-[#2B211E] transition-colors group"
               >
-                <User className="w-[18px] h-[18px] stroke-[1.5] group-hover:text-[#C8B88A] transition-colors" />
+                <User className="w-[18px] h-[18px] stroke-[1.5] group-hover:text-[#C69B45] transition-colors" />
                 <span className="text-[11px] uppercase tracking-[0.14em] font-medium">
                   {loggedInCustomerName ? loggedInCustomerName.split(' ')[0] : 'Account'}
                 </span>
@@ -289,11 +289,11 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                 }}
                 aria-label="Wishlist"
                 title="Saved Wishlist"
-                className="relative inline-flex items-center gap-1 py-1.5 text-[#242424] hover:text-[#171717] transition-colors group"
+                className="relative inline-flex items-center gap-1 py-1.5 text-[#282321] hover:text-[#2B211E] transition-colors group"
               >
-                <Heart className="w-[18px] h-[18px] stroke-[1.5] group-hover:text-[#C8B88A] transition-colors" />
+                <Heart className="w-[18px] h-[18px] stroke-[1.5] group-hover:text-[#C69B45] transition-colors" />
                 {typeof wishlistCount === 'number' && wishlistCount > 0 && (
-                  <span className="text-[10px] font-semibold tabular-nums text-[#171717]">
+                  <span className="text-[10px] font-semibold tabular-nums text-[#2B211E]">
                     ({wishlistCount})
                   </span>
                 )}
@@ -307,7 +307,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                 }}
                 aria-label={`Shopping Bag (${cartCount} items)`}
                 title="Shopping Bag"
-                className="inline-flex items-center gap-1.5 py-1.5 text-[#171717] hover:text-[#9E8B5B] transition-colors"
+                className="inline-flex items-center gap-1.5 py-1.5 text-[#2B211E] hover:text-[#A88236] transition-colors"
               >
                 <ShoppingBag className="w-[18px] h-[18px] stroke-[1.5]" />
                 <span className="text-[11px] font-semibold tabular-nums tracking-[0.06em]">
@@ -325,7 +325,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="Open Navigation Menu"
                 aria-expanded={mobileMenuOpen}
-                className="min-w-[44px] min-h-[44px] -ml-2 flex items-center justify-center text-[#171717] hover:bg-[#EEEAE1] rounded-[8px] cursor-pointer transition-colors"
+                className="min-w-[44px] min-h-[44px] -ml-2 flex items-center justify-center text-[#2B211E] hover:bg-[#E6E3DD] rounded-[8px] cursor-pointer transition-colors"
               >
                 <Menu className="w-5 h-5 stroke-[1.6]" />
               </button>
@@ -350,7 +350,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                 type="button"
                 onClick={() => setSearchOverlayOpen(true)}
                 aria-label="Open Search"
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#171717] hover:bg-[#EEEAE1] rounded-[8px] cursor-pointer transition-colors"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#2B211E] hover:bg-[#E6E3DD] rounded-[8px] cursor-pointer transition-colors"
               >
                 <Search className="w-[19px] h-[19px] stroke-[1.6]" />
               </button>
@@ -361,11 +361,11 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                   handleNav('CART');
                 }}
                 aria-label={`Shopping Bag (${cartCount} items)`}
-                className="relative min-w-[44px] min-h-[44px] -mr-1.5 flex items-center justify-center text-[#171717] hover:bg-[#EEEAE1] rounded-[8px] transition-colors"
+                className="relative min-w-[44px] min-h-[44px] -mr-1.5 flex items-center justify-center text-[#2B211E] hover:bg-[#E6E3DD] rounded-[8px] transition-colors"
               >
                 <ShoppingBag className="w-[19px] h-[19px] stroke-[1.6]" />
                 {cartCount > 0 && (
-                  <span className="absolute top-1.5 right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#171717] text-white text-[10px] font-bold tabular-nums flex items-center justify-center">
+                  <span className="absolute top-1.5 right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#2B211E] text-white text-[10px] font-bold tabular-nums flex items-center justify-center">
                     {cartCount}
                   </span>
                 )}
@@ -375,7 +375,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
         </div>
 
         {/* LEVEL 3: EDITORIAL NAVIGATION ROW (Desktop) */}
-        <div className="hidden lg:block border-t border-[#E5E0D5]/80">
+        <div className="hidden lg:block border-t border-[#D7D1C9]/80">
           <nav
             aria-label="Primary Navigation"
             className={`max-w-[1440px] mx-auto px-8 flex items-center justify-center gap-8 xl:gap-11 transition-all duration-300 ${
@@ -410,21 +410,21 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                   }}
                   className={`relative h-full inline-flex items-center gap-1.5 text-[12px] uppercase tracking-[0.16em] whitespace-nowrap transition-colors cursor-pointer ${
                     isActive
-                      ? 'text-[#171717] font-semibold'
-                      : 'text-[#242424] hover:text-[#171717] font-medium'
+                      ? 'text-[#2B211E] font-semibold'
+                      : 'text-[#282321] hover:text-[#2B211E] font-medium'
                   }`}
                 >
                   <span>{tab.label}</span>
                   {tab.hasDropdown && (
                     <ChevronDown
-                      className={`w-3.5 h-3.5 text-[#6E6A63] transition-transform duration-200 ${
-                        megaMenuOpen ? 'rotate-180 text-[#C8B88A]' : ''
+                      className={`w-3.5 h-3.5 text-[#706862] transition-transform duration-200 ${
+                        megaMenuOpen ? 'rotate-180 text-[#C69B45]' : ''
                       }`}
                     />
                   )}
                   <span
                     aria-hidden="true"
-                    className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[#C8B88A] transition-opacity duration-200 ${
+                    className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[#C69B45] transition-opacity duration-200 ${
                       isActive || (tab.hasDropdown && megaMenuOpen) ? 'opacity-100' : 'opacity-0'
                     }`}
                   />

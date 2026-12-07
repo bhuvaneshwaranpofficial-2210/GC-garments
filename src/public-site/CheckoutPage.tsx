@@ -329,17 +329,17 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   if (step === 'confirmation' && savedDraft) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-14">
-        <div className="bg-white border border-[#E8E4DC] p-8 text-center space-y-5">
-          <Clock className="w-12 h-12 text-[#171717] mx-auto" />
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#171717] font-semibold">
+        <div className="bg-white border border-[#D7D1C9] p-8 text-center space-y-5">
+          <Clock className="w-12 h-12 text-[#2B211E] mx-auto" />
+          <p className="text-[11px] uppercase tracking-[0.2em] text-[#2B211E] font-semibold">
             Checkout Preparation Saved · Payment On Hold
           </p>
-          <h1 className="font-luxury-serif text-3xl text-[#242424]">Checkout Draft Ready</h1>
-          <p className="text-sm text-[#777777]">
+          <h1 className="font-luxury-serif text-3xl text-[#282321]">Checkout Draft Ready</h1>
+          <p className="text-sm text-[#706862]">
             Thank you, <strong>{customerName || 'Guest'}</strong>. Your delivery details and server-validated bag have been saved as a checkout draft. Online payment is currently on hold, so no payment has been charged and no paid order has been created.
           </p>
-          <div className="bg-[#F7F5EF] border border-[#E8E4DC] p-4 text-sm space-y-1">
-            <div>Draft Reference: <strong className="text-[#171717]">{savedDraft.draftId}</strong></div>
+          <div className="bg-[#F0EFEB] border border-[#D7D1C9] p-4 text-sm space-y-1">
+            <div>Draft Reference: <strong className="text-[#2B211E]">{savedDraft.draftId}</strong></div>
             <div>Status: <strong>Payment On Hold (Checkout Preparation Only)</strong></div>
             <div>Server-Validated Total: <strong>₹{savedDraft.totalPayable.toLocaleString('en-IN')}</strong></div>
           </div>
@@ -347,7 +347,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
             <button
               type="button"
               onClick={() => setStep('review')}
-              className="px-5 py-2.5 border border-[#E8E4DC] bg-white text-xs font-semibold uppercase tracking-wider text-[#242424] cursor-pointer"
+              className="px-5 py-2.5 border border-[#D7D1C9] bg-white text-xs font-semibold uppercase tracking-wider text-[#282321] cursor-pointer"
             >
               Review Draft Details
             </button>
@@ -367,33 +367,33 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   if (confirmedOrderId) {
     return (
       <div className="max-w-3xl mx-auto px-4 py-12">
-        <div className="bg-white border border-[#E8E4DC] p-6 sm:p-10 space-y-6">
-          <div className="text-center space-y-2 border-b border-[#E8E4DC] pb-6">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#171717]">
+        <div className="bg-white border border-[#D7D1C9] p-6 sm:p-10 space-y-6">
+          <div className="text-center space-y-2 border-b border-[#D7D1C9] pb-6">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#2B211E]">
               Step 3 of 3 · Order Confirmed
             </p>
-            <h1 className="font-luxury-serif text-3xl text-[#242424]">Thank You for Your Order</h1>
-            <p className="text-sm text-[#777777]">
-              Order Number: <strong className="text-[#242424] tabular-nums">{confirmedOrderId}</strong>
+            <h1 className="font-luxury-serif text-3xl text-[#282321]">Thank You for Your Order</h1>
+            <p className="text-sm text-[#706862]">
+              Order Number: <strong className="text-[#282321] tabular-nums">{confirmedOrderId}</strong>
             </p>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm bg-[#F7F5EF] p-4 border border-[#E8E4DC]">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm bg-[#F0EFEB] p-4 border border-[#D7D1C9]">
             <div>
-              <p className="text-xs font-bold uppercase text-[#777777]">Customer</p>
-              <p className="font-semibold text-[#242424]">{customerName}</p>
-              <p className="text-xs text-[#777777]">{phone} {email ? `· ${email}` : ''}</p>
+              <p className="text-xs font-bold uppercase text-[#706862]">Customer</p>
+              <p className="font-semibold text-[#282321]">{customerName}</p>
+              <p className="text-xs text-[#706862]">{phone} {email ? `· ${email}` : ''}</p>
             </div>
             <div>
-              <p className="text-xs font-bold uppercase text-[#777777]">Delivery Address</p>
-              <p className="text-xs text-[#242424]">{formatPublicAddressLine(address)}</p>
+              <p className="text-xs font-bold uppercase text-[#706862]">Delivery Address</p>
+              <p className="text-xs text-[#282321]">{formatPublicAddressLine(address)}</p>
             </div>
             <div>
-              <p className="text-xs font-bold uppercase text-[#777777]">Payment Method</p>
-              <p className="font-semibold text-[#242424]">{paymentMethod}</p>
+              <p className="text-xs font-bold uppercase text-[#706862]">Payment Method</p>
+              <p className="font-semibold text-[#282321]">{paymentMethod}</p>
             </div>
             <div>
-              <p className="text-xs font-bold uppercase text-[#777777]">Total Amount</p>
-              <p className="font-bold text-[#171717]">₹{totalPayable.toLocaleString('en-IN')}</p>
+              <p className="text-xs font-bold uppercase text-[#706862]">Total Amount</p>
+              <p className="font-bold text-[#2B211E]">₹{totalPayable.toLocaleString('en-IN')}</p>
             </div>
           </div>
           <div className="flex flex-wrap justify-center gap-3">
@@ -407,7 +407,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
             <button
               type="button"
               onClick={onBackToCart}
-              className="px-5 py-2.5 border border-[#E8E4DC] bg-white text-xs font-semibold uppercase tracking-wider text-[#242424] cursor-pointer"
+              className="px-5 py-2.5 border border-[#D7D1C9] bg-white text-xs font-semibold uppercase tracking-wider text-[#282321] cursor-pointer"
             >
               Continue Shopping
             </button>
@@ -436,10 +436,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
               key={st.key}
               className={`p-3 border text-center transition-colors ${
                 active
-                  ? 'border-[#171717] bg-[#171717] text-white'
+                  ? 'border-[#2B211E] bg-[#2B211E] text-white'
                   : done
-                  ? 'border-[#C8B88A] bg-[#F7F5EF] text-[#171717]'
-                  : 'border-[#E8E4DC] bg-white text-[#777777]'
+                  ? 'border-[#C69B45] bg-[#F0EFEB] text-[#2B211E]'
+                  : 'border-[#D7D1C9] bg-white text-[#706862]'
               }`}
             >
               <p className="text-[10px] font-bold uppercase tracking-[0.18em]">{st.num}</p>
@@ -452,29 +452,29 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       <button
         type="button"
         onClick={step === 'review' ? () => setStep('details') : onBackToCart}
-        className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#171717] mb-6 cursor-pointer"
+        className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#2B211E] mb-6 cursor-pointer"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         <span>{step === 'review' ? 'Edit Delivery Details' : 'Back to Bag'}</span>
       </button>
 
-      <div className="mb-6 p-4 rounded-[12px] bg-[#F7F5EF] border border-[#E5E0D5] flex items-start gap-3">
-        <Clock className="w-5 h-5 text-[#C8B88A] shrink-0 mt-0.5" />
-        <div className="text-xs text-[#242424] leading-relaxed">
+      <div className="mb-6 p-4 rounded-[12px] bg-[#F0EFEB] border border-[#D7D1C9] flex items-start gap-3">
+        <Clock className="w-5 h-5 text-[#C69B45] shrink-0 mt-0.5" />
+        <div className="text-xs text-[#282321] leading-relaxed">
           {paymentConfig.razorpayConfigured ? (
             <>
-              <strong className="text-[#242424]">Secure Checkout Active:</strong> Pay via UPI / Card (Razorpay){paymentConfig.codEnabled ? ', Cash on Delivery (where eligible),' : ''} or save a Checkout Preparation Draft without charging any payment.
+              <strong className="text-[#282321]">Secure Checkout Active:</strong> Pay via UPI / Card (Razorpay){paymentConfig.codEnabled ? ', Cash on Delivery (where eligible),' : ''} or save a Checkout Preparation Draft without charging any payment.
             </>
           ) : (
             <>
-              <strong className="text-[#242424]">Online Payment Gateway Pending Activation:</strong> Card/UPI keys are currently in hold mode on this server. Complete delivery details to save a server-validated Checkout Preparation Draft{paymentConfig.codEnabled ? ' or select Cash on Delivery (COD) for serviceable PINs' : ''}.
+              <strong className="text-[#282321]">Online Payment Gateway Pending Activation:</strong> Card/UPI keys are currently in hold mode on this server. Complete delivery details to save a server-validated Checkout Preparation Draft{paymentConfig.codEnabled ? ' or select Cash on Delivery (COD) for serviceable PINs' : ''}.
             </>
           )}
         </div>
       </div>
 
       {validatedSummary && validatedSummary.warnings?.length > 0 && (
-        <div className="mb-6 p-4 rounded-[12px] bg-white border border-[#171717] text-xs text-[#171717] space-y-1">
+        <div className="mb-6 p-4 rounded-[12px] bg-white border border-[#2B211E] text-xs text-[#2B211E] space-y-1">
           {validatedSummary.warnings.map((w, i) => (
             <p key={i} className="font-semibold">• {w}</p>
           ))}
@@ -484,14 +484,14 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         <div className="lg:col-span-7">
           {step === 'details' ? (
-            <form onSubmit={handleContinueToReview} className="panel-luxury rounded-[14px] border border-[#E5E0D5] p-6 sm:p-8 space-y-6">
+            <form onSubmit={handleContinueToReview} className="panel-luxury rounded-[14px] border border-[#D7D1C9] p-6 sm:p-8 space-y-6">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C8B88A]">Step 1 of 2 · Checkout Preparation</p>
-                <h1 className="font-luxury-serif text-3xl text-[#242424] mt-1">Delivery Details</h1>
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C69B45]">Step 1 of 2 · Checkout Preparation</p>
+                <h1 className="font-luxury-serif text-3xl text-[#282321] mt-1">Delivery Details</h1>
               </div>
 
               {error && (
-                <div className="p-3 rounded-[8px] bg-[#F7F5EF] border border-[#171717] text-red-800 text-xs font-medium flex items-center gap-2">
+                <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#2B211E] text-red-800 text-xs font-medium flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{error}</span>
                 </div>
@@ -499,44 +499,44 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-bold uppercase text-[#777777] mb-1">Full Name *</label>
+                  <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Full Name *</label>
                   <input
                     required
                     type="text"
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="Receiver full name"
-                    className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#E5E0D5] text-sm focus:outline-none focus:border-[#C8B88A]"
+                    className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm focus:outline-none focus:border-[#C69B45]"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase text-[#777777] mb-1">Mobile Number *</label>
+                  <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Mobile Number *</label>
                   <input
                     required
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="10-digit mobile"
-                    className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#E5E0D5] text-sm focus:outline-none focus:border-[#C8B88A]"
+                    className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm focus:outline-none focus:border-[#C69B45]"
                   />
                 </div>
                 <div className="sm:col-span-2">
-                  <label className="block text-xs font-bold uppercase text-[#777777] mb-1">Email (Optional)</label>
+                  <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Email (Optional)</label>
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="For draft & order updates"
-                    className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#E5E0D5] text-sm focus:outline-none focus:border-[#C8B88A]"
+                    className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm focus:outline-none focus:border-[#C69B45]"
                   />
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-[#E8E4DC]">
-                <h2 className="font-luxury-serif text-xl text-[#242424] mb-3">Shipping Address</h2>
+              <div className="pt-2 border-t border-[#D7D1C9]">
+                <h2 className="font-luxury-serif text-xl text-[#282321] mb-3">Shipping Address</h2>
                 {savedAddresses.length > 0 && (
                   <div className="mb-4 space-y-2">
-                    <p className="text-xs font-bold uppercase tracking-wider text-[#777777]">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#706862]">
                       Select Saved Address
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -549,23 +549,23 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                             onClick={() => applySavedAddress(sa)}
                             className={`text-left p-3.5 border rounded-[10px] transition-colors cursor-pointer ${
                               isSelected
-                                ? 'border-[#171717] bg-[#F7F5EF]'
-                                : 'border-[#E5E0D5] bg-[#F7F5EF]/60 hover:border-[#C8B88A]'
+                                ? 'border-[#2B211E] bg-[#F0EFEB]'
+                                : 'border-[#D7D1C9] bg-[#F0EFEB]/60 hover:border-[#C69B45]'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2 mb-1">
-                              <span className="inline-flex items-center gap-1 text-xs font-bold uppercase text-[#171717]">
+                              <span className="inline-flex items-center gap-1 text-xs font-bold uppercase text-[#2B211E]">
                                 <MapPin className="w-3.5 h-3.5" />
                                 {sa.label || 'SAVED'}
                               </span>
                               {sa.isDefault && (
-                                <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 bg-[#171717] text-white">
+                                <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 bg-[#2B211E] text-white">
                                   Default
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs font-bold text-[#242424]">{sa.recipient || customerName}</p>
-                            <p className="text-xs text-[#777777] line-clamp-2 mt-0.5">
+                            <p className="text-xs font-bold text-[#282321]">{sa.recipient || customerName}</p>
+                            <p className="text-xs text-[#706862] line-clamp-2 mt-0.5">
                               {sa.addressLine1}, {sa.city}, {sa.state} - {sa.pinCode}
                             </p>
                           </button>
@@ -578,7 +578,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                   <div
                     className={`mb-3 p-3 text-xs font-semibold border ${
                       pinStatus.serviceable
-                        ? 'bg-[#EEEAE1] border-[#C8B88A] text-[#171717]'
+                        ? 'bg-[#E6E3DD] border-[#C69B45] text-[#2B211E]'
                         : 'bg-red-50 border-red-200 text-red-800'
                     }`}
                   >
@@ -596,39 +596,39 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-[#777777] mb-1">Order / Delivery Notes (Optional)</label>
+                <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Order / Delivery Notes (Optional)</label>
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Preferred delivery window or gift note"
-                  className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#E5E0D5] text-sm focus:outline-none focus:border-[#C8B88A]"
+                  className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm focus:outline-none focus:border-[#C69B45]"
                 />
               </div>
             </form>
           ) : (
-            <div className="panel-luxury rounded-[14px] border border-[#E5E0D5] p-6 sm:p-8 space-y-6">
+            <div className="panel-luxury rounded-[14px] border border-[#D7D1C9] p-6 sm:p-8 space-y-6">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C8B88A]">Step 2 of 2 · Server-Validated Review</p>
-                <h1 className="font-luxury-serif text-3xl text-[#242424] mt-1">Review &amp; Save Checkout Draft</h1>
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C69B45]">Step 2 of 2 · Server-Validated Review</p>
+                <h1 className="font-luxury-serif text-3xl text-[#282321] mt-1">Review &amp; Save Checkout Draft</h1>
               </div>
 
               {error && (
-                <div className="p-3 bg-[#F7F5EF] border border-[#171717] text-red-800 text-xs font-medium flex items-center gap-2">
+                <div className="p-3 bg-[#F0EFEB] border border-[#2B211E] text-red-800 text-xs font-medium flex items-center gap-2">
                   <AlertCircle className="w-4 h-4 shrink-0" />
                   <span>{error}</span>
                 </div>
               )}
 
-              <div className="p-4 bg-[#F7F5EF] border border-[#E8E4DC] text-xs space-y-1.5">
+              <div className="p-4 bg-[#F0EFEB] border border-[#D7D1C9] text-xs space-y-1.5">
                 <p><strong>Customer:</strong> {customerName} ({phone})</p>
                 {email && <p><strong>Email:</strong> {email}</p>}
                 <p><strong>Delivery Address:</strong> {formatPublicAddressLine(address)}</p>
                 {notes && <p><strong>Notes:</strong> {notes}</p>}
               </div>
 
-              <div className="p-4 bg-[#F7F5EF] border border-[#E8E4DC] text-xs text-[#242424] flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#171717] shrink-0" />
+              <div className="p-4 bg-[#F0EFEB] border border-[#D7D1C9] text-xs text-[#282321] flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-[#2B211E] shrink-0" />
                 <span>
                   Prices and stock availability have been validated against the Giriraj City Garments Commerce catalogue.{' '}
                   {paymentConfig.razorpayConfigured
@@ -638,7 +638,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
               </div>
 
               <div className="space-y-2.5">
-                <p className="text-xs font-bold uppercase text-[#777777]">Select Payment Method</p>
+                <p className="text-xs font-bold uppercase text-[#706862]">Select Payment Method</p>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
                   {([
                     {
@@ -664,8 +664,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                       onClick={() => setPaymentMethod(pm.id)}
                       className={`p-3 border text-left font-semibold transition-colors cursor-pointer disabled:opacity-45 ${
                         paymentMethod === pm.id
-                          ? 'border-[#171717] bg-[#F7F5EF] text-[#171717]'
-                          : 'border-[#E8E4DC] bg-white text-[#242424]'
+                          ? 'border-[#2B211E] bg-[#F0EFEB] text-[#2B211E]'
+                          : 'border-[#D7D1C9] bg-white text-[#282321]'
                       }`}
                     >
                       {pm.label}
@@ -840,7 +840,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                 <button
                   type="button"
                   onClick={onBackToCart}
-                  className="px-5 py-3.5 rounded-[8px] border border-[#E5E0D5] bg-white hover:border-[#171717] text-xs font-semibold uppercase tracking-wider text-[#242424] cursor-pointer transition-colors"
+                  className="px-5 py-3.5 rounded-[8px] border border-[#D7D1C9] bg-white hover:border-[#2B211E] text-xs font-semibold uppercase tracking-wider text-[#282321] cursor-pointer transition-colors"
                 >
                   Return to Bag
                 </button>
@@ -850,39 +850,39 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
         </div>
 
         <aside className="lg:col-span-5">
-          <div className="bg-white border border-[#E8E4DC] p-6 space-y-4 sticky top-24">
-            <h2 className="font-luxury-serif text-xl text-[#242424] flex items-center gap-2">
-              <ShoppingBag className="w-4 h-4 text-[#171717]" />
+          <div className="bg-white border border-[#D7D1C9] p-6 space-y-4 sticky top-24">
+            <h2 className="font-luxury-serif text-xl text-[#282321] flex items-center gap-2">
+              <ShoppingBag className="w-4 h-4 text-[#2B211E]" />
               <span>Order Summary ({cart.length})</span>
             </h2>
-            <div className="divide-y divide-[#E8E4DC] max-h-80 overflow-y-auto">
+            <div className="divide-y divide-[#D7D1C9] max-h-80 overflow-y-auto">
               {cart.map((entry, idx) => {
                 const serverItem = validatedSummary?.items?.find((v) => v.productId === entry.item.id);
                 const unitPrice = serverItem ? Number(serverItem.unitPrice) : Number(entry.item.price || 0);
                 return (
                   <div key={`${entry.item.id}-${idx}`} className="py-3 flex justify-between gap-3 text-sm">
                     <div>
-                      <p className="font-medium text-[#242424]">{entry.item.name}</p>
-                      <p className="text-xs text-[#777777]">Qty: {entry.quantity}</p>
-                      {entry.notes && <p className="text-[11px] text-[#777777]">{entry.notes}</p>}
+                      <p className="font-medium text-[#282321]">{entry.item.name}</p>
+                      <p className="text-xs text-[#706862]">Qty: {entry.quantity}</p>
+                      {entry.notes && <p className="text-[11px] text-[#706862]">{entry.notes}</p>}
                     </div>
-                    <div className="font-semibold text-[#242424] shrink-0">
+                    <div className="font-semibold text-[#282321] shrink-0">
                       ₹{(unitPrice * entry.quantity).toLocaleString('en-IN')}
                     </div>
                   </div>
                 );
               })}
             </div>
-            <div className="pt-3 border-t border-[#E8E4DC] space-y-2 text-sm">
-              <div className="flex justify-between text-[#777777]">
+            <div className="pt-3 border-t border-[#D7D1C9] space-y-2 text-sm">
+              <div className="flex justify-between text-[#706862]">
                 <span>Server-Validated Subtotal</span>
                 <span>{validating ? 'Checking...' : `₹${subtotal.toLocaleString('en-IN')}`}</span>
               </div>
-              <div className="flex justify-between text-[#777777]">
+              <div className="flex justify-between text-[#706862]">
                 <span>Shipping</span>
                 <span>Calculated at dispatch</span>
               </div>
-              <div className="flex justify-between font-bold text-base text-[#242424] pt-2 border-t border-[#E8E4DC]">
+              <div className="flex justify-between font-bold text-base text-[#282321] pt-2 border-t border-[#D7D1C9]">
                 <span>Estimated Payable</span>
                 <span>₹{totalPayable.toLocaleString('en-IN')}</span>
               </div>

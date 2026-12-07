@@ -108,16 +108,16 @@ export const QCDashboard: React.FC = () => {
       <ProductionJobsPanel department="QC" title="Quality Control (QC) — Active Production Jobs" />
       
       {/* Top Banner */}
-      <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-[8px] bg-[#0F172A] text-white flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-[8px] bg-[#2B211E] text-white flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div className="flex flex-col">
-            <span className="text-[11px] font-bold uppercase text-[#64748B] tracking-wider">
+            <span className="text-[11px] font-bold uppercase text-[#706862] tracking-wider">
               Giriraj Garments Workshop Operations
             </span>
-            <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] leading-tight">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#2B211E] leading-tight">
               Quality Control (QC), Fitting Audit &amp; Alterations
             </h1>
           </div>
@@ -132,17 +132,17 @@ export const QCDashboard: React.FC = () => {
 
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
-        <div className="bg-white p-5 rounded-[10px] border border-[#E2E8F0] shadow-2xs flex flex-col">
-          <span className="text-xs font-semibold uppercase text-[#64748B]">Total Pieces in Queue</span>
-          <span className="text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{totalCount}</span>
+        <div className="bg-white p-5 rounded-[10px] border border-[#D7D1C9] shadow-2xs flex flex-col">
+          <span className="text-xs font-semibold uppercase text-[#706862]">Total Pieces in Queue</span>
+          <span className="text-2xl font-bold text-[#2B211E] mt-1 tabular-nums">{totalCount}</span>
         </div>
 
-        <div className="bg-white p-5 rounded-[10px] border border-[#E2E8F0] shadow-2xs flex flex-col">
+        <div className="bg-white p-5 rounded-[10px] border border-[#D7D1C9] shadow-2xs flex flex-col">
           <span className="text-xs font-semibold uppercase text-amber-700">Pending Inspection</span>
           <span className="text-2xl font-bold text-amber-900 mt-1 tabular-nums">{pendingCount}</span>
         </div>
 
-        <div className="bg-white p-5 rounded-[10px] border border-[#E2E8F0] shadow-2xs flex flex-col">
+        <div className="bg-white p-5 rounded-[10px] border border-[#D7D1C9] shadow-2xs flex flex-col">
           <span className="text-xs font-semibold uppercase text-emerald-700">Passed (Ready for Pickup)</span>
           <span className="text-2xl font-bold text-emerald-900 mt-1 tabular-nums">{passedCount}</span>
         </div>
@@ -152,25 +152,25 @@ export const QCDashboard: React.FC = () => {
           <span className="text-2xl font-bold text-red-900 mt-1 tabular-nums">{reworkCount}</span>
         </div>
 
-        <div className="bg-white p-5 rounded-[10px] border border-[#E2E8F0] shadow-2xs flex flex-col col-span-2 sm:col-span-1">
-          <span className="text-xs font-semibold uppercase text-blue-700 flex items-center gap-1">
-            <Flame className="w-3.5 h-3.5 text-[#2563EB]" />
+        <div className="bg-white p-5 rounded-[10px] border border-[#D7D1C9] shadow-2xs flex flex-col col-span-2 sm:col-span-1">
+          <span className="text-xs font-semibold uppercase text-[#9E3F28] flex items-center gap-1">
+            <Flame className="w-3.5 h-3.5 text-[#B84F35]" />
             Express VIP Queue
           </span>
-          <span className="text-2xl font-bold text-[#0F172A] mt-1 tabular-nums">{expressCount}</span>
+          <span className="text-2xl font-bold text-[#2B211E] mt-1 tabular-nums">{expressCount}</span>
         </div>
       </div>
 
       {/* Search & Filter Bar */}
-      <div className="bg-white rounded-[10px] border border-[#E2E8F0] p-3.5 shadow-xs flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-3.5 shadow-xs flex flex-wrap items-center justify-between gap-3">
         <div className="relative flex-1 min-w-[240px]">
-          <Search className="w-4 h-4 text-[#475569] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#706862] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by Bill #, Customer, Phone, Tailor, or Garment..."
-            className="w-full !pl-10 pr-3 py-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-[14px] focus:outline-none focus:border-slate-400"
+            className="w-full !pl-10 pr-3 py-2 bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg text-[14px] focus:outline-none focus:border-slate-400"
           />
         </div>
 
@@ -178,7 +178,7 @@ export const QCDashboard: React.FC = () => {
           <button
             onClick={() => setFilterType('ALL')}
             className={`px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all ${
-              filterType === 'ALL' ? 'bg-[#0F172A] text-white' : 'bg-slate-100 text-[#475569] hover:bg-slate-200'
+              filterType === 'ALL' ? 'bg-[#2B211E] text-white' : 'bg-[#E6E3DD] text-[#706862] hover:bg-slate-200'
             }`}
           >
             All Pieces ({totalCount})
@@ -186,7 +186,7 @@ export const QCDashboard: React.FC = () => {
           <button
             onClick={() => setFilterType('PENDING')}
             className={`px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all ${
-              filterType === 'PENDING' ? 'bg-[#1E293B] text-white' : 'bg-[#F8FAFC] text-amber-800 hover:bg-amber-100'
+              filterType === 'PENDING' ? 'bg-[#3B2B25] text-white' : 'bg-[#F0EFEB] text-amber-800 hover:bg-amber-100'
             }`}
           >
             Pending ({pendingCount})
@@ -194,7 +194,7 @@ export const QCDashboard: React.FC = () => {
           <button
             onClick={() => setFilterType('EXPRESS')}
             className={`px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all ${
-              filterType === 'EXPRESS' ? 'bg-purple-600 text-white' : 'bg-[#F8FAFC] text-purple-800 hover:bg-purple-100'
+              filterType === 'EXPRESS' ? 'bg-purple-600 text-white' : 'bg-[#F0EFEB] text-purple-800 hover:bg-purple-100'
             }`}
           >
             Express VIP ({expressCount})
@@ -210,7 +210,7 @@ export const QCDashboard: React.FC = () => {
           <button
             onClick={() => setFilterType('PASSED')}
             className={`px-3 py-1.5 rounded-lg text-[13px] font-bold transition-all ${
-              filterType === 'PASSED' ? 'bg-[#1E293B] text-white' : 'bg-[#F8FAFC] text-emerald-800 hover:bg-emerald-100'
+              filterType === 'PASSED' ? 'bg-[#3B2B25] text-white' : 'bg-[#F0EFEB] text-emerald-800 hover:bg-emerald-100'
             }`}
           >
             Passed ({passedCount})
@@ -219,11 +219,11 @@ export const QCDashboard: React.FC = () => {
       </div>
 
       {/* QC Queue Workstation Table */}
-      <div className="bg-white rounded-[10px] border border-[#E2E8F0] shadow-xs overflow-hidden">
+      <div className="bg-white rounded-[10px] border border-[#D7D1C9] shadow-xs overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-[13px]">
             <thead>
-              <tr className="bg-[#0F172A] text-white text-[12px] uppercase tracking-wider">
+              <tr className="bg-[#2B211E] text-white text-[12px] uppercase tracking-wider">
                 <th className="py-2.5 px-1.5 font-bold">Priority</th>
                 <th className="py-2.5 px-1.5 font-bold">Bill &amp; Type</th>
                 <th className="py-2.5 px-1.5 font-bold">Customer</th>
@@ -237,7 +237,7 @@ export const QCDashboard: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {filteredItems.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-8 text-center text-[#475569] font-semibold">
+                  <td colSpan={8} className="py-8 text-center text-[#706862] font-semibold">
                     No garments found matching the selected filter.
                   </td>
                 </tr>
@@ -250,8 +250,8 @@ export const QCDashboard: React.FC = () => {
                   return (
                     <tr
                       key={`${order.id}-${index}`}
-                      className={`hover:bg-[#F8FAFC] transition-colors ${
-                        isExpress ? 'bg-[#F8FAFC]/20' : ''
+                      className={`hover:bg-[#F0EFEB] transition-colors ${
+                        isExpress ? 'bg-[#F0EFEB]/20' : ''
                       }`}
                     >
                       {/* Priority Badge */}
@@ -261,10 +261,10 @@ export const QCDashboard: React.FC = () => {
                             ? 'bg-purple-100 text-purple-900 border border-purple-300'
                             : isUrgent
                             ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                            : 'bg-slate-100 text-[#0F172A]'
+                            : 'bg-[#E6E3DD] text-[#2B211E]'
                         }`}>
                           {isExpress && <Flame className="w-3 h-3 text-purple-700 fill-purple-700" />}
-                          {isUrgent && <Clock className="w-3 h-3 text-[#1E293B]" />}
+                          {isUrgent && <Clock className="w-3 h-3 text-[#3B2B25]" />}
                           {order.billing.priority}
                         </span>
                       </td>
@@ -272,29 +272,29 @@ export const QCDashboard: React.FC = () => {
                       {/* Bill & Token */}
                       <td className="py-2.5 px-1.5 whitespace-nowrap">
                         <div className="flex items-center gap-1 flex-wrap">
-                          <span className="font-mono font-black text-[#0F172A]">{order.id}</span>
+                          <span className="font-mono font-black text-[#2B211E]">{order.id}</span>
                           <OrderTypeBadge type={order.cuttingOrderType} showUnclassified size="sm" />
                         </div>
-                        <span className="text-[11px] text-[#475569] font-medium block mt-0.5">{order.serialNumber}</span>
+                        <span className="text-[11px] text-[#706862] font-medium block mt-0.5">{order.serialNumber}</span>
                       </td>
 
                       {/* Customer */}
                       <td className="py-2.5 px-1.5 max-w-[125px]">
-                        <strong className="text-[#0F172A] block truncate">{order.customer.customerName}</strong>
-                        <span className="text-[11px] text-[#475569] whitespace-nowrap">+91 {order.customer.primaryPhone}</span>
+                        <strong className="text-[#2B211E] block truncate">{order.customer.customerName}</strong>
+                        <span className="text-[11px] text-[#706862] whitespace-nowrap">+91 {order.customer.primaryPhone}</span>
                       </td>
 
                       {/* Garment Piece */}
                       <td className="py-2.5 px-1.5 max-w-[155px]">
-                        <div className="font-bold text-[#0F172A] truncate">{spec.title}</div>
-                        <div className="text-[11px] text-[#475569] truncate">
+                        <div className="font-bold text-[#2B211E] truncate">{spec.title}</div>
+                        <div className="text-[11px] text-[#706862] truncate">
                           {spec.garmentType} • {spec.sleeveType}
                         </div>
                       </td>
 
                       {/* Tailor */}
                       <td className="py-2.5 px-1.5 max-w-[110px]">
-                        <span className="font-semibold text-[#0F172A] block truncate">
+                        <span className="font-semibold text-[#2B211E] block truncate">
                           {spec.stitchingDetails?.tailorName || 'Unassigned'}
                         </span>
                       </td>
@@ -308,7 +308,7 @@ export const QCDashboard: React.FC = () => {
                       <td className="py-2.5 px-1.5 text-center whitespace-nowrap">
                         {qc?.status === 'PASSED' ? (
                           <span className="inline-flex items-center gap-1 bg-emerald-100 text-emerald-900 px-2 py-1 rounded-[8px] text-[11px] font-black uppercase">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#1E293B]" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-[#3B2B25]" />
                             Passed
                           </span>
                         ) : qc?.status === 'REWORK_REQUIRED' ? (
@@ -318,7 +318,7 @@ export const QCDashboard: React.FC = () => {
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 bg-amber-100 text-amber-900 px-2 py-1 rounded-[8px] text-[11px] font-black uppercase">
-                            <Clock className="w-3.5 h-3.5 text-[#1E293B]" />
+                            <Clock className="w-3.5 h-3.5 text-[#3B2B25]" />
                             Pending
                           </span>
                         )}
@@ -330,7 +330,7 @@ export const QCDashboard: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleOpenInspection(order, index)}
-                            className="px-2.5 py-1.5 rounded-lg bg-[#1E293B] hover:bg-[#0F172A] text-white font-bold text-[12px] flex items-center gap-1 cursor-pointer transition-colors shadow-xs"
+                            className="px-2.5 py-1.5 rounded-lg bg-[#3B2B25] hover:bg-[#2B211E] text-white font-bold text-[12px] flex items-center gap-1 cursor-pointer transition-colors shadow-xs"
                           >
                             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
                             <span>Audit</span>
@@ -339,7 +339,7 @@ export const QCDashboard: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => handleOpenWorksheet(order)}
-                            className="p-1.5 text-[#475569] hover:text-[#0F172A] hover:bg-slate-100 rounded-lg cursor-pointer transition-colors"
+                            className="p-1.5 text-[#706862] hover:text-[#2B211E] hover:bg-[#E6E3DD] rounded-lg cursor-pointer transition-colors"
                             title="Print Technical Worksheets for this garment"
                           >
                             <Printer className="w-4 h-4" />
@@ -348,7 +348,7 @@ export const QCDashboard: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => openWhatsAppModal(order, 'QC_COMPLETED')}
-                            className="p-1.5 text-[#1E293B] hover:text-emerald-900 hover:bg-[#F8FAFC] rounded-lg cursor-pointer transition-colors"
+                            className="p-1.5 text-[#3B2B25] hover:text-emerald-900 hover:bg-[#F0EFEB] rounded-lg cursor-pointer transition-colors"
                             title="Send WhatsApp QC Notification"
                           >
                             <MessageSquare className="w-4 h-4" />
