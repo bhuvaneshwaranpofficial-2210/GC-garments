@@ -280,6 +280,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   });
 
   router.get('/auth/me', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
     res.json({ user: req.user });
   });
 

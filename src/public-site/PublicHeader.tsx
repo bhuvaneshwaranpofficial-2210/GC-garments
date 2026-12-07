@@ -519,7 +519,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search for styles..."
-                className="w-full min-h-[44px] pl-10 pr-4 py-2 text-xs bg-white border border-[#E5E0D5] rounded-[8px] focus:outline-none focus:border-[#C8B88A]"
+                className="w-full min-h-[44px] !pl-10 pr-4 py-2 text-xs bg-white border border-[#E5E0D5] rounded-[8px] focus:outline-none focus:border-[#C8B88A]"
               />
             </div>
           </form>

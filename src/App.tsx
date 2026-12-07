@@ -380,29 +380,42 @@ export function App() {
 
   useEffect(() => {
     let mounted = true;
-    api.getMe().then((u) => {
-      if (mounted) {
-        if (u && u.role !== 'CUSTOMER') setStaffUser(u);
+    if (isAdminMode && !isCommercePathname(currentPathname)) {
+      if (!staffUser) {
+        api.getMe().then((u) => {
+          if (mounted) {
+            if (u && u.role !== 'CUSTOMER') setStaffUser(u);
+            setAuthChecked(true);
+          }
+        });
+      } else {
         setAuthChecked(true);
       }
-    });
-    if (isCommercePathname(window.location.pathname)) {
-      fetch('/api/commerce/auth/me', { credentials: 'include' })
-        .then(async (r) => (r.ok ? r.json() : null))
-        .then((d) => {
-          if (mounted) {
-            if (d?.user?.scope === 'COMMERCE_ADMIN') setCommerceUser(d.user);
-            setCommerceAuthChecked(true);
-          }
-        })
-        .catch(() => {
-          if (mounted) setCommerceAuthChecked(true);
-        });
+    } else {
+      setAuthChecked(true);
+    }
+
+    if (isAdminMode && isCommercePathname(currentPathname)) {
+      if (!commerceUser) {
+        fetch('/api/commerce/auth/me', { credentials: 'include' })
+          .then(async (r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (mounted) {
+              if (d?.user?.scope === 'COMMERCE_ADMIN') setCommerceUser(d.user);
+              setCommerceAuthChecked(true);
+            }
+          })
+          .catch(() => {
+            if (mounted) setCommerceAuthChecked(true);
+          });
+      } else {
+        setCommerceAuthChecked(true);
+      }
     } else {
       setCommerceAuthChecked(true);
     }
     return () => { mounted = false; };
-  }, []);
+  }, [isAdminMode, currentPathname, staffUser, commerceUser]);
 
   // When an unauthenticated visitor opens a protected route directly,
   // redirect ERP routes to /staff/login and Commerce routes to /commerce/login independently.
