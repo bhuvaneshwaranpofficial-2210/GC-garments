@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Search, Upload, Check, Image as ImageIcon, ShieldAlert } from 'lucide-react';
+import { X, Search, Upload, Check, Image as ImageIcon, ShieldAlert, Trash2 } from 'lucide-react';
 import { getAuthHeaders } from '../../services/api';
 
 export interface MediaLibraryAsset {
@@ -53,6 +53,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
   const [category, setCategory] = useState(defaultCategory);
   const [selected, setSelected] = useState<MediaLibraryAsset | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const loadAssets = async (catFilter = category, qFilter = search) => {
     setLoading(true);
@@ -114,6 +115,40 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
       setNotice(err.message || 'Upload error');
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleDelete = async (asset: MediaLibraryAsset) => {
+    const label = asset.title || asset.originalFilename || asset.fileId;
+    if (!window.confirm(`Delete "${label}" permanently from the Central Media Library?`)) {
+      return;
+    }
+    setDeletingId(asset.fileId);
+    setNotice(null);
+    try {
+      const res = await fetch(`/api/admin/media/${encodeURIComponent(asset.fileId)}`, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: getAuthHeaders(),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const refDetail =
+          Array.isArray(data.references) && data.references.length > 0
+            ? ` (Referenced by: ${data.references.join(', ')})`
+            : '';
+        setNotice(`${data.error || 'Cannot delete media asset'}${refDetail}`);
+        return;
+      }
+      if (selected?.fileId === asset.fileId) {
+        setSelected(null);
+      }
+      setNotice(`Deleted "${label}" from Central Media Library.`);
+      await loadAssets(category, search);
+    } catch {
+      setNotice('Failed to delete media asset.');
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -188,10 +223,17 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                 {assets.map((asset) => {
                   const isSel = selected?.fileId === asset.fileId;
                   return (
-                    <button
+                    <div
                       key={asset.fileId}
-                      type="button"
+                      role="button"
+                      tabIndex={0}
                       onClick={() => setSelected(asset)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setSelected(asset);
+                        }
+                      }}
                       className={`group text-left bg-white border rounded-lg overflow-hidden transition-all cursor-pointer ${
                         isSel ? 'border-[#571B2A] ring-2 ring-[#571B2A]' : 'border-[#DED5CA] hover:border-[#B99A67]'
                       }`}
@@ -202,6 +244,21 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                           alt={asset.altText || asset.title || asset.originalFilename}
                           className="w-full h-full object-cover"
                         />
+                        {!asset.fileId.startsWith('STATIC-') && (
+                          <button
+                            type="button"
+                            disabled={deletingId === asset.fileId}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDelete(asset);
+                            }}
+                            title="Delete photo from Media Library"
+                            aria-label={`Delete ${asset.title || asset.originalFilename}`}
+                            className="absolute top-2 left-2 w-7 h-7 rounded-md bg-white/95 hover:bg-red-50 border border-red-200 text-red-600 flex items-center justify-center shadow-xs cursor-pointer disabled:opacity-50"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         {isSel && (
                           <span className="absolute top-2 right-2 w-6 h-6 rounded-full bg-[#571B2A] text-white flex items-center justify-center">
                             <Check className="w-3.5 h-3.5" />
@@ -216,7 +273,7 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                           {asset.category} · {(asset.fileSize / 1024).toFixed(0)} KB
                         </p>
                       </div>
-                    </button>
+                    </div>
                   );
                 })}
               </div>
@@ -258,6 +315,17 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
                 >
                   Select Image
                 </button>
+                {!selected.fileId.startsWith('STATIC-') && (
+                  <button
+                    type="button"
+                    disabled={deletingId === selected.fileId}
+                    onClick={() => handleDelete(selected)}
+                    className="w-full py-2.5 border border-red-200 bg-white hover:bg-red-50 text-red-600 text-xs font-bold uppercase tracking-wider rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>{deletingId === selected.fileId ? 'Deleting...' : 'Delete Photo'}</span>
+                  </button>
+                )}
               </>
             ) : (
               <div className="text-center py-12 text-xs text-[#625C57]">

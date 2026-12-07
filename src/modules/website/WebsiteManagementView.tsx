@@ -98,6 +98,7 @@ export const WebsiteManagementView: React.FC = () => {
   const [mediaSearch, setMediaSearch] = useState('');
   const [mediaCategoryFilter, setMediaCategoryFilter] = useState('ALL');
   const [mediaViewMode, setMediaViewMode] = useState<'grid' | 'list'>('grid');
+  const [deletingMediaId, setDeletingMediaId] = useState<string | null>(null);
 
   // New Category / Collection quick forms
   const [newCatName, setNewCatName] = useState('');
@@ -243,8 +244,12 @@ export const WebsiteManagementView: React.FC = () => {
     }
   };
 
-  const handleDeleteMedia = async (fileId: string) => {
+  const handleDeleteMedia = async (fileId: string, label?: string) => {
+    if (!window.confirm(`Delete "${label || fileId}" permanently from the Central Media Library?`)) {
+      return;
+    }
     setToast(null);
+    setDeletingMediaId(fileId);
     try {
       const res = await fetch(`/api/admin/media/${encodeURIComponent(fileId)}`, {
         method: 'DELETE',
@@ -253,12 +258,18 @@ export const WebsiteManagementView: React.FC = () => {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.error || 'Cannot delete media asset');
+        const refDetail =
+          Array.isArray(data.references) && data.references.length > 0
+            ? ` (Referenced by: ${data.references.join(', ')})`
+            : '';
+        throw new Error(`${data.error || 'Cannot delete media asset'}${refDetail}`);
       }
-      setToast({ type: 'ok', text: `Deleted ${fileId}.` });
+      setToast({ type: 'ok', text: `Deleted ${label || fileId}.` });
       await loadAll();
     } catch (err: any) {
       setToast({ type: 'err', text: err.message });
+    } finally {
+      setDeletingMediaId(null);
     }
   };
 
@@ -1158,11 +1169,13 @@ export const WebsiteManagementView: React.FC = () => {
                         {!m.fileId.startsWith('STATIC-') && (
                           <button
                             type="button"
-                            onClick={() => handleDeleteMedia(m.fileId)}
-                            className="p-1 border border-red-200 bg-white text-red-600 rounded text-[10px] cursor-pointer"
-                            title="Delete unused media"
+                            disabled={deletingMediaId === m.fileId}
+                            onClick={() => handleDeleteMedia(m.fileId, m.title || m.originalFilename)}
+                            className="inline-flex items-center gap-1 px-2 py-1 border border-red-200 bg-white hover:bg-red-50 text-red-600 rounded text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                            title="Delete photo from Media Library"
                           >
                             <Trash2 className="w-3 h-3" />
+                            <span>{deletingMediaId === m.fileId ? 'Deleting...' : 'Delete'}</span>
                           </button>
                         )}
                       </div>
