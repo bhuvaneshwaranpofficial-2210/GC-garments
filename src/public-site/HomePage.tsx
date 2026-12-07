@@ -13,8 +13,6 @@ import {
   ShieldCheck,
   Truck,
   Scissors,
-  Headphones,
-  Gem,
 } from 'lucide-react';
 
 interface HomeProduct {
@@ -424,42 +422,6 @@ export const HomePage: React.FC<HomePageProps> = ({
                     </div>
                   </button>
                 ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 3. FOUR-COLUMN ATELIER SERVICE & TRUST STRIP */}
-      <section className="bg-[#F0EFEB] pb-6">
-        <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bento-luxury border border-[#D7D1C9] rounded-[12px] grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 md:divide-x divide-[#D7D1C9]">
-            <div className="py-5 px-4 flex items-center justify-center gap-3.5">
-              <Gem className="w-7 h-7 stroke-[1.35] text-[#A88236] shrink-0" />
-              <div className="text-left leading-tight">
-                <p className="text-sm font-medium text-[#282321]">Premium Quality</p>
-                <p className="text-xs text-[#706862]">Always</p>
-              </div>
-            </div>
-            <div className="py-5 px-4 flex items-center justify-center gap-3.5">
-              <Scissors className="w-7 h-7 stroke-[1.35] text-[#A88236] shrink-0" />
-              <div className="text-left leading-tight">
-                <p className="text-sm font-medium text-[#282321]">Custom Tailoring</p>
-                <p className="text-xs text-[#706862]">Expertly Crafted</p>
-              </div>
-            </div>
-            <div className="py-5 px-4 flex items-center justify-center gap-3.5">
-              <Truck className="w-7 h-7 stroke-[1.35] text-[#A88236] shrink-0" />
-              <div className="text-left leading-tight">
-                <p className="text-sm font-medium text-[#282321]">Fast &amp; Reliable</p>
-                <p className="text-xs text-[#706862]">Delivery</p>
-              </div>
-            </div>
-            <div className="py-5 px-4 flex items-center justify-center gap-3.5">
-              <Headphones className="w-7 h-7 stroke-[1.35] text-[#A88236] shrink-0" />
-              <div className="text-left leading-tight">
-                <p className="text-sm font-medium text-[#282321]">Dedicated Support</p>
-                <p className="text-xs text-[#706862]">Always Here</p>
-              </div>
-            </div>
           </div>
         </div>
       </section>
