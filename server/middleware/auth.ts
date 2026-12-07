@@ -12,11 +12,14 @@ function getJwtSecret(): string {
 export interface AuthPayload {
   userId: string;
   username: string;
+  email?: string;
   fullName: string;
   role: UserRole;
   branchIds: string[];
   customerId?: string;
   tokenVersion: number;
+  allowedModules?: string[];
+  tabPermissions?: Record<string, any>;
 }
 
 export interface AuthenticatedRequest extends Request {
@@ -143,6 +146,10 @@ export function isDevAuthBypassEnabled(): boolean {
   );
 }
 
+function hasSufficientEntropy(secret: string): boolean {
+  return secret.length >= 32 && new Set(secret).size >= 12;
+}
+
 export function assertProductionAuthSafety(): void {
   if (process.env.NODE_ENV !== 'production') return;
   if (process.env.ALLOW_DEV_AUTH_BYPASS === 'true') {
@@ -155,19 +162,19 @@ export function assertProductionAuthSafety(): void {
   if (
     !jwtSecret ||
     jwtSecret === 'giriraj_dev_jwt_secret_change_in_production' ||
-    jwtSecret.length < 32
+    !hasSufficientEntropy(jwtSecret)
   ) {
     throw new Error(
-      'FATAL SECURITY ERROR: Strong non-default JWT_SECRET (min 32 chars) is required in production.'
+      'FATAL SECURITY ERROR: High-entropy non-default JWT_SECRET (min 32 chars, >=12 distinct chars) is required in production.'
     );
   }
   if (
     !commerceSecret ||
     commerceSecret === 'giriraj_commerce_jwt_secret_change_in_production' ||
-    commerceSecret.length < 32
+    !hasSufficientEntropy(commerceSecret)
   ) {
     throw new Error(
-      'FATAL SECURITY ERROR: Strong non-default COMMERCE_JWT_SECRET (min 32 chars) is required in production.'
+      'FATAL SECURITY ERROR: High-entropy non-default COMMERCE_JWT_SECRET (min 32 chars, >=12 distinct chars) is required in production.'
     );
   }
   if (jwtSecret === commerceSecret) {
@@ -209,17 +216,30 @@ export async function requireAuth(req: AuthenticatedRequest, res: Response, next
           const { getPrisma } = await import('../prisma');
           const dbUser = await getPrisma().staffUser.findUnique({
             where: { userId: payload.userId },
-            select: { isActive: true, tokenVersion: true },
+            select: { isActive: true, tokenVersion: true, roleCode: true, email: true },
           });
           if (dbUser) {
             if (!dbUser.isActive || Number(dbUser.tokenVersion) !== Number(payload.tokenVersion ?? 0)) {
               return res.status(401).json({ error: 'Session revoked or expired. Please sign in again.' });
             }
+            payload.role = (dbUser.roleCode || payload.role) as UserRole;
+            payload.email = dbUser.email || payload.email;
+            if (payload.role !== 'CUSTOMER') {
+              const { getWorkerEffectivePermissions } = await import('../services/workerAuthService');
+              const eff = await getWorkerEffectivePermissions(payload.userId, payload.role);
+              if (eff.accountStatus !== 'ACTIVE' || !eff.emailVerified) {
+                return res.status(401).json({ error: 'Account is not active. Please contact the administrator.' });
+              }
+              payload.tabPermissions = eff.tabPermissions;
+              payload.allowedModules = eff.allowedModules;
+            }
           } else if (process.env.NODE_ENV === 'production') {
             return res.status(401).json({ error: 'Account not found. Please sign in again.' });
           }
         } catch {
-          // Allow fallback only if DB lookup itself is unavailable in non-auth check
+          if (process.env.NODE_ENV === 'production') {
+            return res.status(503).json({ error: 'Authentication service temporarily unavailable' });
+          }
         }
       }
       req.user = payload;
@@ -267,9 +287,88 @@ export function requirePermission(perm: PermissionKey) {
     if (!req.user) {
       return res.status(401).json({ error: 'Authentication required' });
     }
+    if (req.user.role === 'SUPER_ADMIN') {
+      return next();
+    }
+    const tp = req.user.tabPermissions;
+    if (tp && typeof tp === 'object') {
+      if (perm === 'inventory') {
+        if (tp.INVENTORY?.view) return next();
+        return res.status(403).json({ error: `Forbidden: Missing '${perm}' permission` });
+      }
+      if (perm === 'financial') {
+        if (tp.ACCOUNTS?.view || tp.ORDERS?.view || tp.DISPATCH_DEPT?.view || tp.FRONT_DESK?.view) {
+          return next();
+        }
+        return res.status(403).json({ error: `Forbidden: Missing '${perm}' permission` });
+      }
+      if (perm === 'production') {
+        if (
+          tp.CUTTING_DEPT?.view ||
+          tp.STITCHING_DEPT?.view ||
+          tp.QC_DEPT?.view ||
+          tp.DISPATCH_DEPT?.view ||
+          tp.ORDERS?.view
+        ) {
+          return next();
+        }
+        return res.status(403).json({ error: `Forbidden: Missing '${perm}' permission` });
+      }
+      if (perm === 'admin') {
+        if (tp.SETTINGS?.view || tp.WORKER_MANAGEMENT?.view) return next();
+        return res.status(403).json({ error: `Forbidden: Missing '${perm}' permission` });
+      }
+      const actionMap: Record<string, string> = {
+        read: 'view',
+        create: 'create',
+        update: 'edit',
+        deleteArchive: 'delete',
+        approve: 'approve',
+        export: 'export',
+      };
+      const mapped = actionMap[perm];
+      if (mapped) {
+        if (Object.values(tp).some((row: any) => Boolean(row?.[mapped]))) {
+          return next();
+        }
+        return res.status(403).json({ error: `Forbidden: Missing '${perm}' permission` });
+      }
+    }
     const matrix = ROLE_PERMISSIONS[req.user.role];
-    if (!matrix || !matrix[perm]) {
-      return res.status(403).json({ error: `Forbidden: Missing '${perm}' permission` });
+    if (matrix && matrix[perm]) {
+      return next();
+    }
+    return res.status(403).json({ error: `Forbidden: Missing '${perm}' permission` });
+  };
+}
+
+export function requireSuperAdmin(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+  if (req.user.role !== 'SUPER_ADMIN') {
+    return res.status(403).json({ error: 'Forbidden: Super Admin access required' });
+  }
+  next();
+}
+
+export function requireTabPermission(
+  tabKey: string,
+  action: 'view' | 'create' | 'edit' | 'delete' | 'approve' | 'export' = 'view'
+) {
+  return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    if (!req.user) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+    if (req.user.role === 'SUPER_ADMIN') {
+      return next();
+    }
+    const tp = req.user.tabPermissions;
+    if (!tp || !tp[tabKey] || !tp[tabKey][action]) {
+      return res.status(403).json({
+        error: `Forbidden: Missing '${action}' permission for module ${tabKey}`,
+        code: 'TAB_PERMISSION_DENIED',
+      });
     }
     next();
   };
@@ -283,6 +382,20 @@ export function canAccessBranch(user: AuthPayload, branchId?: string): boolean {
 
 // Simple in-memory rate limiter for brute-force & spam protection
 const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
+const RATE_LIMIT_MAX_ENTRIES = 10000;
+
+function pruneRateLimitStore(now: number): void {
+  if (rateLimitStore.size > 2000) {
+    for (const [k, v] of rateLimitStore.entries()) {
+      if (now > v.resetAt) rateLimitStore.delete(k);
+    }
+  }
+  while (rateLimitStore.size >= RATE_LIMIT_MAX_ENTRIES) {
+    const oldestKey = rateLimitStore.keys().next().value;
+    if (!oldestKey) break;
+    rateLimitStore.delete(oldestKey);
+  }
+}
 
 export function createRateLimiter(maxAttempts: number, windowMs: number) {
   return (req: Request, res: Response, next: NextFunction) => {
@@ -291,6 +404,7 @@ export function createRateLimiter(maxAttempts: number, windowMs: number) {
     }
     const key = `${req.ip || 'unknown'}:${req.path}`;
     const now = Date.now();
+    pruneRateLimitStore(now);
     const record = rateLimitStore.get(key);
 
     if (!record || now > record.resetAt) {

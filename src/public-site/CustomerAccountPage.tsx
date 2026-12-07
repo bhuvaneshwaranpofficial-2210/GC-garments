@@ -2,9 +2,11 @@ import React, { useState } from 'react';
 import { CustomerRecord } from '../types/order';
 import { useOrder } from '../context/OrderContext';
 import { api } from '../services/api';
-import { User, LogOut, Save, BookOpen, AlertCircle, Lock, Eye, EyeOff, Mail, CheckCircle2 } from 'lucide-react';
+import { User, LogOut, Save, BookOpen, AlertCircle, Lock, Eye, EyeOff, Mail, CheckCircle2, ShieldCheck, Link2 } from 'lucide-react';
 import { CustomerSecuritySessionsPanel } from './CustomerSecuritySessionsPanel';
 import { CustomerWhatsAppConsentPanel } from './CustomerWhatsAppConsentPanel';
+import { SmsOtpPanel } from './SmsOtpPanel';
+import { GoogleSignInButton } from './GoogleSignInButton';
 
 interface CustomerAccountPageProps {
   initialSection?: string;
@@ -53,6 +55,8 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
   const [commerceOrders, setCommerceOrders] = useState<any[]>([]);
   const [retryingOrderNo, setRetryingOrderNo] = useState<string | null>(null);
   const [retryFeedback, setRetryFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [smsOtpTab, setSmsOtpTab] = useState<'EMAIL' | 'SMS_OTP'>('EMAIL');
+  const [smsOtpPurpose, setSmsOtpPurpose] = useState<'LOGIN' | 'REGISTER' | 'FORGOT_PASSWORD'>('LOGIN');
 
   const handleRetryPayment = async (ord: any) => {
     const orderNo = String(ord.orderNumber || ord.orderId || '');
@@ -141,6 +145,19 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
   const [addrMsg, setAddrMsg] = useState<string | null>(null);
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
   const [pwMsg, setPwMsg] = useState<string | null>(null);
+  const [initialPwForm, setInitialPwForm] = useState({ newPassword: '', confirmPassword: '' });
+  const [initialPwMsg, setInitialPwMsg] = useState<string | null>(null);
+  const [accountMethods, setAccountMethods] = useState<{
+    hasPassword: boolean;
+    googleLinked: boolean;
+    googleEmail: string | null;
+    hasVerifiedMobile: boolean;
+    primaryPhone: string;
+    email: string | null;
+  } | null>(null);
+  const [linkMsg, setLinkMsg] = useState<string | null>(null);
+  const [recoveryToken, setRecoveryToken] = useState<string | null>(null);
+  const [forgotStep, setForgotStep] = useState<'IDENTIFY' | 'VERIFY_OTP' | 'NEW_PASSWORD' | 'DONE'>('IDENTIFY');
 
   React.useEffect(() => {
     if (initialSection) setActiveSection(initialSection);
@@ -174,7 +191,20 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
     fetch('/api/customer/addresses', { credentials: 'include', cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (d && Array.isArray(d.addresses)) setCustomerAddresses(d.addresses);
+        if (d && Array.isArray(d.addresses)) {
+          setCustomerAddresses(d.addresses);
+          const def = d.addresses.find((a: any) => a.isDefault) || d.addresses[0];
+          if (def) {
+            setEditAddress((prev) => prev || def.addressLine1 || '');
+            setEditPinCode((prev) => prev || def.pinCode || '');
+          }
+        }
+      })
+      .catch(() => {});
+    fetch('/api/auth/account-methods', { credentials: 'include', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && d.ok && d.methods) setAccountMethods(d.methods);
       })
       .catch(() => {});
   }, [loggedInCustomer?.customerId]);
@@ -240,6 +270,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
   const [editName, setEditName] = useState(loggedInCustomer?.customerName || '');
   const [editPhone, setEditPhone] = useState(loggedInCustomer?.primaryPhone || '');
   const [editAddress, setEditAddress] = useState(loggedInCustomer?.fullAddress || '');
+  const [editPinCode, setEditPinCode] = useState(loggedInCustomer?.pinCode || '');
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
 
   const applyLoggedInCustomer = (cust: any) => {
@@ -263,6 +294,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
     setEditName(mapped.customerName);
     setEditPhone(mapped.primaryPhone);
     setEditAddress(mapped.fullAddress || '');
+    setEditPinCode(mapped.pinCode || '');
     onLogin(mapped);
   };
 
@@ -397,24 +429,58 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
     setOtpInput('');
     setPasswordInput('');
     setConfirmPasswordInput('');
+    setRecoveryToken(null);
+    setForgotStep('VERIFY_OTP');
     setMode('RESET');
+  };
+
+  const handleVerifyForgotOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (!otpInput.trim() || otpInput.trim().length !== 6) {
+      setError('Please enter the 6-digit verification OTP.');
+      return;
+    }
+    setLoading(true);
+    const res = await fetch('/api/auth/forgot-password/verify-otp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        channel: 'EMAIL',
+        email: emailInput.trim(),
+        otp: otpInput.trim(),
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setLoading(false);
+    if (!res.ok || !data.ok || !data.recoveryToken) {
+      setError(data.error || 'Invalid or expired OTP.');
+      return;
+    }
+    setRecoveryToken(data.recoveryToken);
+    setForgotStep('NEW_PASSWORD');
+    setInfoMsg('OTP verified. Set your new password below.');
   };
 
   const handleResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (!pwRules.minLen || !pwRules.twoDigits || !pwRules.lower || !pwRules.special || !pwRules.matches) {
-      setError('Please meet all password strength requirements.');
+      setError('Please meet all password strength requirements and confirm your password.');
+      return;
+    }
+    if (!recoveryToken) {
+      setError('Please verify your OTP first.');
       return;
     }
     setLoading(true);
-    const res = await fetch('/api/auth/reset-password', {
+    const res = await fetch('/api/auth/reset-password/complete', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        email: emailInput.trim(),
-        otp: otpInput.trim(),
+        recoveryToken,
         newPassword: passwordInput,
+        confirmPassword: confirmPasswordInput,
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -423,26 +489,74 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
       setError(data.error || 'Password reset failed.');
       return;
     }
+    setRecoveryToken(null);
+    setForgotStep('DONE');
     setInfoMsg('Password reset successfully. Please sign in with your new password.');
     setPasswordInput('');
+    setConfirmPasswordInput('');
     setMode('LOGIN');
+  };
+
+  const handleGoogleCredential = async (idToken: string) => {
+    setError(null);
+    setInfoMsg(null);
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ idToken, rememberMe, completeWithoutMobile: true }),
+      });
+      const data = await res.json().catch(() => ({}));
+      setLoading(false);
+      if (!res.ok || !data.ok) {
+        setError(data.error || 'Google Sign-In failed.');
+        return;
+      }
+      if (data.needsLinking) {
+        setInfoMsg(data.message || 'Please sign in with your existing method and link Google in Security.');
+        return;
+      }
+      if (data.customer) {
+        applyLoggedInCustomer(data.customer);
+      }
+    } catch {
+      setLoading(false);
+      setError('Network error during Google Sign-In.');
+    }
   };
 
   const handleUpdateProfile = async () => {
     if (!loggedInCustomer) return;
     setError(null);
     setSavedMsg(null);
-    const res = await updateCustomerRecord(loggedInCustomer.customerId, {
-      customerName: editName.trim(),
-      primaryPhone: editPhone.trim(),
-      fullAddress: editAddress.trim(),
-    });
-    if (!res.ok || !res.customer) {
-      setError(res.error || 'Could not update profile.');
+    const cleanPin = editPinCode.replace(/\D/g, '').slice(0, 6);
+    if (!/^\d{6}$/.test(cleanPin)) {
+      setError('PIN Code is required and must be a valid 6-digit number.');
       return;
     }
-    onLogin(res.customer);
-    setSavedMsg('Profile updated! Existing Customer ID preserved.');
+    try {
+      const res = await fetch('/api/customer/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          customerName: editName.trim(),
+          fullAddress: editAddress.trim(),
+          pinCode: cleanPin,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok || !data.customer) {
+        setError(data.error || 'Could not update profile.');
+        return;
+      }
+      applyLoggedInCustomer(data.customer);
+      setSavedMsg('Profile updated! Existing Customer ID preserved.');
+    } catch {
+      setError('Network error while saving profile.');
+    }
   };
 
   const handleSignOut = async () => {
@@ -456,28 +570,107 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
     return (
       <div className="max-w-md mx-auto px-4 py-8 sm:py-10">
         <div className="panel-luxury rounded-[14px] border border-[#D7D1C9] p-5 sm:p-6 shadow-sm space-y-4">
+          <div className="text-center space-y-1">
+            <h1 className="font-luxury-serif text-2xl font-bold text-[#282321]">
+              Welcome to Giriraj City Garments
+            </h1>
+            <p className="text-xs text-[#706862]">
+              Sign in or create your customer account to track orders, measurements &amp; tailoring.
+            </p>
+          </div>
           {(mode === 'LOGIN' || mode === 'REGISTER') && (
-            <div className="flex items-center gap-2 border-b border-[#D7D1C9] pb-3">
-              <button
-                type="button"
-                onClick={() => { setMode('LOGIN'); setError(null); setInfoMsg(null); }}
-                className={`flex-1 py-2 rounded-[8px] text-sm font-semibold cursor-pointer transition-colors ${
-                  mode === 'LOGIN' ? 'bg-[#2B211E] text-white' : 'text-[#706862] hover:text-[#282321]'
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => { setMode('REGISTER'); setError(null); setInfoMsg(null); }}
-                className={`flex-1 py-2 rounded-[8px] text-sm font-semibold cursor-pointer transition-colors ${
-                  mode === 'REGISTER' ? 'bg-[#2B211E] text-white' : 'text-[#706862] hover:text-[#282321]'
-                }`}
-              >
-                Create Account
-              </button>
+            <div className="space-y-3 border-b border-[#D7D1C9] pb-3">
+              <GoogleSignInButton
+                label="Continue with Google"
+                onCredential={handleGoogleCredential}
+                onError={(msg) => setError(msg)}
+              />
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setMode('LOGIN'); setSmsOtpPurpose('LOGIN'); setError(null); setInfoMsg(null); }}
+                  className={`flex-1 py-2 rounded-[8px] text-sm font-semibold cursor-pointer transition-colors ${
+                    mode === 'LOGIN' ? 'bg-[#2B211E] text-white' : 'text-[#706862] hover:text-[#282321]'
+                  }`}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMode('REGISTER'); setSmsOtpPurpose('REGISTER'); setError(null); setInfoMsg(null); }}
+                  className={`flex-1 py-2 rounded-[8px] text-sm font-semibold cursor-pointer transition-colors ${
+                    mode === 'REGISTER' ? 'bg-[#2B211E] text-white' : 'text-[#706862] hover:text-[#282321]'
+                  }`}
+                >
+                  Create Account
+                </button>
+              </div>
+              <div className="flex items-center justify-center gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setSmsOtpTab('EMAIL')}
+                  className={`px-3 py-1 rounded-md font-semibold cursor-pointer ${
+                    smsOtpTab === 'EMAIL' ? 'bg-[#F0EFEB] text-[#2B211E] border border-[#D7D1C9]' : 'text-[#706862]'
+                  }`}
+                >
+                  Email &amp; Password
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSmsOtpTab('SMS_OTP')}
+                  className={`px-3 py-1 rounded-md font-semibold cursor-pointer ${
+                    smsOtpTab === 'SMS_OTP' ? 'bg-[#B84F35] text-white' : 'text-[#706862]'
+                  }`}
+                >
+                  Mobile OTP (+91)
+                </button>
+              </div>
             </div>
           )}
+
+          {smsOtpTab === 'SMS_OTP' && (mode === 'LOGIN' || mode === 'REGISTER') ? (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <h2 className="font-luxury-serif text-xl text-[#282321]">
+                  {smsOtpPurpose === 'REGISTER'
+                    ? 'Register with SMS OTP'
+                    : smsOtpPurpose === 'FORGOT_PASSWORD'
+                    ? 'Reset Password with SMS OTP'
+                    : 'Sign In with SMS OTP'}
+                </h2>
+                {smsOtpPurpose !== 'FORGOT_PASSWORD' ? (
+                  <button
+                    type="button"
+                    onClick={() => setSmsOtpPurpose('FORGOT_PASSWORD')}
+                    className="text-xs font-semibold text-[#B84F35] hover:underline cursor-pointer"
+                  >
+                    Forgot Password?
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setSmsOtpPurpose('LOGIN')}
+                    className="text-xs font-semibold text-[#706862] hover:underline cursor-pointer"
+                  >
+                    Back to Sign In
+                  </button>
+                )}
+              </div>
+              <SmsOtpPanel
+                purpose={smsOtpPurpose}
+                onVerifiedLoginOrRegister={(data) => {
+                  if (data.customer) {
+                    onLogin(data.customer);
+                  }
+                }}
+                onVerifiedPasswordReset={(msg) => {
+                  setInfoMsg(msg);
+                  setSmsOtpPurpose('LOGIN');
+                }}
+              />
+            </div>
+          ) : (
+          <>
 
           {error && (
             <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#2B211E] text-red-800 text-xs font-medium flex items-center gap-2">
@@ -550,9 +743,10 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
             </form>
           )}
 
-          {mode === 'RESET' && (
-            <form onSubmit={handleResetPassword} className="space-y-4">
-              <h2 className="font-luxury-serif text-2xl text-[#282321]">Reset Password</h2>
+          {mode === 'RESET' && forgotStep === 'VERIFY_OTP' && (
+            <form onSubmit={handleVerifyForgotOtp} className="space-y-4">
+              <h2 className="font-luxury-serif text-2xl text-[#282321]">Verify Reset OTP</h2>
+              <p className="text-xs text-[#706862]">Enter the 6-digit verification OTP sent to <strong>{emailInput}</strong>.</p>
               <input
                 required
                 type="text"
@@ -560,16 +754,38 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                 value={otpInput}
                 onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))}
                 placeholder="6-digit OTP"
-                className="w-full px-4 py-2.5 rounded-[6px] border border-[#D7D1C9] text-sm"
+                className="w-full px-4 py-2.5 rounded-[6px] border border-[#D7D1C9] text-center text-lg font-bold tracking-[0.4em]"
               />
-              <input
-                required
-                type={showPassword ? 'text' : 'password'}
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                placeholder="New strong password"
-                className="w-full px-4 py-2.5 rounded-[6px] border border-[#D7D1C9] text-sm"
-              />
+              <button type="submit" disabled={loading} className="w-full py-3 rounded-[6px] bg-[#2B211E] text-white text-sm font-semibold cursor-pointer">
+                {loading ? 'Verifying...' : 'Verify OTP & Continue'}
+              </button>
+              <button type="button" onClick={() => setMode('FORGOT')} className="w-full text-xs text-[#706862] cursor-pointer">
+                Back
+              </button>
+            </form>
+          )}
+
+          {mode === 'RESET' && forgotStep !== 'VERIFY_OTP' && (
+            <form onSubmit={handleResetPassword} className="space-y-4">
+              <h2 className="font-luxury-serif text-2xl text-[#282321]">Set New Password</h2>
+              <div className="relative">
+                <input
+                  required
+                  type={showPassword ? 'text' : 'password'}
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  placeholder="New strong password (12+ chars recommended)"
+                  className="w-full px-4 pr-10 py-2.5 rounded-[6px] border border-[#D7D1C9] text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#706862] cursor-pointer"
+                  aria-label="Toggle password visibility"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
               <input
                 required
                 type={showPassword ? 'text' : 'password'}
@@ -579,7 +795,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                 className="w-full px-4 py-2.5 rounded-[6px] border border-[#D7D1C9] text-sm"
               />
               <button type="submit" disabled={loading} className="w-full py-3 rounded-[6px] bg-[#2B211E] text-white text-sm font-semibold cursor-pointer">
-                {loading ? 'Resetting...' : 'Update Password'}
+                {loading ? 'Resetting...' : 'Reset Password'}
               </button>
             </form>
           )}
@@ -724,6 +940,14 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
               </button>
             </form>
           )}
+          </>
+          )}
+          <div className="pt-2 border-t border-[#D7D1C9] text-center text-[11px] text-[#706862]">
+            By continuing, you agree to Giriraj City Garments{' '}
+            <a href="/terms" className="underline font-semibold text-[#2B211E]">Terms of Service</a>{' '}
+            and{' '}
+            <a href="/privacy" className="underline font-semibold text-[#2B211E]">Privacy Policy</a>.
+          </div>
         </div>
       </div>
     );
@@ -799,12 +1023,25 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                 className="w-full px-4 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm focus:outline-none focus:border-[#C69B45]"
               />
             </div>
-            <div className="sm:col-span-2">
+            <div>
               <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Delivery Address</label>
               <textarea
                 rows={2}
                 value={editAddress}
                 onChange={(e) => setEditAddress(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm focus:outline-none focus:border-[#C69B45]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase text-[#706862] mb-1">PIN Code *</label>
+              <input
+                required
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="6-digit PIN code"
+                value={editPinCode}
+                onChange={(e) => setEditPinCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 className="w-full px-4 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm focus:outline-none focus:border-[#C69B45]"
               />
             </div>
@@ -1020,11 +1257,118 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
         </div>
       )}
 
-      {/* Account Security — Change Password & Active Sessions */}
+      {/* Account Security — Connected Methods, Set/Change Password & Active Sessions */}
       {(activeSection === 'profile' || activeSection === 'security') && (
         <>
           <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 space-y-4">
-          <h2 className="font-luxury-serif text-xl font-bold text-[#282321]">Account Security · Change Password</h2>
+            <h2 className="font-luxury-serif text-xl font-bold text-[#282321] flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-[#2B211E]" />
+              <span>Connected Sign-In Methods</span>
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9]">
+                <p className="font-bold text-[#282321]">Mobile SMS OTP</p>
+                <p className="text-[#706862] mt-0.5">
+                  {accountMethods?.hasVerifiedMobile ? `Verified (+91 ${accountMethods.primaryPhone})` : 'Not linked yet'}
+                </p>
+              </div>
+              <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9]">
+                <p className="font-bold text-[#282321]">Password Sign-In</p>
+                <p className="text-[#706862] mt-0.5">
+                  {accountMethods?.hasPassword ? 'Password configured' : 'No password set (Google / OTP only)'}
+                </p>
+              </div>
+              <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9]">
+                <p className="font-bold text-[#282321] flex items-center gap-1">
+                  <Link2 className="w-3.5 h-3.5" /> Google Sign-In
+                </p>
+                <p className="text-[#706862] mt-0.5">
+                  {accountMethods?.googleLinked ? `Linked (${accountMethods.googleEmail || 'Google'})` : 'Not linked'}
+                </p>
+              </div>
+            </div>
+            {!accountMethods?.googleLinked && (
+              <div className="pt-2 space-y-2">
+                <p className="text-xs text-[#706862]">Link your Google account to sign in seamlessly while keeping your existing Customer ID.</p>
+                {linkMsg && <p className="text-xs font-semibold text-[#2B211E]">{linkMsg}</p>}
+                <GoogleSignInButton
+                  label="Link Google Account"
+                  onCredential={async (idToken) => {
+                    setLinkMsg(null);
+                    const res = await fetch('/api/auth/google/link', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      credentials: 'include',
+                      body: JSON.stringify({ idToken }),
+                    });
+                    const d = await res.json().catch(() => ({}));
+                    if (res.ok && d.ok) {
+                      setLinkMsg(d.message || 'Google account linked.');
+                      setAccountMethods((prev) => (prev ? { ...prev, googleLinked: true, googleEmail: d.email || null } : prev));
+                    } else {
+                      setLinkMsg(d.error || 'Could not link Google account.');
+                    }
+                  }}
+                />
+              </div>
+            )}
+          </div>
+
+          {accountMethods && !accountMethods.hasPassword ? (
+            <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 space-y-4">
+              <h2 className="font-luxury-serif text-xl font-bold text-[#282321]">Account Security · Set Password</h2>
+              <p className="text-xs text-[#706862]">Set an account password so you can also sign in with your email and password.</p>
+              {initialPwMsg && <p className="text-xs font-semibold text-[#2B211E]">{initialPwMsg}</p>}
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setInitialPwMsg(null);
+                  const res = await fetch('/api/auth/set-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify(initialPwForm),
+                  });
+                  const data = await res.json().catch(() => ({}));
+                  if (res.ok && data.ok) {
+                    setInitialPwForm({ newPassword: '', confirmPassword: '' });
+                    setInitialPwMsg(data.message || 'Password set successfully.');
+                    setAccountMethods((prev) => (prev ? { ...prev, hasPassword: true } : prev));
+                  } else {
+                    setInitialPwMsg(data.error || 'Could not set password.');
+                  }
+                }}
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+              >
+                <input
+                  required
+                  type="password"
+                  placeholder="New Strong Password"
+                  value={initialPwForm.newPassword}
+                  onChange={(e) => setInitialPwForm((p) => ({ ...p, newPassword: e.target.value }))}
+                  className="px-3.5 py-2 rounded-[6px] border border-[#D7D1C9] text-sm"
+                />
+                <input
+                  required
+                  type="password"
+                  placeholder="Confirm New Password"
+                  value={initialPwForm.confirmPassword}
+                  onChange={(e) => setInitialPwForm((p) => ({ ...p, confirmPassword: e.target.value }))}
+                  className="px-3.5 py-2 rounded-[6px] border border-[#D7D1C9] text-sm"
+                />
+                <div className="sm:col-span-2">
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-[6px] bg-[#282321] hover:bg-[#2B211E] text-white text-xs font-semibold cursor-pointer"
+                  >
+                    Set Account Password
+                  </button>
+                </div>
+              </form>
+            </div>
+          ) : (
+            <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 space-y-4">
+              <h2 className="font-luxury-serif text-xl font-bold text-[#282321]">Account Security · Change Password</h2>
           {pwMsg && <p className="text-xs font-semibold text-[#2B211E]">{pwMsg}</p>}
           <form
             onSubmit={async (e) => {
@@ -1079,6 +1423,24 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
               </button>
             </div>
           </form>
+        </div>
+          )}
+        <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 space-y-4">
+          <h2 className="font-luxury-serif text-xl font-bold text-[#282321]">
+            Change Mobile Number
+          </h2>
+          <p className="text-xs text-[#706862]">
+            Current verified mobile: <strong>+91 {loggedInCustomer.primaryPhone}</strong>. Enter a new 10-digit mobile number and verify via SMS OTP.
+          </p>
+          <SmsOtpPanel
+            purpose="CHANGE_MOBILE"
+            onVerifiedMobileChange={(data) => {
+              if (data.customer) {
+                onLogin(data.customer);
+              }
+              setSavedMsg(data.message || 'Mobile number updated via SMS OTP.');
+            }}
+          />
         </div>
         <CustomerWhatsAppConsentPanel />
         <CustomerSecuritySessionsPanel onSignedOutAll={onLogout} />

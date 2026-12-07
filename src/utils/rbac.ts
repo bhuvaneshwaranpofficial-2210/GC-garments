@@ -4,19 +4,19 @@ export const ROLE_ALLOWED_MODULES: Record<string, AppModule[]> = {
   SUPER_ADMIN: [
     'OVERVIEW', 'CUSTOMERS', 'ORDERS', 'ONLINE_ORDERS', 'INCOMING_COMMERCE', 'FRONT_DESK',
     'CUTTING_DEPT', 'STITCHING_DEPT', 'QC_DEPT', 'DISPATCH_DEPT',
-    'INVENTORY', 'TAILORS', 'BRANCHES', 'ECOMMERCE', 'WEBSITE_MANAGEMENT', 'ACCOUNTS', 'WHATSAPP_INBOX', 'REPORTS', 'ACTIVITY_LOGS', 'SETTINGS',
+    'INVENTORY', 'TAILORS', 'ECOMMERCE', 'WEBSITE_MANAGEMENT', 'ACCOUNTS', 'CUSTOMER_COMMUNICATION', 'REPORTS', 'WORKER_MANAGEMENT', 'SETTINGS',
   ],
   OWNER: [
     'OVERVIEW', 'CUSTOMERS', 'ORDERS', 'ONLINE_ORDERS', 'INCOMING_COMMERCE', 'FRONT_DESK',
     'CUTTING_DEPT', 'STITCHING_DEPT', 'QC_DEPT', 'DISPATCH_DEPT',
-    'INVENTORY', 'TAILORS', 'BRANCHES', 'ECOMMERCE', 'WEBSITE_MANAGEMENT', 'ACCOUNTS', 'WHATSAPP_INBOX', 'REPORTS', 'ACTIVITY_LOGS', 'SETTINGS',
+    'INVENTORY', 'TAILORS', 'ECOMMERCE', 'WEBSITE_MANAGEMENT', 'ACCOUNTS', 'CUSTOMER_COMMUNICATION', 'REPORTS', 'SETTINGS',
   ],
   BRANCH_MANAGER: [
     'OVERVIEW', 'CUSTOMERS', 'ORDERS', 'ONLINE_ORDERS', 'INCOMING_COMMERCE', 'FRONT_DESK',
     'CUTTING_DEPT', 'STITCHING_DEPT', 'QC_DEPT', 'DISPATCH_DEPT',
-    'INVENTORY', 'TAILORS', 'ECOMMERCE', 'ACCOUNTS', 'WHATSAPP_INBOX', 'REPORTS', 'ACTIVITY_LOGS',
+    'INVENTORY', 'TAILORS', 'ECOMMERCE', 'ACCOUNTS', 'CUSTOMER_COMMUNICATION', 'REPORTS',
   ],
-  FRONT_DESK: ['CUSTOMERS', 'FRONT_DESK', 'ORDERS', 'WHATSAPP_INBOX'],
+  FRONT_DESK: ['CUSTOMERS', 'FRONT_DESK', 'ORDERS', 'CUSTOMER_COMMUNICATION'],
   CUTTING: ['CUTTING_DEPT', 'INCOMING_COMMERCE', 'OVERVIEW', 'ORDERS'],
   STITCHING: ['STITCHING_DEPT', 'INCOMING_COMMERCE'],
   QC: ['QC_DEPT', 'INCOMING_COMMERCE'],
@@ -38,8 +38,16 @@ export function getDefaultModuleForRole(role?: string): AppModule {
   }
 }
 
-export function isModuleAllowedForRole(role: string | undefined, mod: AppModule): boolean {
+export function isModuleAllowedForRole(
+  role: string | undefined,
+  mod: AppModule,
+  tabPermissions?: Record<string, any>
+): boolean {
   if (!role) return false;
+  if (role === 'SUPER_ADMIN') return true;
+  if (tabPermissions && typeof tabPermissions === 'object') {
+    return Boolean(tabPermissions[mod]?.view);
+  }
   const list = ROLE_ALLOWED_MODULES[role];
   if (!list) return false;
   return list.includes(mod);

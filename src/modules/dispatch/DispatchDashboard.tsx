@@ -84,11 +84,9 @@ export const DispatchDashboard: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 flex flex-col gap-6">
-      <ProductionJobsPanel department="DISPATCH" title="Dispatch & Delivery — Ready Production Jobs" />
-      
+    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 flex flex-col gap-5">
       {/* Top Banner */}
-      <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-4 sm:p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-[8px] bg-[#2B211E] text-white flex items-center justify-center shrink-0">
             <Package className="w-5 h-5" />
@@ -102,13 +100,9 @@ export const DispatchDashboard: React.FC = () => {
             </h1>
           </div>
         </div>
-
-        <div className="flex items-center gap-2">
-          <span className="text-xs bg-[#F0EFEB] text-[#2B211E] font-semibold px-3 py-1.5 rounded-[8px] border border-[#D7D1C9] tabular-nums">
-            Total Outstanding Balance: ₹{totalBalanceDue.toLocaleString('en-IN')}
-          </span>
-        </div>
       </div>
+
+      <ProductionJobsPanel department="DISPATCH" title="Dispatch & Delivery — Ready Production Jobs" />
 
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -196,7 +190,7 @@ export const DispatchDashboard: React.FC = () => {
                 <th className="py-2.5 px-2 font-bold">Customer</th>
                 <th className="py-2.5 px-2 font-bold">Garments</th>
                 <th className="py-2.5 px-2 font-bold">Due Date</th>
-                <th className="py-2.5 px-2 font-bold">Balance</th>
+                <th className="py-2.5 px-2 font-bold text-right">Balance</th>
                 <th className="py-2.5 px-2 font-bold text-center">Status</th>
                 <th className="py-2.5 px-2 font-bold text-right">Action</th>
               </tr>
@@ -240,10 +234,9 @@ export const DispatchDashboard: React.FC = () => {
                       {/* Bill & Token */}
                       <td className="py-2.5 px-2 whitespace-nowrap">
                         <div className="flex items-center gap-1 flex-wrap">
-                          <span className="font-mono font-black text-[#2B211E]">{ord.id}</span>
+                          <span className="font-mono font-black text-[#2B211E]">#{ord.id}</span>
                           <OrderTypeBadge type={ord.cuttingOrderType} showUnclassified size="sm" />
                         </div>
-                        <span className="text-[11px] text-[#706862] font-medium block mt-0.5">{ord.serialNumber}</span>
                       </td>
 
                       {/* Customer */}
@@ -266,13 +259,13 @@ export const DispatchDashboard: React.FC = () => {
                       </td>
 
                       {/* Balance */}
-                      <td className="py-2.5 px-2 whitespace-nowrap">
+                      <td className="py-2.5 px-2 text-right tabular-nums whitespace-nowrap">
                         {balance === 0 ? (
-                          <span className="text-[#3B2B25] font-bold flex items-center gap-1 text-[12px]">
+                          <span className="text-[#3B2B25] font-bold inline-flex items-center justify-end gap-1 text-[12px]">
                             <CheckCheck className="w-4 h-4" /> Paid
                           </span>
                         ) : (
-                          <div className="flex flex-col">
+                          <div className="flex flex-col items-end">
                             <span className="text-red-700 font-extrabold text-[13px]">
                               ₹{balance.toLocaleString('en-IN')}
                             </span>

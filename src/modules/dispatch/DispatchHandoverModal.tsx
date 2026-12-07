@@ -64,6 +64,10 @@ export const DispatchHandoverModal: React.FC<DispatchHandoverModalProps> = ({
       alert(`Collected balance (₹${collected}) cannot exceed remaining balance (₹${maxCollectible}).`);
       return;
     }
+    if (maxCollectible > 0 && collected < maxCollectible && !dispatchNotes.toLowerCase().includes('credit')) {
+      alert('Payment Due at Dispatch: Please collect the full outstanding balance or record an authorized credit exception in the 15-Stage Billing & Add-ons panel before dispatch.');
+      return;
+    }
     setIsSubmitting(true);
     const record: DispatchRecord = {
       dispatchedAt: new Date().toISOString(),

@@ -354,14 +354,22 @@ async function resolveActorForDomain(
       include: { branchAccess: true },
     });
     if (!u || !u.isActive) return { valid: false };
+    const { getWorkerEffectivePermissions } = await import('./workerAuthService');
+    const eff = await getWorkerEffectivePermissions(u.userId, u.roleCode);
+    if (eff.accountStatus !== 'ACTIVE' || !eff.emailVerified) {
+      return { valid: false };
+    }
     const authUser: AuthPayload = {
       userId: u.userId,
       username: u.username,
+      email: u.email,
       fullName: u.fullName,
       role: u.roleCode as UserRole,
       branchIds: u.branchAccess.map((b) => b.branchId),
       customerId: u.customerId || undefined,
       tokenVersion: u.tokenVersion,
+      allowedModules: eff.allowedModules,
+      tabPermissions: eff.tabPermissions,
     };
     return { valid: true, accessToken: signAuthToken(authUser), authUser, roleName: u.roleCode };
   }

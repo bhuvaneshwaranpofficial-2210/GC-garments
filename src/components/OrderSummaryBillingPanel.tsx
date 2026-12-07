@@ -238,9 +238,14 @@ export const OrderSummaryBillingPanel: React.FC = () => {
         <div className="flex items-center gap-2.5">
           <Receipt className="w-5 h-5 text-[#3B2B25]" />
           <div>
-            <h2 className="text-lg font-bold text-[#2B211E]">Order Summary &amp; Billing Confirmation</h2>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-lg font-bold text-[#2B211E] uppercase tracking-wide">PROVISIONAL ORDER ESTIMATE</h2>
+              <span className="px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-bold uppercase">
+                Not a Final Tax Invoice
+              </span>
+            </div>
             <p className="text-xs text-[#706862]">
-              Configure itemized rates, additional charges, discounts, advance payments, and confirm order.
+              This is a preliminary estimate based on the requirements and specifications recorded at the time of order placement. The final invoice will be prepared after production is completed and will reflect any approved additional work, alterations, or changes requested during production.
             </p>
           </div>
         </div>
@@ -249,7 +254,7 @@ export const OrderSummaryBillingPanel: React.FC = () => {
             R.NO: {customerId || 'N/A'}
           </span>
           <span className="px-2.5 py-1 bg-[#3B2B25] text-[#FFFFFF] rounded font-bold">
-            Bill #{order.id}
+            Estimate #{order.id}
           </span>
         </div>
       </div>
@@ -293,15 +298,15 @@ export const OrderSummaryBillingPanel: React.FC = () => {
 
         <div className="bg-[#F0EFEB] rounded-lg p-3.5 border border-[#D7D1C9] space-y-1.5 text-xs">
           <div className="flex justify-between text-[#706862]">
-            <span>Grand Total:</span>
+            <span>Estimated Total:</span>
             <strong className="text-[#2B211E]">₹{grandTotal.toFixed(2)}</strong>
           </div>
           <div className="flex justify-between text-[#706862]">
-            <span>Verified Payments:</span>
+            <span>Advance / Verified Payments:</span>
             <strong className="text-[#3B2B25]">₹{verifiedPaid.toFixed(2)}</strong>
           </div>
           <div className="flex justify-between text-sm font-bold text-[#2B211E] pt-1.5 border-t border-[#D7D1C9]">
-            <span>Outstanding Balance:</span>
+            <span>Estimated Balance:</span>
             <span className="text-[#3B2B25]">₹{outstandingBalance.toFixed(2)}</span>
           </div>
         </div>

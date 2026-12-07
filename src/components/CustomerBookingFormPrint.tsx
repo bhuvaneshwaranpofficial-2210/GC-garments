@@ -35,6 +35,7 @@ export function buildBookingFormHTML(
   options?: { hideBottomFold?: boolean; includeReferenceImages?: boolean; mode?: 'BLOUSE' | 'KURTHI' }
 ): string {
   const c = order?.customer;
+  const isBlankForm = !order;
   const isKurthi = options?.mode === 'KURTHI' || options?.hideBottomFold === false;
   const primaryAccent = isKurthi ? '#1D4ED8' : '#dc2626';
   const borderMain = isKurthi ? '#1D4ED8' : '#000';
@@ -732,7 +733,7 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
           <div class="other-instructions-full">
             <div class="other-instructions-title">OTHER INSTRUCTIONS :</div>
             ${
-              isKurthi
+              isKurthi || isBlankForm
                 ? `<div class="other-instructions-blank" style="flex:1;background:#fff;"></div>`
                 : `<div class="other-instructions-blank" style="padding: 2mm 3mm; display: grid; grid-template-columns: auto 1fr; gap: 3mm; align-items: start;">
               <!-- LEFT SIDE: All 10 Converted Measurements -->

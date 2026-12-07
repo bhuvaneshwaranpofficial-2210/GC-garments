@@ -11,18 +11,21 @@ import {
 interface SinglePageCustomerReceiptProps {
   order: Order;
   businessMeta?: InvoiceBusinessMeta;
+  finalInvoice?: any;
   onPrint?: () => void;
 }
 
 export const SinglePageCustomerReceipt: React.FC<SinglePageCustomerReceiptProps> = ({
   order,
   businessMeta,
+  finalInvoice,
   onPrint,
 }) => {
   const vm = prepareInvoiceViewModel(order, businessMeta);
+  const isFinal = Boolean(finalInvoice?.locked);
   const s = vm.summary;
-  const totalPayableWithPrev = s.grandTotal + vm.previousBalance;
-  const totalBalanceDue = s.remainingBalance + vm.previousBalance;
+  const totalPayableWithPrev = (isFinal ? Number(finalInvoice.finalInvoiceAmount || 0) : s.grandTotal) + vm.previousBalance;
+  const totalBalanceDue = (isFinal ? Number(finalInvoice.outstandingBalance || 0) : s.remainingBalance) + vm.previousBalance;
   const isPaidFull = totalBalanceDue <= 0 && totalPayableWithPrev > 0;
 
   return (
@@ -32,19 +35,21 @@ export const SinglePageCustomerReceipt: React.FC<SinglePageCustomerReceiptProps>
         <div className="flex items-center gap-2">
           <span className="w-2.5 h-2.5 rounded-full bg-[#571B2A]" />
           <span className="text-xs sm:text-sm font-bold text-[#0F172A]">
-            Official A4 Customer Invoice Preview (#{vm.invoiceNumber})
+            {isFinal
+              ? `Official A4 Final Invoice (#${finalInvoice.finalInvoiceNumber})`
+              : `Provisional Order Estimate Preview (#${vm.invoiceNumber}) — NOT A FINAL TAX INVOICE`}
           </span>
         </div>
         <button
           type="button"
           onClick={() => {
             if (onPrint) onPrint();
-            else printCustomerReceipt(order, businessMeta);
+            else printCustomerReceipt(order, businessMeta, isFinal ? { documentMode: 'FINAL', finalInvoice } : { documentMode: 'PROVISIONAL' });
           }}
           className="px-4 py-2 bg-[#571B2A] hover:bg-[#3E111E] text-white text-xs sm:text-sm font-bold rounded-[8px] shadow-xs inline-flex items-center gap-1.5 cursor-pointer"
         >
           <Printer className="w-4 h-4" />
-          <span>Print Invoice</span>
+          <span>{isFinal ? 'Print Final Invoice' : 'Print Provisional Estimate'}</span>
         </button>
       </div>
 
@@ -83,18 +88,31 @@ export const SinglePageCustomerReceipt: React.FC<SinglePageCustomerReceiptProps>
           </div>
 
           <div className="sm:text-right shrink-0">
-            <h2 className="text-2xl font-bold tracking-[0.12em] text-[#3E111E] leading-none">
-              INVOICE
+            <h2 className="text-xl font-bold tracking-[0.08em] text-[#3E111E] leading-none uppercase">
+              {isFinal ? 'FINAL INVOICE' : 'PROVISIONAL ORDER ESTIMATE'}
             </h2>
+            {!isFinal && (
+              <div className="mt-1 inline-block px-2 py-0.5 rounded bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-bold uppercase">
+                NOT A FINAL TAX INVOICE
+              </div>
+            )}
             <div className="mt-2 space-y-0.5 text-xs tabular-nums">
-              <div><strong className="text-[#571B2A]">Invoice No:</strong> #{vm.invoiceNumber}</div>
-              <div><strong className="text-[#571B2A]">Invoice Date:</strong> {vm.invoiceDateTimeLabel}</div>
+              <div><strong className="text-[#571B2A]">{isFinal ? 'Final Invoice No:' : 'Estimate No:'}</strong> #{isFinal ? finalInvoice.finalInvoiceNumber : vm.invoiceNumber}</div>
+              <div><strong className="text-[#571B2A]">Date:</strong> {vm.invoiceDateTimeLabel}</div>
+              {isFinal && finalInvoice?.finalizedBy && (
+                <div><strong className="text-[#571B2A]">Billed By:</strong> {finalInvoice.finalizedBy}</div>
+              )}
               {vm.tokenNumber && (
                 <div><strong className="text-[#571B2A]">Token No:</strong> {vm.tokenNumber}</div>
               )}
             </div>
           </div>
         </div>
+        {!isFinal && (
+          <div className="bg-amber-50 border border-amber-200 rounded-[6px] px-3.5 py-2 text-[11px] text-amber-950">
+            This is a preliminary estimate based on the requirements and specifications recorded at the time of order placement. The final invoice will be prepared after production is completed and will reflect any approved additional work, alterations, or changes requested during production.
+          </div>
+        )}
 
         {/* B. Customer & Order Information */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 bg-[#F8F5EF] border border-[#E4DEC9] rounded-[8px] p-4">

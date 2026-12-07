@@ -52,3 +52,13 @@ scripts/migration/backups/*.enc
 *.zip
 .env
 
+# Local AI Editor & k6 Agent Scaffolds
+.claude/
+.clinerules/
+.codex/
+.cursor/
+.opencode/
+.github/copilot/
+.mcp.json
+opencode.json
+

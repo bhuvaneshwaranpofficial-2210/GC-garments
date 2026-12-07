@@ -203,7 +203,7 @@ export const InventoryView: React.FC = () => {
                 <th className="p-3.5">Item ID</th>
                 <th className="p-3.5">Material Name</th>
                 <th className="p-3.5">Category</th>
-                <th className="p-3.5">Available</th>
+                <th className="p-3.5 text-right">Available</th>
                 <th className="p-3.5">Status</th>
                 <th className="p-3.5 text-right">Stock Movement</th>
               </tr>
@@ -217,7 +217,7 @@ export const InventoryView: React.FC = () => {
                     <td className="p-3.5 font-bold text-[#2B211E]">{item.itemId}</td>
                     <td className="p-3.5 font-semibold text-[#2B211E]">{item.name}</td>
                     <td className="p-3.5 text-[#706862]">{item.category}</td>
-                    <td className="p-3.5 font-bold">
+                    <td className="p-3.5 text-right tabular-nums font-bold">
                       {item.quantity} {item.unit}
                     </td>
                     <td className="p-3.5">

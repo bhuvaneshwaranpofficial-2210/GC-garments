@@ -1,8 +1,21 @@
 import { Router, Response } from 'express';
 import bcrypt from 'bcryptjs';
-import { prisma } from '../../prisma';
+import { prisma, getPrisma } from '../../prisma';
 import { AuthenticatedRequest, requireAuth } from '../../middleware/auth';
-import { validateStrongPassword } from '../../services/emailOtpService';
+import { validateCustomerPassword } from '../../services/passwordRecoveryService';
+import {
+  GoogleAuthError,
+  ensureCustomerAuthExtTables,
+  verifyGoogleIdToken,
+  verifyGooglePendingToken,
+} from '../../services/googleAuthService';
+import {
+  SmsOtpError,
+  extractLocal10,
+  normalizeIndianMobile91,
+  sendSmsOtp,
+  verifySmsOtp,
+} from '../../services/msg91SmsOtpService';
 import {
   noCache,
   issueCustomerPersistentCookie,
@@ -19,14 +32,20 @@ export function registerCustomerAccountRoutes(router: Router, isDbConnected: () 
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const cid = req.user?.customerId;
     if (!cid) return res.status(403).json({ error: 'Customer session required' });
-    const customer = await prisma.commerceCustomer.findUnique({
+    const db = getPrisma();
+    const customer = await db.commerceCustomer.findUnique({
       where: { customerId: cid },
       include: { addresses: { orderBy: [{ isDefault: 'desc' }, { id: 'desc' }] } },
     });
     if (!customer) return res.status(404).json({ error: 'Customer not found' });
+    const defaultAddr = customer.addresses[0];
     return res.json({
       ok: true,
-      customer: sanitizeCustomer(customer),
+      customer: {
+        ...sanitizeCustomer(customer),
+        fullAddress: defaultAddr?.addressLine1 || '',
+        pinCode: defaultAddr?.pinCode || '',
+      },
       addresses: customer.addresses.map(serializeAddress),
     });
   });
@@ -37,11 +56,57 @@ export function registerCustomerAccountRoutes(router: Router, isDbConnected: () 
     if (!cid) return res.status(403).json({ error: 'Customer session required' });
     const customerName = String(req.body?.customerName || '').trim();
     if (!customerName) return res.status(400).json({ error: 'Customer name is required.' });
-    const updated = await prisma.commerceCustomer.update({
+
+    const hasAddressField = req.body?.fullAddress !== undefined || req.body?.pinCode !== undefined;
+    const fullAddress = String(req.body?.fullAddress || '').trim().slice(0, 255);
+    const pinCode = String(req.body?.pinCode || '').replace(/\D/g, '').slice(0, 6);
+    if (req.body?.pinCode !== undefined && !/^\d{6}$/.test(pinCode)) {
+      return res.status(400).json({ error: 'PIN Code must be a valid 6-digit number.' });
+    }
+
+    const db = getPrisma();
+    const updated = await db.commerceCustomer.update({
       where: { customerId: cid },
       data: { customerName },
     });
-    return res.json({ ok: true, customer: sanitizeCustomer(updated) });
+
+    if (hasAddressField) {
+      const existingDefault = await db.commerceCustomerAddress.findFirst({
+        where: { customerId: cid },
+        orderBy: [{ isDefault: 'desc' }, { id: 'desc' }],
+      });
+      if (existingDefault) {
+        await db.commerceCustomerAddress.update({
+          where: { id: existingDefault.id },
+          data: {
+            recipient: customerName.slice(0, 160),
+            ...(req.body?.fullAddress !== undefined && { addressLine1: fullAddress }),
+            ...(req.body?.pinCode !== undefined && { pinCode }),
+          },
+        });
+      } else {
+        await db.commerceCustomerAddress.create({
+          data: {
+            customerId: cid,
+            label: 'HOME',
+            recipient: customerName.slice(0, 160),
+            phone: updated.primaryPhone,
+            addressLine1: fullAddress,
+            pinCode,
+            isDefault: true,
+          },
+        });
+      }
+    }
+
+    return res.json({
+      ok: true,
+      customer: {
+        ...sanitizeCustomer(updated),
+        ...(req.body?.fullAddress !== undefined ? { fullAddress } : {}),
+        ...(req.body?.pinCode !== undefined ? { pinCode } : {}),
+      },
+    });
   });
 
   router.post('/customer/change-password', requireAuth, requireCustomerSession, noCache, async (req: AuthenticatedRequest, res: Response) => {
@@ -50,27 +115,36 @@ export function registerCustomerAccountRoutes(router: Router, isDbConnected: () 
     if (!cid) return res.status(403).json({ error: 'Customer session required' });
     const currentPassword = String(req.body?.currentPassword || '');
     const newPassword = String(req.body?.newPassword || '');
-    const confirmPassword = String(req.body?.confirmPassword || newPassword);
+    const confirmPassword =
+      req.body?.confirmPassword !== undefined ? String(req.body.confirmPassword) : newPassword;
+    const db = getPrisma();
+
+    const customer = await db.commerceCustomer.findUnique({ where: { customerId: cid } });
+    if (!customer) return res.status(404).json({ error: 'Customer not found.' });
+    if (!customer.passwordHash) {
+      return res.status(400).json({
+        error: 'This account does not have a password yet. Use Set Password instead.',
+        code: 'NO_PASSWORD_SET',
+      });
+    }
     if (!currentPassword || !newPassword) {
       return res.status(400).json({ error: 'Current password and new password are required.' });
     }
-    if (newPassword !== confirmPassword) {
-      return res.status(400).json({ error: 'New passwords do not match.' });
-    }
-    const pwCheck = validateStrongPassword(newPassword);
+    const pwCheck = validateCustomerPassword(newPassword, confirmPassword);
     if (!pwCheck.valid) {
       return res.status(400).json({ error: pwCheck.errors[0] || 'Password does not meet complexity requirements.' });
     }
-
-    const customer = await prisma.commerceCustomer.findUnique({ where: { customerId: cid } });
-    if (!customer || !customer.passwordHash || !(await bcrypt.compare(currentPassword, customer.passwordHash))) {
+    if (!(await bcrypt.compare(currentPassword, customer.passwordHash))) {
       return res.status(401).json({ error: 'Current password is incorrect.' });
     }
     const passwordHash = await bcrypt.hash(newPassword, 12);
-    const updated = await prisma.commerceCustomer.update({
+    const updated = await db.commerceCustomer.update({
       where: { customerId: cid },
       data: { passwordHash, tokenVersion: { increment: 1 } },
     });
+    await db.commerceCustomerHistory.create({
+      data: { customerId: cid, eventType: 'PASSWORD_CHANGED', note: 'Customer updated account password' },
+    }).catch(() => {});
     await revokeAllActorSessions('CUSTOMER', cid, 'PASSWORD_CHANGED');
     await issueCustomerPersistentCookie(req, res, updated, true);
     return res.json({ ok: true, message: 'Password updated successfully. Other devices have been signed out.' });
@@ -205,5 +279,275 @@ export function registerCustomerAccountRoutes(router: Router, isDbConnected: () 
     if (!existing || existing.customerId !== cid) return res.status(404).json({ error: 'Address not found' });
     await prisma.commerceCustomerAddress.delete({ where: { id } });
     return res.json({ ok: true });
+  });
+
+  // ── CHANGE MOBILE NUMBER (LOGGED-IN CUSTOMER + MSG91 SMS OTP) ──────────────
+
+  router.post('/customer/change-mobile/send-otp', requireAuth, requireCustomerSession, noCache, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const cid = req.user?.customerId;
+      if (!cid) return res.status(403).json({ error: 'Customer session required' });
+
+      const norm = normalizeIndianMobile91(String(req.body?.newMobile || ''));
+      if (!norm) {
+        return res.status(400).json({ error: 'Please enter a valid 10-digit Indian mobile number.' });
+      }
+      const local10 = extractLocal10(norm);
+      const db = getPrisma();
+
+      const existing = await db.commerceCustomer.findUnique({ where: { primaryPhone: local10 } });
+      if (existing && existing.customerId !== cid) {
+        return res.status(409).json({
+          error: 'This mobile number is already assigned to another customer account.',
+        });
+      }
+
+      const sent = await sendSmsOtp({
+        phone: norm,
+        purpose: 'CHANGE_MOBILE',
+        actorCustomerId: cid,
+      });
+      return res.json({ ok: true, ...sent });
+    } catch (err: any) {
+      if (err instanceof SmsOtpError) {
+        return res.status(err.status).json({
+          ok: false,
+          error: err.message,
+          code: err.code,
+          ...(err.retryAfterSeconds ? { retryAfterSeconds: err.retryAfterSeconds } : {}),
+        });
+      }
+      return res.status(500).json({ error: 'Failed to send verification OTP.' });
+    }
+  });
+
+  router.post('/customer/change-mobile/verify-otp', requireAuth, requireCustomerSession, noCache, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const cid = req.user?.customerId;
+      if (!cid) return res.status(403).json({ error: 'Customer session required' });
+
+      const requestToken = String(req.body?.requestToken || '').trim();
+      const otp = String(req.body?.otp || '').trim();
+      if (!requestToken || !otp) {
+        return res.status(400).json({ error: 'requestToken and OTP are required.' });
+      }
+
+      const verified = await verifySmsOtp({
+        requestToken,
+        otp,
+        phone: req.body?.newMobile,
+        expectedPurpose: 'CHANGE_MOBILE',
+        expectedActorCustomerId: cid,
+      });
+      const local10 = extractLocal10(verified.normalizedPhone);
+      const db = getPrisma();
+
+      const updated = await db.$transaction(async (tx) => {
+        const conflict = await tx.commerceCustomer.findUnique({ where: { primaryPhone: local10 } });
+        if (conflict && conflict.customerId !== cid) {
+          throw new SmsOtpError(409, 'MOBILE_IN_USE', 'This mobile number is already assigned to another account.');
+        }
+
+        const current = await tx.commerceCustomer.findUnique({ where: { customerId: cid } });
+        if (!current) throw new SmsOtpError(404, 'CUSTOMER_NOT_FOUND', 'Customer account not found.');
+
+        const prevPhone = current.primaryPhone;
+        const nextCustomer = await tx.commerceCustomer.update({
+          where: { customerId: cid },
+          data: { primaryPhone: local10 },
+        });
+
+        const existingPhone = await tx.commerceCustomerPhone.findFirst({
+          where: { customerId: cid, phone: local10 },
+        });
+        if (existingPhone) {
+          await tx.commerceCustomerPhone.update({
+            where: { id: existingPhone.id },
+            data: { label: 'PRIMARY' },
+          });
+        } else {
+          await tx.commerceCustomerPhone.create({
+            data: { customerId: cid, phone: local10, label: 'PRIMARY' },
+          });
+        }
+
+        await tx.commerceCustomerHistory.create({
+          data: {
+            customerId: cid,
+            eventType: 'MOBILE_NUMBER_CHANGED',
+            note: `Primary mobile changed from ${prevPhone} to ${local10} via MSG91 SMS OTP`,
+          },
+        });
+
+        return nextCustomer;
+      });
+
+      return res.json({
+        ok: true,
+        customer: sanitizeCustomer(updated),
+        message: 'Mobile number updated and verified successfully.',
+      });
+    } catch (err: any) {
+      if (err instanceof SmsOtpError) {
+        return res.status(err.status).json({ ok: false, error: err.message, code: err.code });
+      }
+      return res.status(500).json({ error: 'Failed to update mobile number.' });
+    }
+  });
+
+  // ── ACCOUNT METHODS, GOOGLE LINKING & SET PASSWORD ───────────────────────
+
+  router.get('/auth/account-methods', requireAuth, requireCustomerSession, noCache, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const cid = req.user?.customerId;
+    if (!cid) return res.status(403).json({ error: 'Customer session required' });
+
+    await ensureCustomerAuthExtTables();
+    const db = getPrisma();
+    const customer = await db.commerceCustomer.findUnique({
+      where: { customerId: cid },
+      include: { externalAccounts: true },
+    });
+    if (!customer) return res.status(404).json({ error: 'Customer not found.' });
+
+    const googleAccount = customer.externalAccounts.find((a) => a.provider === 'GOOGLE');
+    return res.json({
+      ok: true,
+      methods: {
+        customerId: customer.customerId,
+        hasPassword: Boolean(customer.passwordHash),
+        email: customer.email || null,
+        primaryPhone: customer.primaryPhone,
+        hasVerifiedMobile: /^\d{10}$/.test(String(customer.primaryPhone || '')),
+        googleLinked: Boolean(googleAccount),
+        googleEmail: googleAccount?.email || null,
+        linkedProviders: customer.externalAccounts.map((a) => ({
+          provider: a.provider,
+          email: a.email,
+          linkedAt: a.linkedAt,
+        })),
+      },
+    });
+  });
+
+  router.post('/auth/set-password', requireAuth, requireCustomerSession, noCache, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const cid = req.user?.customerId;
+    if (!cid) return res.status(403).json({ error: 'Customer session required' });
+
+    const newPassword = String(req.body?.newPassword || '');
+    const confirmPassword =
+      req.body?.confirmPassword !== undefined ? String(req.body.confirmPassword) : undefined;
+
+    const db = getPrisma();
+    const customer = await db.commerceCustomer.findUnique({ where: { customerId: cid } });
+    if (!customer || !customer.isActive) return res.status(404).json({ error: 'Customer not found.' });
+
+    if (customer.passwordHash) {
+      return res.status(400).json({
+        error: 'Password is already set on this account. Use Change Password instead.',
+        code: 'PASSWORD_ALREADY_SET',
+      });
+    }
+
+    const pwCheck = validateCustomerPassword(newPassword, confirmPassword);
+    if (!pwCheck.valid) {
+      return res.status(400).json({ error: pwCheck.errors.join(' ') });
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+    const updated = await db.commerceCustomer.update({
+      where: { customerId: cid },
+      data: { passwordHash, tokenVersion: { increment: 1 } },
+    });
+    await db.commerceCustomerHistory.create({
+      data: {
+        customerId: cid,
+        eventType: 'PASSWORD_SET',
+        note: 'Initial password set for external-auth customer account',
+      },
+    }).catch(() => {});
+
+    await revokeAllActorSessions('CUSTOMER', cid, 'PASSWORD_SET');
+    await issueCustomerPersistentCookie(req, res, updated, true);
+    return res.json({
+      ok: true,
+      hasPassword: true,
+      message: 'Password set successfully. You can now also sign in with email and password.',
+    });
+  });
+
+  router.post('/auth/google/link', requireAuth, requireCustomerSession, noCache, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const cid = req.user?.customerId;
+      if (!cid) return res.status(403).json({ error: 'Customer session required' });
+
+      const idToken = String(req.body?.idToken || '').trim();
+      const linkToken = String(req.body?.linkToken || '').trim();
+      if (!idToken && !linkToken) {
+        return res.status(400).json({ error: 'Google idToken or linkToken is required.' });
+      }
+
+      const googleProfile = idToken
+        ? await verifyGoogleIdToken(idToken)
+        : verifyGooglePendingToken(linkToken, 'LINK');
+
+      await ensureCustomerAuthExtTables();
+      const db = getPrisma();
+
+      const existingSub = await db.externalAuthAccount.findUnique({
+        where: { provider_providerUserId: { provider: 'GOOGLE', providerUserId: googleProfile.sub } },
+      });
+      if (existingSub) {
+        if (existingSub.customerId === cid) {
+          return res.json({
+            ok: true,
+            alreadyLinked: true,
+            email: existingSub.email,
+            message: 'This Google account is already linked to your profile.',
+          });
+        }
+        return res.status(409).json({
+          error: 'This Google account is already linked to another Giriraj City Garments account.',
+          code: 'GOOGLE_ACCOUNT_IN_USE',
+        });
+      }
+
+      const customer = await db.commerceCustomer.findUnique({ where: { customerId: cid } });
+      if (!customer || !customer.isActive) return res.status(404).json({ error: 'Customer not found.' });
+
+      await db.externalAuthAccount.create({
+        data: {
+          customerId: cid,
+          provider: 'GOOGLE',
+          providerUserId: googleProfile.sub,
+          email: googleProfile.email,
+          emailVerified: true,
+        },
+      });
+
+      await db.commerceCustomerHistory.create({
+        data: {
+          customerId: cid,
+          eventType: 'GOOGLE_LINKED',
+          note: `Linked Google account (${googleProfile.email}) to customer ${cid}`,
+        },
+      }).catch(() => {});
+
+      return res.json({
+        ok: true,
+        linked: true,
+        email: googleProfile.email,
+        message: 'Google account linked successfully.',
+      });
+    } catch (err: any) {
+      if (err instanceof GoogleAuthError) {
+        return res.status(err.status).json({ ok: false, error: err.message, code: err.code });
+      }
+      return res.status(500).json({ error: 'Failed to link Google account.' });
+    }
   });
 }

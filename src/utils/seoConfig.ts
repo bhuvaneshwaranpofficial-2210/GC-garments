@@ -449,9 +449,8 @@ export const ERP_MODULE_PATHS: Record<string, string> = {
   DISPATCH_DEPT: '/erp/dispatch',
   ACCOUNTS: '/erp/accounts',
   REPORTS: '/erp/reports',
-  BRANCHES: '/erp/branches',
-  ACTIVITY_LOGS: '/erp/activity-logs',
-  WHATSAPP_INBOX: '/erp/whatsapp-inbox',
+  CUSTOMER_COMMUNICATION: '/erp/customer-communication',
+  WORKER_MANAGEMENT: '/erp/worker-management',
   SETTINGS: '/erp/settings',
 };
 

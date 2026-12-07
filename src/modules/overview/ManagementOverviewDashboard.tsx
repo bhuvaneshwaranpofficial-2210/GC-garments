@@ -578,24 +578,24 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
             <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9] text-xs font-bold uppercase text-[#706862]">
               <tr>
                 <th className="py-3 px-4">Branch</th>
-                <th className="py-3 px-4">Orders</th>
-                <th className="py-3 px-4">Revenue</th>
-                <th className="py-3 px-4">Collections</th>
-                <th className="py-3 px-4">Pending Workload</th>
-                <th className="py-3 px-4">Completed</th>
-                <th className="py-3 px-4">On-Time Delivery</th>
+                <th className="py-3 px-4 text-right">Orders</th>
+                <th className="py-3 px-4 text-right">Revenue</th>
+                <th className="py-3 px-4 text-right">Collections</th>
+                <th className="py-3 px-4 text-right">Pending Workload</th>
+                <th className="py-3 px-4 text-right">Completed</th>
+                <th className="py-3 px-4 text-right">On-Time Delivery</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#D7D1C9]">
               {charts.branchPerformance.map((br: any) => (
                 <tr key={br.branchId} className="hover:bg-[#F0EFEB]">
                   <td className="py-3 px-4 font-bold text-[#2B211E]">{br.branchName} ({br.branchId})</td>
-                  <td className="py-3 px-4">{br.orders}</td>
-                  <td className="py-3 px-4 font-semibold">₹{Math.round(br.revenue).toLocaleString('en-IN')}</td>
-                  <td className="py-3 px-4 font-semibold text-emerald-700">₹{Math.round(br.collections).toLocaleString('en-IN')}</td>
-                  <td className="py-3 px-4">{br.pendingWorkload}</td>
-                  <td className="py-3 px-4">{br.completedOrders}</td>
-                  <td className="py-3 px-4">{br.onTimeDeliveryPct !== null ? `${br.onTimeDeliveryPct}%` : '—'}</td>
+                  <td className="py-3 px-4 text-right tabular-nums">{br.orders}</td>
+                  <td className="py-3 px-4 text-right tabular-nums font-semibold">₹{Math.round(br.revenue).toLocaleString('en-IN')}</td>
+                  <td className="py-3 px-4 text-right tabular-nums font-semibold text-emerald-700">₹{Math.round(br.collections).toLocaleString('en-IN')}</td>
+                  <td className="py-3 px-4 text-right tabular-nums">{br.pendingWorkload}</td>
+                  <td className="py-3 px-4 text-right tabular-nums">{br.completedOrders}</td>
+                  <td className="py-3 px-4 text-right tabular-nums">{br.onTimeDeliveryPct !== null ? `${br.onTimeDeliveryPct}%` : '—'}</td>
                 </tr>
               ))}
             </tbody>
@@ -618,37 +618,47 @@ export const ManagementOverviewDashboard: React.FC<ManagementOverviewDashboardPr
             View All Orders
           </button>
         </div>
-        <div className="divide-y divide-slate-100">
+        <div className="overflow-x-auto">
           {recentOrders.length === 0 ? (
             <div className="p-8 text-center text-sm text-[#706862]">No orders recorded yet.</div>
           ) : (
-            recentOrders.map((ord) => (
-              <div
-                key={ord.id}
-                onClick={() => onOpenOrder(ord)}
-                className="px-5 py-3.5 hover:bg-[#F0EFEB] flex items-center justify-between gap-4 cursor-pointer transition-colors"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-bold text-[#2B211E] truncate">
-                    {ord.customer.customerName}{' '}
-                    <span className="text-xs font-semibold text-slate-400 ml-1">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9] text-[10.5px] font-bold uppercase text-[#706862]">
+                <tr>
+                  <th className="py-2.5 px-4">Order No</th>
+                  <th className="py-2.5 px-4">Customer</th>
+                  <th className="py-2.5 px-4">Date</th>
+                  <th className="py-2.5 px-4">Status</th>
+                  <th className="py-2.5 px-4 text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E6E3DD]">
+                {recentOrders.map((ord) => (
+                  <tr
+                    key={ord.id}
+                    onClick={() => onOpenOrder(ord)}
+                    className="hover:bg-[#F0EFEB] cursor-pointer transition-colors"
+                  >
+                    <td className="py-2.5 px-4 font-bold text-[#3B2B25] whitespace-nowrap">
                       #{ord.customer.billNumber || ord.id}
-                    </span>
-                  </p>
-                  <p className="text-xs text-[#706862] mt-0.5">
-                    ID: {ord.customer.customerId} · Date: {ord.customer.date}
-                  </p>
-                </div>
-                <div className="flex items-center gap-3 flex-shrink-0">
-                  <span className="text-xs font-semibold px-2.5 py-1 rounded-[8px] bg-[#E6E3DD] text-[#2B211E]">
-                    {ord.status.replace(/_/g, ' ')}
-                  </span>
-                  <span className="text-sm font-bold text-[#2B211E]">
-                    ₹{ord.billing?.grandTotal || 0}
-                  </span>
-                </div>
-              </div>
-            ))
+                    </td>
+                    <td className="py-2.5 px-4 font-semibold text-[#2B211E]">
+                      {ord.customer.customerName}
+                      <span className="text-[#706862] font-normal ml-1.5">({ord.customer.customerId})</span>
+                    </td>
+                    <td className="py-2.5 px-4 text-[#706862] whitespace-nowrap">{ord.customer.date}</td>
+                    <td className="py-2.5 px-4 whitespace-nowrap">
+                      <span className="text-[10.5px] font-bold px-2 py-0.5 rounded-[5px] bg-[#E6E3DD] text-[#2B211E] uppercase">
+                        {ord.status.replace(/_/g, ' ')}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-4 text-right tabular-nums font-bold text-[#2B211E] whitespace-nowrap">
+                      ₹{(ord.billing?.grandTotal || 0).toLocaleString('en-IN')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
         </div>
       </div>

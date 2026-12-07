@@ -36,12 +36,11 @@ const MODULE_TITLES: Record<AppModule, { title: string; subtitle: string }> = {
   TAILORS: { title: 'Employee Management', subtitle: 'Master Tailor & Staff Directory' },
   INVENTORY: { title: 'Material Inventory', subtitle: 'Stock Levels & Material Movements' },
   ACCOUNTS: { title: 'Accounts & Payments', subtitle: 'Billing, Collections & Outstanding Balances' },
-  BRANCHES: { title: 'Branch Management', subtitle: 'Multi-Branch Operations Directory' },
   ECOMMERCE: { title: 'E-Commerce Management', subtitle: 'Public Storefront Catalogue & Online Enquiries' },
   WEBSITE_MANAGEMENT: { title: 'Website Management', subtitle: 'CMS, Hero Banners, Categories, Collections & Central Media Studio' },
-  ACTIVITY_LOGS: { title: 'Activity Logs', subtitle: 'Customer & Order Audit Timeline' },
-  WHATSAPP_INBOX: { title: 'WhatsApp Support Inbox', subtitle: 'Meta Cloud API Direct Conversations & Customer Service Window' },
+  CUSTOMER_COMMUNICATION: { title: 'Customer Communication', subtitle: 'MSG91 Bulk WhatsApp Campaigns, Utility Notifications, Templates & Cost Reports' },
   REPORTS: { title: 'Business Reports', subtitle: 'Production & Financial Auditing' },
+  WORKER_MANAGEMENT: { title: 'Worker & Access Management', subtitle: 'Super Admin Worker Approval, Roles & Tab-Level Permissions' },
   SETTINGS: { title: 'Settings', subtitle: 'Workshop Parameters & Database Status' }
 };
 

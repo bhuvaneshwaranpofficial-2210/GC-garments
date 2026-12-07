@@ -1,0 +1,20 @@
+context:
+  name: GCG_SECURITY_CONTEXT
+  description: "Isolated local/staging security context for Giriraj City Garments. Production & third-party providers excluded."
+  inScope:
+    - "http://127.0.0.1:5099/*"
+    - "http://localhost:5000/*"
+  outOfScope:
+    - "https://girirajcitygarments.com/*"
+    - "https://www.girirajcitygarments.com/*"
+    - "https://api.razorpay.com/*"
+    - "https://checkout.razorpay.com/*"
+    - "https://control.msg91.com/*"
+    - "https://waapi.app/*"
+    - "https://*.hostinger.com/*"
+  roles:
+    - Public Visitor
+    - Customer (POST /api/auth/login)
+    - Restricted Worker (POST /api/worker-auth/login)
+    - Authorized Worker (POST /api/worker-auth/login)
+    - Super Admin (POST /api/worker-auth/login)

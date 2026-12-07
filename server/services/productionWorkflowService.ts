@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { getPrisma } from '../prisma';
+import { assertDispatchPaymentGate, getOrderBillingLifecycle } from './orderBillingLifecycleService';
 
 export interface StageDef {
   index: number;
@@ -132,6 +133,43 @@ export const MASTER_PRODUCTION_STAGES: StageDef[] = [
     defaultNotification: 'Your garment has been delivered.',
   },
 ];
+
+export const BLOUSE_15_STAGES: StageDef[] = [
+  { index: 1, id: 'ORDER_CONFIRMED', name: 'Order Confirmed', department: 'Front Desk', description: 'Customer order successfully confirmed.', defaultNotification: 'We have received and confirmed your Blouse order.' },
+  { index: 2, id: 'MEASUREMENT_CONFIRMATION', name: 'Measurement Confirmation', department: 'Front Desk / Cutting', description: 'Measurements checked and confirmed.', defaultNotification: null },
+  { index: 3, id: 'SEGREGATION', name: 'Segregation', department: 'Segregation', description: 'Separate and organise Saree Falls & Blouse Embroidery work.', defaultNotification: 'Your garment preparation has started.' },
+  { index: 4, id: 'PATTERN_MARKING', name: 'Pattern Marking', department: 'Pattern Marking', description: 'Pattern marking completed.', defaultNotification: null },
+  { index: 5, id: 'PATTERN_CUTTING', name: 'Pattern Cutting', department: 'Pattern Cutting', description: 'Pattern cutting completed.', defaultNotification: null },
+  { index: 6, id: 'MAIN_CUTTING_DESIGNING', name: 'Main Cutting & Designing', department: 'Cutting', description: 'Main fabric cutting and designing completed.', defaultNotification: 'Your blouse material has been cut.' },
+  { index: 7, id: 'ADDING_ACCESSORIES', name: 'Adding Accessories', department: 'Accessories', description: 'Required accessories added.', defaultNotification: null },
+  { index: 8, id: 'READY_FOR_STITCHING', name: 'Ready for Stitching', department: 'Cutting', description: 'Cutting and preparation completed.', defaultNotification: null },
+  { index: 9, id: 'SENT_FOR_STITCHING', name: 'Sent for Stitching', department: 'Stitching', description: 'Garments handed over for stitching.', defaultNotification: 'Your blouse is now in stitching.' },
+  { index: 10, id: 'STITCHING_COMPLETED', name: 'Stitching Completed', department: 'Stitching', description: 'Stitching work completed.', defaultNotification: 'Stitching for your blouse is completed.' },
+  { index: 11, id: 'QUALITY_CONTROL', name: 'Quality Control (QC)', department: 'Quality Control', description: 'Quality inspection.', defaultNotification: 'Your blouse is undergoing quality inspection.' },
+  { index: 12, id: 'PACKING', name: 'Packing', department: 'Packing', description: 'Garment packing completed.', defaultNotification: null },
+  { index: 13, id: 'FINAL_BILLING', name: 'Final Billing', department: 'Billing', description: 'Final bill generated.', defaultNotification: null },
+  { index: 14, id: 'READY_FOR_DISPATCH', name: 'Ready for Dispatch', department: 'Dispatch', description: 'Order ready for collection or dispatch.', defaultNotification: 'Your blouse order is ready for collection/dispatch.' },
+  { index: 15, id: 'DISPATCHED', name: 'Dispatched', department: 'Dispatch', description: 'Garment dispatched.', defaultNotification: 'Your blouse order has been dispatched.' },
+];
+
+export const KURTHI_15_STAGES: StageDef[] = BLOUSE_15_STAGES.map((s) =>
+  s.index === 3
+    ? {
+        ...s,
+        id: 'FOLDING',
+        name: 'Folding',
+        department: 'Folding / Bottoms',
+        description: 'Required fabric folding completed (with Bottoms branch if applicable).',
+      }
+    : s
+);
+
+export function getStagesForCuttingOrderType(cuttingOrderType?: string | null): StageDef[] {
+  const t = String(cuttingOrderType || '').toUpperCase();
+  if (t === 'BLOUSE') return BLOUSE_15_STAGES;
+  if (t === 'KURTHI') return KURTHI_15_STAGES;
+  return MASTER_PRODUCTION_STAGES;
+}
 
 export type MilestoneStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'BLOCKED' | 'ON_HOLD' | 'REWORK_REQUIRED';
 
@@ -267,10 +305,25 @@ export async function getOrInitWorkflow(orderId: string) {
   const row = await prisma.siteContent.findUnique({ where: { key } });
   let wf: any = row?.dataJson || null;
 
-  if (!wf || !Array.isArray(wf.stages) || wf.stages.length !== 15) {
+  const expectedWorkflowType =
+    order.cuttingOrderType === 'BLOUSE'
+      ? 'BLOUSE'
+      : order.cuttingOrderType === 'KURTHI'
+        ? 'KURTHI'
+        : 'LEGACY';
+  const stageDefs = getStagesForCuttingOrderType(order.cuttingOrderType);
+
+  const shouldUpgradeFromLegacy =
+    wf &&
+    expectedWorkflowType !== 'LEGACY' &&
+    (!wf.garmentWorkflowType || wf.garmentWorkflowType === 'LEGACY') &&
+    Array.isArray(wf.stages) &&
+    wf.stages.filter((s: any) => s.status === 'COMPLETED').length <= 1;
+
+  if (!wf || !Array.isArray(wf.stages) || wf.stages.length !== 15 || shouldUpgradeFromLegacy) {
     const activeIdx = mapLegacyOrderStatusToStageIndex(order.status);
     const now = new Date().toISOString();
-    const stages = MASTER_PRODUCTION_STAGES.map((def) => {
+    const stages = stageDefs.map((def) => {
       const isDeliveredOrder = order.status === 'DELIVERED';
       let status: MilestoneStatus = 'NOT_STARTED';
       if (isDeliveredOrder || def.index < activeIdx) status = 'COMPLETED';
@@ -296,23 +349,24 @@ export async function getOrInitWorkflow(orderId: string) {
 
     wf = {
       orderId: order.id,
+      garmentWorkflowType: expectedWorkflowType,
       dueDateStr: order.dueDateStr,
       currentStageIndex: activeIdx,
-      currentStageId: MASTER_PRODUCTION_STAGES[activeIdx - 1]?.id || 'SEGMENTATION',
+      currentStageId: stageDefs[activeIdx - 1]?.id || stageDefs[1]?.id || 'SEGMENTATION',
       stages,
-      reworks: [],
-      blockers: [],
-      notifications: [],
-      auditLog: [
+      reworks: wf?.reworks || [],
+      blockers: wf?.blockers || [],
+      notifications: wf?.notifications || [],
+      auditLog: wf?.auditLog || [
         {
           id: `AUD-${Date.now()}`,
           orderId: order.id,
           action: 'WORKFLOW_INITIALIZED',
           previousValue: null,
-          newValue: MASTER_PRODUCTION_STAGES[activeIdx - 1]?.id || 'SEGMENTATION',
+          newValue: stageDefs[activeIdx - 1]?.id || stageDefs[1]?.id || 'SEGMENTATION',
           user: 'SYSTEM',
           timestamp: now,
-          reason: 'Initialized 15-stage production workflow',
+          reason: `Initialized ${expectedWorkflowType} 15-stage production workflow`,
         },
       ],
       manualPriority: null,
@@ -415,16 +469,23 @@ async function saveWorkflow(orderId: string, wf: any, actor: string) {
 function mapStageToOrderStatus(stageId: string): { status?: string; productionStatus?: string } {
   switch (stageId) {
     case 'CUTTING':
+    case 'MAIN_CUTTING_DESIGNING':
       return { status: 'IN_CUTTING', productionStatus: 'CUTTING_STARTED' };
     case 'STITCHING':
+    case 'SENT_FOR_STITCHING':
       return { status: 'IN_STITCHING', productionStatus: 'STITCHING_STARTED' };
+    case 'STITCHING_COMPLETED':
+      return { status: 'READY_FOR_QC', productionStatus: 'STITCHING_COMPLETED' };
     case 'QC':
+    case 'QUALITY_CONTROL':
       return { status: 'READY_FOR_QC', productionStatus: 'READY_FOR_QC' };
     case 'QC_APPROVAL':
       return { status: 'QC_PASSED', productionStatus: 'QC_PASSED' };
     case 'DISPATCH':
+    case 'READY_FOR_DISPATCH':
       return { status: 'READY_FOR_DISPATCH', productionStatus: 'READY_FOR_DISPATCH' };
     case 'DELIVERY':
+    case 'DISPATCHED':
       return { status: 'DELIVERED', productionStatus: 'DISPATCHED' };
     default:
       return {};
@@ -464,6 +525,24 @@ export async function completeWorkflowStage(
     throw new Error(`Stage ${stage.name} is ${stage.status} and cannot be completed out of sequence.`);
   }
 
+  if (stage.stageId === 'FINAL_BILLING') {
+    const billing = await getOrderBillingLifecycle(orderId);
+    if (!billing.finalInvoice?.locked) {
+      throw new Error(
+        'Stage 13 Final Billing requires finalizing and locking the Final Invoice before completing this stage.'
+      );
+    }
+  }
+
+  if (stage.stageId === 'DISPATCHED') {
+    await assertDispatchPaymentGate(orderId);
+  } else if (stage.stageId === 'DELIVERY') {
+    const billing = await getOrderBillingLifecycle(orderId);
+    if (billing.finalInvoice?.locked) {
+      await assertDispatchPaymentGate(orderId);
+    }
+  }
+
   const nextStage = wf.stages[stageIdx + 1];
   if (nextStage && nextStage.stageId === 'STITCHING') {
     const tName = String(params.tailorName || '').trim();
@@ -495,7 +574,7 @@ export async function completeWorkflowStage(
   }
 
   // Trigger configured customer notification (deduplicated per stage)
-  const def = MASTER_PRODUCTION_STAGES[stageIdx];
+  const def = getStagesForCuttingOrderType(order.cuttingOrderType)[stageIdx];
   if (def?.defaultNotification) {
     const alreadySent = (wf.notifications || []).some((n: any) => n.stageId === def.id);
     if (!alreadySent) {

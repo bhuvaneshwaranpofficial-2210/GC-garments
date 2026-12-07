@@ -1,0 +1,53 @@
+name: GCG Security Checks
+
+on:
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      run_staging_zap_k6:
+        description: "Run passive ZAP + k6 smoke against isolated staging (requires manual approval)"
+        type: boolean
+        default: false
+
+jobs:
+  static-and-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: npx prisma generate
+      - run: npx tsc --noEmit
+      - run: npm audit --audit-level=high || true
+      - name: Run Security & Auth Regression Tests
+        env:
+          NODE_ENV: test
+          TEST_DATABASE_URL: ${{ secrets.TEST_DATABASE_URL }}
+          JWT_SECRET: ${{ secrets.TEST_JWT_SECRET }}
+          COMMERCE_JWT_SECRET: ${{ secrets.TEST_COMMERCE_JWT_SECRET }}
+        run: >
+          npx vitest run --no-file-parallelism --testTimeout=30000 --hookTimeout=30000
+          tests/security.test.ts
+          tests/masterSecurityRegression.test.ts
+          tests/workerAuthAndPermissions.test.ts
+
+  staging-smoke-and-zap-passive:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_staging_zap_k6 == true
+    needs: static-and-regression
+    environment: staging-security
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Guard against production URL
+        run: |
+          if [[ "${{ secrets.STAGING_BASE_URL }}" == *"girirajcitygarments.com"* ]]; then
+            echo "Refusing to run automated load/scan against production domain"
+            exit 1
+          fi
+      - name: Install k6 and run smoke test
+        run: |
+          curl -sSL https://github.com/grafana/k6/releases/download/v2.4.0/k6-v2.4.0-linux-amd64.tar.gz | tar xz
+          ./k6-v2.4.0-linux-amd64/k6 run -e BASE_URL=${{ secrets.STAGING_BASE_URL }} security/k6/smoke.js

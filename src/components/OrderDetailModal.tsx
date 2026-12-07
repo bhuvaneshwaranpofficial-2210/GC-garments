@@ -89,17 +89,14 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
       <div className="bg-white w-full max-w-5xl rounded-[12px] shadow-2xl border border-[#D7D1C9] overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-150">
         
         {/* Top Header Banner */}
-        <div className="bg-[#2B211E] text-white px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#3B2B25]">
+        <div className="relative bg-[#2B211E] text-white px-6 py-4 pr-14 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#3B2B25]">
           <div className="flex items-center gap-3.5">
             <div className="w-11 h-11 rounded-[8px] bg-[#B84F35] text-white flex items-center justify-center font-bold shadow-2xs shrink-0">
               <Scissors className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xl sm:text-2xl font-bold tracking-tight">{order.id}</span>
-                <span className="text-xs font-mono font-semibold bg-[#3B2B25] border border-slate-700 text-slate-200 px-2.5 py-0.5 rounded-[6px] uppercase">
-                  {order.serialNumber}
-                </span>
+                <span className="text-xl sm:text-2xl font-bold tracking-tight">#{order.id}</span>
                 <OrderTypeBadge type={order.cuttingOrderType} showUnclassified variant="dark" size="sm" />
                 <span className={`text-xs font-bold px-2.5 py-0.5 rounded-[6px] uppercase tracking-wider ${
                   order.status === 'CUTTING_COMPLETED' || order.status === 'READY_FOR_TRIAL' ? 'bg-emerald-600 text-white' :
@@ -145,15 +142,15 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
               <Printer className="w-3.5 h-3.5" />
               <span>Print Chit</span>
             </button>
-
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-2 rounded-[8px] bg-white/10 hover:bg-white/20 text-white cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="absolute top-3.5 right-3.5 p-2 rounded-[8px] bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
         {/* Navigation Tabs Bar */}

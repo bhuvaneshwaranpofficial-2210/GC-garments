@@ -106,9 +106,6 @@ export const OrderListModal: React.FC<OrderListModalProps> = ({ isOpen, onClose 
                       <span className="text-[18px] font-bold text-[#3B2B25]">
                         #{ord.id}
                       </span>
-                      <span className="text-[13px] bg-[#D7D1C9] text-[#334155] px-2 py-0.5 rounded font-mono font-bold">
-                        {ord.serialNumber}
-                      </span>
                       <OrderTypeBadge type={ord.cuttingOrderType} showUnclassified size="sm" />
                       {getStatusBadge(ord.status)}
                       {isCurrent && (

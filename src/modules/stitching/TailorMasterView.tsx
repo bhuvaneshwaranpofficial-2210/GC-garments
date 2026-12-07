@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { TailorProfile, TailorSpecialization } from '../../types/stitching';
+import { ErpDataTable, ErpTableColumn } from '../../components/erp-ui/ErpDataTable';
+import { StatusBadge } from '../../components/StatusBadge';
 import {
   Users,
   PlusCircle,
   Edit2,
-  Phone,
   Search,
   X,
-  Activity,
   Building2,
 } from 'lucide-react';
 
@@ -226,25 +226,25 @@ export const TailorMasterView: React.FC<TailorMasterViewProps> = ({
             <table className="w-full text-left text-xs border-collapse">
               <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9]">
                 <tr>
-                  <th className="p-2.5">Branch</th>
-                  <th className="p-2.5">Total Active</th>
-                  <th className="p-2.5">Pending Cutting</th>
-                  <th className="p-2.5">Pending Stitching</th>
-                  <th className="p-2.5">QC Pending</th>
-                  <th className="p-2.5">Rework</th>
-                  <th className="p-2.5">Overdue</th>
+                  <th className="p-2.5 text-left">Branch</th>
+                  <th className="p-2.5 text-right">Total Active</th>
+                  <th className="p-2.5 text-right">Pending Cutting</th>
+                  <th className="p-2.5 text-right">Pending Stitching</th>
+                  <th className="p-2.5 text-right">QC Pending</th>
+                  <th className="p-2.5 text-right">Rework</th>
+                  <th className="p-2.5 text-right">Overdue</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#D7D1C9]">
                 {capacityData.branchWorkload.map((bw) => (
                   <tr key={bw.branchId}>
                     <td className="p-2.5 font-bold text-[#2B211E]">{bw.branchName} ({bw.branchId})</td>
-                    <td className="p-2.5 font-bold">{bw.totalActiveWork}</td>
-                    <td className="p-2.5">{bw.pendingCutting}</td>
-                    <td className="p-2.5">{bw.pendingStitching}</td>
-                    <td className="p-2.5">{bw.qcPending}</td>
-                    <td className="p-2.5 text-amber-700 font-bold">{bw.rework}</td>
-                    <td className="p-2.5 text-red-700 font-bold">{bw.overdueProduction}</td>
+                    <td className="p-2.5 text-right tabular-nums font-bold">{bw.totalActiveWork}</td>
+                    <td className="p-2.5 text-right tabular-nums">{bw.pendingCutting}</td>
+                    <td className="p-2.5 text-right tabular-nums">{bw.pendingStitching}</td>
+                    <td className="p-2.5 text-right tabular-nums">{bw.qcPending}</td>
+                    <td className="p-2.5 text-right tabular-nums text-amber-700 font-bold">{bw.rework}</td>
+                    <td className="p-2.5 text-right tabular-nums text-red-700 font-bold">{bw.overdueProduction}</td>
                   </tr>
                 ))}
               </tbody>
@@ -253,160 +253,114 @@ export const TailorMasterView: React.FC<TailorMasterViewProps> = ({
         </div>
       )}
 
-      {/* Tailor Profiles Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {filteredTailors.map(tailor => {
-          const cap = capacityMap.get(tailor.id);
-          return (
-          <div
-            key={tailor.id}
-            className={`bg-white rounded-[10px] border-2 p-5 shadow-sm space-y-4 transition-all ${
-              !tailor.active
-                ? 'opacity-60 border-[#D7D1C9] bg-[#F0EFEB]'
-                : tailor.availability === 'Busy'
-                ? 'border-amber-300'
-                : tailor.availability === 'On Leave'
-                ? 'border-red-300'
-                : 'border-[#D7D1C9] hover:border-[#3B2B25]'
-            }`}
-          >
-            {/* Header: Name, ID, Availability Badge */}
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <span className="text-xs font-mono font-bold text-slate-400 block">
-                  {tailor.id}
-                </span>
-                <h3 className="text-lg font-black text-[#3B2B25]">
-                  {tailor.name}
-                </h3>
-                <span className="inline-block mt-0.5 px-2.5 py-0.5 rounded-md text-xs font-black bg-[#3B2B25]/10 text-[#3B2B25] uppercase">
-                  {tailor.specialization}
-                </span>
+      {/* Standardized Employee / Tailor Table */}
+      <ErpDataTable
+        data={filteredTailors}
+        rowKey={(t) => t.id}
+        emptyMessage="No master tailors found matching your search."
+        columns={[
+          {
+            key: 'name',
+            header: 'Employee Name',
+            sortable: true,
+            sortValue: (t) => t.name,
+            render: (tailor) => (
+              <div className="whitespace-nowrap">
+                <div className="font-bold text-[#2B211E]">{tailor.name}</div>
+                <div className="text-[10.5px] font-mono text-[#706862]">{tailor.id}</div>
               </div>
-
-              <div className="text-right space-y-1">
-                {!tailor.active ? (
-                  <span className="inline-block px-2.5 py-1 rounded-[8px] text-xs font-bold uppercase bg-slate-200 text-slate-700 border border-slate-300">
-                    Deactivated
-                  </span>
-                ) : (
-                  <span className={`inline-block px-2.5 py-1 rounded-[8px] text-xs font-black uppercase ${
-                    tailor.availability === 'Available'
-                      ? 'bg-emerald-100 text-emerald-800'
-                      : tailor.availability === 'Busy'
-                      ? 'bg-amber-100 text-amber-800'
-                      : 'bg-red-100 text-red-800'
-                  }`}>
-                    {tailor.availability}
-                  </span>
-                )}
+            ),
+          },
+          {
+            key: 'specialty',
+            header: 'Department / Phone',
+            render: (tailor) => (
+              <div className="whitespace-nowrap">
+                <div className="font-semibold text-[#3B2B25]">{tailor.specialization}</div>
+                <div className="text-[11px] text-[#706862]">+91 {tailor.phone}</div>
               </div>
-            </div>
-
-            {/* Metrics & Details */}
-            <div className="grid grid-cols-2 gap-2 bg-[#F0EFEB] p-3 rounded-[10px] border border-[#D7D1C9] text-xs">
-              <div>
-                <span className="text-slate-400 font-bold uppercase text-[10px] block">Default Rate</span>
-                <strong className="text-base font-black text-[#2B211E]">
-                  ₹{tailor.defaultPieceRate}
-                </strong>
-                <span className="text-[#706862] font-medium text-[11px] block">per finished piece</span>
+            ),
+          },
+          {
+            key: 'rateExp',
+            header: 'Rate / Exp',
+            align: 'right',
+            render: (tailor) => (
+              <div className="whitespace-nowrap">
+                <div className="font-bold text-[#2B211E]">₹{tailor.defaultPieceRate}</div>
+                <div className="text-[10.5px] text-[#706862]">{tailor.experienceYears} yrs</div>
               </div>
-
-              <div>
-                <span className="text-slate-400 font-bold uppercase text-[10px] block">Experience</span>
-                <strong className="text-base font-black text-[#2B211E]">
-                  {tailor.experienceYears} Years
-                </strong>
-                <span className="text-[#706862] font-medium text-[11px] block">Bespoke cutting & fit</span>
-              </div>
-            </div>
-
-            {/* Contact info */}
-            <div className="flex items-center gap-2 text-xs font-bold text-[#2B211E]">
-              <Phone className="w-3.5 h-3.5 text-[#3B2B25]" />
-              <a href={`tel:${tailor.phone}`} className="hover:underline">
-                +91 {tailor.phone}
-              </a>
-            </div>
-
-            {/* Sprint 3 Capacity & Workload Analytics */}
-            {cap && (
-              <div className="bg-[#F0EFEB] p-3 rounded-[10px] border border-[#D7D1C9] space-y-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold uppercase text-[#706862] flex items-center gap-1">
-                    <Activity className="w-3.5 h-3.5" /> Capacity Workload
-                  </span>
-                  <span className={`px-2 py-0.5 rounded-[8px] text-[10px] font-black uppercase ${
-                    cap.workloadStatus === 'OVERLOADED' ? 'bg-red-100 text-red-800' :
-                    cap.workloadStatus === 'HIGH' ? 'bg-amber-100 text-amber-800' :
-                    cap.workloadStatus === 'NORMAL' ? 'bg-blue-100 text-blue-800' :
-                    'bg-emerald-100 text-emerald-800'
-                  }`}>
+            ),
+          },
+          {
+            key: 'workload',
+            header: 'Assigned / Done',
+            align: 'right',
+            render: (tailor) => {
+              const cap = capacityMap.get(tailor.id);
+              if (!cap) return <span className="text-[#706862]">—</span>;
+              return (
+                <div className="whitespace-nowrap">
+                  <div className="font-bold text-[#2B211E]">
+                    {cap.activeAssignments} active · {cap.completedAssignments} done
+                  </div>
+                  <div className="text-[10.5px] text-[#706862]">
                     {cap.workloadStatus} ({cap.utilizationPct}%)
-                  </span>
+                    {cap.overdueWork > 0 ? ` · ${cap.overdueWork} overdue` : ''}
+                  </div>
                 </div>
-                <div className="grid grid-cols-3 gap-1.5 text-[11px] text-[#2B211E]">
-                  <div>Active: <strong>{cap.activeAssignments}</strong></div>
-                  <div>Done: <strong>{cap.completedAssignments}</strong></div>
-                  <div className={cap.overdueWork > 0 ? 'text-red-700 font-bold' : ''}>Overdue: <strong>{cap.overdueWork}</strong></div>
-                  <div>QC Rej: <strong>{cap.qcRejections}</strong></div>
-                  <div>Rework: <strong>{cap.reworkCount}</strong></div>
-                  <div>Effort: <strong>{cap.workloadLabel}</strong></div>
-                </div>
-                {cap.avgCompletionHours !== null && (
-                  <div className="text-[11px] text-[#706862]">Avg Turnaround: <strong>{cap.avgCompletionHours} hrs</strong></div>
-                )}
+              );
+            },
+          },
+          {
+            key: 'status',
+            header: 'Status',
+            render: (tailor) =>
+              !tailor.active ? (
+                <StatusBadge status="INACTIVE" label="Deactivated" />
+              ) : (
+                <StatusBadge
+                  status={
+                    tailor.availability === 'Available'
+                      ? 'ACTIVE'
+                      : tailor.availability === 'Busy'
+                        ? 'IN_PROGRESS'
+                        : 'ON_HOLD'
+                  }
+                  label={tailor.availability}
+                />
+              ),
+          },
+          {
+            key: 'actions',
+            header: 'Actions',
+            align: 'right',
+            render: (tailor) => (
+              <div className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
+                <button
+                  type="button"
+                  onClick={() => handleOpenEdit(tailor)}
+                  className="h-7 px-2.5 rounded-[5px] bg-[#E6E3DD] hover:bg-[#D7D1C9] text-[#2B211E] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Edit2 className="w-3 h-3" />
+                  <span>Edit</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onUpdateTailor(tailor.id, { active: !tailor.active })}
+                  className={`h-7 px-2.5 rounded-[5px] border text-[11px] font-bold cursor-pointer ${
+                    tailor.active
+                      ? 'border-red-200 text-red-700 hover:bg-red-50'
+                      : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+                  }`}
+                >
+                  {tailor.active ? 'Deactivate' : 'Reactivate'}
+                </button>
               </div>
-            )}
-
-            {/* Notes if any */}
-            {tailor.notes && (
-              <p className="text-xs text-[#706862] italic bg-[#F0EFEB]/50 p-2 rounded-lg border border-[#706862]">
-                "{tailor.notes}"
-              </p>
-            )}
-
-            {/* Action buttons */}
-            <div className="pt-2 border-t border-[#D7D1C9] flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => onUpdateTailor(tailor.id, { active: !tailor.active })}
-                className={`text-xs font-bold cursor-pointer transition-colors ${
-                  tailor.active ? 'text-red-600 hover:text-red-800' : 'text-emerald-600 hover:text-emerald-800'
-                }`}
-              >
-                {tailor.active ? 'Deactivate' : 'Reactivate'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleOpenEdit(tailor)}
-                className="px-3 py-1.5 rounded-lg bg-[#E6E3DD] hover:bg-slate-200 text-[#2B211E] text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
-              >
-                <Edit2 className="w-3.5 h-3.5" />
-                <span>Edit Profile</span>
-              </button>
-            </div>
-
-          </div>
-          );
-        })}
-
-        {filteredTailors.length === 0 && (
-          <div className="col-span-full py-12 text-center bg-white rounded-[8px] border border-dashed border-[#D7D1C9] text-[#706862]">
-            <Users className="w-12 h-12 text-slate-300 mx-auto mb-2" />
-            <p className="text-base font-bold">No master tailors found matching your search.</p>
-            <button
-              type="button"
-              onClick={handleOpenAdd}
-              className="mt-3 text-sm font-black text-[#3B2B25] hover:underline"
-            >
-              + Register New Master Tailor
-            </button>
-          </div>
-        )}
-      </div>
+            ),
+          },
+        ] as ErpTableColumn<TailorProfile>[]}
+      />
 
       {/* Add / Edit Tailor Modal */}
       {isModalOpen && (

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Factory, UserPlus, RefreshCw, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { getAuthHeaders } from '../../services/api';
+import { ErpDataTable, ErpTableColumn } from '../../components/erp-ui/ErpDataTable';
 
 const PRODUCTION_STATUSES = [
   'MATERIAL_RECEIVED',
@@ -123,71 +124,89 @@ export const IncomingCommerceWorkView: React.FC = () => {
         </div>
       )}
 
-      {handoffs.length === 0 ? (
-        <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-10 text-center text-sm text-[#706862]">
-          No incoming e-commerce production work yet. Orders only appear here after an admin clicks <strong>SEND TO ERP</strong> in E-Commerce Management.
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {handoffs.map((h) => (
-            <div key={h.erpReference} className="bg-white border border-[#D7D1C9] rounded-[10px] p-5 space-y-4 shadow-2xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D7D1C9] pb-3">
-                <div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-lg font-black text-[#3B2B25]">{h.erpReference}</span>
-                    <span className="text-xs font-bold px-2.5 py-0.5 rounded bg-[#E6E3DD] text-slate-700">
-                      Source: {h.sourceCommerceOrderId}
-                    </span>
-                    <span className="text-xs font-bold px-2.5 py-0.5 rounded bg-[#F6E9E4] text-blue-800">
-                      {h.productionStatus}
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#706862] mt-1">
-                    Snapshot Customer: <strong>{h.customerSnapshot?.customerName}</strong> ({h.customerSnapshot?.primaryPhone})
-                    {h.linkedErpCustomerId ? ` · Linked ERP Customer: ${h.linkedErpCustomerId}` : ' · Not in ERP Customer Master'}
-                  </p>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    value={h.productionStatus}
-                    onChange={(e) => handleUpdateProduction(h.erpReference, e.target.value)}
-                    className="px-3 py-1.5 rounded-lg border border-[#D7D1C9] text-xs font-bold bg-[#F0EFEB]"
-                  >
-                    {PRODUCTION_STATUSES.map((st) => (
-                      <option key={st} value={st}>{st}</option>
-                    ))}
-                  </select>
-
-                  {!h.linkedErpCustomerId && (
-                    <button
-                      type="button"
-                      onClick={() => handleCreateErpCustomer(h.erpReference, false)}
-                      className="px-3.5 py-1.5 rounded-lg bg-[#3B2B25] hover:bg-[#B84F35] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <UserPlus className="w-3.5 h-3.5" />
-                      <span>Create ERP Customer Record</span>
-                    </button>
-                  )}
+      <ErpDataTable
+        data={handoffs}
+        rowKey={(h) => h.erpReference}
+        loading={loading}
+        emptyMessage="No incoming e-commerce production work yet. Orders only appear here after an admin clicks SEND TO ERP in E-Commerce Management."
+        columns={[
+          {
+            key: 'ref',
+            header: 'ERP Ref / Source',
+            sortable: true,
+            sortValue: (h) => h.erpReference,
+            render: (h) => (
+              <div className="whitespace-nowrap">
+                <div className="font-bold text-[#3B2B25]">{h.erpReference}</div>
+                <div className="text-[11px] text-[#706862]">Src: {h.sourceCommerceOrderId}</div>
+              </div>
+            ),
+          },
+          {
+            key: 'customer',
+            header: 'Customer',
+            sortable: true,
+            sortValue: (h) => h.customerSnapshot?.customerName || '',
+            render: (h) => (
+              <div className="max-w-[180px]">
+                <div className="font-bold text-[#2B211E] truncate">{h.customerSnapshot?.customerName || '—'}</div>
+                <div className="text-[11px] text-[#706862] truncate">
+                  {h.customerSnapshot?.primaryPhone || 'No phone'}
+                  {h.linkedErpCustomerId ? ` · ${h.linkedErpCustomerId}` : ''}
                 </div>
               </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ),
+          },
+          {
+            key: 'items',
+            header: 'Garment Items',
+            render: (h) => (
+              <div className="max-w-[240px] space-y-0.5">
                 {(h.workItems || []).map((w: any) => (
-                  <div key={w.id} className="p-3 rounded-[8px] bg-[#F0EFEB]/60 border border-[#D7D1C9] text-xs space-y-1">
-                    <p className="font-bold text-[#2B211E]">{w.garmentName}</p>
-                    <p className="text-[#706862]">
-                      Qty: <strong>{w.quantity}</strong>
-                      {w.size ? ` · Size: ${w.size}` : ''}
-                      {w.color ? ` · Colour: ${w.color}` : ''}
-                    </p>
+                  <div key={w.id} className="text-[11px] text-[#2B211E] truncate">
+                    <strong>{w.garmentName}</strong> × {w.quantity}
+                    {w.size ? ` · ${w.size}` : ''}
+                    {w.color ? ` · ${w.color}` : ''}
                   </div>
                 ))}
               </div>
-            </div>
-          ))}
-        </div>
-      )}
+            ),
+          },
+          {
+            key: 'status',
+            header: 'Production Status',
+            render: (h) => (
+              <select
+                value={h.productionStatus}
+                onChange={(e) => handleUpdateProduction(h.erpReference, e.target.value)}
+                className="h-7 px-2 rounded-[5px] border border-[#D7D1C9] text-[11px] font-bold bg-[#F0EFEB] text-[#2B211E]"
+              >
+                {PRODUCTION_STATUSES.map((st) => (
+                  <option key={st} value={st}>{st}</option>
+                ))}
+              </select>
+            ),
+          },
+          {
+            key: 'actions',
+            header: 'Actions',
+            align: 'right',
+            render: (h) =>
+              !h.linkedErpCustomerId ? (
+                <button
+                  type="button"
+                  onClick={() => handleCreateErpCustomer(h.erpReference, false)}
+                  className="h-7 px-2.5 rounded-[5px] bg-[#3B2B25] hover:bg-[#B84F35] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                >
+                  <UserPlus className="w-3 h-3" />
+                  <span>Create Customer</span>
+                </button>
+              ) : (
+                <span className="text-[11px] font-semibold text-emerald-700 whitespace-nowrap">Linked</span>
+              ),
+          },
+        ] as ErpTableColumn<any>[]}
+      />
     </div>
   );
 };

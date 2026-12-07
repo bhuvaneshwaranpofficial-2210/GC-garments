@@ -771,9 +771,6 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                 <span className="text-sm font-bold tracking-tight text-slate-200 font-mono">
                   #{order.id}
                 </span>
-                <span className="text-xs font-semibold bg-[#3B2B25] text-slate-300 border border-slate-700 px-2 py-0.5 rounded-[6px] uppercase">
-                  {order.serialNumber}
-                </span>
                 <OrderTypeBadge type={resolvedOrderType} showUnclassified variant="dark" size="sm" />
                 <span className={`text-xs font-bold px-2.5 py-0.5 rounded-[6px] uppercase tracking-wider ${
                   currentStatus === 'CUTTING_COMPLETED' ? 'bg-emerald-600 text-white' :
@@ -784,97 +781,6 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                   {currentStatus.replace(/_/g, ' ')}
                 </span>
               </div>
-            </div>
-          </div>
-
-          {/* Grouped Action Controls */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Primary Workflow Actions */}
-            <div className="flex flex-wrap items-center gap-2">
-              {currentStatus !== 'IN_CUTTING' && currentStatus !== 'CUTTING_COMPLETED' && (
-                <button
-                  type="button"
-                  onClick={handleStart}
-                  className="h-10 px-4 bg-[#B84F35] hover:bg-[#9E3F28] text-white rounded-[8px] font-semibold text-sm inline-flex items-center gap-2 shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Scissors className="w-4 h-4 shrink-0" />
-                  <span>Start Cutting</span>
-                </button>
-              )}
-
-              {currentStatus !== 'CUTTING_COMPLETED' && (
-                <button
-                  type="button"
-                  onClick={handleCompleteAll}
-                  className="h-10 px-4 bg-[#16A34A] hover:bg-[#15803D] text-white rounded-[8px] font-semibold text-sm inline-flex items-center gap-2 shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>Mark Completed</span>
-                </button>
-              )}
-            </div>
-
-            <div className="hidden sm:block h-6 w-px bg-slate-700" aria-hidden="true" />
-
-            {/* Secondary Actions */}
-            <div className="flex flex-wrap items-center gap-2">
-              {resolvedOrderType && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setReclassifyTarget(resolvedOrderType === 'BLOUSE' ? 'KURTHI' : 'BLOUSE');
-                    setReclassifyReason('');
-                    setReclassifyConfirmed(false);
-                    setShowReclassifyModal(true);
-                  }}
-                  className="h-10 px-3 bg-[#3B2B25] hover:bg-slate-700 text-slate-200 border border-slate-600 rounded-[8px] font-semibold text-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                  title="Controlled order workspace reclassification (preserves existing conversion data)"
-                >
-                  <span>Reclassify Type</span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={handleOpenWhatsAppModal}
-                className="h-10 px-3.5 bg-[#3B2B25] hover:bg-slate-700 text-white border border-slate-600 rounded-[8px] font-semibold text-xs sm:text-sm inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
-                title="Send live WhatsApp status notification to customer"
-              >
-                <MessageSquare className="w-4 h-4 shrink-0 text-emerald-400" />
-                <span>WhatsApp Update</span>
-              </button>
-
-              {currentStatus !== 'ON_HOLD' ? (
-                <button
-                  type="button"
-                  onClick={() => setShowHoldDialog(true)}
-                  className="h-10 px-3.5 bg-amber-600/90 hover:bg-amber-600 text-white rounded-[8px] font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <PauseCircle className="w-4 h-4 shrink-0" />
-                  <span>Hold</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleResume}
-                  className="h-10 px-4 bg-[#B84F35] hover:bg-[#9E3F28] text-white rounded-[8px] font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                >
-                  <Play className="w-4 h-4 shrink-0" />
-                  <span>Resume</span>
-                </button>
-              )}
-
-              {currentStatus === 'NEW' && order.status === 'NEW' && (
-                <button
-                  type="button"
-                  onClick={() => setShowDeleteDialog(true)}
-                  className="h-10 px-3.5 bg-red-600 hover:bg-red-700 text-white rounded-[8px] font-semibold text-xs sm:text-sm inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                  title="Delete order (only available before going into process)"
-                >
-                  <Trash2 className="w-4 h-4 shrink-0" />
-                  <span>Delete Order</span>
-                </button>
-              )}
             </div>
           </div>
 

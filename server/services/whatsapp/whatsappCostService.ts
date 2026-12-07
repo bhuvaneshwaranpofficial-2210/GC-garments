@@ -4,6 +4,48 @@ import { getIstDateStr } from '../erpAnalyticsService';
 import { getWhatsAppRuntimeConfig } from './whatsappConfig';
 
 export const DEFAULT_INDIA_RATE_CARD_ID = 'META-IN-2026-V1';
+export const DEFAULT_MSG91_RATE_CARD_ID = 'MSG91-IN-2026-V1';
+
+export async function ensureDefaultMsg91RateCard() {
+  const prisma = getPrisma();
+  const existing = await prisma.whatsappRateCard.findFirst({
+    where: { provider: 'MSG91', countryCode: 'IN', isActive: true },
+    orderBy: { effectiveFrom: 'desc' },
+  });
+  if (existing) return existing;
+
+  const byId = await prisma.whatsappRateCard.findUnique({
+    where: { rateCardId: DEFAULT_MSG91_RATE_CARD_ID },
+  });
+  if (byId) return byId;
+
+  try {
+    return await prisma.whatsappRateCard.create({
+      data: {
+        rateCardId: DEFAULT_MSG91_RATE_CARD_ID,
+        provider: 'MSG91',
+        countryCode: 'IN',
+        currency: 'INR',
+        effectiveFrom: new Date('2026-01-01T00:00:00.000Z'),
+        marketingRate: 0.8631,
+        utilityRate: 0.115,
+        authenticationRate: 0.115,
+        serviceRate: 0.115,
+        freeServiceMonthlyQuota: 0,
+        taxRatePercent: 18.0,
+        bspPlatformFeeMonthly: 500.0,
+        isActive: true,
+        notes: 'Configurable MSG91 India rate card estimate (Utility ₹0.115, Marketing ₹0.8631, Titan ₹500/mo, 18% GST). ESTIMATED COST — NOT FINAL INVOICE.',
+      },
+    });
+  } catch {
+    const raced = await prisma.whatsappRateCard.findUnique({
+      where: { rateCardId: DEFAULT_MSG91_RATE_CARD_ID },
+    });
+    if (raced) return raced;
+    throw new Error('Failed to initialize default MSG91 rate card.');
+  }
+}
 
 export interface RateCardUpsertInput {
   rateCardId?: string;

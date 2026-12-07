@@ -4,6 +4,11 @@ import { useOrder } from '../../context/OrderContext';
 import { CuttingWorksheetPrint } from './CuttingWorksheetPrint';
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
 import {
+  ProductionRegisterRecord,
+  fetchProductionRegisterOrderDetail,
+  postProductionRegisterAction,
+} from '../../services/productionRegisterApi';
+import {
   Scissors,
   X,
   Printer,
@@ -43,6 +48,33 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
   const [showHoldDialog, setShowHoldDialog] = useState(false);
   const [masterRemarks, setMasterRemarks] = useState(order.cuttingDetails?.cuttingRemarks || '');
   const [hasUnsavedRemarks, setHasUnsavedRemarks] = useState(false);
+  const [regRecord, setRegRecord] = useState<ProductionRegisterRecord | null>(null);
+  const [regBusy, setRegBusy] = useState(false);
+
+  const loadWorkflowDetail = React.useCallback(() => {
+    fetchProductionRegisterOrderDetail(order.id)
+      .then((res) => setRegRecord(res.record))
+      .catch(() => {});
+  }, [order.id]);
+
+  React.useEffect(() => {
+    loadWorkflowDetail();
+  }, [loadWorkflowDetail]);
+
+  const handleRegAction = async (payload: Parameters<typeof postProductionRegisterAction>[1]) => {
+    try {
+      setRegBusy(true);
+      const res = await postProductionRegisterAction(order.id, {
+        ...payload,
+        expectedVersion: regRecord?.version,
+      });
+      setRegRecord(res.record);
+    } catch {
+      loadWorkflowDetail();
+    } finally {
+      setRegBusy(false);
+    }
+  };
 
   React.useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -120,17 +152,14 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
         <div className="bg-[#F0EFEB] w-full max-w-5xl rounded-[8px] shadow-2xl border border-[#D7D1C9] flex flex-col max-h-[92vh] overflow-hidden">
           
           {/* Modal Header */}
-          <div className="bg-[#3B2B25] text-white px-5 sm:px-7 py-4 flex items-center justify-between border-b border-[#2B211E] flex-shrink-0">
+          <div className="relative bg-[#3B2B25] text-white px-5 sm:px-7 py-4 pr-16 flex flex-wrap items-center justify-between gap-3 border-b border-[#2B211E] flex-shrink-0">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-[8px] bg-white text-[#3B2B25] flex items-center justify-center font-black shadow">
                 <Scissors className="w-6 h-6 stroke-[2.5]" />
               </div>
               <div>
                 <div className="flex items-center gap-2.5 flex-wrap">
-                  <h2 className="text-xl sm:text-2xl font-black tracking-tight">{order.id}</h2>
-                  <span className="text-xs bg-white/20 text-white font-extrabold px-2.5 py-0.5 rounded-[5px] uppercase tracking-wider">
-                    Serial: {order.serialNumber}
-                  </span>
+                  <h2 className="text-xl sm:text-2xl font-black tracking-tight">#{order.id}</h2>
                   <span className={`text-xs font-black px-3 py-1 rounded-[5px] uppercase tracking-wider ${
                     currentCuttingStatus === 'CUTTING_COMPLETED' ? 'bg-[#16834A] text-white' :
                     currentCuttingStatus === 'IN_CUTTING' ? 'bg-[#3B2B25] text-white' :
@@ -160,20 +189,109 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
                 <Printer className="w-4 h-4" />
                 <span className="hidden sm:inline">Print Worksheets (1 Page/Dress)</span>
               </button>
-
-              <button
-                type="button"
-                onClick={onClose}
-                className="w-10 h-10 rounded-[6px] bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all cursor-pointer"
-                title="Close"
-              >
-                <X className="w-5 h-5" />
-              </button>
             </div>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close modal"
+              className="absolute top-3.5 right-3.5 w-10 h-10 rounded-[6px] bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-all cursor-pointer"
+              title="Close"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
 
           {/* Modal Scrollable Body */}
           <div className="overflow-y-auto p-4 sm:p-6 space-y-6 flex-1 text-[#2B211E]">
+
+            {/* Automatic Garment-Specific Workflow & Work Branches */}
+            {regRecord && (
+              <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-4 space-y-3 shadow-2xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#B84F35]">
+                      {regRecord.cuttingOrderType === 'BLOUSE'
+                        ? 'BLOUSE — 15-Stage Workflow & Segregation Branches'
+                        : regRecord.cuttingOrderType === 'KURTHI'
+                        ? 'KURTHI — 15-Stage Workflow & Bottoms Branch'
+                        : 'Unclassified Garment — Authorised Classification Required'}
+                    </div>
+                    <div className="text-xs text-[#706862]">
+                      Order #{regRecord.orderNumber} · {regRecord.customerName} · Due: {regRecord.dueDate || '—'} · Pending: {regRecord.pendingDurationHours}h
+                    </div>
+                  </div>
+                  {regRecord.cuttingOrderType !== 'UNCLASSIFIED' && (
+                    <span className="px-2.5 py-1 rounded bg-[#F0EFEB] border border-[#D7D1C9] text-xs font-bold text-[#2B211E]">
+                      {regRecord.workflowStages.filter((s) => s.status === 'COMPLETED').length} / 15 Stages Complete
+                    </span>
+                  )}
+                </div>
+
+                {regRecord.cuttingOrderType !== 'UNCLASSIFIED' && (
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                      {(regRecord.cuttingOrderType === 'BLOUSE'
+                        ? [regRecord.garmentBranches?.sareeFalls, regRecord.garmentBranches?.blouseEmbroidery]
+                        : [regRecord.garmentBranches?.bottoms]
+                      )
+                        .filter(Boolean)
+                        .map((br) => {
+                          if (!br) return null;
+                          return (
+                            <div key={br.branchKey} className="p-2.5 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9] flex items-center justify-between gap-2">
+                              <div>
+                                <div className="font-bold text-[#2B211E]">{br.label}</div>
+                                <div className="text-[11px] text-[#706862]">{br.status.replace(/_/g, ' ')}</div>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={regBusy}
+                                  onClick={() => handleRegAction({ action: 'BRANCH_CONFIGURE', branchKey: br.branchKey, required: !br.required })}
+                                  className="px-2 py-1 rounded border border-[#D7D1C9] bg-white text-[11px] font-semibold cursor-pointer"
+                                >
+                                  {br.required ? 'Not Req.' : 'Require'}
+                                </button>
+                                {br.required && br.status !== 'COMPLETED' && (
+                                  <button
+                                    type="button"
+                                    disabled={regBusy}
+                                    onClick={() => handleRegAction({ action: 'BRANCH_UPDATE', branchKey: br.branchKey, branchStatus: 'COMPLETED' })}
+                                    className="px-2 py-1 rounded bg-emerald-700 text-white text-[11px] font-semibold cursor-pointer"
+                                  >
+                                    Done
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5">
+                      {regRecord.workflowStages.map((st) => (
+                        <button
+                          key={st.stageId}
+                          type="button"
+                          disabled={regBusy || st.status === 'COMPLETED'}
+                          onClick={() => handleRegAction({ action: 'STAGE_UPDATE', stageId: st.stageId, stageStatus: 'COMPLETED' })}
+                          className={`px-2 py-1 rounded text-[11px] font-semibold border cursor-pointer ${
+                            st.status === 'COMPLETED'
+                              ? 'bg-emerald-50 border-emerald-200 text-emerald-800 cursor-default'
+                              : st.status === 'IN_PROGRESS'
+                              ? 'bg-amber-50 border-amber-300 text-amber-900'
+                              : 'bg-[#F0EFEB] border-[#D7D1C9] text-[#706862]'
+                          }`}
+                          title={`${st.index}. ${st.name} (${st.status})`}
+                        >
+                          {st.index}. {st.name}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
             
             {/* Warning Alert if Material Pending */}
             {hasPendingMaterial && (

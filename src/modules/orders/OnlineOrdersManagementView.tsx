@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Globe, RefreshCw, Search, Truck, CheckCircle2, CreditCard, MapPin } from 'lucide-react';
+import { Globe, RefreshCw, Search, Truck, CheckCircle2, CreditCard } from 'lucide-react';
+import { ErpDataTable, ErpTableColumn } from '../../components/erp-ui/ErpDataTable';
+import { StatusBadge } from '../../components/StatusBadge';
+import { formatDateDDMMYYYY } from '../../utils/dateFormat';
 
 const ONLINE_TABS = [
   'ALL',
@@ -129,72 +132,131 @@ export const OnlineOrdersManagementView: React.FC = () => {
         ))}
       </div>
 
-      {/* Online Orders List */}
-      <div className="bg-[#FFFFFF] border border-[#D7D1C9] rounded-[10px] overflow-hidden">
-        {filteredOrders.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[#706862]">
-            No online orders found for the selected filter.
-          </div>
-        ) : (
-          <div className="divide-y divide-[#D7D1C9]">
-            {filteredOrders.map((ord) => (
-              <div key={ord.id} className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 hover:bg-[#F0EFEB]/50">
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="px-2.5 py-0.5 text-xs font-bold bg-[#3B2B25] text-[#FFFFFF] rounded">
-                      #{ord.id}
-                    </span>
-                    <span className="text-sm font-bold text-[#2B211E]">
-                      {ord.customer?.customerName || ord.customerName || 'Online Customer'}
-                    </span>
-                    <span className="text-xs text-[#706862]">
-                      ({ord.customer?.customerId || ord.customerId || 'N/A'})
-                    </span>
-                    <span className="px-2 py-0.5 text-[11px] font-medium bg-[#F0EFEB] border border-[#706862] text-[#3B2B25] rounded">
-                      {ord.billing?.paymentStatus || 'UNPAID'}
-                    </span>
-                  </div>
-                  <div className="text-xs text-[#706862] flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5 text-[#3B2B25]" />
-                    <span>
-                      {ord.customer?.address?.city
-                        ? `${ord.customer.address.street || ''}, ${ord.customer.address.city}, ${ord.customer.address.state || ''} ${ord.customer.address.pinCode || ''}`
-                        : 'Delivery address attached'}
-                    </span>
-                  </div>
+      {/* Standardized Online Orders Table */}
+      {(() => {
+        const columns: ErpTableColumn<any>[] = [
+          {
+            key: 'orderNo',
+            header: 'Order No',
+            sortable: true,
+            sortValue: (o) => o.id,
+            render: (ord) => <span className="font-bold text-[#3B2B25] whitespace-nowrap">#{ord.id}</span>,
+          },
+          {
+            key: 'date',
+            header: 'Date',
+            sortable: true,
+            sortValue: (o) => o.createdAt || '',
+            render: (ord) => (
+              <span className="whitespace-nowrap text-[#706862]">
+                {ord.createdAt ? formatDateDDMMYYYY(ord.createdAt) : '—'}
+              </span>
+            ),
+          },
+          {
+            key: 'customer',
+            header: 'Customer',
+            sortable: true,
+            sortValue: (o) => o.customer?.customerName || o.customerName || '',
+            render: (ord) => (
+              <div className="max-w-[180px]">
+                <div className="font-bold text-[#2B211E] truncate">
+                  {ord.customer?.customerName || ord.customerName || 'Online Customer'}
                 </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-bold text-[#2B211E] mr-2">
-                    ₹{Number(ord.billing?.grandTotal || 0).toFixed(2)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => updateFulfillment(ord.id, 'READY_FOR_DISPATCH')}
-                    className="px-3 py-1.5 text-xs font-medium bg-[#F0EFEB] border border-[#D7D1C9] hover:border-[#3B2B25] text-[#2B211E] rounded-lg inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <CreditCard className="w-3.5 h-3.5 text-[#3B2B25]" /> Ready to Dispatch
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => updateFulfillment(ord.id, 'DISPATCHED')}
-                    className="px-3 py-1.5 text-xs font-medium bg-[#3B2B25] hover:bg-[#2B211E] text-[#FFFFFF] rounded-lg inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <Truck className="w-3.5 h-3.5" /> Dispatch
-                  </button>
+                <div className="text-[11px] text-[#706862] truncate">
+                  {ord.customer?.address?.city
+                    ? `${ord.customer.address.city}${ord.customer.address.pinCode ? ` · ${ord.customer.address.pinCode}` : ''}`
+                    : ord.customer?.customerId || ord.customerId || '—'}
+                </div>
+              </div>
+            ),
+          },
+          {
+            key: 'items',
+            header: 'Items',
+            align: 'right',
+            render: (ord) => (
+              <span className="font-semibold">
+                {Array.isArray(ord.garmentSpecs) ? ord.garmentSpecs.length : Array.isArray(ord.items) ? ord.items.length : 1}
+              </span>
+            ),
+          },
+          {
+            key: 'amount',
+            header: 'Amount',
+            align: 'right',
+            sortable: true,
+            sortValue: (o) => Number(o.billing?.grandTotal || 0),
+            render: (ord) => (
+              <span className="font-bold text-[#2B211E]">
+                ₹{Number(ord.billing?.grandTotal || 0).toLocaleString('en-IN')}
+              </span>
+            ),
+          },
+          {
+            key: 'payment',
+            header: 'Payment',
+            render: (ord) => <StatusBadge status={ord.billing?.paymentStatus || 'UNPAID'} />,
+          },
+          {
+            key: 'fulfillment',
+            header: 'Fulfillment',
+            render: (ord) => <StatusBadge status={ord.fulfillmentStatus || 'NOT_READY'} />,
+          },
+          {
+            key: 'action',
+            header: 'Action',
+            align: 'right',
+            render: (ord) => {
+              const st = String(ord.fulfillmentStatus || 'NOT_READY').toUpperCase();
+              if (st === 'DELIVERED') {
+                return <span className="text-[11px] font-semibold text-emerald-700">Completed</span>;
+              }
+              if (st === 'DISPATCHED') {
+                return (
                   <button
                     type="button"
                     onClick={() => updateFulfillment(ord.id, 'DELIVERED')}
-                    className="px-3 py-1.5 text-xs font-medium bg-[#2B211E] hover:bg-[#3B2B25] text-[#FFFFFF] rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                    className="h-7 px-2.5 text-[11px] font-semibold bg-[#2B211E] hover:bg-[#3B2B25] text-white rounded-[5px] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5" /> Delivered
+                    <CheckCircle2 className="w-3 h-3" /> Mark Delivered
                   </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+                );
+              }
+              if (st === 'READY_FOR_DISPATCH') {
+                return (
+                  <button
+                    type="button"
+                    onClick={() => updateFulfillment(ord.id, 'DISPATCHED')}
+                    className="h-7 px-2.5 text-[11px] font-semibold bg-[#3B2B25] hover:bg-[#2B211E] text-white rounded-[5px] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  >
+                    <Truck className="w-3 h-3" /> Dispatch
+                  </button>
+                );
+              }
+              return (
+                <button
+                  type="button"
+                  onClick={() => updateFulfillment(ord.id, 'READY_FOR_DISPATCH')}
+                  className="h-7 px-2.5 text-[11px] font-semibold bg-[#F0EFEB] border border-[#D7D1C9] hover:border-[#3B2B25] text-[#2B211E] rounded-[5px] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                >
+                  <CreditCard className="w-3 h-3 text-[#3B2B25]" /> Ready to Dispatch
+                </button>
+              );
+            },
+          },
+        ];
+
+        return (
+          <ErpDataTable
+            data={filteredOrders}
+            columns={columns}
+            rowKey={(o) => o.id}
+            pageSize={25}
+            emptyMessage="No online orders found for the selected filter."
+          />
+        );
+      })()}
     </div>
   );
 };

@@ -2,6 +2,8 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { useOrder } from '../../context/OrderContext';
 import { OrderStageTickBar } from '../../components/OrderStageTickBar';
 import { OrderTypeBadge } from '../../components/OrderTypeBadge';
+import { ErpDataTable, ErpTableColumn } from '../../components/erp-ui/ErpDataTable';
+import { StatusBadge } from '../../components/StatusBadge';
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
 import {
   BookOpen,
@@ -227,6 +229,17 @@ export const OrdersManagementView: React.FC = () => {
       const p = wf?.priorityInfo?.priority ?? 3;
       const due = String(o.billing?.dueDate || '').slice(0, 10);
       const isDeliv = o.status === 'DELIVERED';
+      const hasCompletedStage2 = wf
+        ? Boolean(
+            (Array.isArray(wf.stages) &&
+              wf.stages.some(
+                (s: any) =>
+                  (s.index === 2 || s.stageId === 'SEGMENTATION' || s.id === 'SEGMENTATION') &&
+                  s.status === 'COMPLETED'
+              )) ||
+              Number(wf.completedCount || 0) >= 2
+          )
+        : false;
 
       if (priorityFilter === 'P1' && p !== 1) return false;
       if (priorityFilter === 'P2' && p !== 2) return false;
@@ -242,8 +255,8 @@ export const OrdersManagementView: React.FC = () => {
       if (savedViewKey === 'REWORK' && !wf?.reworkActive) return false;
       if (savedViewKey === 'READY_FOR_DELIVERY' && !['READY_FOR_DISPATCH', 'READY_FOR_TRIAL'].includes(o.status)) return false;
       if (savedViewKey === 'PENDING_PAYMENTS' && Math.max(0, o.billing?.balanceAmount || 0) <= 0) return false;
-      if (savedViewKey === 'DUE_TODAY' && (isDeliv || due !== todayIso)) return false;
-      if (savedViewKey === 'DUE_THIS_WEEK' && (isDeliv || !due || due < todayIso || due > weekLaterIso)) return false;
+      if (savedViewKey === 'DUE_TODAY' && (isDeliv || hasCompletedStage2 || due !== todayIso)) return false;
+      if (savedViewKey === 'DUE_THIS_WEEK' && (isDeliv || hasCompletedStage2 || !due || due < todayIso || due > weekLaterIso)) return false;
 
       if (!q) return true;
       const garmentsText = (o.garmentSpecs || []).map((g) => `${g.garmentType} ${g.category || ''}`).join(' ').toLowerCase();
@@ -518,213 +531,212 @@ export const OrdersManagementView: React.FC = () => {
         </div>
       </div>
 
-      {/* Dedicated Full-Page Orders List */}
-      <div className="bg-white rounded-[10px] border border-[#D7D1C9] shadow-2xs divide-y divide-[#D7D1C9]">
-        {filteredOrders.length > 0 ? (
-          filteredOrders
-            .filter((ord) => {
-              const gCount = (ord.garmentQuantities || []).reduce((s, g) => s + (Number(g.quantity) || 0), 0);
-              const bCount = ((ord as any).bottomWearRecords || []).reduce((s: number, b: any) => s + (Number(b.quantity) || 0), 0);
-              const isFakeSeeded =
-                ord.status === 'DELIVERED' &&
-                (ord.billing?.grandTotal || 0) === 0 &&
-                gCount === 0 &&
-                bCount === 0;
-              return !isFakeSeeded;
-            })
-            .map((ord) => {
-            const garmentCount = (ord.garmentQuantities || []).reduce((sum, g) => sum + (Number(g.quantity) || 0), 0);
-            const bottomCount = ((ord as any).bottomWearRecords || []).reduce(
-              (sum: number, b: any) => sum + (Number(b.quantity) || 0),
-              0
-            );
-            const totalItems = garmentCount + bottomCount || (ord.garmentSpecs || []).length;
-            const isCurrent = ord.id === currentOrder.id;
-            const refImages = getAllOrderReferenceImages(ord);
+      {/* Standardized Compact Orders Table */}
+      {(() => {
+        const displayOrders = filteredOrders.filter((ord) => {
+          const gCount = (ord.garmentQuantities || []).reduce((s, g) => s + (Number(g.quantity) || 0), 0);
+          const bCount = ((ord as any).bottomWearRecords || []).reduce((s: number, b: any) => s + (Number(b.quantity) || 0), 0);
+          const isFakeSeeded =
+            ord.status === 'DELIVERED' &&
+            (ord.billing?.grandTotal || 0) === 0 &&
+            gCount === 0 &&
+            bCount === 0;
+          return !isFakeSeeded;
+        });
 
-            return (
-              <div
-                key={ord.id}
-                className={`p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors ${
-                  isCurrent ? 'bg-[#F0FDFA]' : 'hover:bg-[#F0EFEB]'
-                }`}
-              >
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="text-lg font-black text-[#3B2B25]">#{ord.id}</span>
-                    {ord.serialNumber && (
-                      <span className="text-xs bg-slate-200 text-[#2B211E] px-2 py-0.5 rounded font-mono font-bold">
-                        {ord.serialNumber}
-                      </span>
-                    )}
-                    <OrderTypeBadge type={ord.cuttingOrderType} showUnclassified size="sm" />
-                    {getStatusBadge(ord.status)}
-                    {workflowMap[ord.id]?.priorityInfo && (
-                      <span
-                        className={`text-[11px] px-2.5 py-0.5 rounded-[8px] font-bold border ${
-                          workflowMap[ord.id].priorityInfo.priority === 1
-                            ? 'bg-red-100 text-red-900 border-red-300'
-                            : workflowMap[ord.id].priorityInfo.priority === 2
-                              ? 'bg-amber-100 text-amber-900 border-amber-300'
-                              : 'bg-emerald-100 text-emerald-900 border-emerald-300'
-                        }`}
-                        title={workflowMap[ord.id].priorityInfo.reason}
-                      >
-                        {workflowMap[ord.id].priorityInfo.label}
-                      </span>
-                    )}
-                    {workflowMap[ord.id] && (
-                      <span className="text-[11px] px-2.5 py-0.5 rounded-[8px] bg-[#E9EBEE] text-[#111827] font-semibold">
-                        {workflowMap[ord.id].currentStageName} · {workflowMap[ord.id].completedCount}/15
-                      </span>
-                    )}
-                    {workflowMap[ord.id]?.blocked && (
-                      <span className="text-[11px] px-2 py-0.5 rounded-[8px] bg-red-600 text-white font-bold">
-                        BLOCKED
-                      </span>
-                    )}
-                    {workflowMap[ord.id]?.reworkActive && (
-                      <span className="text-[11px] px-2 py-0.5 rounded-[8px] bg-amber-600 text-white font-bold">
-                        REWORK REQUIRED
-                      </span>
-                    )}
-                    {isCurrent && (
-                      <span className="text-xs bg-[#3B2B25] text-white px-2.5 py-0.5 rounded-[8px] font-bold uppercase">
-                        Currently Active
-                      </span>
-                    )}
-                    {refImages.length > 0 && (
-                      <div className="flex items-center gap-1 ml-1">
-                        {refImages.slice(0, 3).map((img) => (
-                          <button
-                            key={img.id || img.url}
-                            type="button"
-                            onClick={() => setPreviewImage(img)}
-                            className="w-8 h-8 rounded-md border border-[#D7D1C9] bg-white overflow-hidden hover:ring-2 hover:ring-[#3B2B25] cursor-pointer shrink-0"
-                            title={`${img.garmentType || 'Design'} Reference — Click to preview`}
-                          >
-                            <img
-                              src={img.url}
-                              alt={img.title || 'Ref'}
-                              loading="lazy"
-                              className="w-full h-full object-cover"
-                            />
-                          </button>
-                        ))}
-                        {refImages.length > 3 && (
-                          <span className="text-[10px] font-black text-[#3B2B25] bg-[#F0EFEB] px-1.5 py-0.5 rounded">
-                            +{refImages.length - 3}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex items-center gap-2 text-base font-bold text-[#2B211E]">
-                    <span>{ord.customer.customerName || 'Unnamed Customer'}</span>
-                    <span className="text-sm text-[#706862] font-normal">
-                      ({ord.customer.primaryPhone || 'No mobile'})
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-[#706862]">
-                    <span className="flex items-center gap-1">
-                      <Calendar className="w-4 h-4 text-slate-400" />
-                      Due: <strong className="text-[#2B211E]">{formatDateDDMMYYYY(ord.billing.dueDate)}</strong>
-                    </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1">
-                      <Scissors className="w-4 h-4 text-[#3B2B25]" />
-                      {totalItems > 0 ? (
-                        <>
-                          <strong>{totalItems} Items</strong> in manifest
-                        </>
-                      ) : (
-                        <span className="text-[#706862]">No items recorded</span>
-                      )}
-                    </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1 font-semibold text-[#3B2B25]">
-                      <IndianRupee className="w-3.5 h-3.5" />
-                      Total: ₹{(ord.billing.grandTotal || 0).toLocaleString('en-IN')} (Adv: ₹
-                      {(ord.billing.advanceAmount || 0).toLocaleString('en-IN')} | Bal: ₹
-                      {(ord.billing.balanceAmount || 0).toLocaleString('en-IN')})
-                    </span>
-                  </div>
-                  <OrderStageTickBar
-                    orderId={ord.id}
-                    customerName={ord.customer.customerName}
-                    customerPhone={ord.customer.primaryPhone}
-                  />
+        const columns: ErpTableColumn<Order>[] = [
+          {
+            key: 'customer',
+            header: 'Customer',
+            sortable: true,
+            sortValue: (o) => o.customer?.customerName || '',
+            render: (ord) => (
+              <div className="max-w-[170px]" title={`${ord.customer?.customerName || 'Unnamed'} (${ord.customer?.primaryPhone || ''})`}>
+                <div className="font-bold text-[#2B211E] truncate">{ord.customer?.customerName || 'Unnamed Customer'}</div>
+                <div className="text-[11px] text-[#706862] truncate">{ord.customer?.primaryPhone || 'No mobile'}</div>
+              </div>
+            ),
+          },
+          {
+            key: 'orderDate',
+            header: 'Date',
+            sortable: true,
+            sortValue: (o) => o.customer?.date || o.createdAt || '',
+            render: (ord) => (
+              <span className="whitespace-nowrap text-[#706862]">
+                {formatDateDDMMYYYY(ord.customer?.date || ord.createdAt)}
+              </span>
+            ),
+          },
+          {
+            key: 'dueDate',
+            header: 'Due Date',
+            sortable: true,
+            sortValue: (o) => o.billing?.dueDate || '',
+            render: (ord) => (
+              <span className="whitespace-nowrap font-semibold text-[#2B211E]">
+                {formatDateDDMMYYYY(ord.billing?.dueDate)}
+              </span>
+            ),
+          },
+          {
+            key: 'rNo',
+            header: 'R.No',
+            render: (ord) => (
+              <span className="font-mono text-[11px] text-[#706862] whitespace-nowrap">
+                {(ord as any).oldRNo || ord.customer?.customerId || '—'}
+              </span>
+            ),
+          },
+          {
+            key: 'orderNo',
+            header: 'Order No',
+            sortable: true,
+            sortValue: (o) => o.id,
+            render: (ord) => (
+              <span className="font-bold text-[#3B2B25] whitespace-nowrap">#{ord.id}</span>
+            ),
+          },
+          {
+            key: 'category',
+            header: 'Category',
+            render: (ord) => <OrderTypeBadge type={ord.cuttingOrderType} showUnclassified size="sm" />,
+          },
+          {
+            key: 'qty',
+            header: 'Qty',
+            align: 'right',
+            sortable: true,
+            sortValue: (o) =>
+              (o.garmentQuantities || []).reduce((sum, g) => sum + (Number(g.quantity) || 0), 0) +
+              ((o as any).bottomWearRecords || []).reduce((sum: number, b: any) => sum + (Number(b.quantity) || 0), 0) ||
+              (o.garmentSpecs || []).length,
+            render: (ord) => {
+              const g = (ord.garmentQuantities || []).reduce((sum, x) => sum + (Number(x.quantity) || 0), 0);
+              const b = ((ord as any).bottomWearRecords || []).reduce((sum: number, x: any) => sum + (Number(x.quantity) || 0), 0);
+              return <span className="font-semibold">{g + b || (ord.garmentSpecs || []).length}</span>;
+            },
+          },
+          {
+            key: 'stage',
+            header: '15-Stage Progress',
+            render: (ord) => {
+              const wf = workflowMap[ord.id];
+              return (
+                <button
+                  type="button"
+                  onClick={() => setTimelineOrderId(ord.id)}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[5px] bg-[#F0EFEB] hover:bg-[#E6E3DD] border border-[#D7D1C9] text-[11px] font-semibold text-[#2B211E] cursor-pointer whitespace-nowrap"
+                  title="Open 15-Stage Workflow & Billing"
+                >
+                  <Layers className="w-3 h-3 text-[#B84F35]" />
+                  <span>
+                    {wf
+                      ? wf.completedCount >= 15
+                        ? 'Stage 15 of 15 · Completed'
+                        : `Stage ${wf.completedCount + 1} of 15 · ${wf.currentStageName}`
+                      : 'Stage 1 of 15 · Order Confirmed'}
+                  </span>
+                </button>
+              );
+            },
+          },
+          {
+            key: 'status',
+            header: 'Order Status',
+            render: (ord) => (
+              <div className="flex items-center gap-1 flex-wrap">
+                <StatusBadge status={ord.status} />
+                {workflowMap[ord.id]?.blocked && <StatusBadge status="ON_HOLD" label="BLOCKED" />}
+                {workflowMap[ord.id]?.reworkActive && <StatusBadge status="OVERDUE" label="REWORK" />}
+              </div>
+            ),
+          },
+          {
+            key: 'payment',
+            header: 'Amount / Bal',
+            align: 'right',
+            sortable: true,
+            sortValue: (o) => Number(o.billing?.balanceAmount || 0),
+            render: (ord) => (
+              <div className="whitespace-nowrap">
+                <div className="font-bold text-[#2B211E]">
+                  ₹{(ord.billing?.grandTotal || 0).toLocaleString('en-IN')}
                 </div>
-
-                <div className="flex items-center gap-2 self-end md:self-center">
-                  <button
-                    type="button"
-                    onClick={() => setTimelineOrderId(ord.id)}
-                    className="min-h-[40px] px-3.5 rounded-[8px] bg-[#F8F9FA] hover:bg-[#E9EBEE] text-[#111827] border border-[#CDD2D8] text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-                    title="Open 15-Stage Smart Production Timeline"
-                  >
-                    <Layers className="w-4 h-4 text-[#111827]" />
-                    <span>15-Stage Workflow</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQuickDrawerOrder(ord);
-                      setCollectAmt(ord.billing?.balanceAmount > 0 ? String(ord.billing.balanceAmount) : '');
-                      setCollectError(null);
-                    }}
-                    className="min-h-[40px] px-3.5 rounded-[8px] bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-                    title="Open Quick Action & Payment Collection Drawer"
-                  >
-                    <IndianRupee className="w-3.5 h-3.5" />
-                    <span>Quick Drawer</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleInspectOrder(ord)}
-                    className="min-h-[40px] px-3.5 rounded-[8px] bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 text-sm font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-                    title="Inspect full details, timeline & measurements"
-                  >
-                    <Eye className="w-4 h-4 text-sky-600" />
-                    <span>Inspect</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      loadOrder(ord.id);
-                      setActiveModule('FRONT_DESK');
-                    }}
-                    className="min-h-[40px] px-4 rounded-[8px] bg-[#3B2B25] hover:bg-[#2B211E] text-white text-sm font-bold flex items-center gap-1.5 shadow-sm transition-colors cursor-pointer"
-                  >
-                    <span>Load Order</span>
-                    <ArrowUpRight className="w-4 h-4" />
-                  </button>
-
-                  {savedOrders.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => deleteOrder(ord.id)}
-                      className="w-10 h-10 rounded-[8px] border border-red-300 text-red-600 hover:bg-red-50 flex items-center justify-center transition-colors cursor-pointer"
-                      title="Delete order"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  )}
+                <div className="text-[10.5px] text-[#706862]">
+                  Bal: <strong className={(ord.billing?.balanceAmount || 0) > 0 ? 'text-red-700' : 'text-emerald-700'}>
+                    ₹{(ord.billing?.balanceAmount || 0).toLocaleString('en-IN')}
+                  </strong>
                 </div>
               </div>
-            );
-          })
-        ) : (
-          <div className="py-16 text-center text-[#706862] font-medium">
-            No orders found matching your search or filter.
-          </div>
-        )}
-      </div>
+            ),
+          },
+          {
+            key: 'actions',
+            header: 'Actions',
+            align: 'right',
+            render: (ord) => (
+              <div className="inline-flex items-center justify-end gap-1 whitespace-nowrap">
+                <button
+                  type="button"
+                  onClick={() => handleInspectOrder(ord)}
+                  className="h-7 px-2.5 rounded-[5px] bg-[#3B2B25] hover:bg-[#2B211E] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  title="View full order details"
+                >
+                  <Eye className="w-3 h-3" />
+                  <span>View</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuickDrawerOrder(ord);
+                    setCollectAmt(ord.billing?.balanceAmount > 0 ? String(ord.billing.balanceAmount) : '');
+                    setCollectError(null);
+                  }}
+                  className="h-7 px-2 rounded-[5px] bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  title="Collect payment"
+                >
+                  <IndianRupee className="w-3 h-3" />
+                  <span>Pay</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    loadOrder(ord.id);
+                    setActiveModule('FRONT_DESK');
+                  }}
+                  className="h-7 px-2 rounded-[5px] bg-[#F0EFEB] hover:bg-[#E6E3DD] text-[#2B211E] border border-[#D7D1C9] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  title="Edit in Front Desk"
+                >
+                  <ArrowUpRight className="w-3 h-3" />
+                  <span>Edit</span>
+                </button>
+                {savedOrders.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => deleteOrder(ord.id)}
+                    className="w-7 h-7 rounded-[5px] border border-red-300 text-red-600 hover:bg-red-50 inline-flex items-center justify-center cursor-pointer"
+                    title="Delete order"
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            ),
+          },
+        ];
+
+        return (
+          <ErpDataTable
+            data={displayOrders}
+            columns={columns}
+            rowKey={(o) => o.id}
+            pageSize={25}
+            emptyMessage="No orders found matching your search or filter."
+            rowClassName={(ord) => (ord.id === currentOrder.id ? 'bg-[#F0FDFA]' : '')}
+          />
+        );
+      })()}
 
       <ImagePreviewModal image={previewImage} onClose={() => setPreviewImage(null)} />
       {timelineOrderId && (

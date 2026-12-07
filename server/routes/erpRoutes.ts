@@ -187,73 +187,33 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   };
 
   // ── 1. AUTHENTICATION & CUSTOMER PORTAL AUTH ───────────────────────────
+  // Strict Email-Only Worker Login (username / employeeId login disabled)
   router.post('/auth/login', loginLimiter, async (req: Request, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
-      const identifier = String(req.body?.username || req.body?.email || '').trim();
-      const { password } = req.body;
-      if (!identifier || !password) {
-        return res.status(400).json({ error: 'Username/email and password are required' });
-      }
-      const user = await prisma.staffUser.findFirst({
-        where: {
-          isActive: true,
-          OR: [{ username: identifier }, { email: identifier }],
-        },
-        include: { branchAccess: true },
-      });
-      if (!user) {
-        await prisma.activityLog.create({
-          data: {
-            actorId: null,
-            actorName: identifier.slice(0, 120),
-            actorRole: 'UNKNOWN',
-            entityType: 'SECURITY',
-            entityId: identifier.slice(0, 80),
-            action: 'SECURITY_LOGIN_FAILED',
-            detailsJson: { domain: 'ERP_STAFF', reason: 'USER_NOT_FOUND_OR_INACTIVE' },
-          },
-        }).catch(() => {});
-        return res.status(401).json({ error: 'Invalid credentials' });
-      }
-      const valid = await verifyPassword(String(password), user.passwordHash);
-      if (!valid) {
-        await prisma.activityLog.create({
-          data: {
-            actorId: user.userId,
-            actorName: user.fullName,
-            actorRole: user.roleCode,
-            entityType: 'SECURITY',
-            entityId: user.userId,
-            action: 'SECURITY_LOGIN_FAILED',
-            detailsJson: { domain: 'ERP_STAFF', reason: 'INVALID_PASSWORD' },
-          },
-        }).catch(() => {});
-        return res.status(401).json({ error: 'Invalid credentials' });
-      }
-      await prisma.staffUser.update({
-        where: { userId: user.userId },
-        data: { lastLoginAt: new Date() },
-      });
+      const email = String(req.body?.email || '').trim();
+      const password = String(req.body?.password || '');
+      const { authenticateWorkerByEmail, WorkerAuthError } = await import('../services/workerAuthService');
 
-      const payload = {
-        userId: user.userId,
-        username: user.username,
-        fullName: user.fullName,
-        role: user.roleCode as UserRole,
-        branchIds: user.branchAccess.map((b) => b.branchId),
-        customerId: user.customerId || undefined,
-        tokenVersion: user.tokenVersion,
-      };
+      let payload;
+      try {
+        payload = await authenticateWorkerByEmail(email, password);
+      } catch (err: any) {
+        if (err instanceof WorkerAuthError) {
+          return res.status(err.status).json({ error: err.message, code: err.code });
+        }
+        throw err;
+      }
+
       const token = signAuthToken(payload);
       const { issuePersistentSession } = await import('../services/authSessionService');
       const sessionMeta = await issuePersistentSession({
         req,
         res,
         domain: 'ERP_STAFF',
-        actorId: user.userId,
-        actorName: user.fullName,
-        actorRole: user.roleCode,
+        actorId: payload.userId,
+        actorName: payload.fullName,
+        actorRole: payload.role,
         accessToken: token,
         rememberMe: req.body?.rememberMe !== false,
       });
@@ -644,7 +604,8 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       const where: any = {};
       if (req.query.orderId) where.orderId = String(req.query.orderId);
       if (req.query.customerId) where.customerId = String(req.query.customerId);
-      const payments = await prisma.payment.findMany({ where, orderBy: { paymentDate: 'desc' } });
+      const take = Math.min(500, Math.max(1, Number(req.query.limit || 200)));
+      const payments = await prisma.payment.findMany({ where, orderBy: { paymentDate: 'desc' }, take });
       res.json(payments.map((p) => ({ ...p, amount: Number(p.amount) })));
     } catch (error: any) {
       res.status(500).json({ error: error.message });

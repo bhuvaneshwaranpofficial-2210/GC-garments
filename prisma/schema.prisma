@@ -85,6 +85,7 @@ model StaffUser {
   branchAccess UserBranchAccess[]
   activityLogs ActivityLog[]
 
+  @@index([email])
   @@index([phone])
   @@index([roleCode])
   @@index([customerId])
@@ -1442,15 +1443,50 @@ model CommerceCustomer {
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
-  phones       CommerceCustomerPhone[]
-  addresses    CommerceCustomerAddress[]
-  measurements CommerceCustomerMeasurement[]
-  history      CommerceCustomerHistory[]
-  wishlists    CommerceWishlist[]
-  orders       CommerceOrder[]
+  phones                CommerceCustomerPhone[]
+  addresses             CommerceCustomerAddress[]
+  measurements          CommerceCustomerMeasurement[]
+  history               CommerceCustomerHistory[]
+  wishlists             CommerceWishlist[]
+  orders                CommerceOrder[]
+  externalAccounts      ExternalAuthAccount[]
+  passwordResetSessions PasswordResetSession[]
 
   @@index([customerName])
   @@map("commerce_customers")
+}
+
+model ExternalAuthAccount {
+  id             BigInt   @id @default(autoincrement())
+  customerId     String   @map("customer_id") @db.VarChar(64)
+  provider       String   @db.VarChar(24)
+  providerUserId String   @map("provider_user_id") @db.VarChar(128)
+  email          String?  @db.VarChar(160)
+  emailVerified  Boolean  @default(false) @map("email_verified")
+  linkedAt       DateTime @default(now()) @map("linked_at")
+
+  customer CommerceCustomer @relation(fields: [customerId], references: [customerId], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([customerId])
+  @@map("external_auth_accounts")
+}
+
+model PasswordResetSession {
+  id         BigInt    @id @default(autoincrement())
+  tokenHash  String    @unique @map("token_hash") @db.VarChar(128)
+  customerId String    @map("customer_id") @db.VarChar(64)
+  channel    String    @db.VarChar(24)
+  identifier String    @db.VarChar(160)
+  expiresAt  DateTime  @map("expires_at")
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  customer CommerceCustomer @relation(fields: [customerId], references: [customerId], onDelete: Cascade)
+
+  @@index([customerId])
+  @@index([expiresAt])
+  @@map("password_reset_sessions")
 }
 
 model CommerceCustomerPhone {
@@ -1967,4 +2003,126 @@ model PostDeliveryReviewInvite {
 
   @@index([status, sentAt])
   @@map("post_delivery_review_invites")
+}
+
+// ── MSG91 & BULK WHATSAPP CAMPAIGNS (4 additive tables) ──────────────────────
+
+model WhatsAppTemplate {
+  templateId         String    @id @map("template_id") @db.VarChar(64)
+  provider           String    @default("MSG91") @db.VarChar(24)
+  externalTemplateId String    @default("") @map("external_template_id") @db.VarChar(128)
+  templateName       String    @map("template_name") @db.VarChar(120)
+  language           String    @default("en") @db.VarChar(24)
+  category           String    @default("UTILITY") @db.VarChar(24)
+  approvalStatus     String    @default("PENDING") @map("approval_status") @db.VarChar(24)
+  headerType         String    @default("NONE") @map("header_type") @db.VarChar(24)
+  bodyText           String    @map("body_text") @db.Text
+  variablesJson      Json?     @map("variables_json")
+  rejectionReason    String    @default("") @map("rejection_reason") @db.Text
+  lastSyncedAt       DateTime? @map("last_synced_at")
+  createdAt          DateTime  @default(now()) @map("created_at")
+  updatedAt          DateTime  @updatedAt @map("updated_at")
+
+  @@unique([provider, templateName, language])
+  @@index([provider, category, approvalStatus])
+  @@map("whatsapp_templates")
+}
+
+model WhatsAppCampaign {
+  campaignId              String    @id @map("campaign_id") @db.VarChar(64)
+  name                    String    @db.VarChar(180)
+  description             String    @default("") @db.Text
+  purpose                 String    @default("STORE_ANNOUNCEMENT") @db.VarChar(48)
+  provider                String    @default("MSG91") @db.VarChar(24)
+  category                String    @default("UTILITY") @db.VarChar(24)
+  language                String    @default("en") @db.VarChar(24)
+  templateId              String    @map("template_id") @db.VarChar(64)
+  templateName            String    @map("template_name") @db.VarChar(120)
+  headerMediaUrl          String    @default("") @map("header_media_url") @db.VarChar(500)
+  status                  String    @default("DRAFT") @db.VarChar(24)
+  scheduledAt             DateTime? @map("scheduled_at")
+  startedAt               DateTime? @map("started_at")
+  completedAt             DateTime? @map("completed_at")
+  totalMatched            Int       @default(0) @map("total_matched")
+  validMobileCount        Int       @default(0) @map("valid_mobile_count")
+  consentMissingCount     Int       @default(0) @map("consent_missing_count")
+  optedOutCount           Int       @default(0) @map("opted_out_count")
+  duplicateCount          Int       @default(0) @map("duplicate_count")
+  totalRecipients         Int       @default(0) @map("total_recipients")
+  sentCount               Int       @default(0) @map("sent_count")
+  deliveredCount          Int       @default(0) @map("delivered_count")
+  readCount               Int       @default(0) @map("read_count")
+  failedCount             Int       @default(0) @map("failed_count")
+  cancelledCount          Int       @default(0) @map("cancelled_count")
+  estimatedMsgCostInr     Decimal   @default(0) @map("estimated_msg_cost_inr") @db.Decimal(12, 4)
+  estimatedPlatformFeeInr Decimal   @default(0) @map("estimated_platform_fee_inr") @db.Decimal(12, 2)
+  estimatedGstInr         Decimal   @default(0) @map("estimated_gst_inr") @db.Decimal(12, 4)
+  estimatedTotalInr       Decimal   @default(0) @map("estimated_total_inr") @db.Decimal(12, 4)
+  actualCostInr           Decimal   @default(0) @map("actual_cost_inr") @db.Decimal(12, 4)
+  idempotencyKey          String    @unique @map("idempotency_key") @db.VarChar(120)
+  filterSnapshotJson      Json?     @map("filter_snapshot_json")
+  templateVarsJson        Json?     @map("template_vars_json")
+  providerBatchIdsJson    Json?     @map("provider_batch_ids_json")
+  createdBy               String    @default("") @map("created_by") @db.VarChar(120)
+  approvedBy              String    @default("") @map("approved_by") @db.VarChar(120)
+  approvedAt              DateTime? @map("approved_at")
+  createdAt               DateTime  @default(now()) @map("created_at")
+  updatedAt               DateTime  @updatedAt @map("updated_at")
+
+  recipients WhatsAppCampaignRecipient[]
+
+  @@index([status, createdAt])
+  @@index([provider, status])
+  @@map("whatsapp_campaigns")
+}
+
+model WhatsAppCampaignRecipient {
+  recipientId          String    @id @map("recipient_id") @db.VarChar(64)
+  campaignId           String    @map("campaign_id") @db.VarChar(64)
+  customerId           String    @default("") @map("customer_id") @db.VarChar(48)
+  customerName         String    @default("") @map("customer_name") @db.VarChar(180)
+  normalizedPhone      String    @map("normalized_phone") @db.VarChar(24)
+  variablesJson        Json?     @map("variables_json")
+  renderedMessage      String    @default("") @map("rendered_message") @db.Text
+  status               String    @default("QUEUED") @db.VarChar(24)
+  exclusionReason      String    @default("") @map("exclusion_reason") @db.VarChar(160)
+  providerBatchId      String    @default("") @map("provider_batch_id") @db.VarChar(128)
+  providerMessageId    String    @default("") @map("provider_message_id") @db.VarChar(128)
+  idempotencyKey       String    @unique @map("idempotency_key") @db.VarChar(140)
+  attempts             Int       @default(0)
+  sentAt               DateTime? @map("sent_at")
+  deliveredAt          DateTime? @map("delivered_at")
+  readAt               DateTime? @map("read_at")
+  failedAt             DateTime? @map("failed_at")
+  failureReason        String    @default("") @map("failure_reason") @db.Text
+  costInr              Decimal   @default(0) @map("cost_inr") @db.Decimal(10, 4)
+  providerResponseJson Json?     @map("provider_response_json")
+  createdAt            DateTime  @default(now()) @map("created_at")
+  updatedAt            DateTime  @updatedAt @map("updated_at")
+
+  campaign WhatsAppCampaign @relation(fields: [campaignId], references: [campaignId], onDelete: Cascade)
+
+  @@unique([campaignId, normalizedPhone])
+  @@index([campaignId, status])
+  @@index([providerMessageId])
+  @@index([normalizedPhone])
+  @@map("whatsapp_campaign_recipients")
+}
+
+model WhatsAppMessageEvent {
+  eventId           String   @id @map("event_id") @db.VarChar(64)
+  provider          String   @default("MSG91") @db.VarChar(24)
+  webhookEventId    String   @unique @map("webhook_event_id") @db.VarChar(128)
+  providerMessageId String   @default("") @map("provider_message_id") @db.VarChar(128)
+  providerBatchId   String   @default("") @map("provider_batch_id") @db.VarChar(128)
+  campaignId        String   @default("") @map("campaign_id") @db.VarChar(64)
+  recipientId       String   @default("") @map("recipient_id") @db.VarChar(64)
+  eventType         String   @map("event_type") @db.VarChar(48)
+  status            String   @default("") @db.VarChar(24)
+  payloadJson       Json?    @map("payload_json")
+  receivedAt        DateTime @default(now()) @map("received_at")
+
+  @@index([providerMessageId])
+  @@index([campaignId, status])
+  @@map("whatsapp_message_events")
 }

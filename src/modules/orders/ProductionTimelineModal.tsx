@@ -10,7 +10,9 @@ import {
   History,
   Flag,
   RefreshCw,
+  Receipt,
 } from 'lucide-react';
+import { OrderBillingLifecyclePanel } from './OrderBillingLifecyclePanel';
 
 interface ProductionTimelineModalProps {
   orderId: string;
@@ -27,7 +29,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [tab, setTab] = useState<'TIMELINE' | 'REWORK' | 'NOTIFICATIONS' | 'AUDIT'>('TIMELINE');
+  const [tab, setTab] = useState<'TIMELINE' | 'BILLING' | 'REWORK' | 'NOTIFICATIONS' | 'AUDIT'>('TIMELINE');
 
   const [stageNotes, setStageNotes] = useState('');
   const [tailorNameInput, setTailorNameInput] = useState('');
@@ -44,6 +46,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
   const [overrideOpen, setOverrideOpen] = useState(false);
   const [overridePriority, setOverridePriority] = useState<'1' | '2' | '3'>('1');
   const [overrideReason, setOverrideReason] = useState('');
+  const [branchRecord, setBranchRecord] = useState<any>(null);
 
   const authHeaders = (): Record<string, string> => {
     const token = localStorage.getItem('giriraj_staff_token');
@@ -57,15 +60,25 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}/workflow`, {
-        headers: authHeaders(),
-        credentials: 'include',
-      });
+      const [res, regRes] = await Promise.all([
+        fetch(`/api/orders/${encodeURIComponent(orderId)}/workflow`, {
+          headers: authHeaders(),
+          credentials: 'include',
+        }),
+        fetch(`/api/production-register/orders/${encodeURIComponent(orderId)}`, {
+          headers: authHeaders(),
+          credentials: 'include',
+        }).catch(() => null),
+      ]);
       const data = await res.json();
       if (!res.ok || !data.ok) {
         setError(data.error || 'Failed to load workflow');
       } else {
         setWf(data.workflow);
+      }
+      if (regRes && regRes.ok) {
+        const regData = await regRes.json().catch(() => null);
+        if (regData?.record) setBranchRecord(regData.record);
       }
     } catch (e: any) {
       setError(e?.message || 'Network error');
@@ -116,16 +129,20 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-6">
       <div className="bg-white rounded-[8px] border border-[#CDD2D8] max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden text-[#111827]">
         {/* Header */}
-        <div className="px-6 py-4 bg-[#F8F9FA] border-b border-[#CDD2D8] flex flex-wrap items-center justify-between gap-3">
+        <div className="relative px-6 py-4 pr-14 bg-[#F8F9FA] border-b border-[#CDD2D8] flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#334155]">
-              15-Stage Smart Production Workflow
+              {wf?.garmentWorkflowType === 'BLOUSE'
+                ? 'BLOUSE — 15-STAGE PRODUCTION WORKFLOW'
+                : wf?.garmentWorkflowType === 'KURTHI'
+                  ? 'KURTHI — 15-STAGE PRODUCTION WORKFLOW'
+                  : '15-Stage Smart Production Workflow'}
             </p>
             <h2 className="text-xl font-bold text-[#111827]">
               Order #{orderId} {wf?.progressLabel ? `· ${wf.progressLabel}` : ''}
             </h2>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             {pInfo && (
               <span className={`px-3 py-1 rounded-[5px] text-xs font-bold border ${priorityBadge}`}>
                 {pInfo.label} {pInfo.isManualOverride ? '(Manual)' : '(Auto)'}
@@ -138,14 +155,15 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
             >
               Priority Override
             </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-2 rounded-lg hover:bg-[#E9EBEE] text-[#111827] cursor-pointer"
-            >
-              <X className="w-5 h-5" />
-            </button>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="absolute top-3.5 right-3.5 p-2 rounded-lg hover:bg-[#E9EBEE] text-[#111827] cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
         {/* Priority Override Drawer */}
@@ -209,6 +227,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
         <div className="px-6 py-2.5 bg-white border-b border-[#CDD2D8] flex flex-wrap gap-2">
           {[
             { id: 'TIMELINE', label: '15 Milestones', icon: <Clock className="w-3.5 h-3.5" /> },
+            { id: 'BILLING', label: 'Billing & Add-ons', icon: <Receipt className="w-3.5 h-3.5" /> },
             { id: 'REWORK', label: `Rework History (${(wf?.reworks || []).length})`, icon: <RotateCcw className="w-3.5 h-3.5" /> },
             { id: 'NOTIFICATIONS', label: `Customer Notifications (${(wf?.notifications || []).length})`, icon: <Bell className="w-3.5 h-3.5" /> },
             { id: 'AUDIT', label: `Audit Log (${(wf?.auditLog || []).length})`, icon: <History className="w-3.5 h-3.5" /> },
@@ -243,6 +262,29 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
               {pInfo?.reason && (
                 <div className="p-3 rounded-[8px] bg-[#F8F9FA] border border-[#CDD2D8] text-xs text-[#334155]">
                   <strong className="text-[#111827]">Priority Reason:</strong> {pInfo.reason}
+                </div>
+              )}
+
+              {branchRecord && (branchRecord.cuttingOrderType === 'BLOUSE' || branchRecord.cuttingOrderType === 'KURTHI') && (
+                <div className="p-3 rounded-[8px] bg-[#F8F9FA] border border-[#CDD2D8] text-xs space-y-2">
+                  <div className="font-bold text-[#111827]">
+                    {branchRecord.cuttingOrderType === 'BLOUSE'
+                      ? 'Blouse Segregation Branches (Saree Falls & Embroidery)'
+                      : 'Kurthi Preparation Branch (Bottoms)'}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {(branchRecord.cuttingOrderType === 'BLOUSE'
+                      ? [branchRecord.garmentBranches?.sareeFalls, branchRecord.garmentBranches?.blouseEmbroidery]
+                      : [branchRecord.garmentBranches?.bottoms]
+                    )
+                      .filter(Boolean)
+                      .map((br: any) => (
+                        <div key={br.branchKey} className="px-2.5 py-1.5 rounded bg-white border border-[#CDD2D8] flex items-center gap-2">
+                          <span className="font-semibold">{br.label}:</span>
+                          <span className="font-bold">{br.status}</span>
+                        </div>
+                      ))}
+                  </div>
                 </div>
               )}
 
@@ -501,6 +543,14 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
                 );
               })}
             </div>
+          ) : tab === 'BILLING' ? (
+            <OrderBillingLifecyclePanel
+              orderId={orderId}
+              onUpdated={() => {
+                void loadWorkflow();
+                onUpdated();
+              }}
+            />
           ) : tab === 'REWORK' ? (
             <div className="space-y-3">
               {(wf.reworks || []).length === 0 ? (

@@ -4,6 +4,8 @@ import { api } from '../../services/api';
 import { CustomerRecord, Order } from '../../types/order';
 import { CustomerBulkImportModal } from './CustomerBulkImportModal';
 import { ConfirmationDialog } from '../../components/ui/Overlays';
+import { ErpDataTable, ErpTableColumn } from '../../components/erp-ui/ErpDataTable';
+import { StatusBadge } from '../../components/StatusBadge';
 import {
   MAIN_BODY_MEASUREMENTS,
   TOP_TYPE_REFERENCES,
@@ -489,96 +491,125 @@ export const CustomerManagementView: React.FC = () => {
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {filteredCustomers.map((cust) => {
-              const linkedOrders = getCustomerOrders(cust.customerId);
-              const intel = intelMap.get(cust.customerId);
-              return (
-                <div
-                  key={cust.customerId}
-                  className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 shadow-2xs hover:border-[#CBD5E1] transition-all flex flex-col justify-between gap-4"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-2 min-w-0">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 flex-wrap mb-1.5">
-                          <span className="inline-block text-xs font-black px-2.5 py-0.5 rounded-[6px] bg-red-50 text-red-700 border border-red-200 whitespace-nowrap">
-                            {cust.customerId}
-                          </span>
-                          {cust.oldRNo && (
-                            <span className="inline-block text-[11px] font-bold px-2 py-0.5 rounded-[6px] bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap">
-                              Old R.No: {cust.oldRNo}
-                            </span>
-                          )}
-                          {intel?.primarySegment && (
-                            <span className="inline-block text-[10px] font-black px-2 py-0.5 rounded-[8px] bg-[#2B211E] text-white uppercase whitespace-nowrap">
-                              {intel.primarySegment}
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="text-lg font-black text-[#2B211E] leading-tight break-words">
-                          {cust.customerName}
-                        </h3>
-                      </div>
-                      <span className="text-xs font-bold px-2.5 py-1 rounded-[8px] bg-[#E6E3DD] text-[#2B211E] whitespace-nowrap shrink-0">
-                        {intel ? intel.totalOrders : linkedOrders.length} {(intel ? intel.totalOrders : linkedOrders.length) === 1 ? 'Order' : 'Orders'}
-                      </span>
-                    </div>
-
-                    {intel && (
-                      <div className="mt-2.5 grid grid-cols-3 gap-2 text-[11px] bg-[#F0EFEB] border border-[#D7D1C9] rounded-[8px] p-2">
-                        <div><span className="text-[#706862] block">CLV</span><strong className="text-[#2B211E]">₹{intel.lifetimeValue.toLocaleString('en-IN')}</strong></div>
-                        <div><span className="text-[#706862] block">Collected</span><strong className="text-emerald-700">₹{intel.totalCollected.toLocaleString('en-IN')}</strong></div>
-                        <div><span className="text-[#706862] block">AOV</span><strong className="text-[#2B211E]">₹{intel.averageOrderValue.toLocaleString('en-IN')}</strong></div>
-                      </div>
+          <ErpDataTable
+            data={filteredCustomers}
+            rowKey={(c) => c.customerId}
+            emptyMessage="No matching customers found."
+            columns={[
+              {
+                key: 'name',
+                header: 'Customer Name',
+                sortable: true,
+                sortValue: (c) => c.customerName || '',
+                render: (cust) => (
+                  <div className="max-w-[200px]" title={cust.fullAddress || cust.customerName}>
+                    <div className="font-bold text-[#2B211E] truncate">{cust.customerName}</div>
+                    {cust.fullAddress && (
+                      <div className="text-[11px] text-[#706862] truncate">{cust.fullAddress}</div>
                     )}
-
-                    <div className="mt-3 space-y-1.5 text-sm text-[#706862]">
-                      <div className="flex items-center gap-2 font-semibold">
-                        <Phone className="w-4 h-4 text-[#3B2B25] flex-shrink-0" />
-                        <span>{cust.primaryPhone}</span>
-                        {cust.secondaryPhone && (
-                          <span className="text-xs text-slate-400">/ {cust.secondaryPhone}</span>
-                        )}
-                      </div>
-                      {cust.fullAddress && (
-                        <div className="flex items-start gap-2 text-xs text-[#706862]">
-                          <MapPin className="w-4 h-4 text-slate-400 flex-shrink-0 mt-0.5" />
-                          <span className="line-clamp-2">{cust.fullAddress}</span>
-                        </div>
-                      )}
-                    </div>
                   </div>
-
-                  <div className="pt-3 border-t border-[#D7D1C9] flex items-center gap-2 flex-wrap">
+                ),
+              },
+              {
+                key: 'phone',
+                header: 'Phone',
+                render: (cust) => (
+                  <div className="whitespace-nowrap">
+                    <div className="font-semibold text-[#2B211E]">{cust.primaryPhone}</div>
+                    {cust.secondaryPhone && (
+                      <div className="text-[10.5px] text-[#706862]">{cust.secondaryPhone}</div>
+                    )}
+                  </div>
+                ),
+              },
+              {
+                key: 'id',
+                header: 'Customer ID / R.No',
+                sortable: true,
+                sortValue: (c) => c.customerId,
+                render: (cust) => (
+                  <div className="whitespace-nowrap">
+                    <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200">
+                      {cust.customerId}
+                    </span>
+                    {cust.oldRNo && (
+                      <span className="ml-1 text-[10.5px] font-semibold text-amber-800">
+                        ({cust.oldRNo})
+                      </span>
+                    )}
+                  </div>
+                ),
+              },
+              {
+                key: 'segment',
+                header: 'Segment',
+                render: (cust) => {
+                  const intel = intelMap.get(cust.customerId);
+                  return intel?.primarySegment ? (
+                    <StatusBadge status="NEW" label={intel.primarySegment} />
+                  ) : (
+                    <span className="text-[#706862]">—</span>
+                  );
+                },
+              },
+              {
+                key: 'orders',
+                header: 'Orders',
+                align: 'right',
+                sortable: true,
+                sortValue: (c) => {
+                  const intel = intelMap.get(c.customerId);
+                  return intel ? intel.totalOrders : getCustomerOrders(c.customerId).length;
+                },
+                render: (cust) => {
+                  const intel = intelMap.get(cust.customerId);
+                  const count = intel ? intel.totalOrders : getCustomerOrders(cust.customerId).length;
+                  return <span className="font-bold text-[#2B211E]">{count}</span>;
+                },
+              },
+              {
+                key: 'clv',
+                header: 'Total Spend / Paid',
+                align: 'right',
+                sortable: true,
+                sortValue: (c) => intelMap.get(c.customerId)?.lifetimeValue ?? 0,
+                render: (cust) => {
+                  const intel = intelMap.get(cust.customerId);
+                  if (!intel) return <span className="text-[#706862]">—</span>;
+                  return (
+                    <div className="whitespace-nowrap">
+                      <div className="font-bold text-[#2B211E]">₹{intel.lifetimeValue.toLocaleString('en-IN')}</div>
+                      <div className="text-[10.5px] text-emerald-700">Paid: ₹{intel.totalCollected.toLocaleString('en-IN')}</div>
+                    </div>
+                  );
+                },
+              },
+              {
+                key: 'actions',
+                header: 'Actions',
+                align: 'right',
+                render: (cust) => (
+                  <div className="inline-flex items-center justify-end gap-1.5 whitespace-nowrap">
                     <button
                       type="button"
                       onClick={() => openCustomerProfile(cust, false)}
-                      className="flex-1 px-3 py-2 rounded-[8px] bg-[#E6E3DD] hover:bg-slate-200 text-[#3B2B25] text-xs font-black cursor-pointer"
+                      className="h-7 px-2.5 rounded-[5px] bg-[#E6E3DD] hover:bg-[#D7D1C9] text-[#2B211E] text-[11px] font-bold cursor-pointer"
                     >
-                      View Profile
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openCustomerProfile(cust, true)}
-                      className="px-3 py-2 rounded-[8px] bg-[#F0EFEB] hover:bg-amber-100 text-amber-800 text-xs font-black flex items-center gap-1 cursor-pointer"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                      <span>Edit</span>
+                      View
                     </button>
                     <button
                       type="button"
                       onClick={() => handleStartNewOrderForCustomer(cust)}
-                      className="px-3 py-2 rounded-[8px] bg-[#3B2B25] hover:bg-[#2B211E] text-white text-xs font-black flex items-center gap-1 cursor-pointer"
+                      className="h-7 px-2.5 rounded-[5px] bg-[#3B2B25] hover:bg-[#2B211E] text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <PlusCircle className="w-3.5 h-3.5" />
+                      <PlusCircle className="w-3 h-3" />
                       <span>New Order</span>
                     </button>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                ),
+              },
+            ] as ErpTableColumn<CustomerRecord>[]}
+          />
 
           {serverCustomers !== null && (
             <div className="bg-white rounded-[10px] border border-[#D7D1C9] px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">

@@ -230,11 +230,9 @@ export const StitchingDashboard: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6 text-[#2B211E]">
-      <ProductionJobsPanel department="STITCHING" title="Stitching Department — Active Production Jobs" />
-      
+    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5 text-[#2B211E]">
       {/* Unified Header Card */}
-      <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-4 sm:p-5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="w-11 h-11 rounded-[8px] bg-[#2B211E] text-white flex items-center justify-center shrink-0">
             <Users className="w-5 h-5" />
@@ -298,16 +296,18 @@ export const StitchingDashboard: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('WAGES')}
-            className={`flex items-center gap-2 px-5 py-2.5 rounded-[8px] text-sm font-black transition-all cursor-pointer whitespace-nowrap ${
+            className={`h-9 flex items-center gap-2 px-4 rounded-[8px] text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'WAGES'
-                ? 'bg-[#16834A] text-white shadow-md'
-                : 'text-[#706862] hover:bg-[#E6E3DD]'
+                ? 'bg-[#B84F35] text-white shadow-2xs'
+                : 'text-[#706862] hover:bg-[#F0EFEB] hover:text-[#2B211E]'
             }`}
           >
             <IndianRupee className="w-4 h-4" />
             <span>Piece-Rate Wage Ledger</span>
           </button>
         </div>
+
+        <ProductionJobsPanel department="STITCHING" title="Stitching Department — Active Production Jobs" />
 
         {/* ======================================================== */}
         {/* TAB 1: STITCHING WORK QUEUE */}
@@ -425,10 +425,9 @@ export const StitchingDashboard: React.FC = () => {
                         <tr key={`${row.order.id}-${row.garmentIndex}`} className="hover:bg-[#F0EFEB]/80 transition-colors">
                           
                           {/* Token & Bill */}
-                          <td className="py-4 px-4 whitespace-nowrap">
-                            <span className="text-xs font-mono font-bold text-slate-400 block">{row.order.serialNumber}</span>
-                            <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
-                              <strong className="text-base font-black text-[#3B2B25]">{row.order.id}</strong>
+                          <td className="py-3 px-4 whitespace-nowrap">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <strong className="text-base font-black text-[#3B2B25]">#{row.order.id}</strong>
                               <OrderTypeBadge type={row.order.cuttingOrderType} showUnclassified size="sm" />
                             </div>
                           </td>
@@ -495,21 +494,11 @@ export const StitchingDashboard: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setJobCardConfig({ order: row.order, garmentIndex: row.garmentIndex })}
-                                className="px-2.5 py-1.5 rounded-[8px] bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                                className="px-2.5 py-1.5 rounded-[6px] bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                                 title="Print Stitching Job Card (4×6 in)"
                               >
                                 <Printer className="w-3.5 h-3.5" />
-                                <span>Print Stitching Job Card</span>
-                              </button>
-
-                              {/* Print Sheet */}
-                              <button
-                                type="button"
-                                onClick={() => setPrintWorksheetConfig({ order: row.order, garmentIndex: row.garmentIndex })}
-                                className="p-2 rounded-[8px] bg-[#E6E3DD] hover:bg-slate-200 text-[#2B211E] cursor-pointer"
-                                title="Print Piece Worksheet"
-                              >
-                                <Printer className="w-4 h-4" />
+                                <span>Print Job Card</span>
                               </button>
 
                               {/* WhatsApp Notification */}

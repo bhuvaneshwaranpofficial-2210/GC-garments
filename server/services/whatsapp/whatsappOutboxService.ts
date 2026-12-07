@@ -3,7 +3,9 @@ import { getPrisma } from '../../prisma';
 import { getIstDateStr } from '../erpAnalyticsService';
 import { isOrderReadyForDispatch } from '../../../src/utils/pipelineStage';
 import { MetaCloudWhatsAppProvider } from './metaProvider';
+import { Msg91WhatsAppProvider } from './msg91Provider';
 import { WatiApiV3Provider } from './watiProvider';
+import { WaapiQrWhatsAppProvider } from './waapiProvider';
 import { getWhatsAppRuntimeConfig } from './whatsappConfig';
 import { canSendWhatsApp, isValidWhatsAppPhone, normalizeWhatsAppPhone } from './whatsappConsentService';
 import type {
@@ -14,7 +16,9 @@ import type {
 } from './types';
 
 const metaProvider = new MetaCloudWhatsAppProvider();
+const msg91Provider = new Msg91WhatsAppProvider();
 const watiProvider = new WatiApiV3Provider();
+const waapiProvider = new WaapiQrWhatsAppProvider();
 
 let testProviderOverride: WhatsAppProvider | null = null;
 export function __setWhatsAppProviderForTests(provider: WhatsAppProvider | null) {
@@ -23,8 +27,20 @@ export function __setWhatsAppProviderForTests(provider: WhatsAppProvider | null)
 
 export function getActiveWhatsAppProvider(providerId?: WhatsAppProviderId): WhatsAppProvider {
   if (testProviderOverride) return testProviderOverride;
-  const selected = providerId || (String(process.env.WHATSAPP_PROVIDER || 'meta').toLowerCase() === 'wati' ? 'wati' : 'meta');
-  return selected === 'wati' ? watiProvider : metaProvider;
+  const envRaw = String(process.env.WHATSAPP_PROVIDER || 'meta').toLowerCase();
+  const selected: WhatsAppProviderId =
+    providerId ||
+    (envRaw === 'waapi'
+      ? 'waapi'
+      : envRaw === 'wati'
+        ? 'wati'
+        : envRaw === 'msg91'
+          ? 'msg91'
+          : 'meta');
+  if (selected === 'waapi') return waapiProvider;
+  if (selected === 'wati') return watiProvider;
+  if (selected === 'msg91') return msg91Provider;
+  return metaProvider;
 }
 
 export interface DispatchWhatsAppEventInput {
@@ -129,7 +145,7 @@ export async function dispatchWhatsAppAutomationEvent(input: DispatchWhatsAppEve
     );
   }
 
-  if (!templateEntry.approved) {
+  if (!templateEntry.approved && provider.id !== 'waapi') {
     return createSuppressed(
       `Blocked send: template ${templateEntry.templateName} is ${templateEntry.statusLabel} (unapproved).`,
       'INVALID_TEMPLATE',

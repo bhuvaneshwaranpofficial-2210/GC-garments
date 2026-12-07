@@ -100,56 +100,72 @@
   --accent-cyan-bg: rgba(142, 127, 116, 0.14);
   --accent-gold: #C69B45;
 
-  /* 4. Morphism Geometry & Tactile Depth Scale */
-  --button-radius: 10px;
-  --button-height: 42px;
-  --button-padding-x: 20px;
-  --button-padding-y: 11px;
+  /* 4. Unified Compact Morphism Geometry & Tactile Depth Scale */
+  --button-radius: 8px;
+  --button-height: 36px;
+  --button-height-compact: 32px;
+  --button-padding-x: 14px;
+  --button-padding-y: 7px;
 
-  --input-radius: 11px;
-  --input-height: 42px;
-  --input-padding-x: 14px;
+  --input-radius: 8px;
+  --input-height: 36px;
+  --input-height-compact: 32px;
+  --input-padding-x: 10px;
   --input-border: #D7D1C9;
 
-  --card-radius: 16px;
-  --card-padding: 22px;
+  --card-radius: 12px;
+  --card-padding: 16px;
   --card-border: 1px solid #D7D1C9;
 
-  --panel-radius: 20px;
-  --modal-radius: 22px;
-  --badge-radius: 8px;
-  --icon-btn-radius: 10px;
+  --panel-radius: 14px;
+  --modal-radius: 16px;
+  --badge-radius: 6px;
+  --icon-btn-radius: 8px;
 
-  /* 4b. Internal ERP Morphism Geometry Scale */
-  --erp-button-radius: 10px;
-  --erp-input-radius: 10px;
-  --erp-card-radius: 16px;
-  --erp-panel-radius: 18px;
-  --erp-modal-radius: 20px;
-  --erp-badge-radius: 8px;
+  /* 4b. Internal ERP Compact Morphism Geometry Scale */
+  --erp-button-radius: 8px;
+  --erp-input-radius: 8px;
+  --erp-card-radius: 12px;
+  --erp-panel-radius: 14px;
+  --erp-modal-radius: 16px;
+  --erp-badge-radius: 6px;
 
   /* 5. Tactile Dual-Layer Shadows */
-  --shadow-tactile-card: 0 10px 26px -14px rgba(43, 33, 30, 0.16), 0 2px 6px -2px rgba(43, 33, 30, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --shadow-tactile-panel: 0 18px 40px -18px rgba(43, 33, 30, 0.18), 0 4px 10px -4px rgba(43, 33, 30, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --shadow-tactile-btn: 0 6px 14px -6px rgba(43, 33, 30, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  --shadow-inset-input: inset 0 1px 3px rgba(43, 33, 30, 0.07), 0 1px 0 rgba(255, 255, 255, 0.8);
+  --shadow-tactile-card: 0 8px 20px -12px rgba(43, 33, 30, 0.14), 0 2px 5px -2px rgba(43, 33, 30, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --shadow-tactile-panel: 0 14px 32px -16px rgba(43, 33, 30, 0.16), 0 4px 8px -4px rgba(43, 33, 30, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --shadow-tactile-btn: 0 4px 10px -5px rgba(43, 33, 30, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  --shadow-inset-input: inset 0 1px 2px rgba(43, 33, 30, 0.06), 0 1px 0 rgba(255, 255, 255, 0.8);
 
+  /* 6. Unified Compact Spacing Scale */
   --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 20px;
+  --space-7: 24px;
   --space-8: 32px;
-  --space-12: 48px;
+  --space-9: 40px;
+
+  /* 7. Unified Compact Typography Tokens */
+  --text-page-title: clamp(1.375rem, 1.8vw, 1.875rem);
+  --text-section-title: clamp(1.125rem, 1.4vw, 1.4375rem);
+  --text-card-title: 1rem;
+  --text-body: 0.875rem;
+  --text-nav: 0.8125rem;
+  --text-btn: 0.8125rem;
+  --text-label: 0.75rem;
+  --text-table: 0.8125rem;
+  --text-helper: 0.75rem;
+  --text-badge: 0.6875rem;
 }
 
 body {
   background-color: var(--gcg-ash);
   color: var(--gcg-text);
   font-family: var(--font-primary);
-  font-size: 15px;
-  line-height: 1.55;
+  font-size: 13.5px;
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

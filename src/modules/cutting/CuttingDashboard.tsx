@@ -679,61 +679,6 @@ export const CuttingDashboard: React.FC = () => {
           </button>
         </div>
 
-        {/* WORKFLOW MONITORING STRIP */}
-        <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <TrendingUp className="w-4 h-4 text-[#3B2B25]" />
-            <span className="text-xs font-black text-[#3B2B25] uppercase tracking-wider">
-              Workflow Monitoring:
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-            <button
-              type="button"
-              onClick={() => setActiveFilter('TODAY_ORDERS')}
-              className="px-3 py-1.5 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9] text-[#2B211E] hover:border-[#3B2B25] cursor-pointer"
-            >
-              Arrived Today: <strong className="text-[#3B2B25]">{dashboardMetrics.todaysOrdersCount}</strong>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveFilter('PREVIOUS_PENDING')}
-              className="px-3 py-1.5 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9] text-[#2B211E] hover:border-[#3B2B25] cursor-pointer"
-            >
-              Previous Pending: <strong className="text-amber-700">{dashboardMetrics.previousPendingCount}</strong>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveFilter('NOTED')}
-              className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 hover:border-emerald-500 cursor-pointer"
-            >
-              Noted Orders: <strong>{dashboardMetrics.notedCount}</strong>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveFilter('UNNOTED')}
-              className="px-3 py-1.5 rounded-lg bg-red-50 border border-red-200 text-red-800 hover:border-red-500 cursor-pointer"
-            >
-              Not Yet Noted: <strong>{dashboardMetrics.unnotedCount}</strong>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveFilter('COMPLETED_NEXT_STAGE')}
-              className="px-3 py-1.5 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9] text-[#16834A] hover:border-[#16834A] cursor-pointer"
-            >
-              Completed Stage: <strong>{dashboardMetrics.completedNextStageCount}</strong>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveFilter('IMMEDIATE_ATTENTION')}
-              className="px-3 py-1.5 rounded-lg bg-amber-100 border border-amber-300 text-amber-900 hover:border-amber-600 cursor-pointer flex items-center gap-1"
-            >
-              <AlertTriangle className="w-3.5 h-3.5 text-amber-700" />
-              <span>Immediate Attention: <strong>{dashboardMetrics.immediateAttentionCount}</strong></span>
-            </button>
-          </div>
-        </div>
-
         <ProductionJobsPanel department="CUTTING" title="Cutting / Admin Panel — Active Garment Jobs" />
 
         {/* SECTION 2: SEARCH, FILTERS & SORT CONTROLS */}
@@ -952,7 +897,7 @@ export const CuttingDashboard: React.FC = () => {
                             </div>
                           </td>
                           <td className="py-3 px-2.5 whitespace-nowrap">
-                            <div className="text-[11px] text-[#706862] font-medium">{getOrderDateStr(order)}</div>
+                            <div className="text-[11px] text-[#706862] font-medium">{formatDateDDMMYYYY(getOrderDateStr(order))}</div>
                             <div className="text-xs font-bold text-red-700 flex items-center gap-1 mt-0.5">
                               <Calendar className="w-3 h-3 text-red-600 flex-shrink-0" />
                               <span>{formatDateDDMMYYYY(order.billing.dueDate)}</span>

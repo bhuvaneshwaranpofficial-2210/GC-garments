@@ -590,23 +590,107 @@ export const api = {
 
   // ── STAFF AUTHENTICATION & SESSION APIs ─────────────────────────
   async loginStaff(
-    username: string,
-    password: string
-  ): Promise<{ ok: boolean; user?: any; token?: string; error?: string }> {
+    email: string,
+    password: string,
+    rememberMe = true
+  ): Promise<{ ok: boolean; user?: any; token?: string; error?: string; code?: string }> {
     try {
-      const res = await fetch(`${API_BASE}/auth/login`, {
+      const res = await fetch(`${API_BASE}/worker-auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ username, password }),
-        signal: AbortSignal.timeout(6000),
+        body: JSON.stringify({ email, password, rememberMe }),
+        signal: AbortSignal.timeout(8000),
       });
       const json = await res.json();
-      if (!res.ok) return { ok: false, error: json.error || 'Login failed' };
+      if (!res.ok) return { ok: false, error: json.error || 'Login failed', code: json.code };
       if (json.token) setStaffAuthToken(json.token);
       return { ok: true, user: json.user, token: json.token };
     } catch {
       return { ok: false, error: 'Network error during login' };
+    }
+  },
+
+  async registerWorker(payload: {
+    fullName: string;
+    email: string;
+    phone?: string;
+    department?: string;
+    password: string;
+    confirmPassword: string;
+  }): Promise<{ ok: boolean; message?: string; error?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/worker-auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(10000),
+      });
+      const json = await res.json();
+      if (!res.ok) return { ok: false, error: json.error || 'Registration failed' };
+      return { ok: true, message: json.message };
+    } catch {
+      return { ok: false, error: 'Network error during registration' };
+    }
+  },
+
+  async verifyWorkerEmail(token: string): Promise<{ ok: boolean; message?: string; error?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/worker-auth/verify-email`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+      });
+      const json = await res.json();
+      if (!res.ok) return { ok: false, error: json.error || 'Verification failed' };
+      return { ok: true, message: json.message };
+    } catch {
+      return { ok: false, error: 'Network error during email verification' };
+    }
+  },
+
+  async forgotWorkerPassword(email: string): Promise<{ ok: boolean; message?: string; error?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/worker-auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      const json = await res.json();
+      if (!res.ok) return { ok: false, error: json.error || 'Reset request failed' };
+      return { ok: true, message: json.message };
+    } catch {
+      return { ok: false, error: 'Network error during password reset request' };
+    }
+  },
+
+  async resetWorkerPassword(token: string, newPassword: string): Promise<{ ok: boolean; message?: string; error?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/worker-auth/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, newPassword }),
+      });
+      const json = await res.json();
+      if (!res.ok) return { ok: false, error: json.error || 'Password reset failed' };
+      return { ok: true, message: json.message };
+    } catch {
+      return { ok: false, error: 'Network error during password reset' };
+    }
+  },
+
+  async activateAdminAccount(token: string, newPassword: string): Promise<{ ok: boolean; message?: string; error?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/worker-auth/activate-admin`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, newPassword }),
+      });
+      const json = await res.json();
+      if (!res.ok) return { ok: false, error: json.error || 'Activation failed' };
+      return { ok: true, message: json.message };
+    } catch {
+      return { ok: false, error: 'Network error during admin activation' };
     }
   },
 

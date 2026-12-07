@@ -46,6 +46,9 @@ import {
   listRateCards,
   upsertWhatsAppRateCard,
 } from '../services/whatsapp/whatsappCostService';
+import { WaapiQrWhatsAppProvider } from '../services/whatsapp/waapiProvider';
+import { getMsg91SmsHealth } from '../services/msg91SmsOtpService';
+import { getHostingerSmtpHealth } from '../services/emailOtpService';
 import type { TemplateParameterItem, WhatsAppAutomationEvent } from '../services/whatsapp/types';
 
 const STATUS_RANK: Record<string, number> = {
@@ -497,6 +500,193 @@ export function createWhatsAppAutomationRouter(): Router {
     } catch {
       return res.status(500).json({ error: 'Meta webhook processing error' });
     }
+  });
+
+  // ── 1b. WAAPI QR Webhook Receiver (Token-Authenticated, Deduplicated) ─────
+  const waapiProvider = new WaapiQrWhatsAppProvider();
+  const handleWaapiWebhook = async (req: Request, res: Response) => {
+    try {
+      const verified = waapiProvider.verifyWebhook({
+        rawBody: JSON.stringify(req.body || {}),
+        headers: req.headers,
+        webhookToken: req.params?.webhookToken ? String(req.params.webhookToken) : '',
+      });
+      if (!verified.verified) {
+        return res.status(401).json({ error: verified.reason || 'Unauthorized WAAPI webhook request' });
+      }
+
+      const db = getPrisma();
+      const body = (req.body && typeof req.body === 'object' ? req.body : {}) as Record<string, any>;
+      const eventName = String(body.event || body.type || '').trim().toLowerCase();
+      const data = (body.data && typeof body.data === 'object' ? body.data : body) as Record<string, any>;
+      const msgObj = (data.message && typeof data.message === 'object' ? data.message : data) as Record<string, any>;
+      const msgId = String(msgObj?.id?._serialized || msgObj?.id || data?.id || '').trim();
+
+      if (eventName === 'message' && !msgObj.fromMe) {
+        const rawFrom = String(msgObj.from || msgObj.author || data.from || '').replace(/@c\.us|@lid|@g\.us/gi, '');
+        const fromPhone = normalizeWhatsAppPhone(rawFrom);
+        const textBody = String(msgObj.body || msgObj.text || '').trim();
+        const webhookEventId = `WAAPI_IN:${msgId || `${fromPhone}:${msgObj.timestamp || Date.now()}`}`.slice(0, 128);
+
+        const dup = await db.whatsappMessage.findFirst({ where: { webhookEventId } }).catch(() => null);
+        if (dup) {
+          return res.status(200).json({ ok: true, deduplicated: true });
+        }
+
+        if (fromPhone) {
+          if (isOptOutKeyword(textBody)) {
+            await recordOptOut(fromPhone, 'WAAPI_WEBHOOK_STOP', textBody);
+          }
+          await recordInboundMessage({
+            phone: fromPhone,
+            profileName: String(data?.notifyName || msgObj?._data?.notifyName || ''),
+            providerMessageId: msgId,
+            webhookEventId,
+            bodyText: textBody || '[Media Message]',
+            messageType: msgObj.hasMedia ? 'MEDIA' : 'TEXT',
+            rawPayload: body,
+          });
+        }
+        return res.status(200).json({ ok: true, event: 'message', processed: true });
+      }
+
+      if (eventName === 'message_ack' && msgId) {
+        const ackNum = Number(data.ack ?? msgObj.ack ?? -1);
+        const mappedStatus =
+          ackNum >= 3 ? 'READ' : ackNum === 2 ? 'DELIVERED' : ackNum === 1 ? 'SENT' : null;
+        if (mappedStatus) {
+          const webhookEventId = `WAAPI_ACK:${msgId}:${mappedStatus}`.slice(0, 128);
+          const dup = await db.notificationLog.findFirst({ where: { webhookEventId } }).catch(() => null);
+          if (dup) {
+            return res.status(200).json({ ok: true, deduplicated: true });
+          }
+          await db.notificationLog.updateMany({
+            where: { providerMessageId: msgId },
+            data: { status: mappedStatus, webhookEventId },
+          }).catch(() => {});
+          await updateWhatsappMessageStatus({
+            providerMessageId: msgId,
+            status: mappedStatus,
+            webhookEventId,
+          }).catch(() => {});
+        }
+        return res.status(200).json({ ok: true, event: 'message_ack', mappedStatus });
+      }
+
+      return res.status(200).json({ ok: true, event: eventName || 'ignored' });
+    } catch {
+      return res.status(500).json({ error: 'WAAPI webhook processing error' });
+    }
+  };
+
+  router.post('/webhooks/waapi/:webhookToken', metaWebhookLimiter, handleWaapiWebhook);
+  router.post('/webhooks/waapi', metaWebhookLimiter, handleWaapiWebhook);
+
+  // ── 1c. WAAPI Admin QR Controls & Unified 3-Channel Provider Health ───────
+  router.get('/whatsapp/waapi/status', requireAuth, requirePermission('admin'), async (_req: AuthenticatedRequest, res: Response) => {
+    const status = await waapiProvider.getSessionStatus();
+    return res.json({ ok: true, status });
+  });
+
+  router.get('/whatsapp/waapi/qr', requireAuth, requirePermission('admin'), async (_req: AuthenticatedRequest, res: Response) => {
+    const qr = await waapiProvider.getQrCode();
+    return res.status(qr.ok ? 200 : 400).json(qr);
+  });
+
+  router.post('/whatsapp/waapi/reconnect', requireAuth, requirePermission('admin'), async (_req: AuthenticatedRequest, res: Response) => {
+    const result = await waapiProvider.rebootInstance();
+    return res.status(result.ok ? 200 : 502).json(result);
+  });
+
+  router.post('/whatsapp/waapi/test-send', requireAuth, requirePermission('admin'), async (req: AuthenticatedRequest, res: Response) => {
+    const recipientPhone = String(req.body?.recipientPhone || '').trim();
+    const text = String(req.body?.text || 'Giriraj City Garments WAAPI test message.').trim();
+    const out = await waapiProvider.sendSessionMessage({ recipientPhone, text });
+    return res.status(out.ok ? 200 : out.httpStatus || 502).json(out);
+  });
+
+  router.post('/whatsapp/waapi/send-document', requireAuth, requirePermission('admin'), async (req: AuthenticatedRequest, res: Response) => {
+    const orderId = String(req.body?.orderId || '').trim();
+    const recipientPhone = String(req.body?.recipientPhone || '').trim();
+    const filename = String(req.body?.filename || `GCG-Document-${orderId || 'Order'}.pdf`).trim();
+    const caption = String(req.body?.caption || 'Your Giriraj City Garments document is attached.').trim();
+    const base64 = String(req.body?.pdfBase64 || '').trim();
+    const docType = String(req.body?.docType || 'INVOICE_PDF').toUpperCase();
+
+    if (!orderId || !recipientPhone || !base64) {
+      return res.status(400).json({ error: 'orderId, recipientPhone, and pdfBase64 are required.' });
+    }
+
+    const db = getPrisma();
+    const order = await db.order.findUnique({ where: { id: orderId } }).catch(() => null);
+    if (!order) {
+      return res.status(404).json({ error: 'Order not found for PDF document delivery.' });
+    }
+
+    const normPhone = normalizeWhatsAppPhone(recipientPhone);
+    const idempotencyKey = `WAAPI_PDF:${docType}:${orderId}:${normPhone || 'NONE'}`.slice(0, 120);
+    const existing = await db.notificationLog.findUnique({ where: { idempotencyKey } }).catch(() => null);
+    if (existing) {
+      return res.json({ ok: true, deduplicated: true, log: existing });
+    }
+
+    const sendRes = await waapiProvider.sendDocumentBase64({
+      recipientPhone,
+      base64,
+      filename,
+      caption,
+    });
+
+    const log = await db.notificationLog.create({
+      data: {
+        notificationId: `WA-PDF-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+        channel: 'WHATSAPP',
+        provider: 'WAAPI',
+        eventType: docType,
+        orderId,
+        customerId: order.customerId || '',
+        recipient: (normPhone || recipientPhone).slice(0, 64),
+        templateName: docType,
+        messageBody: `${caption} [${filename}]`,
+        idempotencyKey,
+        status: sendRes.ok ? 'SENT' : 'FAILED',
+        providerMessageId: sendRes.providerMessageId || '',
+        failureCategory: sendRes.failureCategory || '',
+        attempts: 1,
+        lastError: sendRes.errorMessage || '',
+      },
+    });
+
+    return res.status(sendRes.ok ? 200 : sendRes.httpStatus || 502).json({
+      ok: sendRes.ok,
+      deduplicated: false,
+      result: sendRes,
+      log,
+    });
+  });
+
+  router.get('/communication/providers/health', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+    const verifySmtp = String(req.query?.verifySmtp || '') === 'true';
+    const [waapiStatus, smtpHealth] = await Promise.all([
+      waapiProvider.getSessionStatus(),
+      getHostingerSmtpHealth(verifySmtp),
+    ]);
+    const smsHealth = getMsg91SmsHealth();
+    return res.json({
+      ok: true,
+      architecture: {
+        sms: 'MSG91',
+        whatsapp: 'WAAPI_QR',
+        email: 'HOSTINGER_SMTP',
+      },
+      sms: smsHealth,
+      whatsapp: {
+        ok: waapiStatus.state === 'CONNECTED',
+        provider: 'WAAPI_QR',
+        ...waapiStatus,
+      },
+      email: smtpHealth,
+    });
   });
 
   // ── 2. ERP Admin WhatsApp Controls & Telemetry (RBAC Protected, Zero Secrets) ──

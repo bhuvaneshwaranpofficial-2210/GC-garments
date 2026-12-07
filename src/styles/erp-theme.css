@@ -15,12 +15,39 @@
 .management-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
 .management-shell select,
 .management-shell textarea {
-  border-radius: var(--erp-input-radius, 10px);
-  min-height: 40px;
+  border-radius: var(--erp-input-radius, 8px);
+  min-height: 34px;
+  font-size: 12.5px;
+  padding: 5px 10px;
   border-color: var(--erp-border, #D7D1C9);
   box-shadow: var(--shadow-inset-input);
   background-color: #FFFFFF;
   color: var(--erp-text, #282321);
+}
+
+.management-shell h1 {
+  font-size: clamp(1.375rem, 1.7vw, 1.75rem);
+  line-height: 1.2;
+}
+
+.management-shell h2 {
+  font-size: clamp(1.125rem, 1.3vw, 1.375rem);
+  line-height: 1.25;
+}
+
+.management-shell table thead th {
+  padding: 6px 10px;
+  font-size: 11px;
+  line-height: 1.25;
+  height: 34px;
+}
+
+.management-shell table tbody td {
+  padding: 6px 10px;
+  font-size: 12.5px;
+  line-height: 1.35;
+  height: 42px;
+  vertical-align: middle;
 }
 
 .management-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,

@@ -259,9 +259,9 @@ export const AccountsView: React.FC = () => {
                 <tr className="bg-[#F0EFEB] border-b border-[#D7D1C9] text-xs font-bold uppercase text-[#706862]">
                   <th className="p-3.5">Bill / Order #</th>
                   <th className="p-3.5">Customer</th>
-                  <th className="p-3.5">Total</th>
-                  <th className="p-3.5">Paid</th>
-                  <th className="p-3.5">Balance</th>
+                  <th className="p-3.5 text-right">Total</th>
+                  <th className="p-3.5 text-right">Paid</th>
+                  <th className="p-3.5 text-right">Balance</th>
                   <th className="p-3.5">Status</th>
                   <th className="p-3.5 text-right">Action</th>
                 </tr>
@@ -283,9 +283,9 @@ export const AccountsView: React.FC = () => {
                         <p className="font-semibold text-[#2B211E]">{ord.customer.customerName}</p>
                         <p className="text-xs text-slate-400">{ord.customer.customerId}</p>
                       </td>
-                      <td className="p-3.5 font-semibold">₹{total.toLocaleString('en-IN')}</td>
-                      <td className="p-3.5 font-semibold text-[#3B2B25]">₹{paid.toLocaleString('en-IN')}</td>
-                      <td className="p-3.5 font-bold text-[#3B2B25]">₹{bal.toLocaleString('en-IN')}</td>
+                      <td className="p-3.5 text-right tabular-nums font-semibold">₹{total.toLocaleString('en-IN')}</td>
+                      <td className="p-3.5 text-right tabular-nums font-semibold text-[#3B2B25]">₹{paid.toLocaleString('en-IN')}</td>
+                      <td className="p-3.5 text-right tabular-nums font-bold text-[#3B2B25]">₹{bal.toLocaleString('en-IN')}</td>
                       <td className="p-3.5">
                         {bal <= 0 ? (
                           <span className="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1 rounded-[8px] bg-emerald-100 text-emerald-800">
@@ -363,39 +363,43 @@ export const AccountsView: React.FC = () => {
             <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 space-y-3">
               <h3 className="text-sm font-bold uppercase text-[#2B211E]">GST Breakdown by Tax Rate</h3>
               <div className="text-xs text-[#706862]">Taxable Sales Total: <strong className="text-[#2B211E]">₹{(financeBi.gstSummary?.taxableSales ?? 0).toLocaleString('en-IN')}</strong></div>
+              <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9]">
-                  <tr><th className="p-2.5">GST Rate</th><th className="p-2.5">Orders</th><th className="p-2.5">Taxable Value</th><th className="p-2.5">GST Collected</th></tr>
+                  <tr><th className="p-2.5">GST Rate</th><th className="p-2.5 text-right">Orders</th><th className="p-2.5 text-right">Taxable Value</th><th className="p-2.5 text-right">GST Collected</th></tr>
                 </thead>
                 <tbody className="divide-y divide-[#D7D1C9]">
                   {(financeBi.gstSummary?.byRate || []).map((r: any) => (
                     <tr key={r.rate}>
                       <td className="p-2.5 font-bold">{r.rate}%</td>
-                      <td className="p-2.5">{r.orderCount}</td>
-                      <td className="p-2.5">₹{r.taxableAmount.toLocaleString('en-IN')}</td>
-                      <td className="p-2.5 font-bold">₹{r.gstAmount.toLocaleString('en-IN')}</td>
+                      <td className="p-2.5 text-right tabular-nums">{r.orderCount}</td>
+                      <td className="p-2.5 text-right tabular-nums">₹{r.taxableAmount.toLocaleString('en-IN')}</td>
+                      <td className="p-2.5 text-right tabular-nums font-bold">₹{r.gstAmount.toLocaleString('en-IN')}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
             <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 space-y-3">
               <h3 className="text-sm font-bold uppercase text-[#2B211E]">Monthly &amp; Branch GST Summary</h3>
+              <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9]">
-                  <tr><th className="p-2.5">Month</th><th className="p-2.5">Orders</th><th className="p-2.5">Taxable Sales</th><th className="p-2.5">GST</th></tr>
+                  <tr><th className="p-2.5">Month</th><th className="p-2.5 text-right">Orders</th><th className="p-2.5 text-right">Taxable Sales</th><th className="p-2.5 text-right">GST</th></tr>
                 </thead>
                 <tbody className="divide-y divide-[#D7D1C9]">
                   {(financeBi.gstSummary?.byMonth || []).map((m: any) => (
                     <tr key={m.month}>
                       <td className="p-2.5 font-mono font-bold">{m.month}</td>
-                      <td className="p-2.5">{m.orderCount}</td>
-                      <td className="p-2.5">₹{m.taxableAmount.toLocaleString('en-IN')}</td>
-                      <td className="p-2.5 font-bold">₹{m.gstAmount.toLocaleString('en-IN')}</td>
+                      <td className="p-2.5 text-right tabular-nums">{m.orderCount}</td>
+                      <td className="p-2.5 text-right tabular-nums">₹{m.taxableAmount.toLocaleString('en-IN')}</td>
+                      <td className="p-2.5 text-right tabular-nums font-bold">₹{m.gstAmount.toLocaleString('en-IN')}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           </div>
         </div>
@@ -493,22 +497,24 @@ export const AccountsView: React.FC = () => {
             <h3 className="text-sm font-bold uppercase text-[#2B211E] flex items-center gap-2">
               <Building2 className="w-4 h-4 text-[#2B211E]" /> Branch-Wise Finance
             </h3>
+            <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9]">
-                <tr><th className="p-2.5">Branch</th><th className="p-2.5">Revenue</th><th className="p-2.5">Collections</th><th className="p-2.5">Expenses</th><th className="p-2.5">Outstanding</th></tr>
+                <tr><th className="p-2.5">Branch</th><th className="p-2.5 text-right">Revenue</th><th className="p-2.5 text-right">Collections</th><th className="p-2.5 text-right">Expenses</th><th className="p-2.5 text-right">Outstanding</th></tr>
               </thead>
               <tbody className="divide-y divide-[#D7D1C9]">
                 {(financeBi.branchFinance || []).map((bf: any) => (
                   <tr key={bf.branchId}>
                     <td className="p-2.5 font-bold text-[#2B211E]">{bf.branchName} ({bf.branchId})</td>
-                    <td className="p-2.5">₹{bf.revenue.toLocaleString('en-IN')}</td>
-                    <td className="p-2.5 font-bold text-emerald-700">₹{bf.collections.toLocaleString('en-IN')}</td>
-                    <td className="p-2.5">₹{bf.expenses.toLocaleString('en-IN')}</td>
-                    <td className="p-2.5 font-bold text-amber-700">₹{bf.outstanding.toLocaleString('en-IN')}</td>
+                    <td className="p-2.5 text-right tabular-nums">₹{bf.revenue.toLocaleString('en-IN')}</td>
+                    <td className="p-2.5 text-right tabular-nums font-bold text-emerald-700">₹{bf.collections.toLocaleString('en-IN')}</td>
+                    <td className="p-2.5 text-right tabular-nums">₹{bf.expenses.toLocaleString('en-IN')}</td>
+                    <td className="p-2.5 text-right tabular-nums font-bold text-amber-700">₹{bf.outstanding.toLocaleString('en-IN')}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
         </div>
       )}

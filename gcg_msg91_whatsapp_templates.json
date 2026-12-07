@@ -1,0 +1,288 @@
+{
+  "integrated_number": "919489933756",
+  "provider": "MSG91",
+  "templates": [
+    {
+      "integrated_number": "919489933756",
+      "template_name": "gcg_order_received",
+      "language": "en",
+      "category": "UTILITY",
+      "components": [
+        {
+          "type": "BODY",
+          "text": "Hello {{1}},\n\nYour order has been successfully registered with Giriraj City Garments.\n\nOrder Number: {{2}}\nOrder Type: {{3}}\nOrder Date: {{4}}\n\nWe will notify you when your order progresses through production.\n\nThank you.",
+          "example": {
+            "body_text": [
+              [
+                "Priya",
+                "GCG-2026-0123",
+                "Blouse",
+                "07 December 2026"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "integrated_number": "919489933756",
+      "template_name": "gcg_sent_for_cutting",
+      "language": "en",
+      "category": "UTILITY",
+      "components": [
+        {
+          "type": "BODY",
+          "text": "Hello {{1}},\n\nYour order {{2}} has been moved to the cutting department.\n\nOrder Type: {{3}}\nCurrent Status: Sent for Cutting\n\nWe will notify you when the cutting process is completed.\n\nGiriraj City Garments",
+          "example": {
+            "body_text": [
+              [
+                "Priya",
+                "GCG-2026-0123",
+                "Blouse"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "integrated_number": "919489933756",
+      "template_name": "gcg_cutting_completed",
+      "language": "en",
+      "category": "UTILITY",
+      "components": [
+        {
+          "type": "BODY",
+          "text": "Hello {{1}},\n\nThe cutting process for your order {{2}} has been completed.\n\nOrder Type: {{3}}\nCurrent Status: Cutting Completed\n\nYour order will proceed to the next applicable production stage.\n\nGiriraj City Garments",
+          "example": {
+            "body_text": [
+              [
+                "Priya",
+                "GCG-2026-0123",
+                "Blouse"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "integrated_number": "919489933756",
+      "template_name": "gcg_sent_for_stitching",
+      "language": "en",
+      "category": "UTILITY",
+      "components": [
+        {
+          "type": "BODY",
+          "text": "Hello {{1}},\n\nYour order {{2}} has been handed over to the stitching department.\n\nOrder Type: {{3}}\nCurrent Status: Sent for Stitching\n\nWe will notify you when stitching is completed.\n\nGiriraj City Garments",
+          "example": {
+            "body_text": [
+              [
+                "Priya",
+                "GCG-2026-0123",
+                "Blouse"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "integrated_number": "919489933756",
+      "template_name": "gcg_stitching_completed",
+      "language": "en",
+      "category": "UTILITY",
+      "components": [
+        {
+          "type": "BODY",
+          "text": "Hello {{1}},\n\nStitching for your order {{2}} has been completed.\n\nOrder Type: {{3}}\nCurrent Status: Stitching Completed\n\nYour order will proceed to the applicable quality-check process.\n\nGiriraj City Garments",
+          "example": {
+            "body_text": [
+              [
+                "Priya",
+                "GCG-2026-0123",
+                "Blouse"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "integrated_number": "919489933756",
+      "template_name": "gcg_qc_completed",
+      "language": "en",
+      "category": "UTILITY",
+      "components": [
+        {
+          "type": "BODY",
+          "text": "Hello {{1}},\n\nThe quality inspection for your order {{2}} has been completed.\n\nCurrent Status: {{3}}\n\nWe will notify you when your order is ready for collection or delivery.\n\nGiriraj City Garments",
+          "example": {
+            "body_text": [
+              [
+                "Priya",
+                "GCG-2026-0123",
+                "Quality Check Completed"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "integrated_number": "919489933756",
+      "template_name": "gcg_final_bill_generated",
+      "language": "en",
+      "category": "UTILITY",
+      "components": [
+        {
+          "type": "BODY",
+          "text": "Hello {{1}},\n\nThe final bill for your order {{2}} has been generated.\n\nOrder Number: {{2}}\nFinal Amount: ₹{{3}}\nAmount Already Paid: ₹{{4}}\nBalance Amount: ₹{{5}}\n\nPlease refer to your invoice for the complete billing details.\n\nGiriraj City Garments",
+          "example": {
+            "body_text": [
+              [
+                "Priya",
+                "GCG-2026-0123",
+                "2500",
+                "1250",
+                "1250"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "integrated_number": "919489933756",
+      "template_name": "gcg_payment_received",
+      "language": "en",
+      "category": "UTILITY",
+      "components": [
+        {
+          "type": "BODY",
+          "text": "Hello {{1}},\n\nWe have successfully received your payment.\n\nOrder Number: {{2}}\nPayment Amount: ₹{{3}}\nPayment Date: {{4}}\nPayment Reference: {{5}}\n\nYour payment has been recorded against your order.\n\nThank you.\n\nGiriraj City Garments",
+          "example": {
+            "body_text": [
+              [
+                "Priya",
+                "GCG-2026-0123",
+                "1250",
+                "07 December 2026",
+                "PAY-10234"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "integrated_number": "919489933756",
+      "template_name": "gcg_payment_receipt_pdf",
+      "language": "en",
+      "category": "UTILITY",
+      "components": [
+        {
+          "type": "HEADER",
+          "format": "DOCUMENT",
+          "example": {
+            "header_handle": [
+              "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+            ]
+          }
+        },
+        {
+          "type": "BODY",
+          "text": "Hello {{1}},\n\nPlease find attached the payment receipt for your recent payment.\n\nOrder Number: {{2}}\nPayment Amount: ₹{{3}}\nReceipt Number: {{4}}\nPayment Date: {{5}}\n\nThank you.\n\nGiriraj City Garments",
+          "example": {
+            "body_text": [
+              [
+                "Priya",
+                "GCG-2026-0123",
+                "1250",
+                "GCG-RCP-10234",
+                "07 December 2026"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "integrated_number": "919489933756",
+      "template_name": "gcg_final_invoice_pdf",
+      "language": "en",
+      "category": "UTILITY",
+      "components": [
+        {
+          "type": "HEADER",
+          "format": "DOCUMENT",
+          "example": {
+            "header_handle": [
+              "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+            ]
+          }
+        },
+        {
+          "type": "BODY",
+          "text": "Hello {{1}},\n\nPlease find attached the final invoice for your order.\n\nOrder Number: {{2}}\nInvoice Number: {{3}}\nInvoice Amount: ₹{{4}}\nBalance Amount: ₹{{5}}\n\nPlease refer to the attached invoice for the complete details.\n\nGiriraj City Garments",
+          "example": {
+            "body_text": [
+              [
+                "Priya",
+                "GCG-2026-0123",
+                "GCG-INV-10234",
+                "2500",
+                "1250"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "integrated_number": "919489933756",
+      "template_name": "gcg_ready_for_delivery",
+      "language": "en",
+      "category": "UTILITY",
+      "components": [
+        {
+          "type": "BODY",
+          "text": "Hello {{1}},\n\nYour order {{2}} is ready for collection.\n\nOrder Type: {{3}}\nOrder Number: {{2}}\nOutstanding Balance: ₹{{4}}\n\nPlease contact Giriraj City Garments if you require any clarification regarding collection.\n\nThank you.",
+          "example": {
+            "body_text": [
+              [
+                "Priya",
+                "GCG-2026-0123",
+                "Blouse",
+                "1250"
+              ]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "integrated_number": "919489933756",
+      "template_name": "gcg_temporary_collection_location",
+      "language": "en",
+      "category": "UTILITY",
+      "components": [
+        {
+          "type": "BODY",
+          "text": "Hello {{1}},\n\nRegarding your order {{2}}, please note that the temporary collection location has changed.\n\nCollection Location: {{3}}\nAddress: {{4}}\nGoogle Maps Location: {{5}}\n\nPlease use the above location for collecting your order.\n\nFor assistance, contact Giriraj City Garments.",
+          "example": {
+            "body_text": [
+              [
+                "Priya",
+                "GCG-2026-0123",
+                "Temporary Collection Counter",
+                "357 Jeeva Street, Virupatchipuram, Vellore, Tamil Nadu 632002",
+                "https://maps.google.com/?q=12.9165,79.1325"
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

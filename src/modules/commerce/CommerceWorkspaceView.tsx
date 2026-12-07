@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useResizableSidebar } from '../../hooks/useResizableSidebar';
 import {
   ArrowLeft,
   LayoutDashboard,
@@ -106,6 +107,19 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
   const [activeTab, setActiveTab] = useState<CommerceTab>(() => pathToTab(window.location.pathname));
   const [tabHistory, setTabHistory] = useState<CommerceTab[]>([]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const {
+    width: commerceSidebarWidth,
+    isResizing: isCommerceSidebarResizing,
+    handlePointerDown: handleCommerceResizePointerDown,
+    handleDoubleClick: handleCommerceResizeDoubleClick,
+  } = useResizableSidebar({
+    storageKey: 'giriraj_commerce_sidebar_width',
+    defaultWidth: 260,
+    minWidth: 190,
+    maxWidth: 420,
+    isCollapsed: sidebarCollapsed,
+    onExpandFromDrag: () => setSidebarCollapsed(false),
+  });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
   const [isDark, setIsDark] = useState<boolean>(() => {
@@ -530,15 +544,18 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
         />
       )}
 
-      {/* Fixed Collapsible E-Commerce Sidebar (260px / 70px) */}
+      {/* Fixed/Sticky Resizable E-Commerce Sidebar (190-420px / 70px) */}
       <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 h-screen flex flex-col justify-between shrink-0 transition-all duration-200 border-r ${
+        style={{ ['--commerce-sidebar-w' as any]: `${sidebarCollapsed ? 70 : commerceSidebarWidth}px` }}
+        className={`fixed lg:sticky top-0 left-0 z-50 h-screen flex flex-col justify-between shrink-0 ${
+          isCommerceSidebarResizing ? '' : 'transition-all duration-200'
+        } border-r ${
           isDark
             ? 'bg-[#2B211E] text-[#E8EAF2] border-[#55423A]'
             : 'bg-[#9E3F28] text-white border-[#B84F35]'
         } ${
           mobileMenuOpen ? 'translate-x-0 w-[260px]' : '-translate-x-full lg:translate-x-0'
-        } ${sidebarCollapsed ? 'lg:w-[70px]' : 'lg:w-[260px]'}`}
+        } lg:w-[var(--commerce-sidebar-w)]`}
       >
         <div className="flex flex-col min-h-0 flex-1">
           <WorkspaceSwitcher
@@ -634,6 +651,19 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Desktop Right-Edge Drag-to-Resize Handle */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize E-Commerce sidebar"
+          title="Drag edge to resize sidebar (double-click to reset)"
+          onPointerDown={handleCommerceResizePointerDown}
+          onDoubleClick={handleCommerceResizeDoubleClick}
+          className={`hidden lg:block absolute top-0 right-0 bottom-0 w-1.5 cursor-col-resize z-50 transition-colors ${
+            isCommerceSidebarResizing ? 'bg-[#C69B45]' : 'hover:bg-[#C69B45]/70'
+          }`}
+        />
       </aside>
 
       {/* Main Content Shell with 62px Top Header */}

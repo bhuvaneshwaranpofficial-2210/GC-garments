@@ -139,7 +139,7 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
       <div className="bg-white rounded-[8px] max-w-2xl w-full border border-[#D7D1C9] shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150 flex flex-col max-h-[90vh]">
         
         {/* Header */}
-        <div className="bg-[#3B2B25] text-white px-6 py-4 flex items-center justify-between">
+        <div className="relative bg-[#3B2B25] text-white px-6 py-4 pr-14 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <ShieldCheck className="w-6 h-6 text-emerald-400" />
             <div className="flex flex-col">
@@ -158,10 +158,15 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
             }`}>
               {order.billing.priority}
             </span>
-            <button onClick={onClose} className="text-white/80 hover:text-white p-1 rounded-lg">
-              <X className="w-5 h-5" />
-            </button>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close modal"
+            className="absolute top-3.5 right-3.5 text-white/80 hover:text-white p-1 rounded-lg cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
         </div>
 
         {/* Scrollable Inspection Form */}

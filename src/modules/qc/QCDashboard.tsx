@@ -104,11 +104,9 @@ export const QCDashboard: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 flex flex-col gap-6">
-      <ProductionJobsPanel department="QC" title="Quality Control (QC) — Active Production Jobs" />
-      
+    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 flex flex-col gap-5">
       {/* Top Banner */}
-      <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-4 sm:p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-[8px] bg-[#2B211E] text-white flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />
@@ -129,6 +127,8 @@ export const QCDashboard: React.FC = () => {
           </span>
         </div>
       </div>
+
+      <ProductionJobsPanel department="QC" title="Quality Control (QC) — Active Production Jobs" />
 
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
@@ -272,10 +272,9 @@ export const QCDashboard: React.FC = () => {
                       {/* Bill & Token */}
                       <td className="py-2.5 px-1.5 whitespace-nowrap">
                         <div className="flex items-center gap-1 flex-wrap">
-                          <span className="font-mono font-black text-[#2B211E]">{order.id}</span>
+                          <span className="font-mono font-black text-[#2B211E]">#{order.id}</span>
                           <OrderTypeBadge type={order.cuttingOrderType} showUnclassified size="sm" />
                         </div>
-                        <span className="text-[11px] text-[#706862] font-medium block mt-0.5">{order.serialNumber}</span>
                       </td>
 
                       {/* Customer */}

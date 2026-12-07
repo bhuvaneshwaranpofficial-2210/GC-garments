@@ -106,6 +106,8 @@ export const sanitizeCustomer = (c: any) => ({
   primaryPhone: c.primaryPhone,
   email: c.email,
   isActive: c.isActive,
+  hasPassword: Boolean(c.passwordHash),
+  hasVerifiedMobile: /^\d{10}$/.test(String(c.primaryPhone || '')),
 });
 
 export function createRequireCustomerSession(isDbConnected: () => boolean) {

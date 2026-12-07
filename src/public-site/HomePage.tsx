@@ -3,12 +3,11 @@ import { PublicPage } from './PublicHeader';
 import type { CatalogItem } from './ShopPage';
 import { ProductCard } from './ProductCard';
 import { ProductQuickViewModal } from './ProductQuickViewModal';
+import { HomepageHero } from './HomepageHero';
 import {
   ArrowRight,
   ChevronDown,
   ChevronUp,
-  ChevronLeft,
-  ChevronRight,
   Sparkles,
   ShieldCheck,
   Truck,
@@ -273,113 +272,14 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   return (
     <div className="bg-[#F0EFEB] text-[#282321]">
-      {/* 1. CONTAINED MODERN LUXURY EDITORIAL HERO BANNER */}
-      <section className="bg-[#F0EFEB] pt-2.5 sm:pt-4 pb-1.5">
-        <div className="max-w-[1360px] mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="relative w-full overflow-hidden rounded-[10px] bg-[#2B211E] min-h-[270px] sm:h-[340px] lg:h-[400px] xl:h-[430px] border border-[#282321] shadow-sm flex items-center">
-            <img
-              src={heroData.imageUrl}
-              alt={`${heroData.eyebrow} — ${heroData.titleLine1} ${heroData.titleAccent}`}
-              width={1480}
-              height={520}
-              {...({ fetchpriority: 'high' } as any)}
-              decoding="async"
-              style={{ objectPosition: `${heroData.focalX ?? 60}% ${heroData.focalY ?? 20}%` }}
-              onError={(e) => {
-                const target = e.currentTarget;
-                const fallback = '/assets/fashion/hero/hero-fashion-group-4k.webp?v=5';
-                if (!target.src.includes('hero-fashion-group-4k.webp')) {
-                  target.src = fallback;
-                }
-              }}
-              className="absolute inset-0 w-full h-full object-cover transition-transform duration-[4000ms] ease-out hover:scale-[1.02]"
-            />
-
-            {/* Deep Left-Weighted Dark Luxury Gradient Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#2B211E]/95 via-[#2B211E]/60 to-[#2B211E]/15 pointer-events-none" />
-
-            {/* Left Editorial Headline & Champagne CTA */}
-            <div className="relative sm:absolute inset-0 z-10 flex items-center py-6 sm:py-0 w-full">
-              <div className="w-full px-5 sm:px-8 lg:px-12">
-                <div className="max-w-lg space-y-2.5 sm:space-y-3">
-                  <p className="text-[11px] uppercase tracking-[0.2em] sm:tracking-[0.24em] text-[#C69B45] font-semibold">
-                    {heroData.eyebrow}
-                  </p>
-                  <h1
-                    className="font-luxury-serif font-normal text-[30px] sm:text-[40px] lg:text-[46px] leading-[1.08] break-words"
-                    style={{ color: '#FFFFFF' }}
-                  >
-                    {heroData.titleLine1}{' '}
-                    <span className="block italic text-[#F0EFEB] font-normal">
-                      {heroData.titleAccent}
-                    </span>
-                  </h1>
-                  <p className="italic text-[13px] sm:text-[15px] text-[#F0EFEB]/85 tracking-wide font-light">
-                    {heroData.subtitle}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2.5 pt-1.5">
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('SHOP')}
-                      className="px-5 py-2.5 rounded-[7px] bg-[#C69B45] hover:bg-[#D4AE5E] text-[#2B211E] text-xs sm:text-[13px] font-semibold tracking-wide inline-flex items-center gap-2 transition-colors cursor-pointer shadow-sm"
-                    >
-                      <span>{heroData.primaryCtaLabel}</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onNavigate('TAILORING')}
-                      className="px-4 py-2.5 rounded-[7px] border border-[#F0EFEB]/45 bg-[#2B211E]/65 hover:bg-[#2B211E] text-[#FFFFFF] text-xs sm:text-[13px] font-medium tracking-wide transition-colors cursor-pointer"
-                    >
-                      {heroData.secondaryCtaLabel}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Bottom Slide Dots & Prev/Next Controls (shown when multiple CMS slides exist) */}
-            {slideCount > 1 && (
-              <div className="absolute inset-x-0 bottom-5 z-20 px-6 sm:px-10 lg:px-14 flex items-center justify-between pointer-events-none">
-                <div className="flex items-center gap-2 pointer-events-auto">
-                  {Array.from({ length: slideCount }).map((_, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      aria-label={`Go to slide ${idx + 1}`}
-                      onClick={() => setHeroIndex(idx)}
-                      className={`h-2 rounded-[6px] transition-all cursor-pointer ${
-                        (heroIndex % slideCount) === idx
-                          ? 'w-5 bg-[#C69B45]'
-                          : 'w-2 bg-white/45 hover:bg-white/75'
-                      }`}
-                    />
-                  ))}
-                </div>
-
-                <div className="flex items-center gap-2 pointer-events-auto">
-                  <button
-                    type="button"
-                    onClick={() => setHeroIndex((prev) => (prev - 1 + slideCount) % slideCount)}
-                    aria-label="Previous Slide"
-                    className="w-9 h-9 rounded-[6px] bg-[#2B211E]/80 hover:bg-[#2B211E] border border-white/25 hover:border-[#C69B45] text-white flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <ChevronLeft className="w-4 h-4" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setHeroIndex((prev) => (prev + 1) % slideCount)}
-                    aria-label="Next Slide"
-                    className="w-9 h-9 rounded-[6px] bg-[#2B211E]/80 hover:bg-[#2B211E] border border-white/25 hover:border-[#C69B45] text-white flex items-center justify-center transition-colors cursor-pointer"
-                  >
-                    <ChevronRight className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
+      {/* 1. SEAMLESS INDIAN COUTURE EDITORIAL HERO */}
+      <HomepageHero
+        heroData={heroData}
+        slideCount={slideCount}
+        heroIndex={heroIndex}
+        onSelectSlide={setHeroIndex}
+        onNavigate={onNavigate}
+      />
 
       {/* 2. 8-CATEGORY LUXURY PORTRAIT STRIP */}
       <section className="bg-[#F0EFEB] py-5 sm:py-6">

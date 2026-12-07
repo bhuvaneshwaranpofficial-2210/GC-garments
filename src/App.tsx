@@ -1,5 +1,5 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
-import { OrderProvider, useOrder } from './context/OrderContext';
+import { OrderProvider, useOrder, useErpUi } from './context/OrderContext';
 import { Header } from './components/Header';
 import { SidebarNav } from './components/SidebarNav';
 import { StepIndicator } from './components/StepIndicator';
@@ -27,17 +27,16 @@ const TailorMasterView = lazy(() => import('./modules/stitching/TailorMasterView
 const CustomerManagementView = lazy(() => import('./modules/customer/CustomerManagementView').then(m => ({ default: m.CustomerManagementView })));
 const ReportsView = lazy(() => import('./modules/reports/ReportsView').then(m => ({ default: m.ReportsView })));
 const SettingsView = lazy(() => import('./modules/settings/SettingsView').then(m => ({ default: m.SettingsView })));
-const WhatsAppInboxView = lazy(() => import('./modules/whatsapp/WhatsAppInboxView').then(m => ({ default: m.WhatsAppInboxView })));
+const CustomerCommunicationView = lazy(() => import('./modules/whatsapp/CustomerCommunicationView').then(m => ({ default: m.CustomerCommunicationView })));
 const InventoryView = lazy(() => import('./modules/inventory/InventoryView').then(m => ({ default: m.InventoryView })));
 const AccountsView = lazy(() => import('./modules/accounts/AccountsView').then(m => ({ default: m.AccountsView })));
-const BranchManagementView = lazy(() => import('./modules/branches/BranchManagementView').then(m => ({ default: m.BranchManagementView })));
 const EcommerceManagementView = lazy(() => import('./modules/ecommerce/EcommerceManagementView').then(m => ({ default: m.EcommerceManagementView })));
 const WebsiteManagementView = lazy(() => import('./modules/website/WebsiteManagementView').then(m => ({ default: m.WebsiteManagementView })));
-const ActivityLogsView = lazy(() => import('./modules/system/ActivityLogsView').then(m => ({ default: m.ActivityLogsView })));
 const OrdersManagementView = lazy(() => import('./modules/orders/OrdersManagementView').then(m => ({ default: m.OrdersManagementView })));
 const OnlineOrdersManagementView = lazy(() => import('./modules/orders/OnlineOrdersManagementView').then(m => ({ default: m.OnlineOrdersManagementView })));
 const CommerceWorkspaceView = lazy(() => import('./modules/commerce/CommerceWorkspaceView').then(m => ({ default: m.CommerceWorkspaceView })));
 const IncomingCommerceWorkView = lazy(() => import('./modules/erp/IncomingCommerceWorkView').then(m => ({ default: m.IncomingCommerceWorkView })));
+const WorkerManagementView = lazy(() => import('./modules/admin/WorkerManagementView').then(m => ({ default: m.WorkerManagementView })));
 const QrJobActionView = lazy(() => import('./components/QrJobActionView').then(m => ({ default: m.QrJobActionView })));
 
 import { StaffLoginPage, StaffUser } from './components/StaffLoginPage';
@@ -82,6 +81,7 @@ const MainLayout: React.FC<{
     refreshCustomers,
     refreshOrders
   } = useOrder();
+  const { sidebarWidth: erpSidebarWidth, isSidebarResizing } = useErpUi();
 
   useEffect(() => {
     refreshCustomers();
@@ -118,10 +118,6 @@ const MainLayout: React.FC<{
   }, [staffUser.role]);
 
   useEffect(() => {
-    if (!isModuleAllowedForRole(staffUser.role, activeModule)) {
-      setActiveModule(getDefaultModuleForRole(staffUser.role));
-      return;
-    }
     const targetPath = ERP_MODULE_PATHS[activeModule];
     if (targetPath && window.location.pathname !== targetPath) {
       window.history.pushState({ erpModule: activeModule }, '', targetPath);
@@ -139,8 +135,8 @@ const MainLayout: React.FC<{
   // Only show modal when explicitly triggered (sidebar/header Orders now opens dedicated page)
   const isOrdersModalVisible = isOrdersOpen;
 
-  // Reactive sidebar offset: 260px expanded, 76px collapsed (desktop only; mobile uses drawer overlay)
-  const sidebarWidth = isDesktop ? (isSidebarCollapsed ? 76 : 260) : 0;
+  // Reactive sidebar offset: user-resized width (190-420px) when expanded, 64px collapsed (desktop only)
+  const sidebarWidth = isDesktop ? (isSidebarCollapsed ? 64 : erpSidebarWidth) : 0;
   const defaultModule = getDefaultModuleForRole(staffUser.role);
 
   return (
@@ -172,13 +168,13 @@ const MainLayout: React.FC<{
         onOpenOrdersModal={() => setActiveModule('ORDERS')}
         onOpenPublicWebsite={onOpenPublicWebsite}
         staffRole={staffUser.role}
+        staffTabPermissions={staffUser.tabPermissions}
         onLogout={onLogout}
       />
 
-      {/* Main Content Area — reactive to sidebar collapse state */}
-      {/* paddingLeft matches sidebar: 260px expanded, 76px collapsed (desktop only) */}
+      {/* Main Content Area — reactive to sidebar collapse & drag-resize state */}
       <div
-        className="flex-1 flex flex-col min-w-0 transition-all duration-300"
+        className={`flex-1 flex flex-col min-w-0 ${isSidebarResizing ? '' : 'transition-all duration-300'}`}
         style={sidebarWidth > 0 ? { paddingLeft: `${sidebarWidth}px` } : undefined}
       >
         
@@ -195,8 +191,24 @@ const MainLayout: React.FC<{
         {/* Content Container */}
         <div className="flex-1 flex flex-col">
           <Suspense fallback={<PageLoader />}>
-          {/* Conditional Module Routing */}
-          {activeModule === 'OVERVIEW' ? (
+          {/* Tab-Level Access Gate */}
+          {!isModuleAllowedForRole(staffUser.role, activeModule, staffUser.tabPermissions) ? (
+            <main className="flex-1 flex items-center justify-center p-6">
+              <div className="max-w-md w-full bg-white border border-[#D7D1C9] rounded-[10px] p-6 text-center space-y-3 shadow-2xs">
+                <h2 className="text-lg font-bold text-[#2B211E]">Access Denied</h2>
+                <p className="text-xs text-[#706862]">
+                  Your account does not have permission to access <strong>{activeModule.replace(/_/g, ' ')}</strong>. Contact your Super Admin if you need access.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveModule((staffUser.allowedModules?.[0] as any) || defaultModule)}
+                  className="px-4 py-2 rounded-[8px] bg-[#2B211E] text-white text-xs font-semibold cursor-pointer"
+                >
+                  Go to Permitted Workspace
+                </button>
+              </div>
+            </main>
+          ) : activeModule === 'OVERVIEW' ? (
             <main className="flex-1 w-full min-w-0">
               <ManagementOverviewDashboard onOpenOrder={(ord) => setSelectedDetailOrder(ord)} />
             </main>
@@ -241,10 +253,6 @@ const MainLayout: React.FC<{
             <main className="flex-1 w-full min-w-0">
               <AccountsView />
             </main>
-          ) : activeModule === 'BRANCHES' ? (
-            <main className="flex-1 w-full min-w-0">
-              <BranchManagementView />
-            </main>
           ) : activeModule === 'ECOMMERCE' ? (
             <main className="flex-1 w-full min-w-0">
               <EcommerceManagementView />
@@ -261,17 +269,17 @@ const MainLayout: React.FC<{
             <main className="flex-1 w-full min-w-0">
               <IncomingCommerceWorkView />
             </main>
-          ) : activeModule === 'ACTIVITY_LOGS' ? (
+          ) : activeModule === 'CUSTOMER_COMMUNICATION' ? (
             <main className="flex-1 w-full min-w-0">
-              <ActivityLogsView />
-            </main>
-          ) : activeModule === 'WHATSAPP_INBOX' ? (
-            <main className="flex-1 w-full min-w-0">
-              <WhatsAppInboxView currentUser={staffUser || undefined} />
+              <CustomerCommunicationView />
             </main>
           ) : activeModule === 'REPORTS' ? (
             <main className="flex-1 w-full min-w-0">
               <ReportsView />
+            </main>
+          ) : activeModule === 'WORKER_MANAGEMENT' ? (
+            <main className="flex-1 w-full min-w-0">
+              <WorkerManagementView />
             </main>
           ) : activeModule === 'SETTINGS' ? (
             <main className="flex-1 w-full min-w-0">

@@ -182,7 +182,10 @@ export function getMetaWebhookVerifyToken(): string {
 
 export function getEnvProviderSelection(): WhatsAppProviderId {
   const raw = String(process.env.WHATSAPP_PROVIDER || 'meta').trim().toLowerCase();
-  return raw === 'wati' ? 'wati' : 'meta';
+  if (raw === 'waapi') return 'waapi';
+  if (raw === 'wati') return 'wati';
+  if (raw === 'msg91') return 'msg91';
+  return 'meta';
 }
 
 export function isEnvAutomationEnabled(): boolean {
@@ -278,7 +281,7 @@ export async function getWhatsAppRuntimeConfig(): Promise<WhatsAppAutomationRunt
     const row = await prisma.siteContent.findUnique({ where: { key: SITE_CONFIG_KEY } });
     const saved = (row?.dataJson && typeof row.dataJson === 'object' ? row.dataJson : {}) as Partial<WhatsAppAutomationRuntimeConfig>;
     const savedProvider =
-      saved.activeProvider === 'meta' || saved.activeProvider === 'wati'
+      saved.activeProvider === 'waapi' || saved.activeProvider === 'meta' || saved.activeProvider === 'wati' || saved.activeProvider === 'msg91'
         ? saved.activeProvider
         : getEnvProviderSelection();
     return {
@@ -314,7 +317,8 @@ export async function saveWhatsAppRuntimeConfig(
 ): Promise<WhatsAppAutomationRuntimeConfig> {
   const current = await getWhatsAppRuntimeConfig();
   const nextProvider: WhatsAppProviderId | undefined =
-    (patch.activeProvider === 'meta' || patch.activeProvider === 'wati') && patch.confirmProviderSwitch
+    (patch.activeProvider === 'waapi' || patch.activeProvider === 'meta' || patch.activeProvider === 'wati' || patch.activeProvider === 'msg91') &&
+    patch.confirmProviderSwitch
       ? patch.activeProvider
       : undefined;
   const prisma = getPrisma();
@@ -324,7 +328,10 @@ export async function saveWhatsAppRuntimeConfig(
     : {}) as Partial<WhatsAppAutomationRuntimeConfig>;
   const persistedProvider =
     nextProvider ||
-    (existingSaved.activeProvider === 'meta' || existingSaved.activeProvider === 'wati'
+    (existingSaved.activeProvider === 'waapi' ||
+    existingSaved.activeProvider === 'meta' ||
+    existingSaved.activeProvider === 'wati' ||
+    existingSaved.activeProvider === 'msg91'
       ? existingSaved.activeProvider
       : undefined);
 

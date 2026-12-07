@@ -1,0 +1,63 @@
+env:
+  contexts:
+    - name: GCG_SECURITY_CONTEXT
+      urls:
+        - "http://127.0.0.1:5099"
+      includePaths:
+        - "http://127.0.0.1:5099/.*"
+      excludePaths:
+        - "https://girirajcitygarments\\.com/.*"
+        - "https://www\\.girirajcitygarments\\.com/.*"
+        - "https://api\\.razorpay\\.com/.*"
+        - "https://checkout\\.razorpay\\.com/.*"
+        - "https://control\\.msg91\\.com/.*"
+        - "https://waapi\\.app/.*"
+      authentication:
+        method: json
+        parameters:
+          loginUrl: "http://127.0.0.1:5099/api/worker-auth/login"
+          loginRequestBody: '{"email":"%username%","password":"%password%"}'
+        verification:
+          method: response
+          loggedInRegex: '"token"'
+          loggedOutRegex: '"Invalid|"Authentication required"'
+      sessionManagement:
+        method: headers
+        parameters:
+          Authorization: "Bearer {%json:token%}"
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+      scanOnlyInScope: true
+  - type: spider
+    parameters:
+      context: GCG_SECURITY_CONTEXT
+      maxDuration: 2
+  - type: openapi
+    parameters:
+      context: GCG_SECURITY_CONTEXT
+      targetUrl: "http://127.0.0.1:5099/api/public/site-content"
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 2
+  - type: activeScan
+    parameters:
+      context: GCG_SECURITY_CONTEXT
+      policy: API-minimal
+      maxRuleDurationInMins: 1
+      maxScanDurationInMins: 5
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: "security/zap/reports"
+      reportFile: "zap-report.html"
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: "security/zap/reports"
+      reportFile: "zap-report.json"

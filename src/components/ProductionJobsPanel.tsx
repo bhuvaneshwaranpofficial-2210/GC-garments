@@ -1,6 +1,8 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { RefreshCw, CheckCircle2, AlertTriangle, UserCheck, ArrowRight, Scissors, Sparkles, ShieldCheck, Truck } from 'lucide-react';
+import { RefreshCw, CheckCircle2, ArrowRight, Scissors, Sparkles, ShieldCheck, Truck, ChevronDown, ChevronUp } from 'lucide-react';
 import { formatDateDDMMYYYY } from '../utils/dateFormat';
+import { ErpDataTable, ErpTableColumn } from './erp-ui/ErpDataTable';
+import { StatusBadge } from './StatusBadge';
 
 export interface ProductionJobItem {
   _id?: string;
@@ -49,21 +51,7 @@ export const ProductionJobsPanel: React.FC<ProductionJobsPanelProps> = ({ depart
   const [employeeInputs, setEmployeeInputs] = useState<Record<string, string>>({});
   const [reworkReasonInputs, setReworkReasonInputs] = useState<Record<string, string>>({});
   const [updatingJobId, setUpdatingJobId] = useState<string | null>(null);
-  const [branchWorkload, setBranchWorkload] = useState<any[]>([]);
-
-  const fetchCapacity = useCallback(async () => {
-    try {
-      const token = localStorage.getItem('giriraj_staff_token');
-      const res = await fetch('/api/erp/analytics/production-capacity', {
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        credentials: 'include',
-      });
-      if (res.ok) {
-        const d = await res.json();
-        if (d?.ok && Array.isArray(d.branchWorkload)) setBranchWorkload(d.branchWorkload);
-      }
-    } catch {}
-  }, []);
+  const [expanded, setExpanded] = useState(true);
 
   const fetchJobs = useCallback(async () => {
     setLoading(true);
@@ -87,8 +75,7 @@ export const ProductionJobsPanel: React.FC<ProductionJobsPanelProps> = ({ depart
 
   useEffect(() => {
     fetchJobs();
-    void fetchCapacity();
-  }, [fetchJobs, fetchCapacity]);
+  }, [fetchJobs]);
 
   const updateJob = async (jobId: string, payload: Record<string, any>) => {
     setUpdatingJobId(jobId);
@@ -119,265 +106,248 @@ export const ProductionJobsPanel: React.FC<ProductionJobsPanelProps> = ({ depart
     department === 'QC' ? <ShieldCheck className="w-4 h-4 text-emerald-600" /> :
     <Truck className="w-4 h-4 text-[#B84F35]" />;
 
+  const columns: ErpTableColumn<ProductionJobItem>[] = [
+    {
+      key: 'jobOrder',
+      header: 'Order / Job',
+      sortable: true,
+      sortValue: (j) => j.orderId,
+      render: (job) => (
+        <div className="whitespace-nowrap">
+          <div className="font-bold text-[#2B211E]">#{job.orderId}</div>
+          <div className="text-[10.5px] font-mono text-[#706862]">{job.jobId}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'customer',
+      header: 'Customer',
+      sortable: true,
+      sortValue: (j) => j.customerName,
+      render: (job) => (
+        <div className="max-w-[150px] truncate" title={`${job.customerName} (${job.customerId})`}>
+          <div className="font-semibold text-[#2B211E] truncate">{job.customerName}</div>
+          <div className="text-[10.5px] text-[#706862] truncate">{job.customerId}</div>
+        </div>
+      ),
+    },
+    {
+      key: 'garment',
+      header: 'Garment',
+      render: (job) => (
+        <span className="font-semibold text-[#3B2B25] whitespace-nowrap">
+          {job.garmentType} × {job.quantity}
+        </span>
+      ),
+    },
+    {
+      key: 'dueDate',
+      header: 'Due Date',
+      sortable: true,
+      sortValue: (j) => j.dueDate || '',
+      render: (job) => (
+        <span className="whitespace-nowrap text-[#706862]">
+          {job.dueDate ? formatDateDDMMYYYY(job.dueDate) : '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'employee',
+      header: 'Assigned Employee',
+      render: (job) => (
+        <input
+          type="text"
+          value={employeeInputs[job.jobId] ?? job.assignedEmployee ?? ''}
+          onChange={(e) => setEmployeeInputs((prev) => ({ ...prev, [job.jobId]: e.target.value }))}
+          placeholder="Employee..."
+          className="text-xs border border-[#D7D1C9] rounded px-2 py-1 bg-white w-32"
+        />
+      ),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      render: (job) => (
+        <div className="flex items-center gap-1 flex-wrap">
+          <StatusBadge status={job.productionStatus} />
+          {department === 'DISPATCH' && job.fulfillmentStatus && (
+            <StatusBadge status={job.fulfillmentStatus} />
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'action',
+      header: 'Action',
+      align: 'right',
+      render: (job) => {
+        const empVal = employeeInputs[job.jobId] ?? job.assignedEmployee ?? '';
+        const reworkVal = reworkReasonInputs[job.jobId] ?? '';
+        const isBusy = updatingJobId === job.jobId;
+
+        if (department === 'CUTTING') {
+          return (
+            <div className="inline-flex items-center gap-1 whitespace-nowrap">
+              {job.productionStatus !== 'CUTTING' && (
+                <button
+                  disabled={isBusy}
+                  onClick={() => updateJob(job.jobId, { productionStatus: 'CUTTING', assignedEmployee: empVal, note: 'Cutting started' })}
+                  className="h-7 px-2.5 text-[11px] font-semibold bg-[#F0EFEB] hover:bg-[#E6E3DD] text-[#2B211E] border border-[#D7D1C9] rounded-[5px] cursor-pointer"
+                >
+                  Start Cutting
+                </button>
+              )}
+              <button
+                disabled={isBusy}
+                onClick={() =>
+                  updateJob(job.jobId, {
+                    productionStatus: 'AWAITING_STITCHING',
+                    assignedDepartment: 'STITCHING',
+                    assignedEmployee: empVal,
+                    note: 'Cutting completed; routed to Stitching',
+                  })
+                }
+                className="h-7 inline-flex items-center gap-1 px-2.5 text-[11px] font-semibold bg-[#3B2B25] hover:bg-[#2B211E] text-white rounded-[5px] cursor-pointer"
+              >
+                Complete Cutting <ArrowRight className="w-3 h-3" />
+              </button>
+            </div>
+          );
+        }
+
+        if (department === 'STITCHING') {
+          return (
+            <div className="inline-flex items-center gap-1 whitespace-nowrap">
+              {job.productionStatus !== 'STITCHING' && (
+                <button
+                  disabled={isBusy}
+                  onClick={() => updateJob(job.jobId, { productionStatus: 'STITCHING', assignedEmployee: empVal, note: 'Stitching started' })}
+                  className="h-7 px-2.5 text-[11px] font-semibold bg-[#F0EFEB] hover:bg-[#E6E3DD] text-[#2B211E] border border-[#D7D1C9] rounded-[5px] cursor-pointer"
+                >
+                  Start Stitching
+                </button>
+              )}
+              <button
+                disabled={isBusy}
+                onClick={() =>
+                  updateJob(job.jobId, {
+                    productionStatus: 'AWAITING_QC',
+                    assignedDepartment: 'QC',
+                    assignedEmployee: empVal,
+                    note: 'Stitching completed; routed to QC',
+                  })
+                }
+                className="h-7 inline-flex items-center gap-1 px-2.5 text-[11px] font-semibold bg-[#3B2B25] hover:bg-[#2B211E] text-white rounded-[5px] cursor-pointer"
+              >
+                Send to QC <ArrowRight className="w-3 h-3" />
+              </button>
+            </div>
+          );
+        }
+
+        if (department === 'QC') {
+          return (
+            <div className="inline-flex items-center gap-1 whitespace-nowrap">
+              <input
+                type="text"
+                value={reworkVal}
+                onChange={(e) => setReworkReasonInputs((prev) => ({ ...prev, [job.jobId]: e.target.value }))}
+                placeholder="Rework reason..."
+                className="text-xs border border-[#D7D1C9] rounded px-2 py-1 bg-white w-32"
+              />
+              <button
+                disabled={isBusy || !reworkVal.trim()}
+                onClick={() =>
+                  updateJob(job.jobId, {
+                    productionStatus: 'REWORK',
+                    assignedDepartment: 'STITCHING',
+                    reworkEntry: { defectReason: reworkVal.trim(), routedToDepartment: 'STITCHING' },
+                    note: `QC Rework: ${reworkVal.trim()}`,
+                  })
+                }
+                className="h-7 px-2 text-[11px] font-semibold bg-red-50 hover:bg-red-100 text-red-900 border border-red-300 disabled:opacity-40 rounded-[5px] cursor-pointer"
+              >
+                Rework
+              </button>
+              <button
+                disabled={isBusy}
+                onClick={() =>
+                  updateJob(job.jobId, {
+                    productionStatus: 'QC_APPROVED',
+                    fulfillmentStatus: 'READY_FOR_DISPATCH',
+                    assignedDepartment: 'DISPATCH',
+                    note: 'QC Approved; ready for Dispatch',
+                  })
+                }
+                className="h-7 inline-flex items-center gap-1 px-2.5 text-[11px] font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-[5px] cursor-pointer"
+              >
+                <CheckCircle2 className="w-3 h-3" /> Approve QC
+              </button>
+            </div>
+          );
+        }
+
+        return (
+          <div className="inline-flex items-center gap-1 whitespace-nowrap">
+            {job.fulfillmentStatus !== 'DISPATCHED' ? (
+              <button
+                disabled={isBusy}
+                onClick={() => updateJob(job.jobId, { fulfillmentStatus: 'DISPATCHED', note: 'Dispatched to customer' })}
+                className="h-7 px-2.5 text-[11px] font-semibold bg-[#3B2B25] hover:bg-[#2B211E] text-white rounded-[5px] cursor-pointer"
+              >
+                Mark Dispatched
+              </button>
+            ) : (
+              <button
+                disabled={isBusy}
+                onClick={() => updateJob(job.jobId, { fulfillmentStatus: 'DELIVERED', note: 'Delivered to customer' })}
+                className="h-7 px-2.5 text-[11px] font-semibold bg-emerald-700 hover:bg-emerald-800 text-white rounded-[5px] cursor-pointer"
+              >
+                Mark Delivered
+              </button>
+            )}
+          </div>
+        );
+      },
+    },
+  ];
+
   return (
-    <div className="bg-white border border-[#D7D1C9] rounded-[8px] shadow-sm p-4 mb-6">
-      <div className="flex items-center justify-between mb-3.5 gap-2 flex-wrap">
-        <div className="flex items-center gap-2">
+    <div className="bg-white border border-[#D7D1C9] rounded-[10px] shadow-2xs overflow-hidden">
+      <div className="px-4 py-2.5 bg-[#FAF8F5] border-b border-[#D7D1C9] flex items-center justify-between gap-2 flex-wrap">
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          className="flex items-center gap-2 text-left cursor-pointer"
+        >
           {deptIcon}
-          <h3 className="text-base sm:text-lg font-bold text-[#2B211E] uppercase tracking-wide">
+          <h3 className="text-sm font-bold text-[#2B211E] uppercase tracking-wide">
             {title || `${department} Production Jobs`} ({jobs.length})
           </h3>
-        </div>
+          {expanded ? <ChevronUp className="w-4 h-4 text-[#706862]" /> : <ChevronDown className="w-4 h-4 text-[#706862]" />}
+        </button>
         <button
+          type="button"
           onClick={fetchJobs}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-sm font-semibold text-[#2B211E] bg-[#E6E3DD] hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
+          className="h-7 inline-flex items-center gap-1 px-2.5 text-xs font-semibold text-[#2B211E] bg-[#E6E3DD] hover:bg-[#D7D1C9] rounded-[6px] transition-colors cursor-pointer"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-          Refresh
+          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <span>Refresh</span>
         </button>
       </div>
 
-      {error && (
-        <div className="mb-3 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
-          {error}
-        </div>
-      )}
-
-      {branchWorkload.length > 0 && (
-        <div className="mb-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 bg-[#F0EFEB] border border-[#D7D1C9] rounded-[8px] p-3.5">
-          {branchWorkload.slice(0, 1).map((bw) => (
-            <React.Fragment key={bw.branchId}>
-              <div className="min-w-0"><span className="text-xs font-semibold text-[#706862] block">Branch</span><strong className="text-sm sm:text-base font-bold text-[#2B211E] mt-0.5 block leading-snug">{bw.branchName}</strong></div>
-              <div><span className="text-xs font-semibold text-[#706862] block">Active Work</span><strong className="text-lg font-bold text-[#2B211E] mt-0.5 block tabular-nums">{bw.totalActiveWork}</strong></div>
-              <div><span className="text-xs font-semibold text-[#706862] block">Pending Cutting</span><strong className="text-lg font-bold text-[#2B211E] mt-0.5 block tabular-nums">{bw.pendingCutting}</strong></div>
-              <div><span className="text-xs font-semibold text-[#706862] block">In Stitching</span><strong className="text-lg font-bold text-[#2B211E] mt-0.5 block tabular-nums">{bw.pendingStitching}</strong></div>
-              <div><span className="text-xs font-semibold text-[#706862] block">QC / Rework</span><strong className="text-lg font-bold text-[#2B211E] mt-0.5 block tabular-nums">{bw.qcPending} / {bw.rework}</strong></div>
-              <div><span className="text-xs font-semibold text-[#706862] block">Overdue</span><strong className="text-lg font-bold text-red-700 mt-0.5 block tabular-nums">{bw.overdueProduction}</strong></div>
-            </React.Fragment>
-          ))}
-        </div>
-      )}
-
-      {jobs.length === 0 ? (
-        <p className="text-sm text-[#706862] py-4 text-center">
-          No active production jobs assigned to {department}.
-        </p>
-      ) : (
-        <div className="space-y-3">
-          {jobs.map((job) => {
-            const empVal = employeeInputs[job.jobId] ?? job.assignedEmployee ?? '';
-            const reworkVal = reworkReasonInputs[job.jobId] ?? '';
-            const isBusy = updatingJobId === job.jobId;
-
-            return (
-              <div
-                key={job.jobId}
-                className="border border-[#D7D1C9] rounded-lg p-3.5 bg-[#F0EFEB]/60 flex flex-col gap-2"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="px-2.5 py-0.5 text-sm font-bold bg-[#2B211E] text-white rounded">
-                      {job.jobId}
-                    </span>
-                    <span className="text-sm font-semibold text-[#2B211E]">
-                      Order #{job.orderId}
-                    </span>
-                    <span className="text-sm text-[#706862]">
-                      • {job.customerName} ({job.customerId})
-                    </span>
-                    <span className="px-2.5 py-0.5 text-sm font-semibold bg-[#F0EFEB] text-[#3B2B25] border border-[#D7D1C9] rounded">
-                      {job.garmentType} × {job.quantity}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm text-[#706862]">
-                      Due: <strong className="text-[#2B211E]">{job.dueDate ? formatDateDDMMYYYY(job.dueDate) : 'N/A'}</strong>
-                    </span>
-                    <span className="px-2.5 py-0.5 text-xs font-semibold bg-amber-100 text-amber-800 rounded">
-                      {job.productionStatus}
-                    </span>
-                    {department === 'DISPATCH' && (
-                      <span className="px-2.5 py-0.5 text-xs font-semibold bg-blue-100 text-blue-800 rounded">
-                        {job.fulfillmentStatus}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {job.reworkHistory && job.reworkHistory.length > 0 && (
-                  <div className="text-xs bg-[#F0EFEB] border border-[#3B2B25] text-rose-800 px-2.5 py-1.5 rounded flex items-center gap-1.5">
-                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-                    <span>
-                      Rework ({job.reworkHistory.length}): {job.reworkHistory[job.reworkHistory.length - 1].defectReason}
-                    </span>
-                  </div>
-                )}
-
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#D7D1C9]/80">
-                  <div className="flex items-center gap-1.5">
-                    <UserCheck className="w-3.5 h-3.5 text-[#706862]" />
-                    <input
-                      type="text"
-                      value={empVal}
-                      onChange={(e) =>
-                        setEmployeeInputs((prev) => ({ ...prev, [job.jobId]: e.target.value }))
-                      }
-                      placeholder="Assign employee..."
-                      className="text-xs border border-[#D7D1C9] rounded px-2 py-1 bg-white w-40"
-                    />
-                    <button
-                      disabled={isBusy}
-                      onClick={() => updateJob(job.jobId, { assignedEmployee: empVal })}
-                      className="px-2 py-1 text-xs font-medium bg-slate-200 hover:bg-slate-300 text-[#2B211E] rounded"
-                    >
-                      Assign
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {department === 'CUTTING' && (
-                      <>
-                        <button
-                          disabled={isBusy}
-                          onClick={() =>
-                            updateJob(job.jobId, {
-                              productionStatus: 'CUTTING',
-                              assignedEmployee: empVal,
-                              note: 'Cutting started',
-                            })
-                          }
-                          className="px-2.5 py-1 text-xs font-semibold bg-[#3B2B25] hover:bg-[#2B211E] text-white rounded"
-                        >
-                          Start Cutting
-                        </button>
-                        <button
-                          disabled={isBusy}
-                          onClick={() =>
-                            updateJob(job.jobId, {
-                              productionStatus: 'AWAITING_STITCHING',
-                              assignedDepartment: 'STITCHING',
-                              assignedEmployee: empVal,
-                              note: 'Cutting completed; routed to Stitching',
-                            })
-                          }
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-[#3B2B25] hover:bg-[#3B2B25] text-white rounded"
-                        >
-                          Complete Cutting <ArrowRight className="w-3 h-3" />
-                        </button>
-                      </>
-                    )}
-
-                    {department === 'STITCHING' && (
-                      <>
-                        <button
-                          disabled={isBusy}
-                          onClick={() =>
-                            updateJob(job.jobId, {
-                              productionStatus: 'STITCHING',
-                              assignedEmployee: empVal,
-                              note: 'Stitching started',
-                            })
-                          }
-                          className="px-2.5 py-1 text-xs font-semibold bg-[#3B2B25] hover:bg-[#2B211E] text-white rounded"
-                        >
-                          Start Stitching
-                        </button>
-                        <button
-                          disabled={isBusy}
-                          onClick={() =>
-                            updateJob(job.jobId, {
-                              productionStatus: 'AWAITING_QC',
-                              assignedDepartment: 'QC',
-                              assignedEmployee: empVal,
-                              note: 'Stitching completed; routed to QC',
-                            })
-                          }
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-[#3B2B25] hover:bg-[#3B2B25] text-white rounded"
-                        >
-                          Send to QC <ArrowRight className="w-3 h-3" />
-                        </button>
-                      </>
-                    )}
-
-                    {department === 'QC' && (
-                      <>
-                        <input
-                          type="text"
-                          value={reworkVal}
-                          onChange={(e) =>
-                            setReworkReasonInputs((prev) => ({ ...prev, [job.jobId]: e.target.value }))
-                          }
-                          placeholder="Defect reason for rework..."
-                          className="text-xs border border-[#D7D1C9] rounded px-2 py-1 bg-white w-44"
-                        />
-                        <button
-                          disabled={isBusy || !reworkVal.trim()}
-                          onClick={() =>
-                            updateJob(job.jobId, {
-                              productionStatus: 'REWORK',
-                              assignedDepartment: 'STITCHING',
-                              reworkEntry: {
-                                defectReason: reworkVal.trim(),
-                                routedToDepartment: 'STITCHING',
-                              },
-                              note: `QC Rework: ${reworkVal.trim()}`,
-                            })
-                          }
-                          className="px-2.5 py-1 text-xs font-semibold bg-[#2B211E] hover:bg-[#3B2B25] disabled:opacity-50 text-white rounded"
-                        >
-                          Route Rework
-                        </button>
-                        <button
-                          disabled={isBusy}
-                          onClick={() =>
-                            updateJob(job.jobId, {
-                              productionStatus: 'QC_APPROVED',
-                              fulfillmentStatus: 'READY_FOR_DISPATCH',
-                              assignedDepartment: 'DISPATCH',
-                              note: 'QC Approved; ready for Dispatch',
-                            })
-                          }
-                          className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold bg-[#3B2B25] hover:bg-[#3B2B25] text-white rounded"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" /> Approve QC
-                        </button>
-                      </>
-                    )}
-
-                    {department === 'DISPATCH' && (
-                      <>
-                        <button
-                          disabled={isBusy}
-                          onClick={() =>
-                            updateJob(job.jobId, {
-                              fulfillmentStatus: 'DISPATCHED',
-                              note: 'Dispatched to customer',
-                            })
-                          }
-                          className="px-2.5 py-1 text-xs font-semibold bg-[#3B2B25] hover:bg-[#2B211E] text-white rounded"
-                        >
-                          Mark Dispatched
-                        </button>
-                        <button
-                          disabled={isBusy}
-                          onClick={() =>
-                            updateJob(job.jobId, {
-                              fulfillmentStatus: 'DELIVERED',
-                              note: 'Delivered to customer',
-                            })
-                          }
-                          className="px-2.5 py-1 text-xs font-semibold bg-[#3B2B25] hover:bg-[#3B2B25] text-white rounded"
-                        >
-                          Mark Delivered
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+      {expanded && (
+        <div className="p-0">
+          <ErpDataTable
+            data={jobs}
+            columns={columns}
+            rowKey={(j) => j.jobId}
+            loading={loading}
+            error={error}
+            emptyMessage={`No active production jobs assigned to ${department}.`}
+            pageSize={15}
+          />
         </div>
       )}
     </div>

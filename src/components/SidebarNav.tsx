@@ -1,9 +1,9 @@
 import React, { useEffect } from 'react';
-import { useOrder, AppModule } from '../context/OrderContext';
+import { useOrder, AppModule, useErpUi } from '../context/OrderContext';
+import { useResizableSidebar } from '../hooks/useResizableSidebar';
 import { 
   LayoutDashboard,
   TrendingUp, 
-  Store, 
   BookOpen, 
   Scissors, 
   Users, 
@@ -29,7 +29,8 @@ import {
   ExternalLink,
   Activity,
   MessageSquare,
-  LogOut
+  LogOut,
+  Megaphone
 } from 'lucide-react';
 import { isModuleAllowedForRole } from '../utils/rbac';
 import { getOrderPipelineBucket } from '../utils/pipelineStage';
@@ -42,6 +43,7 @@ interface SidebarNavProps {
   onOpenOrdersModal?: () => void;
   onOpenPublicWebsite?: () => void;
   staffRole?: string;
+  staffTabPermissions?: Record<string, any>;
   onLogout?: () => void;
 }
 
@@ -62,6 +64,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
   onOpenOrdersModal,
   onOpenPublicWebsite,
   staffRole,
+  staffTabPermissions,
   onLogout
 }) => {
   const { 
@@ -73,6 +76,36 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
     isSidebarCollapsed: isCollapsed,
     toggleSidebarCollapse: toggleCollapse,
   } = useOrder();
+
+  const {
+    setSidebarCollapsed,
+    sidebarWidth,
+    setSidebarWidth,
+    isSidebarResizing,
+    setIsSidebarResizing,
+  } = useErpUi();
+
+  const {
+    width: draggedWidth,
+    isResizing: localResizing,
+    handlePointerDown: handleResizePointerDown,
+    handleDoubleClick: handleResizeDoubleClick,
+  } = useResizableSidebar({
+    storageKey: 'giriraj_erp_sidebar_width',
+    defaultWidth: 240,
+    minWidth: 190,
+    maxWidth: 420,
+    isCollapsed,
+    onExpandFromDrag: () => setSidebarCollapsed(false),
+  });
+
+  useEffect(() => {
+    setSidebarWidth(draggedWidth);
+  }, [draggedWidth, setSidebarWidth]);
+
+  useEffect(() => {
+    setIsSidebarResizing(localResizing);
+  }, [localResizing, setIsSidebarResizing]);
 
   // Close mobile drawer on resize to desktop or Escape key
   useEffect(() => {
@@ -116,17 +149,11 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       section: 'CUSTOMERS'
     },
     {
-      id: 'FRONT_DESK',
-      label: 'New Orders',
-      shortLabel: 'New Orders',
-      icon: Store,
-      section: 'ORDER MANAGEMENT'
-    },
-    {
       id: 'ORDERS',
       label: 'Existing Order Book',
       shortLabel: 'Order Book',
       icon: BookOpen,
+      section: 'ORDER MANAGEMENT',
       badge: savedOrders.length > 0 ? String(savedOrders.length) : undefined
     },
     {
@@ -159,10 +186,10 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       badgeColor: 'bg-teal-50 text-teal-800'
     },
     {
-      id: 'WHATSAPP_INBOX',
-      label: 'WhatsApp Inbox',
-      shortLabel: 'WA Inbox',
-      icon: MessageSquare,
+      id: 'CUSTOMER_COMMUNICATION',
+      label: 'Customer Communication',
+      shortLabel: 'Campaigns',
+      icon: Megaphone,
       section: 'CUSTOMER SUPPORT'
     },
     {
@@ -171,12 +198,6 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       shortLabel: 'Employees',
       icon: Briefcase,
       section: 'BUSINESS MANAGEMENT'
-    },
-    {
-      id: 'BRANCHES',
-      label: 'Branch Management',
-      shortLabel: 'Branches',
-      icon: Building2
     },
     {
       id: 'ACCOUNTS',
@@ -193,17 +214,18 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       section: 'ANALYTICS'
     },
     {
-      id: 'ACTIVITY_LOGS',
-      label: 'Activity Logs',
-      shortLabel: 'Logs',
-      icon: Activity,
-      section: 'SYSTEM'
+      id: 'WORKER_MANAGEMENT',
+      label: 'Worker Management',
+      shortLabel: 'Workers',
+      icon: ShieldCheck,
+      section: 'ADMINISTRATION'
     },
     {
       id: 'SETTINGS',
       label: 'Settings',
       shortLabel: 'Settings',
-      icon: Settings
+      icon: Settings,
+      section: 'SYSTEM'
     }
   ];
 
@@ -227,15 +249,15 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
       {/* Sidebar Container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-40 bg-[#2B211E] text-slate-100 border-r border-[#3B2B25] flex flex-col transition-all duration-300 no-print ${
+        style={{ ['--erp-sidebar-w' as any]: `${isCollapsed ? 64 : sidebarWidth}px` }}
+        className={`fixed top-0 bottom-0 left-0 z-40 bg-[#2B211E] text-slate-100 border-r border-[#3B2B25] flex flex-col ${
+          isSidebarResizing ? '' : 'transition-all duration-300'
+        } no-print ${
           // Mobile drawer classes
           isMobileOpen 
             ? 'translate-x-0 w-72 shadow-2xl' 
             : '-translate-x-full lg:translate-x-0'
-        } ${
-          // Desktop collapsed vs expanded width
-          isCollapsed ? 'lg:w-[76px]' : 'lg:w-[260px]'
-        }`}
+        } lg:w-[var(--erp-sidebar-w)]`}
       >
         {/* Permanent Workspace Switcher */}
         <WorkspaceSwitcher
@@ -250,17 +272,17 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         />
 
         {/* Brand Header */}
-        <div className="h-16 px-4 flex items-center justify-between border-b border-[#3B2B25] bg-[#2B211E]">
-          <div className="flex items-center gap-3 overflow-hidden">
-            <div className="w-9 h-9 rounded-[8px] bg-[#B84F35] text-white flex items-center justify-center font-bold text-xs flex-shrink-0 shadow-2xs">
+        <div className="h-12 px-3 flex items-center justify-between border-b border-[#3B2B25] bg-[#2B211E]">
+          <div className="flex items-center gap-2.5 overflow-hidden">
+            <div className="w-7 h-7 rounded-[6px] bg-[#B84F35] text-white flex items-center justify-center font-bold text-[11px] flex-shrink-0 shadow-2xs">
               GCG
             </div>
             {(!isCollapsed || isMobileOpen) && (
               <div className="flex flex-col min-w-0">
-                <span className="text-[13px] font-bold text-white tracking-tight leading-tight truncate">
+                <span className="text-[12px] font-bold text-white tracking-tight leading-tight truncate">
                   GIRIRAJ CITY GARMENTS
                 </span>
-                <span className="text-[11px] text-slate-400 font-medium uppercase truncate">
+                <span className="text-[10px] text-slate-400 font-medium uppercase truncate">
                   {staffRole ? `${staffRole} · ERP` : 'Enterprise ERP'}
                 </span>
               </div>
@@ -271,24 +293,24 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           <button
             type="button"
             onClick={toggleCollapse}
-            className="hidden lg:flex w-8 h-8 rounded-[8px] bg-[#3B2B25] hover:bg-slate-700 text-slate-200 border border-slate-700 items-center justify-center transition-all cursor-pointer"
+            className="hidden lg:flex w-7 h-7 rounded-[6px] bg-[#3B2B25] hover:bg-slate-700 text-slate-200 border border-slate-700 items-center justify-center transition-all cursor-pointer"
             title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
           >
-            {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+            {isCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
           </button>
 
           {/* Mobile Close Button */}
           <button
             type="button"
             onClick={onCloseMobile}
-            className="lg:hidden w-8 h-8 rounded-[8px] bg-[#3B2B25] text-white flex items-center justify-center cursor-pointer"
+            className="lg:hidden w-7 h-7 rounded-[6px] bg-[#3B2B25] text-white flex items-center justify-center cursor-pointer"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Quick Action: New Order Booking */}
-        <div className="p-3 border-b border-[#3B2B25]">
+        <div className="p-2 border-b border-[#3B2B25]">
           <button
             type="button"
             onClick={() => {
@@ -296,33 +318,33 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
               setActiveModule('FRONT_DESK');
               onCloseMobile();
             }}
-            className={`w-full h-10 rounded-[8px] bg-[#B84F35] hover:bg-[#9E3F28] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-2xs ${
-              isCollapsed && !isMobileOpen ? 'px-0' : 'px-3'
+            className={`w-full h-8 rounded-[6px] bg-[#B84F35] hover:bg-[#9E3F28] text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs ${
+              isCollapsed && !isMobileOpen ? 'px-0' : 'px-2.5'
             }`}
             title="Book New Customer Order"
           >
-            <PlusCircle className="w-4 h-4 flex-shrink-0" />
+            <PlusCircle className="w-3.5 h-3.5 flex-shrink-0" />
             {(!isCollapsed || isMobileOpen) && <span>New Order</span>}
           </button>
         </div>
 
         {/* Main Navigation List */}
-        <nav className="flex-1 overflow-y-auto px-2.5 py-3 space-y-0.5 bg-[#2B211E]">
-          {NAV_ITEMS.filter((item) => !staffRole || isModuleAllowedForRole(staffRole, item.id)).map((item) => {
+        <nav className="flex-1 overflow-y-auto px-2 py-2 space-y-0.5 bg-[#2B211E]">
+          {NAV_ITEMS.filter((item) => !staffRole || isModuleAllowedForRole(staffRole, item.id, staffTabPermissions)).map((item) => {
             const Icon = item.icon;
             const isActive = activeModule === item.id;
 
             return (
               <React.Fragment key={item.id}>
                 {item.section && (!isCollapsed || isMobileOpen) && (
-                  <div className="px-3 pt-3.5 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                  <div className="px-2.5 pt-2.5 pb-0.5 text-[9.5px] font-bold uppercase tracking-wider text-slate-300">
                     {item.section}
                   </div>
                 )}
                 <button
                   type="button"
                   onClick={() => handleNavClick(item.id)}
-                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-[8px] text-[13px] transition-all group relative cursor-pointer ${
+                  className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[6px] text-[12px] transition-all group relative cursor-pointer ${
                     isActive
                       ? 'bg-[#3B2B25] text-white font-semibold border-l-2 border-[#B84F35] shadow-2xs'
                       : 'text-slate-300 hover:bg-[#3B2B25]/70 hover:text-white font-medium border-l-2 border-transparent'
@@ -421,6 +443,19 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             <span className={`erp-dot w-2 h-2 rounded-full flex-shrink-0 ${isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-red-400'}`} />
           </div>
         </div>
+
+        {/* Desktop Right-Edge Drag-to-Resize Handle */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize ERP sidebar"
+          title="Drag edge to resize sidebar (double-click to reset)"
+          onPointerDown={handleResizePointerDown}
+          onDoubleClick={handleResizeDoubleClick}
+          className={`hidden lg:block absolute top-0 right-0 bottom-0 w-1.5 cursor-col-resize z-50 transition-colors ${
+            localResizing ? 'bg-[#B84F35]' : 'hover:bg-[#B84F35]/60'
+          }`}
+        />
 
       </aside>
     </>

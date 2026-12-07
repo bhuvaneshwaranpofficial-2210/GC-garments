@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import { pathnameToErpModule } from '../utils/seoConfig';
+import { clampSidebarWidth, readPersistedSidebarWidth } from '../hooks/useResizableSidebar';
 
 export type AppModule =
   | 'OVERVIEW'
@@ -15,12 +16,11 @@ export type AppModule =
   | 'TAILORS'
   | 'INVENTORY'
   | 'ACCOUNTS'
-  | 'BRANCHES'
   | 'ECOMMERCE'
   | 'WEBSITE_MANAGEMENT'
-  | 'ACTIVITY_LOGS'
-  | 'WHATSAPP_INBOX'
+  | 'CUSTOMER_COMMUNICATION'
   | 'REPORTS'
+  | 'WORKER_MANAGEMENT'
   | 'SETTINGS';
 
 export interface ToastMessage {
@@ -36,7 +36,12 @@ export interface ErpUiContextType {
   currentStep: number;
   setCurrentStep: React.Dispatch<React.SetStateAction<number>>;
   isSidebarCollapsed: boolean;
+  setSidebarCollapsed: (collapsed: boolean) => void;
   toggleSidebarCollapse: () => void;
+  sidebarWidth: number;
+  setSidebarWidth: (width: number) => void;
+  isSidebarResizing: boolean;
+  setIsSidebarResizing: (resizing: boolean) => void;
   toastMessage: ToastMessage | null;
   showToast: (text: string, type?: 'success' | 'info' | 'warning') => void;
 }
@@ -48,7 +53,7 @@ export const ErpUiProvider: React.FC<{
   isStaffAuthenticated?: boolean;
   initialStep?: number;
 }> = ({ children, isStaffAuthenticated = false, initialStep = 1 }) => {
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+  const [isSidebarCollapsed, setIsSidebarCollapsedState] = useState<boolean>(() => {
     try {
       return localStorage.getItem('giriraj_sidebar_collapsed') === 'true';
     } catch {
@@ -56,14 +61,34 @@ export const ErpUiProvider: React.FC<{
     }
   });
 
+  const setSidebarCollapsed = useCallback((collapsed: boolean) => {
+    setIsSidebarCollapsedState(collapsed);
+    try {
+      localStorage.setItem('giriraj_sidebar_collapsed', String(collapsed));
+    } catch {}
+  }, []);
+
   const toggleSidebarCollapse = useCallback(() => {
-    setIsSidebarCollapsed((prev) => {
+    setIsSidebarCollapsedState((prev) => {
       const next = !prev;
       try {
         localStorage.setItem('giriraj_sidebar_collapsed', String(next));
       } catch {}
       return next;
     });
+  }, []);
+
+  const [sidebarWidth, setSidebarWidthState] = useState<number>(() =>
+    readPersistedSidebarWidth('giriraj_erp_sidebar_width', 240, 190, 420)
+  );
+  const [isSidebarResizing, setIsSidebarResizing] = useState(false);
+
+  const setSidebarWidth = useCallback((nextWidth: number) => {
+    const clamped = clampSidebarWidth(nextWidth, 190, 420);
+    setSidebarWidthState(clamped);
+    try {
+      localStorage.setItem('giriraj_erp_sidebar_width', String(clamped));
+    } catch {}
   }, []);
 
   const [currentStep, setCurrentStep] = useState<number>(() => {
@@ -146,11 +171,30 @@ export const ErpUiProvider: React.FC<{
       currentStep,
       setCurrentStep,
       isSidebarCollapsed,
+      setSidebarCollapsed,
       toggleSidebarCollapse,
+      sidebarWidth,
+      setSidebarWidth,
+      isSidebarResizing,
+      setIsSidebarResizing,
       toastMessage,
       showToast,
     }),
-    [activeModule, setActiveModule, canGoBack, goBack, currentStep, isSidebarCollapsed, toggleSidebarCollapse, toastMessage, showToast]
+    [
+      activeModule,
+      setActiveModule,
+      canGoBack,
+      goBack,
+      currentStep,
+      isSidebarCollapsed,
+      setSidebarCollapsed,
+      toggleSidebarCollapse,
+      sidebarWidth,
+      setSidebarWidth,
+      isSidebarResizing,
+      toastMessage,
+      showToast,
+    ]
   );
 
   return <ErpUiContext.Provider value={value}>{children}</ErpUiContext.Provider>;

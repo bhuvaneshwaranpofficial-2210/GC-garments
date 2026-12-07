@@ -1,8 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Search, ShoppingBag, Menu, ChevronDown, Heart, User } from 'lucide-react';
+import {
+  Search,
+  ShoppingBag,
+  Menu,
+  ChevronDown,
+  Heart,
+  User,
+  Home,
+} from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
-import { AnnouncementBar } from './header/AnnouncementBar';
 import { ShopMegaMenu } from './header/ShopMegaMenu';
+import { CollectionsMegaMenu } from './header/CollectionsMegaMenu';
 import { HeaderSearchOverlay } from './header/HeaderSearchOverlay';
 import { MobileNavigationDrawer } from './header/MobileNavigationDrawer';
 import {
@@ -31,9 +39,9 @@ interface PublicHeaderProps {
 const PRIMARY_NAV_LINKS: PrimaryNavLink[] = [
   { id: 'HOME', label: 'Home' },
   { id: 'SHOP', label: 'Shop', hasDropdown: true },
+  { id: 'COLLECTIONS', label: 'Collections', hasDropdown: true },
+  { id: 'ABOUT', label: 'About' },
   { id: 'TAILORING', label: 'Custom Tailoring' },
-  { id: 'DESIGN_STUDIO', label: 'Design Studio' },
-  { id: 'ABOUT', label: 'About Us' },
   { id: 'CONTACT', label: 'Contact' },
 ];
 
@@ -54,26 +62,24 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
 
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [megaMenuOpen, setMegaMenuOpen] = useState(false);
+  const [activeDropdown, setActiveDropdown] = useState<'SHOP' | 'COLLECTIONS' | null>(null);
   const [searchOverlayOpen, setSearchOverlayOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [suggestLoading, setSuggestLoading] = useState(false);
+  const [megaCategories, setMegaCategories] = useState<MegaCategoryItem[]>(MEGA_MENU_CATEGORIES);
   const [suggestions, setSuggestions] = useState<SearchSuggestionsData>({
     products: [],
     categories: [],
     collections: [],
     tailoring: false,
   });
-  const [announcementText, setAnnouncementText] = useState('Elegance in Every Stitch');
-  const [megaCategories, setMegaCategories] = useState<MegaCategoryItem[]>(MEGA_MENU_CATEGORIES);
 
-  // Sticky scroll controller with hysteresis to prevent jitter
   useEffect(() => {
     const onScroll = () => {
-      const y = window.scrollY;
+      const y = window.scrollY || 0;
       setIsScrolled((prev) => {
-        if (!prev && y > 48) return true;
-        if (prev && y < 16) return false;
+        if (!prev && y > 32) return true;
+        if (prev && y < 12) return false;
         return prev;
       });
     };
@@ -82,18 +88,11 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Load dynamic homepage announcement & category metadata
   useEffect(() => {
     fetch('/api/public/homepage')
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!data) return;
-        if (Array.isArray(data.announcements) && data.announcements[0]?.text) {
-          const txt = String(data.announcements[0].text).trim();
-          if (txt && txt !== 'YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.') {
-            setAnnouncementText(txt);
-          }
-        }
         if (Array.isArray(data.categories) && data.categories.length > 0) {
           setMegaCategories(
             data.categories.slice(0, 8).map((c: any) => ({
@@ -107,15 +106,14 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
       .catch(() => {});
   }, []);
 
-  // Escape & outside-click dismissal for Desktop Mega Menu
   useEffect(() => {
-    if (!megaMenuOpen) return;
+    if (!activeDropdown) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMegaMenuOpen(false);
+      if (e.key === 'Escape') setActiveDropdown(null);
     };
     const onPointerDown = (e: MouseEvent) => {
       if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
-        setMegaMenuOpen(false);
+        setActiveDropdown(null);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -124,9 +122,8 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
       window.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('mousedown', onPointerDown);
     };
-  }, [megaMenuOpen]);
+  }, [activeDropdown]);
 
-  // Live debounced search suggestions via existing /api/public/search/suggest
   useEffect(() => {
     const q = searchQuery.trim();
     if (q.length < 2) {
@@ -166,11 +163,11 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
 
   const scheduleHoverClose = () => {
     cancelHoverClose();
-    hoverCloseTimer.current = setTimeout(() => setMegaMenuOpen(false), 140);
+    hoverCloseTimer.current = setTimeout(() => setActiveDropdown(null), 150);
   };
 
   const handleNav = (page: PublicPage) => {
-    setMegaMenuOpen(false);
+    setActiveDropdown(null);
     setSearchOverlayOpen(false);
     setMobileMenuOpen(false);
     onNavigate(page);
@@ -178,7 +175,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
   };
 
   const handleCategorySelect = (catName: string) => {
-    setMegaMenuOpen(false);
+    setActiveDropdown(null);
     setSearchOverlayOpen(false);
     setMobileMenuOpen(false);
     if (onSelectCategory) {
@@ -211,240 +208,327 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
         ref={headerRef}
         onMouseLeave={scheduleHoverClose}
         onMouseEnter={cancelHoverClose}
-        className={`sticky top-0 z-50 border-b border-[#D7D1C9] transition-shadow duration-300 ${
-          isScrolled ? 'bg-[#F0EFEB]/95 backdrop-blur-md shadow-sm' : 'bg-[#F0EFEB]'
+        className={`sticky top-0 z-50 px-2.5 sm:px-5 lg:px-6 transition-all duration-300 ${
+          isScrolled
+            ? 'pt-1.5 pb-1.5 bg-[#F7F1E7]/92 backdrop-blur-md shadow-[0_6px_20px_-14px_rgba(43,33,30,0.18)]'
+            : 'pt-2.5 pb-2 bg-[#F7F1E7]/85 backdrop-blur-sm'
         }`}
       >
-        {/* LEVEL 1: SLIM EDITORIAL ANNOUNCEMENT RIBBON */}
-        <AnnouncementBar
-          announcementText={announcementText}
-          isScrolled={isScrolled}
-          onNavigate={handleNav}
-        />
-
-        {/* LEVEL 2: CENTRED BRAND IDENTITY */}
-        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Desktop Brand Row */}
-          <div
-            className={`hidden lg:grid grid-cols-[1fr_auto_1fr] items-center transition-all duration-300 ${
-              isScrolled ? 'h-[50px]' : 'h-[60px]'
-            }`}
-          >
-            {/* Left: Refined Search Trigger */}
-            <div className="flex items-center justify-start">
-              <button
-                type="button"
-                onClick={() => {
-                  setMegaMenuOpen(false);
-                  setSearchOverlayOpen(true);
-                }}
-                aria-label="Open Search"
-                className="inline-flex items-center gap-2 py-2 pr-3 text-[#282321] hover:text-[#2B211E] transition-colors cursor-pointer group"
-              >
-                <Search className="w-[18px] h-[18px] stroke-[1.5] text-[#2B211E] group-hover:text-[#C69B45] transition-colors" />
-                <span className="text-[11px] uppercase tracking-[0.18em] font-medium">Search</span>
-              </button>
-            </div>
-
-            {/* Centre: Primary Brand Anchor */}
-            <div className="flex items-center justify-center">
-              <a
-                href="/"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleNav('HOME');
-                }}
-                aria-label="Giriraj City Garments Home"
-                className={`inline-flex items-center justify-center transition-transform duration-300 ${
-                  isScrolled ? 'scale-95' : 'scale-100'
-                }`}
-              >
-                <BrandLogo variant="horizontal" />
-              </a>
-            </div>
-
-            {/* Right: Unified Account, Wishlist, Shopping Bag */}
-            <div className="flex items-center justify-end gap-5">
-              <a
-                href="/account"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleNav('ACCOUNT');
-                }}
-                aria-label={loggedInCustomerName ? `Account: ${loggedInCustomerName}` : 'My Account'}
-                title={loggedInCustomerName ? `Signed in as ${loggedInCustomerName}` : 'Sign In / My Account'}
-                className="inline-flex items-center gap-1.5 py-1.5 text-[#282321] hover:text-[#2B211E] transition-colors group"
-              >
-                <User className="w-[18px] h-[18px] stroke-[1.5] group-hover:text-[#C69B45] transition-colors" />
-                <span className="text-[11px] uppercase tracking-[0.14em] font-medium">
-                  {loggedInCustomerName ? loggedInCustomerName.split(' ')[0] : 'Account'}
-                </span>
-              </a>
-
-              <a
-                href="/wishlist"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleNav('WISHLIST');
-                }}
-                aria-label="Wishlist"
-                title="Saved Wishlist"
-                className="relative inline-flex items-center gap-1 py-1.5 text-[#282321] hover:text-[#2B211E] transition-colors group"
-              >
-                <Heart className="w-[18px] h-[18px] stroke-[1.5] group-hover:text-[#C69B45] transition-colors" />
-                {typeof wishlistCount === 'number' && wishlistCount > 0 && (
-                  <span className="text-[10px] font-semibold tabular-nums text-[#2B211E]">
-                    ({wishlistCount})
-                  </span>
-                )}
-              </a>
-
-              <a
-                href="/cart"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleNav('CART');
-                }}
-                aria-label={`Shopping Bag (${cartCount} items)`}
-                title="Shopping Bag"
-                className="inline-flex items-center gap-1.5 py-1.5 text-[#2B211E] hover:text-[#A88236] transition-colors"
-              >
-                <ShoppingBag className="w-[18px] h-[18px] stroke-[1.5]" />
-                <span className="text-[11px] font-semibold tabular-nums tracking-[0.06em]">
-                  ({cartCount})
-                </span>
-              </a>
-            </div>
-          </div>
-
-          {/* Mobile & Tablet Brand Row (<lg) */}
-          <div className="lg:hidden grid grid-cols-[60px_1fr_84px] items-center h-[54px]">
-            <div className="flex items-center justify-start">
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen(true)}
-                aria-label="Open Navigation Menu"
-                aria-expanded={mobileMenuOpen}
-                className="min-w-[44px] min-h-[44px] -ml-2 flex items-center justify-center text-[#2B211E] hover:bg-[#E6E3DD] rounded-[8px] cursor-pointer transition-colors"
-              >
-                <Menu className="w-5 h-5 stroke-[1.6]" />
-              </button>
-            </div>
-
-            <div className="flex items-center justify-center">
-              <a
-                href="/"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleNav('HOME');
-                }}
-                aria-label="Giriraj City Garments Home"
-                className="inline-flex items-center justify-center"
-              >
-                <BrandLogo variant="compact" />
-              </a>
-            </div>
-
-            <div className="flex items-center justify-end gap-0.5">
-              <button
-                type="button"
-                onClick={() => setSearchOverlayOpen(true)}
-                aria-label="Open Search"
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#2B211E] hover:bg-[#E6E3DD] rounded-[8px] cursor-pointer transition-colors"
-              >
-                <Search className="w-[19px] h-[19px] stroke-[1.6]" />
-              </button>
-              <a
-                href="/cart"
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleNav('CART');
-                }}
-                aria-label={`Shopping Bag (${cartCount} items)`}
-                className="relative min-w-[44px] min-h-[44px] -mr-1.5 flex items-center justify-center text-[#2B211E] hover:bg-[#E6E3DD] rounded-[8px] transition-colors"
-              >
-                <ShoppingBag className="w-[19px] h-[19px] stroke-[1.6]" />
-                {cartCount > 0 && (
-                  <span className="absolute top-1.5 right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#2B211E] text-white text-[10px] font-bold tabular-nums flex items-center justify-center">
-                    {cartCount}
-                  </span>
-                )}
-              </a>
-            </div>
-          </div>
-        </div>
-
-        {/* LEVEL 3: EDITORIAL NAVIGATION ROW (Desktop) */}
-        <div className="hidden lg:block border-t border-[#D7D1C9]/80">
-          <nav
-            aria-label="Primary Navigation"
-            className={`max-w-[1360px] mx-auto px-8 flex items-center justify-center gap-7 xl:gap-9 transition-all duration-300 ${
-              isScrolled ? 'h-9' : 'h-10'
-            }`}
-          >
-            {PRIMARY_NAV_LINKS.map((tab) => {
-              const isActive =
-                activePage === tab.id ||
-                (tab.id === 'SHOP' && (activePage === 'PRODUCT' || activePage === 'COLLECTIONS'));
-              return (
+        <div className="relative max-w-[1380px] mx-auto">
+          {/* SINGLE-ROW FLOATING EDITORIAL NAVIGATION CONTAINER */}
+          <div className="rounded-full bg-[#FAF4EB]/95 border border-[#DEC8A4] shadow-[0_8px_24px_-12px_rgba(43,33,30,0.16),inset_0_1px_0_rgba(255,255,255,0.85)] px-3 sm:px-4 lg:px-5">
+            {/* DESKTOP SINGLE-ROW HEADER (lg+) */}
+            <nav
+              aria-label="Primary Navigation"
+              className={`hidden lg:grid grid-cols-[1fr_auto_1fr] items-center gap-3 transition-all duration-300 ${
+                isScrolled ? 'h-[52px]' : 'h-[58px]'
+              }`}
+            >
+              {/* LEFT: Hamburger + Home + Shop + Collections + About + Gold Divider */}
+              <div className="flex items-center gap-3 xl:gap-4 min-w-0">
                 <button
-                  key={tab.id}
                   type="button"
-                  aria-expanded={tab.hasDropdown ? megaMenuOpen : undefined}
-                  aria-controls={tab.hasDropdown ? 'desktop-shop-mega-menu' : undefined}
-                  onMouseEnter={() => {
-                    cancelHoverClose();
-                    if (tab.hasDropdown) setMegaMenuOpen(true);
-                    else setMegaMenuOpen(false);
-                  }}
-                  onClick={(e) => {
-                    if (tab.hasDropdown) {
-                      if (e.detail === 0) {
-                        setMegaMenuOpen((prev) => !prev);
-                      } else {
-                        handleCategorySelect('ALL');
-                      }
-                    } else {
-                      handleNav(tab.id);
-                    }
-                  }}
-                  className={`relative h-full inline-flex items-center gap-1.5 text-[12px] uppercase tracking-[0.16em] whitespace-nowrap transition-colors cursor-pointer ${
-                    isActive
-                      ? 'text-[#2B211E] font-semibold'
-                      : 'text-[#282321] hover:text-[#2B211E] font-medium'
+                  onClick={() => setMobileMenuOpen(true)}
+                  aria-label="Open Navigation Menu"
+                  aria-expanded={mobileMenuOpen}
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-[#5E1D2A] hover:bg-[#EFE4D4] transition-colors cursor-pointer flex-shrink-0"
+                >
+                  <Menu className="w-[18px] h-[18px] stroke-[1.8]" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleNav('HOME')}
+                  className={`relative h-9 inline-flex items-center gap-1.5 text-[12.5px] whitespace-nowrap transition-colors cursor-pointer ${
+                    activePage === 'HOME'
+                      ? 'text-[#5E1D2A] font-semibold'
+                      : 'text-[#2B211E] hover:text-[#5E1D2A] font-medium'
                   }`}
                 >
-                  <span>{tab.label}</span>
-                  {tab.hasDropdown && (
-                    <ChevronDown
-                      className={`w-3.5 h-3.5 text-[#706862] transition-transform duration-200 ${
-                        megaMenuOpen ? 'rotate-180 text-[#C69B45]' : ''
-                      }`}
+                  <Home className="w-3.5 h-3.5 stroke-[1.9]" />
+                  <span>Home</span>
+                  {activePage === 'HOME' && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#5E1D2A]"
                     />
                   )}
-                  <span
-                    aria-hidden="true"
-                    className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[#C69B45] transition-opacity duration-200 ${
-                      isActive || (tab.hasDropdown && megaMenuOpen) ? 'opacity-100' : 'opacity-0'
+                </button>
+
+                <button
+                  type="button"
+                  aria-expanded={activeDropdown === 'SHOP'}
+                  aria-controls="desktop-shop-mega-menu"
+                  onMouseEnter={() => {
+                    cancelHoverClose();
+                    setActiveDropdown('SHOP');
+                  }}
+                  onClick={(e) => {
+                    if (e.detail === 0) {
+                      setActiveDropdown((prev) => (prev === 'SHOP' ? null : 'SHOP'));
+                    } else {
+                      handleCategorySelect('ALL');
+                    }
+                  }}
+                  className={`relative h-9 inline-flex items-center gap-1 text-[12.5px] whitespace-nowrap transition-colors cursor-pointer ${
+                    activePage === 'SHOP' || activePage === 'PRODUCT'
+                      ? 'text-[#5E1D2A] font-semibold'
+                      : 'text-[#2B211E] hover:text-[#5E1D2A] font-medium'
+                  }`}
+                >
+                  <span>Shop</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-[#706862] transition-transform duration-200 ${
+                      activeDropdown === 'SHOP' ? 'rotate-180 text-[#5E1D2A]' : ''
                     }`}
                   />
+                  {(activePage === 'SHOP' || activePage === 'PRODUCT' || activeDropdown === 'SHOP') && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#5E1D2A]"
+                    />
+                  )}
                 </button>
-              );
-            })}
-          </nav>
-        </div>
 
-        {/* DESKTOP SHOP MEGA MENU */}
-        <ShopMegaMenu
-          isOpen={megaMenuOpen}
-          categories={megaCategories}
-          onSelectCategory={handleCategorySelect}
-          onNavigate={handleNav}
-          onClose={() => setMegaMenuOpen(false)}
-        />
+                <button
+                  type="button"
+                  aria-expanded={activeDropdown === 'COLLECTIONS'}
+                  aria-controls="desktop-collections-mega-menu"
+                  onMouseEnter={() => {
+                    cancelHoverClose();
+                    setActiveDropdown('COLLECTIONS');
+                  }}
+                  onClick={(e) => {
+                    if (e.detail === 0) {
+                      setActiveDropdown((prev) => (prev === 'COLLECTIONS' ? null : 'COLLECTIONS'));
+                    } else {
+                      handleNav('COLLECTIONS');
+                    }
+                  }}
+                  className={`relative h-9 inline-flex items-center gap-1 text-[12.5px] whitespace-nowrap transition-colors cursor-pointer ${
+                    activePage === 'COLLECTIONS'
+                      ? 'text-[#5E1D2A] font-semibold'
+                      : 'text-[#2B211E] hover:text-[#5E1D2A] font-medium'
+                  }`}
+                >
+                  <span>Collections</span>
+                  <ChevronDown
+                    className={`w-3.5 h-3.5 text-[#706862] transition-transform duration-200 ${
+                      activeDropdown === 'COLLECTIONS' ? 'rotate-180 text-[#5E1D2A]' : ''
+                    }`}
+                  />
+                  {(activePage === 'COLLECTIONS' || activeDropdown === 'COLLECTIONS') && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#5E1D2A]"
+                    />
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleNav('ABOUT')}
+                  className={`relative h-9 inline-flex items-center text-[12.5px] whitespace-nowrap transition-colors cursor-pointer ${
+                    activePage === 'ABOUT'
+                      ? 'text-[#5E1D2A] font-semibold'
+                      : 'text-[#2B211E] hover:text-[#5E1D2A] font-medium'
+                  }`}
+                >
+                  <span>About</span>
+                  {activePage === 'ABOUT' && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#5E1D2A]"
+                    />
+                  )}
+                </button>
+
+                <span aria-hidden="true" className="hidden xl:block h-6 w-px bg-[#DEC8A4] ml-auto flex-shrink-0" />
+              </div>
+
+              {/* CENTRE: Precisely Centred Brand Identity */}
+              <div className="flex items-center justify-center px-2">
+                <a
+                  href="/"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleNav('HOME');
+                  }}
+                  aria-label="Giriraj City Garments Home"
+                  className="inline-flex items-center justify-center transition-transform duration-200 hover:opacity-90"
+                >
+                  <BrandLogo variant="horizontal" />
+                </a>
+              </div>
+
+              {/* RIGHT: Custom Tailoring | Contact | Search | Wishlist | Bag | Account */}
+              <div className="flex items-center justify-end gap-3 xl:gap-4 min-w-0">
+                <span aria-hidden="true" className="hidden xl:block h-6 w-px bg-[#DEC8A4] mr-auto flex-shrink-0" />
+
+                <div className="flex items-center gap-2.5 xl:gap-3.5">
+                  <button
+                    type="button"
+                    onClick={() => handleNav('TAILORING')}
+                    className={`text-[12.5px] whitespace-nowrap transition-colors cursor-pointer ${
+                      activePage === 'TAILORING'
+                        ? 'text-[#5E1D2A] font-semibold underline underline-offset-4'
+                        : 'text-[#2B211E] hover:text-[#5E1D2A] font-medium'
+                    }`}
+                  >
+                    Custom Tailoring
+                  </button>
+                  <span aria-hidden="true" className="h-3.5 w-px bg-[#DEC8A4]/80" />
+                  <button
+                    type="button"
+                    onClick={() => handleNav('CONTACT')}
+                    className={`text-[12.5px] whitespace-nowrap transition-colors cursor-pointer ${
+                      activePage === 'CONTACT'
+                        ? 'text-[#5E1D2A] font-semibold underline underline-offset-4'
+                        : 'text-[#2B211E] hover:text-[#5E1D2A] font-medium'
+                    }`}
+                  >
+                    Contact
+                  </button>
+                </div>
+
+                <span aria-hidden="true" className="h-6 w-px bg-[#DEC8A4] flex-shrink-0" />
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveDropdown(null);
+                      setSearchOverlayOpen(true);
+                    }}
+                    aria-label="Open Search"
+                    title="Search"
+                    className="w-10 h-10 rounded-full flex items-center justify-center text-[#2B211E] hover:bg-[#EFE4D4] hover:text-[#5E1D2A] transition-colors cursor-pointer"
+                  >
+                    <Search className="w-[20px] h-[20px] stroke-[1.75]" />
+                  </button>
+
+                  <a
+                    href="/wishlist"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleNav('WISHLIST');
+                    }}
+                    aria-label="Wishlist"
+                    title="Saved Wishlist"
+                    className="relative w-10 h-10 rounded-full flex items-center justify-center text-[#2B211E] hover:bg-[#EFE4D4] hover:text-[#5E1D2A] transition-colors"
+                  >
+                    <Heart className="w-[20px] h-[20px] stroke-[1.75]" />
+                    {typeof wishlistCount === 'number' && wishlistCount > 0 && (
+                      <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#C69B45] text-[#2B211E] text-[9.5px] font-bold tabular-nums flex items-center justify-center">
+                        {wishlistCount}
+                      </span>
+                    )}
+                  </a>
+
+                  <a
+                    href="/cart"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleNav('CART');
+                    }}
+                    aria-label={`Shopping Bag (${cartCount} items)`}
+                    title="Shopping Bag"
+                    className="relative w-10 h-10 rounded-full flex items-center justify-center text-[#2B211E] hover:bg-[#EFE4D4] hover:text-[#5E1D2A] transition-colors"
+                  >
+                    <ShoppingBag className="w-[20px] h-[20px] stroke-[1.75]" />
+                    <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#5E1D2A] text-white text-[10px] font-bold tabular-nums flex items-center justify-center">
+                      {cartCount}
+                    </span>
+                  </a>
+
+                  <a
+                    href="/account"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      handleNav('ACCOUNT');
+                    }}
+                    aria-label={loggedInCustomerName ? `Account: ${loggedInCustomerName}` : 'Customer Account'}
+                    title={loggedInCustomerName ? `Signed in as ${loggedInCustomerName}` : 'Sign In / My Account'}
+                    className="w-10 h-10 rounded-full flex items-center justify-center text-[#2B211E] hover:bg-[#EFE4D4] hover:text-[#5E1D2A] transition-colors"
+                  >
+                    <User className="w-[20px] h-[20px] stroke-[1.75]" />
+                  </a>
+                </div>
+              </div>
+            </nav>
+
+            {/* MOBILE & TABLET HEADER (<lg): Hamburger | Centred Logo | Search + Bag */}
+            <div className="lg:hidden grid grid-cols-[88px_1fr_88px] items-center h-[52px]">
+              <div className="flex items-center justify-start">
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(true)}
+                  aria-label="Open Navigation Menu"
+                  aria-expanded={mobileMenuOpen}
+                  className="min-w-[42px] min-h-[42px] flex items-center justify-center text-[#5E1D2A] hover:bg-[#EFE4D4] rounded-full cursor-pointer transition-colors"
+                >
+                  <Menu className="w-[22px] h-[22px] stroke-[1.75]" />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-center">
+                <a
+                  href="/"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleNav('HOME');
+                  }}
+                  aria-label="Giriraj City Garments Home"
+                  className="inline-flex items-center justify-center"
+                >
+                  <BrandLogo variant="compact" />
+                </a>
+              </div>
+
+              <div className="flex items-center justify-end gap-1">
+                <button
+                  type="button"
+                  onClick={() => setSearchOverlayOpen(true)}
+                  aria-label="Open Search"
+                  className="min-w-[42px] min-h-[42px] flex items-center justify-center text-[#2B211E] hover:bg-[#EFE4D4] rounded-full cursor-pointer transition-colors"
+                >
+                  <Search className="w-[21px] h-[21px] stroke-[1.75]" />
+                </button>
+                <a
+                  href="/cart"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleNav('CART');
+                  }}
+                  aria-label={`Shopping Bag (${cartCount} items)`}
+                  className="relative min-w-[42px] min-h-[42px] flex items-center justify-center text-[#2B211E] hover:bg-[#EFE4D4] rounded-full transition-colors"
+                >
+                  <ShoppingBag className="w-[21px] h-[21px] stroke-[1.75]" />
+                  <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#5E1D2A] text-white text-[9.5px] font-bold tabular-nums flex items-center justify-center">
+                    {cartCount}
+                  </span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {/* DESKTOP DROPDOWN MENUS */}
+          <ShopMegaMenu
+            isOpen={activeDropdown === 'SHOP'}
+            categories={megaCategories}
+            onSelectCategory={handleCategorySelect}
+            onNavigate={handleNav}
+            onClose={() => setActiveDropdown(null)}
+          />
+          <CollectionsMegaMenu
+            isOpen={activeDropdown === 'COLLECTIONS'}
+            onOpenCollection={onOpenCollection}
+            onNavigate={handleNav}
+            onClose={() => setActiveDropdown(null)}
+          />
+        </div>
       </header>
 
-      {/* EDITORIAL SEARCH OVERLAY (DESKTOP & MOBILE) */}
       <HeaderSearchOverlay
         isOpen={searchOverlayOpen}
         searchQuery={searchQuery}
@@ -461,7 +545,6 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
         onSearch={onSearch}
       />
 
-      {/* DEDICATED MOBILE NAVIGATION DRAWER */}
       <MobileNavigationDrawer
         isOpen={mobileMenuOpen}
         onClose={() => setMobileMenuOpen(false)}

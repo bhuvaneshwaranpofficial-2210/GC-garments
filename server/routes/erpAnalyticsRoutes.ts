@@ -382,8 +382,19 @@ export function createErpAnalyticsRouter(isDbConnected: () => boolean): Router {
     return filtered;
   }
 
+  function canAccessAnalyticsOrAudit(user: AuthenticatedRequest['user']): boolean {
+    if (!user) return false;
+    if (['SUPER_ADMIN', 'OWNER', 'BRANCH_MANAGER', 'MANAGER', 'STORE_MANAGER'].includes(user.role)) {
+      return true;
+    }
+    return Boolean(user.tabPermissions?.REPORTS?.view || user.tabPermissions?.SETTINGS?.view);
+  }
+
   router.get('/erp/activity-logs', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    if (!canAccessAnalyticsOrAudit(req.user)) {
+      return res.status(403).json({ error: 'Forbidden: Reports or Admin permission required to view activity logs' });
+    }
     try {
       const page = Math.max(1, Number(req.query.page || 1));
       const pageSize = Math.min(100, Math.max(5, Number(req.query.pageSize || 25)));
@@ -441,8 +452,11 @@ export function createErpAnalyticsRouter(isDbConnected: () => boolean): Router {
   });
 
   // ── 9. PRIORITY ESCALATION & AUTOMATION SCHEDULER CONTROLS ──────────────────
-  router.get('/erp/automation/status', requireAuth, requireStaff, async (_req: AuthenticatedRequest, res: Response) => {
+  router.get('/erp/automation/status', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    if (!canAccessAnalyticsOrAudit(req.user)) {
+      return res.status(403).json({ error: 'Forbidden: Reports or Settings permission required to view automation status' });
+    }
     try {
       const status = await getAutomationStatus();
       res.json(status);

@@ -1,4 +1,24 @@
-export type WhatsAppProviderId = 'meta' | 'wati';
+export type WhatsAppProviderId = 'waapi' | 'meta' | 'msg91' | 'wati';
+
+export type WaapiConnectionState =
+  | 'DISCONNECTED'
+  | 'QR_REQUIRED'
+  | 'CONNECTING'
+  | 'CONNECTED'
+  | 'SESSION_EXPIRED'
+  | 'CONNECTION_ERROR';
+
+export interface WaapiSessionStatus {
+  state: WaapiConnectionState;
+  instanceId: string;
+  connectedPhone?: string;
+  displayName?: string;
+  lastConnectedAt?: string;
+  lastDisconnectedAt?: string;
+  qrDataUrl?: string;
+  qrExpiresAt?: string;
+  errorMessage?: string;
+}
 
 export type WhatsAppOutboxStatus =
   | 'QUEUED'
@@ -107,12 +127,51 @@ export interface WhatsAppProviderHealth {
   message: string;
 }
 
+export interface BulkTemplateRecipientPayload {
+  recipientPhone: string;
+  parameters: TemplateParameterItem[];
+  headerMediaUrl?: string;
+  headerType?: 'NONE' | 'TEXT' | 'IMAGE' | 'DOCUMENT';
+}
+
+export interface BulkTemplateSendRequest {
+  templateName: string;
+  language?: string;
+  recipients: BulkTemplateRecipientPayload[];
+}
+
+export interface BulkTemplateSendResult {
+  ok: boolean;
+  provider: WhatsAppProviderId;
+  batchId: string;
+  httpStatus: number;
+  failureCategory: WhatsAppFailureCategory;
+  errorMessage: string;
+  retryable: boolean;
+  unknownOutcome: boolean;
+  raw?: unknown;
+}
+
+export interface SyncedProviderTemplate {
+  externalTemplateId: string;
+  templateName: string;
+  language: string;
+  category: 'UTILITY' | 'MARKETING' | 'AUTHENTICATION';
+  approvalStatus: 'APPROVED' | 'PENDING' | 'REJECTED' | 'PAUSED';
+  headerType: 'NONE' | 'TEXT' | 'IMAGE' | 'DOCUMENT';
+  bodyText: string;
+  variables: string[];
+  rejectionReason: string;
+}
+
 export interface WhatsAppProvider {
   readonly id: WhatsAppProviderId;
   isConfigured(): boolean;
   testConnection(): Promise<{ ok: boolean; channel: string; message: string }>;
   getProviderHealth?(): Promise<WhatsAppProviderHealth>;
   sendTemplateMessage(req: SendTemplateMessageRequest): Promise<NormalizedProviderResult>;
+  sendBulkTemplateMessages?(req: BulkTemplateSendRequest): Promise<BulkTemplateSendResult>;
+  fetchTemplates?(params?: { status?: string; language?: string }): Promise<{ ok: boolean; templates: SyncedProviderTemplate[]; errorMessage?: string }>;
   sendSessionMessage(req: SendSessionMessageRequest): Promise<NormalizedProviderResult>;
   getMessageStatus(providerMessageId: string, recipientPhone?: string): Promise<ProviderMessageStatusResult>;
   verifyWebhook(input: WebhookVerificationInput): WebhookVerificationResult;

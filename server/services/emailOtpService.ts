@@ -43,19 +43,142 @@ export function renderBrandedEmailHtml(params: {
   securityNote?: string;
 }): string {
   return `
-  <div style="font-family:'EB Garamond',Garamond,Georgia,serif;background:#F7F5EF;padding:24px;color:#242424;">
-    <div style="max-width:540px;margin:0 auto;background:#FFFFFF;border:1px solid #E8E4DC;padding:28px;">
-      <div style="border-bottom:2px solid #C8B88A;padding-bottom:14px;margin-bottom:20px;">
-        <p style="margin:0;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#C8B88A;font-weight:700;">Giriraj City Garments</p>
-        <h1 style="margin:6px 0 0;font-size:22px;color:#171717;font-family:'EB Garamond',Garamond,Georgia,serif;">${params.title}</h1>
+  <div style="font-family:'Manrope',Arial,sans-serif;background:#F0EFEB;padding:20px;color:#282321;">
+    <div style="max-width:520px;margin:0 auto;background:#FFFFFF;border:1px solid #D7D1C9;border-radius:12px;padding:24px;">
+      <div style="border-bottom:2px solid #C69B45;padding-bottom:12px;margin-bottom:18px;">
+        <p style="margin:0;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#B84F35;font-weight:700;">Giriraj City Garments</p>
+        <h1 style="margin:6px 0 0;font-size:22px;color:#2B211E;font-family:'Cormorant Garamond',Georgia,serif;">${params.title}</h1>
       </div>
-      <p style="font-size:14px;line-height:1.6;color:#242424;">${params.greeting}</p>
+      <p style="font-size:14px;line-height:1.55;color:#282321;">${params.greeting}</p>
       ${params.bodyHtml}
-      <p style="margin-top:24px;padding-top:14px;border-top:1px solid #E8E4DC;font-size:12px;color:#777777;line-height:1.5;">
+      <p style="margin-top:20px;padding-top:12px;border-top:1px solid #D7D1C9;font-size:12px;color:#706862;line-height:1.5;">
         ${params.securityNote || 'If you did not request this email, please ignore it and do not share your OTP with anyone.'}
       </p>
     </div>
   </div>`;
+}
+
+type SmtpSendFn = (mail: { from: string; to: string; subject: string; html: string }) => Promise<void>;
+let testSmtpTransport: SmtpSendFn | null = null;
+
+export function __setSmtpTransportForTests(fn: SmtpSendFn | null): void {
+  testSmtpTransport = fn;
+}
+
+export function getHostingerSmtpConfig() {
+  const host = String(process.env.SMTP_HOST || '').trim();
+  const port = Number(process.env.SMTP_PORT || 465);
+  const user = String(process.env.SMTP_USER || '').trim();
+  const pass = String(process.env.SMTP_PASSWORD || process.env.SMTP_PASS || '').trim();
+  const fromEmail = String(process.env.SMTP_FROM_EMAIL || user || '').trim();
+  const fromName = String(process.env.SMTP_FROM_NAME || 'Giriraj City Garments').trim();
+  const enabledRaw = process.env.EMAIL_OTP_ENABLED;
+  const enabled = enabledRaw === undefined || enabledRaw === ''
+    ? Boolean(host && user && pass)
+    : String(enabledRaw).trim().toLowerCase() === 'true';
+  return { host, port, user, pass, fromEmail, fromName, enabled };
+}
+
+export async function getHostingerSmtpHealth(verifyConnection = false): Promise<{
+  ok: boolean;
+  provider: 'HOSTINGER_SMTP';
+  configured: boolean;
+  enabled: boolean;
+  host: string;
+  port: number;
+  fromEmail: string;
+  message: string;
+}> {
+  const cfg = getHostingerSmtpConfig();
+  const configured = Boolean(cfg.host && cfg.user && cfg.pass);
+  if (!cfg.enabled) {
+    return {
+      ok: false,
+      provider: 'HOSTINGER_SMTP',
+      configured,
+      enabled: false,
+      host: cfg.host || 'smtp.hostinger.com',
+      port: cfg.port,
+      fromEmail: cfg.fromEmail,
+      message: 'Email OTP is disabled (EMAIL_OTP_ENABLED=false).',
+    };
+  }
+  if (!configured) {
+    return {
+      ok: false,
+      provider: 'HOSTINGER_SMTP',
+      configured: false,
+      enabled: true,
+      host: cfg.host || 'smtp.hostinger.com',
+      port: cfg.port,
+      fromEmail: cfg.fromEmail,
+      message: 'Hostinger SMTP credentials (SMTP_HOST, SMTP_USER, SMTP_PASSWORD) are incomplete.',
+    };
+  }
+  if (verifyConnection) {
+    try {
+      const nm: any = await import(/* @vite-ignore */ 'nodemailer' as string).catch(() => null);
+      const createTransport = nm?.createTransport || nm?.default?.createTransport;
+      if (!createTransport) {
+        return {
+          ok: false,
+          provider: 'HOSTINGER_SMTP',
+          configured: true,
+          enabled: true,
+          host: cfg.host,
+          port: cfg.port,
+          fromEmail: cfg.fromEmail,
+          message: 'Nodemailer driver not available.',
+        };
+      }
+      const isImplicitTls = cfg.port === 465;
+      const transporter = createTransport({
+        host: cfg.host,
+        port: cfg.port,
+        secure: isImplicitTls,
+        requireTLS: !isImplicitTls,
+        tls: { minVersion: 'TLSv1.2' },
+        auth: { user: cfg.user, pass: cfg.pass },
+        connectionTimeout: 6000,
+      });
+      await transporter.verify();
+    } catch (err: any) {
+      return {
+        ok: false,
+        provider: 'HOSTINGER_SMTP',
+        configured: true,
+        enabled: true,
+        host: cfg.host,
+        port: cfg.port,
+        fromEmail: cfg.fromEmail,
+        message: `SMTP verification failed: ${err?.message || 'Connection error'}`,
+      };
+    }
+  }
+  return {
+    ok: true,
+    provider: 'HOSTINGER_SMTP',
+    configured: true,
+    enabled: true,
+    host: cfg.host,
+    port: cfg.port,
+    fromEmail: cfg.fromEmail,
+    message: `Hostinger SMTP configured (${cfg.host}:${cfg.port}).`,
+  };
+}
+
+export async function sendSmtpMail(params: {
+  to: string;
+  subject: string;
+  html: string;
+  eventType?: string;
+}): Promise<{ delivered: boolean; status: string; provider: string }> {
+  return dispatchTransactionalEmail({
+    to: params.to,
+    subject: params.subject,
+    html: params.html,
+    eventType: params.eventType || 'WORKER_AUTH',
+  });
 }
 
 export async function dispatchTransactionalEmail(params: {
@@ -65,32 +188,47 @@ export async function dispatchTransactionalEmail(params: {
   eventType: string;
 }): Promise<{ delivered: boolean; status: string; provider: string }> {
   const prisma = getPrisma();
-  const smtpHost = process.env.SMTP_HOST;
-  const smtpUser = process.env.SMTP_USER;
-  const smtpPass = process.env.SMTP_PASS;
+  const cfg = getHostingerSmtpConfig();
 
   let status = 'SMTP_NOT_CONFIGURED';
   let delivered = false;
-  const provider = smtpHost ? 'SMTP' : 'EMAIL_CHANNEL_STANDBY';
+  const provider = cfg.host ? 'HOSTINGER_SMTP' : 'EMAIL_CHANNEL_STANDBY';
 
-  if (smtpHost && smtpUser && smtpPass) {
+  const fromHeader = process.env.SMTP_FROM || `"${cfg.fromName}" <${cfg.fromEmail}>`;
+
+  if (testSmtpTransport) {
+    try {
+      await testSmtpTransport({
+        from: fromHeader,
+        to: params.to,
+        subject: params.subject,
+        html: params.html,
+      });
+      delivered = true;
+      status = 'SENT';
+    } catch (err: any) {
+      status = `FAILED: ${err?.message || 'SMTP error'}`;
+    }
+  } else if (cfg.enabled && cfg.host && cfg.user && cfg.pass) {
     if (process.env.NODE_ENV === 'test' && process.env.ALLOW_TEST_SMTP !== 'true') {
       return { delivered: false, status: 'TEST_MODE_SKIPPED', provider: 'SMTP_TEST_STUB' };
     }
     try {
-      // Dynamic import so nodemailer is optional until installed & configured
       const nm: any = await import(/* @vite-ignore */ 'nodemailer' as string).catch(() => null);
       const createTransport = nm?.createTransport || nm?.default?.createTransport;
       if (createTransport) {
-        const port = Number(process.env.SMTP_PORT || 587);
+        const isImplicitTls = cfg.port === 465;
         const transporter = createTransport({
-          host: smtpHost,
-          port,
-          secure: port === 465,
-          auth: { user: smtpUser, pass: smtpPass },
+          host: cfg.host,
+          port: cfg.port,
+          secure: isImplicitTls,
+          requireTLS: !isImplicitTls,
+          tls: { minVersion: 'TLSv1.2' },
+          auth: { user: cfg.user, pass: cfg.pass },
+          connectionTimeout: 10000,
         });
         await transporter.sendMail({
-          from: process.env.SMTP_FROM || `"Giriraj City Garments" <${smtpUser}>`,
+          from: fromHeader,
           to: params.to,
           subject: params.subject,
           html: params.html,

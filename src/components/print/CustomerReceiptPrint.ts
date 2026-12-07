@@ -269,12 +269,41 @@ export function prepareInvoiceViewModel(orderInput: Partial<Order> | any, meta?:
   };
 }
 
-export function buildCustomerInvoiceHTML(order: Partial<Order> | any, meta?: InvoiceBusinessMeta): string {
+export interface PrintInvoiceOptions {
+  documentMode?: 'PROVISIONAL' | 'FINAL';
+  finalInvoice?: any;
+}
+
+export function buildCustomerInvoiceHTML(
+  order: Partial<Order> | any,
+  meta?: InvoiceBusinessMeta,
+  options?: PrintInvoiceOptions
+): string {
   const vm = prepareInvoiceViewModel(order, meta);
   const s = vm.summary;
+  const finalInv = options?.finalInvoice;
+  const isFinal = Boolean(options?.documentMode === 'FINAL' && finalInv?.locked);
+
+  const additionalRowsHtml =
+    isFinal && Array.isArray(finalInv?.approvedAdditionalItems) && finalInv.approvedAdditionalItems.length > 0
+      ? finalInv.approvedAdditionalItems
+          .map(
+            (add: any) => `
+          <tr>
+            <td class="col-desc">
+              <div class="item-title">${escapeHtml(add.description)}</div>
+              <div class="item-sub">Approved Additional Production Work (${escapeHtml(add.approvalMethod || 'APPROVED')})</div>
+            </td>
+            <td class="col-num">${escapeHtml(add.quantity || 1)}</td>
+            <td class="col-num">${formatInr(Number(add.unitCharge || 0))}</td>
+            <td class="col-num col-amt">${formatInr(Number(add.totalCharge || 0))}</td>
+          </tr>`
+          )
+          .join('')
+      : '';
 
   const itemRowsHtml =
-    vm.lineItems.length > 0
+    (vm.lineItems.length > 0
       ? vm.lineItems
           .map(
             (item) => `
@@ -292,16 +321,20 @@ export function buildCustomerInvoiceHTML(order: Partial<Order> | any, meta?: Inv
       : `
           <tr>
             <td colspan="4" class="empty-row">No garment items or charges added to this bill yet.</td>
-          </tr>`;
+          </tr>`) + additionalRowsHtml;
 
   const contactBits = [vm.business.address, vm.business.phone, vm.business.email]
     .filter(Boolean)
     .map(escapeHtml)
     .join(' &nbsp;·&nbsp; ');
 
-  const isPaidFull = s.remainingBalance <= 0 && s.grandTotal > 0;
-  const totalPayableWithPrev = s.grandTotal + vm.previousBalance;
-  const totalBalanceDue = s.remainingBalance + vm.previousBalance;
+  const effectiveGrandTotal = isFinal ? Number(finalInv.finalInvoiceAmount || s.grandTotal) : s.grandTotal;
+  const effectivePaid = isFinal ? Number(finalInv.totalPaid ?? s.amountReceived) : s.amountReceived;
+  const effectiveRemaining = isFinal ? Number(finalInv.outstandingBalance ?? Math.max(0, effectiveGrandTotal - effectivePaid)) : s.remainingBalance;
+
+  const isPaidFull = effectiveRemaining <= 0 && effectiveGrandTotal > 0;
+  const totalPayableWithPrev = effectiveGrandTotal + vm.previousBalance;
+  const totalBalanceDue = effectiveRemaining + vm.previousBalance;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -766,14 +799,21 @@ export function buildCustomerInvoiceHTML(order: Partial<Order> | any, meta?: Inv
       </div>
 
       <div class="inv-title-block">
-        <h2 class="inv-heading">INVOICE</h2>
+        <h2 class="inv-heading" style="font-size:18px;letter-spacing:0.06em;">${isFinal ? 'FINAL INVOICE' : 'PROVISIONAL ORDER ESTIMATE'}</h2>
+        ${!isFinal ? '<div style="display:inline-block;margin-top:4px;padding:2px 6px;border-radius:4px;background:#FEF3C7;border:1px solid #F59E0B;color:#78350F;font-size:10px;font-weight:700;">NOT A FINAL TAX INVOICE</div>' : ''}
         <div class="inv-meta-list">
-          <div><strong>Invoice No:</strong> #${escapeHtml(vm.invoiceNumber)}</div>
-          <div><strong>Invoice Date:</strong> ${escapeHtml(vm.invoiceDateTimeLabel)}</div>
+          <div><strong>${isFinal ? 'Final Invoice No:' : 'Estimate No:'}</strong> #${escapeHtml(isFinal ? finalInv.finalInvoiceNumber : vm.invoiceNumber)}</div>
+          <div><strong>Date:</strong> ${escapeHtml(vm.invoiceDateTimeLabel)}</div>
+          ${isFinal && finalInv?.finalizedBy ? `<div><strong>Billed By:</strong> ${escapeHtml(finalInv.finalizedBy)}</div>` : ''}
           ${vm.tokenNumber ? `<div><strong>Token No:</strong> ${escapeHtml(vm.tokenNumber)}</div>` : ''}
         </div>
       </div>
     </header>
+    ${
+      !isFinal
+        ? '<div style="margin-bottom:12px;padding:8px 12px;background:#FFFBEB;border:1px solid #FDE68A;border-radius:6px;font-size:11px;color:#78350F;">This is a preliminary estimate based on the requirements and specifications recorded at the time of order placement. The final invoice will be prepared after production is completed and will reflect any approved additional work, alterations, or changes requested during production.</div>'
+        : ''
+    }
 
     <!-- B. Customer & Order Details -->
     <section class="info-grid">
@@ -834,15 +874,15 @@ export function buildCustomerInvoiceHTML(order: Partial<Order> | any, meta?: Inv
         ${(s.gstPercent > 0 || s.discount > 0) ? `<div class="sum-row"><span>Taxable Amount</span><span>${formatInr(s.taxableAmount)}</span></div>` : ''}
         ${s.gstPercent > 0 ? `<div class="sum-row"><span>GST (${escapeHtml(s.gstPercent)}%)</span><span>${formatInr(s.gstAmount)}</span></div>` : ''}
         ${vm.previousBalance > 0 ? `<div class="sum-row"><span>Previous Balance</span><span>${formatInr(vm.previousBalance)}</span></div>` : ''}
-        <div class="sum-row total"><span>Total Amount</span><span>${formatInr(totalPayableWithPrev)}</span></div>
+        <div class="sum-row total"><span>${isFinal ? 'Final Invoice Amount' : 'Estimated Total'}</span><span>${formatInr(totalPayableWithPrev)}</span></div>
         <div class="sum-row received">
-          <span>Received (${escapeHtml(vm.paymentMethodLabel)})</span>
-          <span>${formatInr(s.amountReceived)}</span>
+          <span>${isFinal ? 'Total Paid' : 'Advance Received'} (${escapeHtml(vm.paymentMethodLabel)})</span>
+          <span>${formatInr(effectivePaid)}</span>
         </div>
         ${
           isPaidFull && vm.previousBalance <= 0
             ? `<div class="sum-row balance-settled"><span>Balance Due</span><span>₹0.00 (Paid in Full)</span></div>`
-            : `<div class="sum-row balance-due"><span>Balance Due</span><span>${formatInr(totalBalanceDue)}</span></div>`
+            : `<div class="sum-row balance-due"><span>${isFinal ? 'Outstanding Balance' : 'Estimated Balance'}</span><span>${formatInr(totalBalanceDue)}</span></div>`
         }
       </div>
     </section>
@@ -899,8 +939,12 @@ function printViaHiddenIframe(html: string): boolean {
   }
 }
 
-export function printCustomerReceipt(order: Partial<Order> | any, meta?: InvoiceBusinessMeta): boolean {
-  const html = buildCustomerInvoiceHTML(order, meta);
+export function printCustomerReceipt(
+  order: Partial<Order> | any,
+  meta?: InvoiceBusinessMeta,
+  options?: PrintInvoiceOptions
+): boolean {
+  const html = buildCustomerInvoiceHTML(order, meta, options);
   if (typeof window === 'undefined') return false;
 
   const win = window.open('', '_blank', 'width=940,height=780');
