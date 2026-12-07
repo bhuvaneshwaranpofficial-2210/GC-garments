@@ -488,6 +488,7 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
           setActivePageState('COLLECTIONS');
         }}
         cartCount={cart.length}
+        wishlistCount={wishlist.length}
         loggedInCustomerName={loggedInCustomer?.customerName}
         onOpenAdmin={onOpenAdmin}
       />

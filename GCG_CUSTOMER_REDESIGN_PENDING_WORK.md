@@ -20,6 +20,7 @@
 | # | Item | Status | Evidence & Notes |
 |---|---|---|---|
 | 1 | **Customer Storefront Modern Luxury Redesign (Phases 0–10)** | `COMPLETED` | Implemented in `index.html`, `src/public-site/**`, committed at `e90c132`; verified across 48 Playwright viewport×route checks (`0` overflow, `0` broken images). |
+| 1B | **Editorial Couture Three-Level Header Redesign** | `COMPLETED` | Implemented in `src/public-site/PublicHeader.tsx`, `src/public-site/header/**`, and `src/public-site/PublicWebsite.tsx`; verified across 6 viewports (`logoCenterOffsetPx <= 2.8px`, `0` overflow) and 12 Playwright user journeys (`GCG_HEADER_REDESIGN_REPORT.md`). |
 | 2 | **Public Session Probe `401` Console Noise (`/api/auth/me`)** | `COMPLETED` | Fixed in `src/App.tsx` (gated `api.getMe()` behind `isAdminMode && !isCommercePathname(currentPathname)`) and `server/routes/erpRoutes.ts` (`Cache-Control: no-store`). Verified with `tests/phase10PublicSessionProbe.test.ts` (`9/9` passed) and Playwright (`0` `/api/auth/me` calls on public routes). |
 | 3 | **Legacy CMS Media `404` (`MED-1796590064139-03748677`)** | `VERIFIED` | Audited in `GCG_PHASE10_MEDIA_AUDIT.md`. Not referenced in `/api/public/homepage`, `/api/public/storefront-config`, `/api/catalog`, `/api/public/categories`, `/api/public/collections`, or live Playwright DOM (`non200: []`, `0` broken images). |
 | 4 | **Mobile Drawer Search Input Padding (`!pl-10`)** | `COMPLETED` | Fixed in `src/public-site/PublicHeader.tsx:522` after inspecting `390×844` mobile drawer screenshot; verified via `tsc` + `npm run build`. |
