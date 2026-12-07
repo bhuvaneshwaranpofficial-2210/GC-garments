@@ -45,14 +45,14 @@ export const ConfirmDialog: React.FC<{
       aria-label={title}
     >
       <div
-        className="bg-white rounded-[12px] max-w-md w-full p-6 space-y-4 shadow-2xl border border-[#E2E8F0]"
+        className="bg-white rounded-[16px] max-w-md w-full p-6 space-y-4 shadow-2xl border border-[#D7D1C9]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
-          <h3 className="text-base font-bold text-[#0F172A]">{title}</h3>
+        <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-3">
+          <h3 className="text-base font-bold text-[#282321]">{title}</h3>
           <CloseButton onClick={() => !loading && onCancel()} />
         </div>
-        <p className="text-xs text-[#64748B] leading-relaxed">{message}</p>
+        <p className="text-xs text-[#706862] leading-relaxed">{message}</p>
         <div className="flex justify-end gap-2 pt-2">
           <OutlineButton onClick={onCancel} disabled={loading}>
             {cancelLabel}

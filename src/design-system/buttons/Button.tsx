@@ -66,7 +66,7 @@ export const OutlineButton: React.FC<BaseButtonProps> = ({
   <button
     type={type}
     disabled={disabled || loading}
-    className={`${BASE_CLS} bg-white border border-[#E2E8F0] text-[#0F172A] hover:bg-[#F8FAFC] ${WORKSPACE_THEMES[theme].ring} ${className}`}
+    className={`${BASE_CLS} bg-white border border-[#D7D1C9] text-[#282321] hover:bg-[#F0EFEB] ${WORKSPACE_THEMES[theme].ring} ${className}`}
     {...rest}
   >
     {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : icon}
@@ -86,7 +86,7 @@ export const GhostButton: React.FC<BaseButtonProps> = ({
   <button
     type={type}
     disabled={disabled || loading}
-    className={`${BASE_CLS} bg-transparent hover:bg-slate-100 text-[#0F172A] ${className}`}
+    className={`${BASE_CLS} bg-transparent hover:bg-[#E6E3DD] text-[#282321] ${className}`}
     {...rest}
   >
     {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : icon}

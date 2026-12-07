@@ -23,29 +23,44 @@ function readRepoFile(relPath: string): string {
 
 describe('Global Asset Management & Design Consistency Suite', () => {
   describe('Single Authoritative Typography, Theme & Component Geometry', () => {
-    it('defines single authoritative tokens.css with Modern Luxury, ERP Slate, and EB Garamond', () => {
+    it('defines single authoritative tokens.css with Cacao x Ember x Saffron Morphism, Cormorant Garamond, and Manrope', () => {
       const tokensCss = readRepoFile('src/styles/tokens.css');
       const indexCss = readRepoFile('src/styles/index.css');
       const luxuryCss = readRepoFile('src/public-site/luxuryTheme.css');
+      const erpThemeCss = readRepoFile('src/styles/erp-theme.css');
+      const headerTsx = readRepoFile('src/public-site/PublicHeader.tsx');
 
-      expect(tokensCss).toContain('--gcg-black: #171717;');
-      expect(tokensCss).toContain('--gcg-ivory: #F7F5EF;');
-      expect(tokensCss).toContain('--gcg-champagne: #C8B88A;');
-      expect(tokensCss).toContain('--erp-sidebar: #0F172A;');
-      expect(tokensCss).toContain('--erp-brand: #1E293B;');
-      expect(tokensCss).toContain("EB Garamond");
-      expect(tokensCss).toContain('--button-radius: 6px;');
+      expect(tokensCss).toContain('--gcg-cacao: #2B211E;');
+      expect(tokensCss).toContain('--gcg-cocoa: #3B2B25;');
+      expect(tokensCss).toContain('--gcg-ember: #B84F35;');
+      expect(tokensCss).toContain('--gcg-terracotta: #CC7755;');
+      expect(tokensCss).toContain('--gcg-saffron: #C69B45;');
+      expect(tokensCss).toContain('--gcg-ash: #F0EFEB;');
+      expect(tokensCss).toContain('--gcg-stone: #E6E3DD;');
+      expect(tokensCss).toContain('--erp-sidebar: #2B211E;');
+      expect(tokensCss).toContain('--erp-brand: #3B2B25;');
+      expect(tokensCss).toContain('Cormorant Garamond');
+      expect(tokensCss).toContain('Manrope');
+      expect(tokensCss).toContain('--button-radius: 10px;');
 
       expect(indexCss).toContain("@import './tokens.css';");
       expect(indexCss).not.toContain('DM Sans');
+      expect(indexCss).not.toContain('EB Garamond');
       expect(luxuryCss).not.toContain('--gcg-black: #171717;');
+      expect(luxuryCss).not.toContain('#0F172A');
       expect(luxuryCss).toMatch(/\.font-luxury-serif\s*\{\s*font-family:\s*var\(--gcg-font-serif\);\s*letter-spacing:\s*-0\.015em;\s*\}/);
+
+      // Verify active components consume Cacao x Ember x Saffron tokens
+      expect(erpThemeCss).toContain('#F0EFEB');
+      expect(erpThemeCss).toContain('#B84F35');
+      expect(headerTsx).toContain('#2B211E');
+      expect(headerTsx).toContain('#F0EFEB');
 
       expect(fs.existsSync(path.resolve(process.cwd(), 'src/styles/design-system.css'))).toBe(false);
       expect(fs.existsSync(path.resolve(process.cwd(), 'src/styles/erpTheme.ts'))).toBe(false);
     });
 
-    it('removes obsolete DM Sans/Roboto fonts and Burgundy defaults from SEO, CMS, and print templates', () => {
+    it('removes obsolete DM Sans/Roboto/EB Garamond fonts and Burgundy defaults from SEO, CMS, and print templates', () => {
       const seoSvc = readRepoFile('server/services/seoService.ts');
       const cmsRoutes = readRepoFile('server/routes/cmsRoutes.ts');
       const print1 = readRepoFile('src/components/print/DedicatedDressPrint.ts');
@@ -60,15 +75,19 @@ describe('Global Asset Management & Design Consistency Suite', () => {
       }
       expect(seoSvc).not.toContain('#571B2A');
       expect(seoSvc).not.toContain('#3E111E');
-      expect(seoSvc).toContain('EB Garamond');
+      expect(seoSvc).not.toContain('EB Garamond');
+      expect(seoSvc).toContain('Cormorant Garamond');
+      expect(seoSvc).toContain('#2B211E');
       expect(cmsRoutes).not.toContain("bgStyle: 'burgundy'");
       expect(cmsRoutes).toContain("bgStyle: 'black'");
     });
 
-    it('uses contained editorial hero and removes unused static hero/category duplicates', () => {
+    it('uses contained editorial hero with Cacao x Saffron tokens and removes unused static hero/category duplicates', () => {
       const homeTsx = readRepoFile('src/public-site/HomePage.tsx');
       expect(homeTsx).toContain('CONTAINED MODERN LUXURY EDITORIAL HERO BANNER');
-      expect(homeTsx).toContain('rounded-[8px] bg-[#0D0D0D]');
+      expect(homeTsx).toContain('bg-[#2B211E]');
+      expect(homeTsx).toContain('#C69B45');
+      expect(homeTsx).not.toContain('bg-[#0D0D0D]');
 
       const unusedStatic = [
         'public/assets/fashion/hero/hero-fashion-group-desktop.webp',

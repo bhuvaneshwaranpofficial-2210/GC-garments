@@ -91,46 +91,48 @@
         0% { transform: translateX(-100%); }
         100% { transform: translateX(250%); }
       }
-      .gcg-shell-header { background: rgba(247,245,239,0.96); border-bottom: 1px solid #E8E4DC; }
-      .gcg-shell-nav a { color: #242424; text-decoration: none; font-size: 13px; letter-spacing: 0.04em; font-weight: 500; }
-      .gcg-shell-nav a:hover { color: #171717; border-bottom: 2px solid #C8B88A; }
+      .gcg-shell-header { background: rgba(240,239,235,0.96); border-bottom: 1px solid #D7D1C9; }
+      .gcg-shell-nav a { color: #282321; text-decoration: none; font-size: 13px; letter-spacing: 0.04em; font-weight: 500; }
+      .gcg-shell-nav a:hover { color: #2B211E; border-bottom: 2px solid #C69B45; }
       .gcg-shell-hero {
-        background: linear-gradient(135deg, #171717 0%, #0D0D0D 100%);
-        color: #F7F5EF;
-        border: 1px solid rgba(200,184,138,0.3);
-        padding: 44px 36px;
+        background: linear-gradient(135deg, #2B211E 0%, #3B2B25 100%);
+        color: #F0EFEB;
+        border: 1px solid rgba(198,155,69,0.35);
+        padding: 36px 32px;
+        border-radius: 10px;
         position: relative;
         overflow: hidden;
       }
       .gcg-shell-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; list-style: none; padding: 0; margin: 24px 0 0; }
-      .gcg-shell-card { background: #FFFFFF; border: 1px solid #E8E4DC; padding: 20px; transition: border-color .2s; }
-      .gcg-shell-card a { color: #171717; text-decoration: none; font-weight: 600; display: block; margin-bottom: 6px; }
+      .gcg-shell-card { background: #FFFFFF; border: 1px solid #D7D1C9; padding: 20px; border-radius: 10px; transition: border-color .2s; }
+      .gcg-shell-card a { color: #2B211E; text-decoration: none; font-weight: 600; display: block; margin-bottom: 6px; }
       .gcg-shell-skel {
         height: 180px;
-        background: linear-gradient(90deg, #EEEAE1 25%, #F7F5EF 50%, #EEEAE1 75%);
+        background: linear-gradient(90deg, #E6E3DD 25%, #F0EFEB 50%, #E6E3DD 75%);
         background-size: 200% 100%;
         animation: gcgShimmer 1.6s infinite linear;
-        border: 1px solid #E8E4DC;
+        border: 1px solid #D7D1C9;
+        border-radius: 10px;
       }
       .gcg-shell-bar-track { width: 220px; height: 2px; background: rgba(255,255,255,0.2); overflow: hidden; margin-top: 20px; }
-      .gcg-shell-bar-fill { width: 45%; height: 100%; background: #C8B88A; animation: gcgPulseBar 1.4s infinite ease-in-out; }
+      .gcg-shell-bar-fill { width: 45%; height: 100%; background: #C69B45; animation: gcgPulseBar 1.4s infinite ease-in-out; }
     </style>
   </head>
-  <body class="bg-[#F7F5EF] text-[#242424] antialiased min-h-screen selection:bg-[#EEEAE1] selection:text-[#171717]">
+  <body class="bg-[#F0EFEB] text-[#282321] antialiased min-h-screen selection:bg-[#E6E3DD] selection:text-[#2B211E]">
     <div id="root">
-      <div style="background:#0D0D0D;color:#C8B88A;font-size:11px;letter-spacing:0.14em;padding:6px 24px;border-bottom:1px solid #242424;font-family:'EB Garamond',Garamond,Georgia,serif;font-style:italic;text-align:center;">
+      <div style="background:#2B211E;color:#C69B45;font-size:11px;letter-spacing:0.14em;padding:6px 24px;border-bottom:1px solid #282321;font-family:'Cormorant Garamond',Garamond,Georgia,serif;font-style:italic;text-align:center;">
         Elegance in Every Stitch
       </div>
-      <header class="gcg-shell-header" style="padding:14px 24px;font-family:'EB Garamond',Garamond,Georgia,serif;">
+      <header class="gcg-shell-header" style="padding:14px 24px;font-family:'Manrope',sans-serif;">
         <div style="max-width:1280px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;">
-          <a href="/" style="display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#171717;">
+          <a href="/" style="display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:#2B211E;">
             <svg viewBox="0 0 120 120" fill="none" style="width:36px;height:36px;" aria-hidden="true">
-              <path d="M84 36H34C27.3726 36 22 41.3726 22 48V72C22 78.6274 27.3726 84 34 84H86C92.6274 84 98 78.6274 98 72V60H64" stroke="#171717" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M72 28V24C72 17.3726 66.6274 12 60 12H52C45.3726 12 40 17.3726 40 24V96C40 102.627 45.3726 108 52 108H60C66.6274 108 72 102.627 72 96V60H54" stroke="#171717" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M84 36H34C27.3726 36 22 41.3726 22 48V72C22 78.6274 27.3726 84 34 84H86C92.6274 84 98 78.6274 98 72V60H64" stroke="#2B211E" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M72 28V24C72 17.3726 66.6274 12 60 12H52C45.3726 12 40 17.3726 40 24V96C40 102.627 45.3726 108 52 108H60C66.6274 108 72 102.627 72 96V60H54" stroke="#2B211E" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
             <span>
-              <strong style="display:block;font-family:'EB Garamond',Garamond,Georgia,serif;font-size:1.25rem;letter-spacing:0.08em;line-height:1;color:#171717;">GIRIRAJ</strong>
-              <span style="display:block;font-size:9px;letter-spacing:0.24em;text-transform:uppercase;color:#242424;margin-top:2px;">CITY GARMENTS</span>
+              <strong style="display:block;font-family:'Cormorant Garamond',Garamond,Georgia,serif;font-size:1.25rem;letter-spacing:0.08em;line-height:1;color:#2B211E;">GIRIRAJ</strong>
+              <span style="display:block;font-size:9px;letter-spacing:0.24em;text-transform:uppercase;color:#282321;margin-top:2px;">CITY GARMENTS</span>
             </span>
           </a>
           <nav class="gcg-shell-nav" aria-label="Primary" style="display:flex;gap:20px;flex-wrap:wrap;">
@@ -143,23 +145,23 @@
           </nav>
         </div>
       </header>
-      <main style="max-width:1280px;margin:28px auto;padding:0 24px 48px;font-family:'EB Garamond',Garamond,Georgia,serif;line-height:1.6;">
+      <main style="max-width:1240px;margin:28px auto;padding:0 24px 48px;font-family:'Manrope',sans-serif;line-height:1.6;">
         <section class="gcg-shell-hero">
-          <p style="font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:#C8B88A;font-weight:700;margin:0 0 10px;">Giriraj City Garments</p>
-          <h1 style="font-family:'EB Garamond',Garamond,Georgia,serif;font-size:clamp(1.9rem,3.6vw,2.85rem);line-height:1.15;color:#FFFFFF;margin:0 0 14px;max-width:740px;">Timeless Elegance for Every You.</h1>
-          <p style="color:#EEEAE1;max-width:680px;font-size:0.95rem;margin:0 0 22px;">Discover curated Indian ethnic wear — Gagra Tops, Skirt Tops, Jean Tops, Kurthis, Short Tops, Long Tops, Anarkalis, Frocks, and Sarees — paired with precision custom blouse and garment tailoring at Giriraj City Garments.</p>
+          <p style="font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:#C69B45;font-weight:700;margin:0 0 10px;">Giriraj City Garments</p>
+          <h1 style="font-family:'Cormorant Garamond',Garamond,Georgia,serif;font-size:clamp(1.85rem,3.2vw,2.75rem);line-height:1.12;color:#FFFFFF;margin:0 0 14px;max-width:740px;">Timeless Elegance for Every You.</h1>
+          <p style="color:#F0EFEB;max-width:680px;font-size:0.95rem;margin:0 0 22px;">Discover curated Indian ethnic wear — Gagra Tops, Skirt Tops, Jean Tops, Kurthis, Short Tops, Long Tops, Anarkalis, Frocks, and Sarees — paired with precision custom blouse and garment tailoring at Giriraj City Garments.</p>
           <div style="display:flex;gap:12px;flex-wrap:wrap;">
-            <a href="/shop" style="background:#C8B88A;color:#171717;padding:10px 22px;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;border-radius:4px;">Explore Our Collection</a>
-            <a href="/custom-tailoring" style="border:1px solid rgba(247,245,239,0.5);color:#F7F5EF;padding:10px 22px;font-size:12px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;border-radius:4px;">Book Custom Tailoring</a>
+            <a href="/shop" style="background:#C69B45;color:#2B211E;padding:10px 22px;font-size:12px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;border-radius:8px;">Explore Our Collection</a>
+            <a href="/custom-tailoring" style="border:1px solid rgba(240,239,235,0.5);color:#F0EFEB;padding:10px 22px;font-size:12px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;text-decoration:none;border-radius:8px;">Book Custom Tailoring</a>
           </div>
           <div class="gcg-shell-bar-track" aria-hidden="true"><div class="gcg-shell-bar-fill"></div></div>
         </section>
         <section style="margin-top:32px;">
-          <h2 style="font-family:'EB Garamond',Garamond,Georgia,serif;font-size:1.45rem;color:#171717;margin:0;">Explore Giriraj City Garments</h2>
+          <h2 style="font-family:'Cormorant Garamond',Garamond,Georgia,serif;font-size:1.45rem;color:#2B211E;margin:0;">Explore Giriraj City Garments</h2>
           <ul class="gcg-shell-grid">
-            <li class="gcg-shell-card"><a href="/shop">Shop Ready-to-Wear &amp; Ethnic Collections</a><span style="font-size:0.85rem;color:#777777;">Curated sarees, kurthis, anarkalis, and fusion sets with detailed fabric and fit guidance.</span></li>
-            <li class="gcg-shell-card"><a href="/custom-tailoring">Guided Custom Tailoring</a><span style="font-size:0.85rem;color:#777777;">Step-by-step garment selection, personal measurements, transparent quotations, and milestone tracking.</span></li>
-            <li class="gcg-shell-card"><a href="/faq">Tailoring &amp; Ordering FAQ</a><span style="font-size:0.85rem;color:#777777;">Answers on custom blouse stitching, measurement submissions, bulk orders, and delivery.</span></li>
+            <li class="gcg-shell-card"><a href="/shop">Shop Ready-to-Wear &amp; Ethnic Collections</a><span style="font-size:0.85rem;color:#706862;">Curated sarees, kurthis, anarkalis, and fusion sets with detailed fabric and fit guidance.</span></li>
+            <li class="gcg-shell-card"><a href="/custom-tailoring">Guided Custom Tailoring</a><span style="font-size:0.85rem;color:#706862;">Step-by-step garment selection, personal measurements, transparent quotations, and milestone tracking.</span></li>
+            <li class="gcg-shell-card"><a href="/faq">Tailoring &amp; Ordering FAQ</a><span style="font-size:0.85rem;color:#706862;">Answers on custom blouse stitching, measurement submissions, bulk orders, and delivery.</span></li>
           </ul>
         </section>
         <section style="margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;" aria-hidden="true">

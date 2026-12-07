@@ -8,7 +8,7 @@ export interface BreadcrumbItem {
 }
 
 export const Breadcrumbs: React.FC<{ items: BreadcrumbItem[] }> = ({ items }) => (
-  <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#64748B]">
+  <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-[#706862]">
     {items.map((item, idx) => (
       <React.Fragment key={item.label}>
         {idx > 0 && <span>/</span>}
@@ -16,12 +16,12 @@ export const Breadcrumbs: React.FC<{ items: BreadcrumbItem[] }> = ({ items }) =>
           <button
             type="button"
             onClick={item.onClick}
-            className="hover:text-[#0F172A] font-medium cursor-pointer"
+            className="hover:text-[#282321] font-medium cursor-pointer"
           >
             {item.label}
           </button>
         ) : (
-          <span className="font-semibold text-[#0F172A]">{item.label}</span>
+          <span className="font-semibold text-[#282321]">{item.label}</span>
         )}
       </React.Fragment>
     ))}
@@ -36,15 +36,15 @@ export const PageHeader: React.FC<{
   backLabel?: string;
   actions?: React.ReactNode;
 }> = ({ title, description, breadcrumbs, onBack, backLabel, actions }) => (
-  <div className="space-y-2 pb-4 border-b border-[#E2E8F0]">
+  <div className="space-y-2 pb-4 border-b border-[#D7D1C9]">
     <div className="flex flex-wrap items-center gap-3">
       {onBack && <BackButton onClick={onBack} label={backLabel} />}
       {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} />}
     </div>
     <div className="flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] tracking-tight">{title}</h1>
-        {description && <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">{description}</p>}
+        <h1 className="text-xl sm:text-2xl font-bold text-[#282321] tracking-tight">{title}</h1>
+        {description && <p className="text-xs sm:text-sm text-[#706862] mt-0.5">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -56,10 +56,10 @@ export const EmptyState: React.FC<{
   description?: string;
   action?: React.ReactNode;
 }> = ({ title, description, action }) => (
-  <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-10 text-center space-y-2">
-    <Inbox className="w-8 h-8 text-[#64748B] mx-auto" />
-    <p className="text-sm font-bold text-[#0F172A]">{title}</p>
-    {description && <p className="text-xs text-[#64748B] max-w-md mx-auto">{description}</p>}
+  <div className="bg-white border border-[#D7D1C9] rounded-[12px] p-10 text-center space-y-2">
+    <Inbox className="w-8 h-8 text-[#706862] mx-auto" />
+    <p className="text-sm font-bold text-[#282321]">{title}</p>
+    {description && <p className="text-xs text-[#706862] max-w-md mx-auto">{description}</p>}
     {action && <div className="pt-2">{action}</div>}
   </div>
 );
@@ -97,9 +97,9 @@ export const ConnectionStatus: React.FC<{ online: boolean }> = ({ online }) =>
   );
 
 export const LoadingSkeleton: React.FC<{ rows?: number }> = ({ rows = 4 }) => (
-  <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5 space-y-3 animate-pulse">
+  <div className="bg-white border border-[#D7D1C9] rounded-[12px] p-5 space-y-3 animate-pulse">
     {Array.from({ length: rows }).map((_, i) => (
-      <div key={i} className="h-9 bg-[#F8FAFC] rounded-[8px]" />
+      <div key={i} className="h-9 bg-[#F0EFEB] rounded-[8px]" />
     ))}
   </div>
 );
@@ -132,15 +132,15 @@ export const FullPageError: React.FC<{
   message: string;
   onReload?: () => void;
 }> = ({ title = 'Something went wrong', message, onReload }) => (
-  <div className="min-h-screen bg-[#F6F5F7] flex items-center justify-center p-6">
-    <div className="max-w-md w-full bg-white border border-[#E4DEE8] rounded-2xl p-8 text-center space-y-3 shadow-lg">
+  <div className="min-h-screen bg-[#F0EFEB] flex items-center justify-center p-6">
+    <div className="max-w-md w-full bg-white border border-[#D7D1C9] rounded-2xl p-8 text-center space-y-3 shadow-lg">
       <AlertTriangle className="w-10 h-10 text-red-600 mx-auto" />
-      <h2 className="text-lg font-bold text-[#29252D]">{title}</h2>
-      <p className="text-xs text-[#686070] leading-relaxed">{message}</p>
+      <h2 className="text-lg font-bold text-[#282321]">{title}</h2>
+      <p className="text-xs text-[#706862] leading-relaxed">{message}</p>
       <button
         type="button"
         onClick={onReload || (() => window.location.reload())}
-        className="px-5 py-2.5 rounded-lg bg-[#0F172A] text-white text-xs font-bold cursor-pointer"
+        className="px-5 py-2.5 rounded-lg bg-[#2B211E] text-white text-xs font-bold cursor-pointer"
       >
         Reload Application
       </button>

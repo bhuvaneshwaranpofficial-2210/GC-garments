@@ -9,33 +9,33 @@ const DOMAIN_STYLES: Record<string, { tone: string; icon?: React.ReactNode }> = 
   PARTIALLY_PAID: { tone: 'bg-amber-50 text-amber-800 border-amber-200', icon: <Clock className="w-3 h-3" /> },
   UNPAID: { tone: 'bg-red-50 text-red-800 border-red-200', icon: <XCircle className="w-3 h-3" /> },
   PAYMENT_PENDING: { tone: 'bg-amber-50 text-amber-800 border-amber-200', icon: <Clock className="w-3 h-3" /> },
-  REFUNDED: { tone: 'bg-slate-100 text-slate-700 border-slate-200' },
+  REFUNDED: { tone: 'bg-[#E6E3DD] text-[#282321] border-[#D7D1C9]' },
 
   // Priority
   URGENT: { tone: 'bg-red-50 text-red-800 border-red-200', icon: <AlertTriangle className="w-3 h-3" /> },
   HIGH: { tone: 'bg-amber-50 text-amber-800 border-amber-200', icon: <AlertTriangle className="w-3 h-3" /> },
-  NORMAL: { tone: 'bg-slate-50 text-slate-700 border-slate-200' },
+  NORMAL: { tone: 'bg-[#F0EFEB] text-[#706862] border-[#D7D1C9]' },
 
   // Order / Garment / Fulfilment
-  NEW: { tone: 'bg-blue-50 text-blue-800 border-blue-200', icon: <Clock className="w-3 h-3" /> },
-  CONFIRMED: { tone: 'bg-indigo-50 text-indigo-800 border-indigo-200', icon: <CheckCircle2 className="w-3 h-3" /> },
-  CUTTING: { tone: 'bg-purple-50 text-purple-800 border-purple-200', icon: <Scissors className="w-3 h-3" /> },
-  CUTTING_STARTED: { tone: 'bg-purple-50 text-purple-800 border-purple-200', icon: <Scissors className="w-3 h-3" /> },
+  NEW: { tone: 'bg-[#F6E9E4] text-[#9E3F28] border-[#CC7755]/45', icon: <Clock className="w-3 h-3" /> },
+  CONFIRMED: { tone: 'bg-[#F6EFE0] text-[#8C621D] border-[#C69B45]/50', icon: <CheckCircle2 className="w-3 h-3" /> },
+  CUTTING: { tone: 'bg-[#F6E9E4] text-[#B84F35] border-[#CC7755]/45', icon: <Scissors className="w-3 h-3" /> },
+  CUTTING_STARTED: { tone: 'bg-[#F6E9E4] text-[#B84F35] border-[#CC7755]/45', icon: <Scissors className="w-3 h-3" /> },
   CUTTING_COMPLETED: { tone: 'bg-emerald-50 text-emerald-800 border-emerald-200', icon: <CheckCircle2 className="w-3 h-3" /> },
-  STITCHING: { tone: 'bg-violet-50 text-violet-800 border-violet-200' },
-  STITCHING_STARTED: { tone: 'bg-violet-50 text-violet-800 border-violet-200' },
-  QC: { tone: 'bg-sky-50 text-sky-800 border-sky-200', icon: <ShieldCheck className="w-3 h-3" /> },
-  READY_FOR_QC: { tone: 'bg-sky-50 text-sky-800 border-sky-200', icon: <ShieldCheck className="w-3 h-3" /> },
+  STITCHING: { tone: 'bg-[#F6EFE0] text-[#8C621D] border-[#C69B45]/50' },
+  STITCHING_STARTED: { tone: 'bg-[#F6EFE0] text-[#8C621D] border-[#C69B45]/50' },
+  QC: { tone: 'bg-[#F0EFEB] text-[#2B211E] border-[#C5BEB4]', icon: <ShieldCheck className="w-3 h-3" /> },
+  READY_FOR_QC: { tone: 'bg-[#F0EFEB] text-[#2B211E] border-[#C5BEB4]', icon: <ShieldCheck className="w-3 h-3" /> },
   QC_PASSED: { tone: 'bg-emerald-50 text-emerald-800 border-emerald-200', icon: <CheckCircle2 className="w-3 h-3" /> },
-  READY_TO_SHIP: { tone: 'bg-teal-50 text-teal-800 border-teal-200', icon: <Truck className="w-3 h-3" /> },
-  SHIPPED: { tone: 'bg-blue-50 text-blue-800 border-blue-200', icon: <Truck className="w-3 h-3" /> },
-  DISPATCHED: { tone: 'bg-blue-50 text-blue-800 border-blue-200', icon: <Truck className="w-3 h-3" /> },
+  READY_TO_SHIP: { tone: 'bg-emerald-50 text-emerald-800 border-emerald-200', icon: <Truck className="w-3 h-3" /> },
+  SHIPPED: { tone: 'bg-[#E6E3DD] text-[#2B211E] border-[#C5BEB4]', icon: <Truck className="w-3 h-3" /> },
+  DISPATCHED: { tone: 'bg-[#E6E3DD] text-[#2B211E] border-[#C5BEB4]', icon: <Truck className="w-3 h-3" /> },
   DELIVERED: { tone: 'bg-emerald-50 text-emerald-800 border-emerald-200', icon: <CheckCircle2 className="w-3 h-3" /> },
   COMPLETED: { tone: 'bg-emerald-50 text-emerald-800 border-emerald-200', icon: <CheckCircle2 className="w-3 h-3" /> },
   CANCELLED: { tone: 'bg-red-50 text-red-800 border-red-200', icon: <XCircle className="w-3 h-3" /> },
   REWORK: { tone: 'bg-red-50 text-red-800 border-red-200', icon: <AlertTriangle className="w-3 h-3" /> },
   SENT_TO_ERP: { tone: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-  NOT_SENT: { tone: 'bg-slate-50 text-slate-700 border-slate-200' },
+  NOT_SENT: { tone: 'bg-[#F0EFEB] text-[#706862] border-[#D7D1C9]' },
 };
 
 export const StatusBadge: React.FC<{
@@ -44,7 +44,7 @@ export const StatusBadge: React.FC<{
   className?: string;
 }> = ({ status, domain, className = '' }) => {
   const key = String(status || 'UNKNOWN').toUpperCase().replace(/\s+/g, '_');
-  const style = DOMAIN_STYLES[key] || { tone: 'bg-slate-50 text-slate-700 border-slate-200' };
+  const style = DOMAIN_STYLES[key] || { tone: 'bg-[#F0EFEB] text-[#706862] border-[#D7D1C9]' };
   const label = String(status || 'Unknown').replace(/_/g, ' ');
 
   return (

@@ -276,7 +276,7 @@
     display: none !important;
   }
 
-  /* Screen-only EB Garamond legibility floor (compensates for Garamond's smaller x-height
+  /* Screen-only Cormorant Garamond & Manrope legibility floor (compensates for Garamond's smaller x-height
      across ERP, Commerce & Storefront without affecting @media print A4 slips & invoices) */
   .text-\[8px\],
   .text-\[9px\],

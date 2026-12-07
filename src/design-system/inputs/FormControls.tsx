@@ -43,12 +43,12 @@ export const FormField: React.FC<{
   children: React.ReactNode;
 }> = ({ label, required, error, hint, children }) => (
   <div>
-    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#64748B] mb-1.5">
+    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#706862] mb-1.5">
       {label}
       {required && <span className="text-red-600 ml-0.5">*</span>}
     </label>
     {children}
-    {hint && !error && <p className="mt-1 text-[11px] text-[#64748B]">{hint}</p>}
+    {hint && !error && <p className="mt-1 text-[11px] text-[#706862]">{hint}</p>}
     <InlineFieldError error={error} />
   </div>
 );
@@ -61,13 +61,13 @@ export const SearchInput: React.FC<{
   className?: string;
 }> = ({ value, onChange, placeholder = 'Search...', theme = 'erp', className = '' }) => (
   <div className={`relative ${className}`}>
-    <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+    <Search className="w-4 h-4 text-[#706862] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
     <input
       type="search"
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className={`w-full h-10 !pl-9 pr-3 text-xs sm:text-sm bg-white border border-[#E2E8F0] rounded-[8px] focus:outline-none focus:ring-2 ${WORKSPACE_THEMES[theme].ring}`}
+      className={`w-full h-10 !pl-9 pr-3 text-xs sm:text-sm bg-white border border-[#D7D1C9] rounded-[10px] focus:outline-none focus:ring-2 ${WORKSPACE_THEMES[theme].ring}`}
     />
   </div>
 );
@@ -77,7 +77,7 @@ export const FilterBar: React.FC<{ children: React.ReactNode; className?: string
   className = '',
 }) => (
   <div
-    className={`flex flex-wrap items-center gap-3 p-4 bg-white border border-[#E2E8F0] rounded-[10px] ${className}`}
+    className={`flex flex-wrap items-center gap-3 p-4 bg-white border border-[#D7D1C9] rounded-[12px] ${className}`}
   >
     {children}
   </div>
@@ -88,7 +88,7 @@ export const DatePicker: React.FC<
 > = ({ theme = 'erp', className = '', ...rest }) => (
   <input
     type="date"
-    className={`h-10 px-3 text-xs sm:text-sm bg-white border border-[#E2E8F0] rounded-[8px] focus:outline-none focus:ring-2 ${WORKSPACE_THEMES[theme].ring} ${className}`}
+    className={`h-10 px-3 text-xs sm:text-sm bg-white border border-[#D7D1C9] rounded-[10px] focus:outline-none focus:ring-2 ${WORKSPACE_THEMES[theme].ring} ${className}`}
     {...rest}
   />
 );
