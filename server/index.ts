@@ -132,14 +132,15 @@ const ALLOWED_ORIGINS = (
   .filter(Boolean);
 
 app.use(
-  cors({
-    origin: (origin, callback) => {
-      if (!origin || ALLOWED_ORIGINS.includes(origin)) {
-        return callback(null, true);
-      }
-      return callback(new Error(`Origin ${origin} not allowed by CORS policy`));
-    },
-    credentials: true,
+  cors((req, callback) => {
+    const origin = req.headers.origin;
+    const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    const rawProto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
+    const selfOrigin = rawHost ? `${rawProto}://${rawHost}` : '';
+    if (!origin || ALLOWED_ORIGINS.includes(origin) || (selfOrigin && origin === selfOrigin)) {
+      return callback(null, { origin: true, credentials: true });
+    }
+    return callback(new Error(`Origin ${origin} not allowed by CORS policy`), { origin: false });
   })
 );
 app.use(cookieParser());
