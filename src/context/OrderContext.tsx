@@ -2678,8 +2678,8 @@ const OrderProviderInner: React.FC<{
       };
     }
 
-    // Generate or validate unique R.NO (customerId) by name initial (e.g. A192, A193, B001)
-    let targetId = String(data.customerId || '').trim();
+    // Validate explicit R.NO (customerId) if provided; otherwise let the server generate the next sequential ID from the full DB
+    const targetId = String(data.customerId || '').trim();
     if (targetId) {
       const dupRno = customers.find((c) => c.customerId.toUpperCase() === targetId.toUpperCase());
       if (dupRno) {
@@ -2689,8 +2689,6 @@ const OrderProviderInner: React.FC<{
           existingCustomer: dupRno,
         };
       }
-    } else {
-      targetId = generateNextInitialCustomerId(name, customers, savedOrders);
     }
 
     const cleanAdditional = (Array.isArray(data.additionalPhones) ? data.additionalPhones : [])
@@ -2698,8 +2696,8 @@ const OrderProviderInner: React.FC<{
       .filter(Boolean)
       .slice(0, 3);
 
-    const payload: CustomerRecord = {
-      customerId: targetId,
+    const payload: Partial<CustomerRecord> = {
+      ...(targetId ? { customerId: targetId } : {}),
       oldRNo: String(data.oldRNo || '').trim().toUpperCase(),
       customerName: name,
       relationshipType: (data.relationshipType as any) || 'None',

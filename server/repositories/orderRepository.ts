@@ -757,8 +757,11 @@ export async function updateOrderCuttingTypeRecord(
 
 export async function deleteOrderRecord(id: string): Promise<boolean> {
   const prisma = getPrisma();
-  const existing = await prisma.order.findUnique({ where: { id }, select: { id: true } });
-  if (!existing) return false;
-  await prisma.order.delete({ where: { id } });
-  return true;
+  return prisma.$transaction(async (tx) => {
+    const existing = await tx.order.findUnique({ where: { id }, select: { id: true } });
+    if (!existing) return false;
+    await tx.payment.deleteMany({ where: { orderId: id } });
+    await tx.order.delete({ where: { id } });
+    return true;
+  });
 }
