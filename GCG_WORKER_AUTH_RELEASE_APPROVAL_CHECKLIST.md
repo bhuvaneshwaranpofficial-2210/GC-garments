@@ -7,7 +7,7 @@
 ## 1. Completed & Verified Before Release Authorization
 - [x] Email-only worker authentication enforced (`POST /api/worker-auth/login`); username & Employee ID login rejected (`400`).
 - [x] Customer storefront authentication (`POST /api/auth/login`) isolated and verified (`40/40` tests pass).
-- [x] Super Admin bootstrap script (`scripts/seedSuperAdmins.ts`) verified idempotent for `boganbhuvanesh2213@gmail.com` and `girirajcitygatments@gmail.com`.
+- [x] Super Admin bootstrap script (`scripts/seedSuperAdmins.ts`) verified idempotent for `boganbhuvanesh2213@gmail.com` and `girirajcitygarments@gmail.com`.
 - [x] Hostinger SMTP TLS hardened (Port 465 implicit TLS / Port 587 mandatory STARTTLS, TLSv1.2+).
 - [x] URL activation/verification/reset tokens scrubbed from browser history on mount (`StaffLoginPage.tsx`).
 - [x] Production JWT secret entropy (`>=32` chars, `>=12` distinct chars) and distinctness enforced (`assertProductionAuthSafety`).
@@ -17,5 +17,5 @@
 
 ## 2. Documented Limitations / Pending Authorized Production Steps
 - [ ] **No separate staging environment** was provisioned or executed; verification ran locally against `TEST_DATABASE_URL` with mocked SMTP transport.
-- [ ] **Live Hostinger SMTP mailbox delivery** to `boganbhuvanesh2213@gmail.com` and `girirajcitygatments@gmail.com` is `CONFIGURATION_PENDING` until production release authorization.
+- [ ] **Live Hostinger SMTP mailbox delivery** to `boganbhuvanesh2213@gmail.com` and `girirajcitygarments@gmail.com` is `CONFIGURATION_PENDING` until production release authorization.
 - [ ] **Production database backup**, `npx prisma migrate deploy`, and `npx tsx scripts/seedSuperAdmins.ts` are **NOT EXECUTED** and await explicit release authorization.

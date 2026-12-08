@@ -47,9 +47,9 @@ All variable names below are verified directly against `server/services/emailOtp
    ```bash
    npx tsx scripts/seedSuperAdmins.ts
    ```
-   Designated bootstrap emails (exact):
+   Designated bootstrap emails:
    - `boganbhuvanesh2213@gmail.com`
-   - `girirajcitygatments@gmail.com`
+   - `girirajcitygarments@gmail.com`
 4. **Activation URL & API match**:
    - Email link: `${APP_BASE_URL}/admin?workerAction=activate&token=...`
    - Frontend: `StaffLoginPage.tsx` (`ACTIVATE_ADMIN` mode) -> `api.activateAdminAccount` -> `POST /api/worker-auth/activate-admin`.

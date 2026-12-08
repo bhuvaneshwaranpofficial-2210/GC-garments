@@ -11,7 +11,7 @@ import { revokeAllActorSessions } from './authSessionService';
 
 export const BOOTSTRAP_SUPER_ADMIN_EMAILS = [
   'boganbhuvanesh2213@gmail.com',
-  'girirajcitygatments@gmail.com',
+  'girirajcitygarments@gmail.com',
 ] as const;
 
 export const ERP_TAB_KEYS = [
