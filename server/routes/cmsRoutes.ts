@@ -1246,6 +1246,12 @@ export function createCmsRouter(isDbConnected: () => boolean) {
 
       const siteRows = await prisma.siteContent.findMany({ select: { key: true, dataJson: true } });
       const siteJsonText = siteRows.map((r) => ({ key: r.key, raw: JSON.stringify(r.dataJson || {}) }));
+      const hiddenStaticRow = siteRows.find((r) => r.key === 'CMS_HIDDEN_STATIC_MEDIA');
+      const hiddenStaticIds = new Set<string>(
+        Array.isArray((hiddenStaticRow?.dataJson as any)?.hiddenIds)
+          ? (hiddenStaticRow?.dataJson as any).hiddenIds.map((v: any) => String(v))
+          : []
+      );
 
       const dbItems = docs.map((d) => {
         const dto = toMediaDTO(d);
@@ -1258,7 +1264,7 @@ export function createCmsRouter(isDbConnected: () => boolean) {
         for (const cb of d.categoryBanners) usage.push({ type: 'CATEGORY', id: cb.id, label: `Category: ${cb.name}` });
         for (const cc of d.collectionCovers) usage.push({ type: 'COLLECTION', id: cc.id, label: `Collection: ${cc.name}` });
         for (const sr of siteJsonText) {
-          if (sr.raw.includes(d.fileId)) {
+          if (sr.key !== 'CMS_HIDDEN_STATIC_MEDIA' && sr.raw.includes(d.fileId)) {
             usage.push({ type: 'CMS', id: sr.key, label: sr.key.replace('CMS_', '') });
           }
         }
@@ -1266,7 +1272,9 @@ export function createCmsRouter(isDbConnected: () => boolean) {
       });
 
       const dbChecksums = new Set(dbItems.map((i) => i.checksum));
-      const staticItems = scanStaticPublicFashionAssets().filter((s) => !dbChecksums.has(s.checksum));
+      const staticItems = scanStaticPublicFashionAssets().filter(
+        (s) => !dbChecksums.has(s.checksum) && !hiddenStaticIds.has(s.fileId)
+      );
       let combined = [...dbItems, ...staticItems];
 
       if (category && category !== 'ALL') {
@@ -1327,12 +1335,97 @@ export function createCmsRouter(isDbConnected: () => boolean) {
     try {
       const fileId = String(req.params.fileId);
       const siteRows = await prisma.siteContent.findMany({ select: { key: true, dataJson: true } });
-      const cmsRefs = siteRows.filter((r) => JSON.stringify(r.dataJson || {}).includes(fileId)).map((r) => r.key);
-      if (cmsRefs.length > 0) {
+
+      // Support deleting/removing bundled STATIC-* assets from the Central Media Library
+      // (Hiding from Media Library does not delete fallback files on disk, so it never breaks active slides)
+      if (fileId.startsWith('STATIC-')) {
+        const staticAsset = scanStaticPublicFashionAssets().find((s) => s.fileId === fileId);
+        if (!staticAsset) return res.status(404).json({ error: 'Media asset not found' });
+
+        const existingHidden = siteRows.find((r) => r.key === 'CMS_HIDDEN_STATIC_MEDIA');
+        const currentIds: string[] = Array.isArray((existingHidden?.dataJson as any)?.hiddenIds)
+          ? (existingHidden?.dataJson as any).hiddenIds.map((v: any) => String(v))
+          : [];
+        const nextIds = Array.from(new Set([...currentIds, fileId]));
+
+        const forceStatic = String(req.query.force || '').toLowerCase() === 'true' || String(req.query.force || '') === '1';
+        if (forceStatic) {
+          const stripStaticUrl = (val: any): any => {
+            if (typeof val === 'string') {
+              return val === staticAsset.url || val.includes(staticAsset.url) ? '' : val;
+            }
+            if (Array.isArray(val)) return val.map(stripStaticUrl);
+            if (val && typeof val === 'object') {
+              const out: Record<string, any> = {};
+              for (const [k, v] of Object.entries(val)) out[k] = stripStaticUrl(v);
+              return out;
+            }
+            return val;
+          };
+          for (const row of siteRows) {
+            if (row.key !== 'CMS_HIDDEN_STATIC_MEDIA' && JSON.stringify(row.dataJson || {}).includes(staticAsset.url)) {
+              await prisma.siteContent.update({
+                where: { key: row.key },
+                data: {
+                  dataJson: stripStaticUrl(row.dataJson),
+                  updatedBy: req.user?.username || 'ADMIN',
+                },
+              });
+            }
+          }
+        }
+
+        await prisma.siteContent.upsert({
+          where: { key: 'CMS_HIDDEN_STATIC_MEDIA' },
+          create: {
+            key: 'CMS_HIDDEN_STATIC_MEDIA',
+            section: 'MEDIA',
+            title: 'Hidden Static Media Library Assets',
+            dataJson: { hiddenIds: nextIds },
+            isPublished: false,
+            updatedBy: req.user?.username || 'ADMIN',
+          },
+          update: {
+            dataJson: { hiddenIds: nextIds },
+            updatedBy: req.user?.username || 'ADMIN',
+          },
+        });
+        return res.json({ deleted: true, fileId });
+      }
+
+      const forceDelete = String(req.query.force || '').toLowerCase() === 'true' || String(req.query.force || '') === '1';
+      const cmsMatchingRows = siteRows.filter(
+        (r) => r.key !== 'CMS_HIDDEN_STATIC_MEDIA' && JSON.stringify(r.dataJson || {}).includes(fileId)
+      );
+      if (cmsMatchingRows.length > 0 && !forceDelete) {
         return res.status(409).json({
           error: 'Cannot delete media asset referenced by active Website CMS content.',
-          references: cmsRefs,
+          references: cmsMatchingRows.map((r) => r.key),
         });
+      }
+      if (cmsMatchingRows.length > 0 && forceDelete) {
+        const mediaUrl = `/api/media/${fileId}`;
+        const stripMediaRefs = (val: any): any => {
+          if (typeof val === 'string') {
+            return val === fileId || val === mediaUrl || val.includes(mediaUrl) ? '' : val;
+          }
+          if (Array.isArray(val)) return val.map(stripMediaRefs);
+          if (val && typeof val === 'object') {
+            const out: Record<string, any> = {};
+            for (const [k, v] of Object.entries(val)) out[k] = stripMediaRefs(v);
+            return out;
+          }
+          return val;
+        };
+        for (const row of cmsMatchingRows) {
+          await prisma.siteContent.update({
+            where: { key: row.key },
+            data: {
+              dataJson: stripMediaRefs(row.dataJson),
+              updatedBy: req.user?.username || 'ADMIN',
+            },
+          });
+        }
       }
       const del = await deleteMediaFromStorage(fileId);
       if (del.conflictRefs && del.conflictRefs.length > 0) {

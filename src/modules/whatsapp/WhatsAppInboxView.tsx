@@ -166,18 +166,18 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
 
   return (
     <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      <div className="bg-white rounded-[10px] border border-[#D7D1C9] shadow-2xs overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[720px]">
+      <div className="bg-white rounded-[10px] border border-[#EFE8D8] shadow-2xs overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[720px]">
         {/* LEFT PANEL: Filters */}
-        <div className="lg:col-span-2 border-b lg:border-b-0 lg:border-r border-[#D7D1C9] bg-[#F0EFEB] p-4 flex flex-col gap-3">
+        <div className="lg:col-span-2 border-b lg:border-b-0 lg:border-r border-[#EFE8D8] bg-[#FFFDF7] p-4 flex flex-col gap-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-[#2B211E] flex items-center gap-1.5">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-[#111111] flex items-center gap-1.5">
               <MessageSquare className="w-4 h-4" />
               <span>Support Inbox</span>
             </h2>
             <button
               type="button"
               onClick={loadConversations}
-              className="p-1.5 rounded border border-[#CBD5E1] bg-white hover:bg-[#F0EFEB] cursor-pointer"
+              className="p-1.5 rounded border border-[#EFE8D8] bg-white hover:bg-[#FFFDF7] cursor-pointer"
               title="Refresh conversations"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loadingList ? 'animate-spin' : ''}`} />
@@ -191,8 +191,8 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
                 onClick={() => setFilter(f.id)}
                 className={`text-left px-3 py-2 rounded-[6px] text-xs font-semibold cursor-pointer ${
                   filter === f.id
-                    ? 'bg-[#2B211E] text-white'
-                    : 'text-[#334155] hover:bg-white hover:border-[#D7D1C9]'
+                    ? 'bg-[#111111] text-white'
+                    : 'text-[#4A3E2D] hover:bg-white hover:border-[#EFE8D8]'
                 }`}
               >
                 {f.label}
@@ -202,31 +202,31 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
         </div>
 
         {/* MIDDLE PANEL: Conversation List */}
-        <div className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-[#D7D1C9] flex flex-col">
-          <div className="p-3 border-b border-[#D7D1C9]">
+        <div className="lg:col-span-3 border-b lg:border-b-0 lg:border-r border-[#EFE8D8] flex flex-col">
+          <div className="p-3 border-b border-[#EFE8D8]">
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-[#706862] absolute left-3 top-2.5" />
+              <Search className="w-3.5 h-3.5 text-[#4A3E2D] absolute left-3 top-2.5" />
               <input
                 type="text"
                 placeholder="Search customer or phone..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-8 pr-3 py-2 text-xs rounded-[6px] border border-[#CBD5E1] bg-[#F0EFEB] focus:bg-white outline-none"
+                className="w-full pl-8 pr-3 py-2 text-xs rounded-[6px] border border-[#EFE8D8] bg-[#FFFDF7] focus:bg-white outline-none"
               />
             </div>
           </div>
-          <div className="flex-1 overflow-y-auto divide-y divide-[#D7D1C9]">
+          <div className="flex-1 overflow-y-auto divide-y divide-[#EFE8D8]">
             {conversations.map((conv) => (
               <button
                 key={conv.conversationId}
                 type="button"
                 onClick={() => setSelectedId(conv.conversationId)}
-                className={`w-full text-left p-3.5 hover:bg-[#F0EFEB] flex flex-col gap-1 cursor-pointer ${
-                  selectedId === conv.conversationId ? 'bg-[#EFF6FF] border-l-4 border-l-[#2B211E]' : ''
+                className={`w-full text-left p-3.5 hover:bg-[#FFFDF7] flex flex-col gap-1 cursor-pointer ${
+                  selectedId === conv.conversationId ? 'bg-[#EFF6FF] border-l-4 border-l-[#111111]' : ''
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <strong className="text-xs font-bold text-[#2B211E] truncate">
+                  <strong className="text-xs font-bold text-[#111111] truncate">
                     {conv.customerName || 'Guest'}
                   </strong>
                   {conv.unreadCount > 0 && (
@@ -235,10 +235,10 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
                     </span>
                   )}
                 </div>
-                <span className="text-[11px] font-mono text-[#706862]">+{conv.normalizedPhone}</span>
-                <p className="text-xs text-[#334155] truncate">{conv.lastMessagePreview || 'No messages yet'}</p>
-                <div className="flex items-center justify-between text-[10px] text-[#706862] mt-1">
-                  <span className="px-1.5 py-0.5 rounded bg-[#E6E3DD] font-semibold text-[#334155]">
+                <span className="text-[11px] font-mono text-[#4A3E2D]">+{conv.normalizedPhone}</span>
+                <p className="text-xs text-[#4A3E2D] truncate">{conv.lastMessagePreview || 'No messages yet'}</p>
+                <div className="flex items-center justify-between text-[10px] text-[#4A3E2D] mt-1">
+                  <span className="px-1.5 py-0.5 rounded bg-[#F5EBD0] font-semibold text-[#4A3E2D]">
                     {conv.status}
                   </span>
                   <span>{conv.assignedStaffName || conv.assignedTeam || 'Unassigned'}</span>
@@ -246,7 +246,7 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
               </button>
             ))}
             {conversations.length === 0 && (
-              <div className="p-6 text-center text-xs text-[#706862]">
+              <div className="p-6 text-center text-xs text-[#4A3E2D]">
                 No WhatsApp conversations match this filter.
               </div>
             )}
@@ -256,9 +256,9 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
         {/* RIGHT PANEL: Thread, Profile Summary & Composer */}
         <div className="lg:col-span-7 flex flex-col bg-white">
           {!activeConv ? (
-            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-[#706862]">
+            <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-[#4A3E2D]">
               <MessageSquare className="w-10 h-10 mb-2 opacity-30" />
-              <p className="text-sm font-semibold text-[#2B211E]">Select a customer conversation</p>
+              <p className="text-sm font-semibold text-[#111111]">Select a customer conversation</p>
               <p className="text-xs mt-1 max-w-sm">
                 Inbound Meta Cloud API customer messages and delivery receipts appear here with 24-hour customer service window controls.
               </p>
@@ -266,11 +266,11 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
           ) : (
             <>
               {/* Thread Header */}
-              <div className="p-4 border-b border-[#D7D1C9] flex flex-wrap items-center justify-between gap-3 bg-[#F0EFEB]">
+              <div className="p-4 border-b border-[#EFE8D8] flex flex-wrap items-center justify-between gap-3 bg-[#FFFDF7]">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-bold text-[#2B211E]">{activeConv.customerName}</h3>
-                    <span className="text-xs font-mono text-[#706862]">+{activeConv.normalizedPhone}</span>
+                    <h3 className="text-sm font-bold text-[#111111]">{activeConv.customerName}</h3>
+                    <span className="text-xs font-mono text-[#4A3E2D]">+{activeConv.normalizedPhone}</span>
                     {activeConv.humanHandoffPending && (
                       <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-[11px] font-bold">
                         Human Handoff Pending
@@ -286,7 +286,7 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
                       <Clock className="w-3 h-3" />
                       {windowOpen ? '24h Customer Service Window Open' : '24h Window Closed — Use Approved Template'}
                     </span>
-                    <span className="text-[#706862]">Team: {activeConv.assignedTeam}</span>
+                    <span className="text-[#4A3E2D]">Team: {activeConv.assignedTeam}</span>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -298,7 +298,7 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
                         assignedStaffName: currentUser?.fullName || currentUser?.username || 'Me',
                       })
                     }
-                    className="px-2.5 py-1.5 rounded border border-[#CBD5E1] bg-white hover:bg-[#F0EFEB] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                    className="px-2.5 py-1.5 rounded border border-[#EFE8D8] bg-white hover:bg-[#FFFDF7] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
                   >
                     <UserPlus className="w-3.5 h-3.5" />
                     <span>Assign to Me</span>
@@ -320,7 +320,7 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
                           clearHumanHandoff: !activeConv.humanHandoffPending ? true : false,
                         })
                       }
-                      className="px-2.5 py-1.5 rounded bg-[#2B211E] text-white text-xs font-semibold cursor-pointer"
+                      className="px-2.5 py-1.5 rounded bg-[#111111] text-white text-xs font-semibold cursor-pointer"
                     >
                       Resolve
                     </button>
@@ -328,7 +328,7 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
                     <button
                       type="button"
                       onClick={() => handlePatchConversation({ status: 'OPEN' })}
-                      className="px-2.5 py-1.5 rounded border border-[#CBD5E1] bg-white text-xs font-semibold cursor-pointer"
+                      className="px-2.5 py-1.5 rounded border border-[#EFE8D8] bg-white text-xs font-semibold cursor-pointer"
                     >
                       Reopen
                     </button>
@@ -345,7 +345,7 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
 
               {/* Thread + Profile Grid */}
               <div className="flex-1 grid grid-cols-1 xl:grid-cols-3 min-h-[380px] overflow-hidden">
-                <div className="xl:col-span-2 p-4 overflow-y-auto space-y-3 bg-[#F0EFEB]/50 max-h-[430px]">
+                <div className="xl:col-span-2 p-4 overflow-y-auto space-y-3 bg-[#FFFDF7]/50 max-h-[430px]">
                   {messages.map((m) => {
                     if (m.isInternalNote || m.direction === 'INTERNAL_NOTE') {
                       return (
@@ -367,8 +367,8 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
                         <div
                           className={`max-w-[82%] rounded-[10px] px-3.5 py-2.5 text-xs shadow-2xs ${
                             isOutbound
-                              ? 'bg-[#2B211E] text-white'
-                              : 'bg-white border border-[#D7D1C9] text-[#2B211E]'
+                              ? 'bg-[#111111] text-white'
+                              : 'bg-white border border-[#EFE8D8] text-[#111111]'
                           }`}
                         >
                           {m.templateName && (
@@ -395,35 +395,35 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
                 </div>
 
                 {/* Right Mini Summary: Customer Profile & Orders */}
-                <div className="border-t xl:border-t-0 xl:border-l border-[#D7D1C9] p-4 bg-white overflow-y-auto max-h-[430px] flex flex-col gap-3">
+                <div className="border-t xl:border-t-0 xl:border-l border-[#EFE8D8] p-4 bg-white overflow-y-auto max-h-[430px] flex flex-col gap-3">
                   <div>
-                    <h4 className="text-xs font-bold uppercase text-[#706862]">Customer Record</h4>
-                    <p className="text-xs font-semibold text-[#2B211E] mt-1">
+                    <h4 className="text-xs font-bold uppercase text-[#4A3E2D]">Customer Record</h4>
+                    <p className="text-xs font-semibold text-[#111111] mt-1">
                       {detail?.customerSummary?.customerName || activeConv.customerName}
                     </p>
-                    <p className="text-[11px] font-mono text-[#706862]">+{activeConv.normalizedPhone}</p>
+                    <p className="text-[11px] font-mono text-[#4A3E2D]">+{activeConv.normalizedPhone}</p>
                     {detail?.customerSummary?.oldRNo && (
-                      <p className="text-[11px] text-[#706862]">Reg #: {detail.customerSummary.oldRNo}</p>
+                      <p className="text-[11px] text-[#4A3E2D]">Reg #: {detail.customerSummary.oldRNo}</p>
                     )}
                   </div>
-                  <div className="border-t border-[#D7D1C9] pt-3">
-                    <h4 className="text-xs font-bold uppercase text-[#706862] mb-2">
+                  <div className="border-t border-[#EFE8D8] pt-3">
+                    <h4 className="text-xs font-bold uppercase text-[#4A3E2D] mb-2">
                       Associated GCG Orders
                     </h4>
                     {!detail?.orderAccessGranted ? (
-                      <p className="text-[11px] text-[#706862]">
+                      <p className="text-[11px] text-[#4A3E2D]">
                         Order &amp; financial records require Front Desk / Manager permissions.
                       </p>
                     ) : orders.length === 0 ? (
-                      <p className="text-[11px] text-[#706862]">
+                      <p className="text-[11px] text-[#4A3E2D]">
                         No verified customer record linked yet.
                       </p>
                     ) : (
                       <div className="space-y-2">
                         {orders.map((ord) => (
-                          <div key={ord.id} className="p-2 rounded border border-[#D7D1C9] bg-[#F0EFEB] text-xs">
-                            <strong className="block text-[#2B211E]">Bill #{ord.billNumber || ord.id}</strong>
-                            <span className="text-[11px] text-[#706862]">
+                          <div key={ord.id} className="p-2 rounded border border-[#EFE8D8] bg-[#FFFDF7] text-xs">
+                            <strong className="block text-[#111111]">Bill #{ord.billNumber || ord.id}</strong>
+                            <span className="text-[11px] text-[#4A3E2D]">
                               {ord.status} • Bal: Rs. {Number(ord.balanceAmount || 0).toLocaleString('en-IN')}
                             </span>
                           </div>
@@ -435,13 +435,13 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
               </div>
 
               {/* Composer */}
-              <form onSubmit={handleSend} className="p-4 border-t border-[#D7D1C9] bg-[#F0EFEB] flex flex-col gap-2.5">
+              <form onSubmit={handleSend} className="p-4 border-t border-[#EFE8D8] bg-[#FFFDF7] flex flex-col gap-2.5">
                 <div className="flex flex-wrap gap-1.5">
                   <button
                     type="button"
                     onClick={() => setComposerMode('TEXT')}
                     className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer ${
-                      composerMode === 'TEXT' ? 'bg-[#2B211E] text-white' : 'bg-white border border-[#CBD5E1]'
+                      composerMode === 'TEXT' ? 'bg-[#111111] text-white' : 'bg-white border border-[#EFE8D8]'
                     }`}
                   >
                     Service Reply
@@ -450,7 +450,7 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
                     type="button"
                     onClick={() => setComposerMode('TEMPLATE')}
                     className={`px-2.5 py-1 rounded text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                      composerMode === 'TEMPLATE' ? 'bg-[#2B211E] text-white' : 'bg-white border border-[#CBD5E1]'
+                      composerMode === 'TEMPLATE' ? 'bg-[#111111] text-white' : 'bg-white border border-[#EFE8D8]'
                     }`}
                   >
                     <FileText className="w-3 h-3" />
@@ -460,7 +460,7 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
                     type="button"
                     onClick={() => setComposerMode('IMAGE')}
                     className={`px-2.5 py-1 rounded text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
-                      composerMode === 'IMAGE' ? 'bg-[#2B211E] text-white' : 'bg-white border border-[#CBD5E1]'
+                      composerMode === 'IMAGE' ? 'bg-[#111111] text-white' : 'bg-white border border-[#EFE8D8]'
                     }`}
                   >
                     <Paperclip className="w-3 h-3" />
@@ -484,7 +484,7 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
                   <select
                     value={selectedTemplate}
                     onChange={(e) => setSelectedTemplate(e.target.value)}
-                    className="px-3 py-2 text-xs rounded border border-[#CBD5E1] bg-white"
+                    className="px-3 py-2 text-xs rounded border border-[#EFE8D8] bg-white"
                   >
                     {templates.map((t) => (
                       <option key={t.templateName} value={t.templateName}>
@@ -499,7 +499,7 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
                     <select
                       value={composerMode}
                       onChange={(e) => setComposerMode(e.target.value as any)}
-                      className="px-2.5 py-2 text-xs rounded border border-[#CBD5E1] bg-white"
+                      className="px-2.5 py-2 text-xs rounded border border-[#EFE8D8] bg-white"
                     >
                       <option value="IMAGE">Image</option>
                       <option value="DOCUMENT">Document</option>
@@ -509,7 +509,7 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
                       placeholder="https://girirajcitygarments.com/..."
                       value={mediaUrl}
                       onChange={(e) => setMediaUrl(e.target.value)}
-                      className="flex-1 px-3 py-2 text-xs rounded border border-[#CBD5E1] bg-white"
+                      className="flex-1 px-3 py-2 text-xs rounded border border-[#EFE8D8] bg-white"
                     />
                   </div>
                 )}
@@ -526,7 +526,7 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
                     }
                     value={replyText}
                     onChange={(e) => setReplyText(e.target.value)}
-                    className="flex-1 px-3 py-2 text-xs rounded border border-[#CBD5E1] bg-white resize-none"
+                    className="flex-1 px-3 py-2 text-xs rounded border border-[#EFE8D8] bg-white resize-none"
                   />
                   <button
                     type="submit"
@@ -534,7 +534,7 @@ export const WhatsAppInboxView: React.FC<{ currentUser?: { userId?: string; full
                     className={`px-4 py-2 rounded-[8px] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
                       composerMode === 'INTERNAL_NOTE'
                         ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                        : 'bg-[#2B211E] hover:bg-[#3B2B25] text-white'
+                        : 'bg-[#111111] hover:bg-[#1A1710] text-white'
                     }`}
                   >
                     <Send className="w-3.5 h-3.5" />

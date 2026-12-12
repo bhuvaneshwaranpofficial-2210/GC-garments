@@ -569,17 +569,17 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
   if (!loggedInCustomer) {
     return (
       <div className="max-w-md mx-auto px-4 py-8 sm:py-10">
-        <div className="panel-luxury rounded-[14px] border border-[#D7D1C9] p-5 sm:p-6 shadow-sm space-y-4">
+        <div className="panel-luxury rounded-[14px] border border-[#EFE8D8] p-5 sm:p-6 shadow-sm space-y-4">
           <div className="text-center space-y-1">
-            <h1 className="font-luxury-serif text-2xl font-bold text-[#282321]">
+            <h1 className="font-luxury-serif text-2xl font-bold text-[#080808]">
               Welcome to Giriraj City Garments
             </h1>
-            <p className="text-xs text-[#706862]">
+            <p className="text-xs text-[#4A3E2D]">
               Sign in or create your customer account to track orders, measurements &amp; tailoring.
             </p>
           </div>
           {(mode === 'LOGIN' || mode === 'REGISTER') && (
-            <div className="space-y-3 border-b border-[#D7D1C9] pb-3">
+            <div className="space-y-3 border-b border-[#EFE8D8] pb-3">
               <GoogleSignInButton
                 label="Continue with Google"
                 onCredential={handleGoogleCredential}
@@ -590,7 +590,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                   type="button"
                   onClick={() => { setMode('LOGIN'); setSmsOtpPurpose('LOGIN'); setError(null); setInfoMsg(null); }}
                   className={`flex-1 py-2 rounded-[8px] text-sm font-semibold cursor-pointer transition-colors ${
-                    mode === 'LOGIN' ? 'bg-[#2B211E] text-white' : 'text-[#706862] hover:text-[#282321]'
+                    mode === 'LOGIN' ? 'bg-[#111111] text-white' : 'text-[#4A3E2D] hover:text-[#080808]'
                   }`}
                 >
                   Sign In
@@ -599,7 +599,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                   type="button"
                   onClick={() => { setMode('REGISTER'); setSmsOtpPurpose('REGISTER'); setError(null); setInfoMsg(null); }}
                   className={`flex-1 py-2 rounded-[8px] text-sm font-semibold cursor-pointer transition-colors ${
-                    mode === 'REGISTER' ? 'bg-[#2B211E] text-white' : 'text-[#706862] hover:text-[#282321]'
+                    mode === 'REGISTER' ? 'bg-[#111111] text-white' : 'text-[#4A3E2D] hover:text-[#080808]'
                   }`}
                 >
                   Create Account
@@ -610,7 +610,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                   type="button"
                   onClick={() => setSmsOtpTab('EMAIL')}
                   className={`px-3 py-1 rounded-md font-semibold cursor-pointer ${
-                    smsOtpTab === 'EMAIL' ? 'bg-[#F0EFEB] text-[#2B211E] border border-[#D7D1C9]' : 'text-[#706862]'
+                    smsOtpTab === 'EMAIL' ? 'bg-[#FFFDF7] text-[#111111] border border-[#EFE8D8]' : 'text-[#4A3E2D]'
                   }`}
                 >
                   Email &amp; Password
@@ -619,7 +619,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                   type="button"
                   onClick={() => setSmsOtpTab('SMS_OTP')}
                   className={`px-3 py-1 rounded-md font-semibold cursor-pointer ${
-                    smsOtpTab === 'SMS_OTP' ? 'bg-[#B84F35] text-white' : 'text-[#706862]'
+                    smsOtpTab === 'SMS_OTP' ? 'bg-[#D6B66B] text-[#080808]' : 'text-[#4A3E2D]'
                   }`}
                 >
                   Mobile OTP (+91)
@@ -631,7 +631,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
           {smsOtpTab === 'SMS_OTP' && (mode === 'LOGIN' || mode === 'REGISTER') ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="font-luxury-serif text-xl text-[#282321]">
+                <h2 className="font-luxury-serif text-xl text-[#080808]">
                   {smsOtpPurpose === 'REGISTER'
                     ? 'Register with SMS OTP'
                     : smsOtpPurpose === 'FORGOT_PASSWORD'
@@ -642,7 +642,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setSmsOtpPurpose('FORGOT_PASSWORD')}
-                    className="text-xs font-semibold text-[#B84F35] hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-[#8F702E] hover:underline cursor-pointer"
                   >
                     Forgot Password?
                   </button>
@@ -650,7 +650,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                   <button
                     type="button"
                     onClick={() => setSmsOtpPurpose('LOGIN')}
-                    className="text-xs font-semibold text-[#706862] hover:underline cursor-pointer"
+                    className="text-xs font-semibold text-[#4A3E2D] hover:underline cursor-pointer"
                   >
                     Back to Sign In
                   </button>
@@ -673,22 +673,22 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
           <>
 
           {error && (
-            <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#2B211E] text-red-800 text-xs font-medium flex items-center gap-2">
+            <div className="p-3 rounded-[8px] bg-[#FFFDF7] border border-[#111111] text-red-800 text-xs font-medium flex items-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{error}</span>
             </div>
           )}
           {infoMsg && (
-            <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#C69B45] text-[#282321] text-xs font-medium flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#2B211E] flex-shrink-0" />
+            <div className="p-3 rounded-[8px] bg-[#FFFDF7] border border-[#D6B66B] text-[#080808] text-xs font-medium flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-[#111111] flex-shrink-0" />
               <span>{infoMsg}</span>
             </div>
           )}
 
           {mode === 'OTP_VERIFY' && (
             <form onSubmit={handleVerifyOtp} className="space-y-4">
-              <h2 className="font-luxury-serif text-2xl text-[#282321]">Verify Email OTP</h2>
-              <p className="text-xs text-[#706862]">Enter the 6-digit code sent to <strong>{emailInput}</strong> (valid for 5 minutes).</p>
+              <h2 className="font-luxury-serif text-2xl text-[#080808]">Verify Email OTP</h2>
+              <p className="text-xs text-[#4A3E2D]">Enter the 6-digit code sent to <strong>{emailInput}</strong> (valid for 5 minutes).</p>
               <input
                 required
                 type="text"
@@ -696,12 +696,12 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                 value={otpInput}
                 onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))}
                 placeholder="6-digit OTP"
-                className="w-full px-4 py-3 rounded-[6px] border border-[#D7D1C9] text-center text-lg font-bold tracking-[0.4em]"
+                className="w-full px-4 py-3 rounded-[6px] border border-[#EFE8D8] text-center text-lg font-bold tracking-[0.4em]"
               />
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 rounded-[6px] bg-[#2B211E] hover:bg-[#2B211E] text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+                className="w-full py-3 rounded-[6px] bg-[#111111] hover:bg-[#111111] text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
               >
                 {loading ? 'Verifying...' : 'Verify & Continue'}
               </button>
@@ -710,11 +710,11 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                   type="button"
                   disabled={resendCooldown > 0}
                   onClick={handleResendOtp}
-                  className="text-[#2B211E] font-semibold disabled:opacity-50 cursor-pointer"
+                  className="text-[#111111] font-semibold disabled:opacity-50 cursor-pointer"
                 >
                   {resendCooldown > 0 ? `Resend OTP in ${resendCooldown}s` : 'Resend OTP'}
                 </button>
-                <button type="button" onClick={() => setMode(otpPurpose === 'REGISTER' ? 'REGISTER' : 'LOGIN')} className="text-[#706862] cursor-pointer">
+                <button type="button" onClick={() => setMode(otpPurpose === 'REGISTER' ? 'REGISTER' : 'LOGIN')} className="text-[#4A3E2D] cursor-pointer">
                   Back
                 </button>
               </div>
@@ -723,21 +723,21 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
 
           {mode === 'FORGOT' && (
             <form onSubmit={handleForgotPassword} className="space-y-4">
-              <h2 className="font-luxury-serif text-2xl text-[#282321]">Forgot Password</h2>
+              <h2 className="font-luxury-serif text-2xl text-[#080808]">Forgot Password</h2>
               <div>
-                <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Registered Email *</label>
+                <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Registered Email *</label>
                 <input
                   required
                   type="email"
                   value={emailInput}
                   onChange={(e) => setEmailInput(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-[6px] border border-[#D7D1C9] text-sm"
+                  className="w-full px-4 py-2.5 rounded-[6px] border border-[#EFE8D8] text-sm"
                 />
               </div>
-              <button type="submit" disabled={loading} className="w-full py-3 rounded-[6px] bg-[#2B211E] text-white text-sm font-semibold cursor-pointer">
+              <button type="submit" disabled={loading} className="w-full py-3 rounded-[6px] bg-[#111111] text-white text-sm font-semibold cursor-pointer">
                 {loading ? 'Sending...' : 'Send Reset OTP'}
               </button>
-              <button type="button" onClick={() => setMode('LOGIN')} className="w-full text-xs text-[#706862] cursor-pointer">
+              <button type="button" onClick={() => setMode('LOGIN')} className="w-full text-xs text-[#4A3E2D] cursor-pointer">
                 Back to Sign In
               </button>
             </form>
@@ -745,8 +745,8 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
 
           {mode === 'RESET' && forgotStep === 'VERIFY_OTP' && (
             <form onSubmit={handleVerifyForgotOtp} className="space-y-4">
-              <h2 className="font-luxury-serif text-2xl text-[#282321]">Verify Reset OTP</h2>
-              <p className="text-xs text-[#706862]">Enter the 6-digit verification OTP sent to <strong>{emailInput}</strong>.</p>
+              <h2 className="font-luxury-serif text-2xl text-[#080808]">Verify Reset OTP</h2>
+              <p className="text-xs text-[#4A3E2D]">Enter the 6-digit verification OTP sent to <strong>{emailInput}</strong>.</p>
               <input
                 required
                 type="text"
@@ -754,12 +754,12 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                 value={otpInput}
                 onChange={(e) => setOtpInput(e.target.value.replace(/\D/g, ''))}
                 placeholder="6-digit OTP"
-                className="w-full px-4 py-2.5 rounded-[6px] border border-[#D7D1C9] text-center text-lg font-bold tracking-[0.4em]"
+                className="w-full px-4 py-2.5 rounded-[6px] border border-[#EFE8D8] text-center text-lg font-bold tracking-[0.4em]"
               />
-              <button type="submit" disabled={loading} className="w-full py-3 rounded-[6px] bg-[#2B211E] text-white text-sm font-semibold cursor-pointer">
+              <button type="submit" disabled={loading} className="w-full py-3 rounded-[6px] bg-[#111111] text-white text-sm font-semibold cursor-pointer">
                 {loading ? 'Verifying...' : 'Verify OTP & Continue'}
               </button>
-              <button type="button" onClick={() => setMode('FORGOT')} className="w-full text-xs text-[#706862] cursor-pointer">
+              <button type="button" onClick={() => setMode('FORGOT')} className="w-full text-xs text-[#4A3E2D] cursor-pointer">
                 Back
               </button>
             </form>
@@ -767,7 +767,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
 
           {mode === 'RESET' && forgotStep !== 'VERIFY_OTP' && (
             <form onSubmit={handleResetPassword} className="space-y-4">
-              <h2 className="font-luxury-serif text-2xl text-[#282321]">Set New Password</h2>
+              <h2 className="font-luxury-serif text-2xl text-[#080808]">Set New Password</h2>
               <div className="relative">
                 <input
                   required
@@ -775,12 +775,12 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                   value={passwordInput}
                   onChange={(e) => setPasswordInput(e.target.value)}
                   placeholder="New strong password (12+ chars recommended)"
-                  className="w-full px-4 pr-10 py-2.5 rounded-[6px] border border-[#D7D1C9] text-sm"
+                  className="w-full px-4 pr-10 py-2.5 rounded-[6px] border border-[#EFE8D8] text-sm"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((s) => !s)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#706862] cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#4A3E2D] cursor-pointer"
                   aria-label="Toggle password visibility"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -792,9 +792,9 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                 value={confirmPasswordInput}
                 onChange={(e) => setConfirmPasswordInput(e.target.value)}
                 placeholder="Confirm new password"
-                className="w-full px-4 py-2.5 rounded-[6px] border border-[#D7D1C9] text-sm"
+                className="w-full px-4 py-2.5 rounded-[6px] border border-[#EFE8D8] text-sm"
               />
-              <button type="submit" disabled={loading} className="w-full py-3 rounded-[6px] bg-[#2B211E] text-white text-sm font-semibold cursor-pointer">
+              <button type="submit" disabled={loading} className="w-full py-3 rounded-[6px] bg-[#111111] text-white text-sm font-semibold cursor-pointer">
                 {loading ? 'Resetting...' : 'Reset Password'}
               </button>
             </form>
@@ -806,72 +806,72 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                 <>
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-bold uppercase text-[#706862] mb-1">First Name *</label>
+                      <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">First Name *</label>
                       <input
                         required
                         type="text"
                         value={firstNameInput}
                         onChange={(e) => setFirstNameInput(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-[6px] border border-[#D7D1C9] text-sm"
+                        className="w-full px-3.5 py-2.5 rounded-[6px] border border-[#EFE8D8] text-sm"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Last Name *</label>
+                      <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Last Name *</label>
                       <input
                         required
                         type="text"
                         value={lastNameInput}
                         onChange={(e) => setLastNameInput(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-[6px] border border-[#D7D1C9] text-sm"
+                        className="w-full px-3.5 py-2.5 rounded-[6px] border border-[#EFE8D8] text-sm"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Mobile Number *</label>
+                    <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Mobile Number *</label>
                     <input
                       required
                       type="tel"
                       value={phoneInput}
                       onChange={(e) => setPhoneInput(e.target.value)}
                       placeholder="10-digit mobile"
-                      className="w-full px-4 py-2.5 rounded-[6px] border border-[#D7D1C9] text-sm"
+                      className="w-full px-4 py-2.5 rounded-[6px] border border-[#EFE8D8] text-sm"
                     />
                   </div>
                 </>
               )}
 
               <div>
-                <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Email Address *</label>
+                <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Email Address *</label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-[#706862] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Mail className="w-4 h-4 text-[#4A3E2D] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     required
                     type="email"
                     value={emailInput}
                     onChange={(e) => setEmailInput(e.target.value)}
                     placeholder="you@example.com"
-                    className="w-full !pl-11 pr-4 py-2.5 rounded-[6px] border border-[#D7D1C9] text-sm"
+                    className="w-full !pl-11 pr-4 py-2.5 rounded-[6px] border border-[#EFE8D8] text-sm"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Password *</label>
+                <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Password *</label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-[#706862] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Lock className="w-4 h-4 text-[#4A3E2D] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     required
                     type={showPassword ? 'text' : 'password'}
                     value={passwordInput}
                     onChange={(e) => setPasswordInput(e.target.value)}
                     placeholder="Enter password"
-                    className="w-full !pl-11 pr-10 py-2.5 rounded-[6px] border border-[#D7D1C9] text-sm"
+                    className="w-full !pl-11 pr-10 py-2.5 rounded-[6px] border border-[#EFE8D8] text-sm"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((s) => !s)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#706862] cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#4A3E2D] cursor-pointer"
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -881,30 +881,30 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
               {mode === 'REGISTER' && (
                 <>
                   <div>
-                    <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Confirm Password *</label>
+                    <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Confirm Password *</label>
                     <input
                       required
                       type={showPassword ? 'text' : 'password'}
                       value={confirmPasswordInput}
                       onChange={(e) => setConfirmPasswordInput(e.target.value)}
                       placeholder="Re-enter password"
-                      className="w-full px-4 py-2.5 rounded-[6px] border border-[#D7D1C9] text-sm"
+                      className="w-full px-4 py-2.5 rounded-[6px] border border-[#EFE8D8] text-sm"
                     />
                   </div>
-                  <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9] text-[11px] space-y-1">
-                    <p className={pwRules.minLen ? 'text-[#2B211E] font-semibold' : 'text-[#706862]'}>
+                  <div className="p-3 rounded-[8px] bg-[#FFFDF7] border border-[#EFE8D8] text-[11px] space-y-1">
+                    <p className={pwRules.minLen ? 'text-[#111111] font-semibold' : 'text-[#4A3E2D]'}>
                       {pwRules.minLen ? '✓' : '•'} Minimum 8 characters
                     </p>
-                    <p className={pwRules.twoDigits ? 'text-[#2B211E] font-semibold' : 'text-[#706862]'}>
+                    <p className={pwRules.twoDigits ? 'text-[#111111] font-semibold' : 'text-[#4A3E2D]'}>
                       {pwRules.twoDigits ? '✓' : '•'} At least 2 numerical digits
                     </p>
-                    <p className={pwRules.lower ? 'text-[#2B211E] font-semibold' : 'text-[#706862]'}>
+                    <p className={pwRules.lower ? 'text-[#111111] font-semibold' : 'text-[#4A3E2D]'}>
                       {pwRules.lower ? '✓' : '•'} At least 1 lowercase letter
                     </p>
-                    <p className={pwRules.special ? 'text-[#2B211E] font-semibold' : 'text-[#706862]'}>
+                    <p className={pwRules.special ? 'text-[#111111] font-semibold' : 'text-[#4A3E2D]'}>
                       {pwRules.special ? '✓' : '•'} At least 1 special character
                     </p>
-                    <p className={pwRules.matches ? 'text-[#2B211E] font-semibold' : 'text-[#706862]'}>
+                    <p className={pwRules.matches ? 'text-[#111111] font-semibold' : 'text-[#4A3E2D]'}>
                       {pwRules.matches ? '✓' : '•'} Passwords match
                     </p>
                   </div>
@@ -913,7 +913,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
 
               {mode === 'LOGIN' && (
                 <div className="flex items-center justify-between text-xs">
-                  <label className="inline-flex items-center gap-2 text-[#706862] cursor-pointer">
+                  <label className="inline-flex items-center gap-2 text-[#4A3E2D] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={rememberMe}
@@ -924,7 +924,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                   <button
                     type="button"
                     onClick={() => { setMode('FORGOT'); setError(null); }}
-                    className="text-[#2B211E] font-semibold hover:underline cursor-pointer"
+                    className="text-[#111111] font-semibold hover:underline cursor-pointer"
                   >
                     Forgot Password?
                   </button>
@@ -934,7 +934,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 rounded-[6px] bg-[#2B211E] hover:bg-[#2B211E] text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+                className="w-full py-3 rounded-[6px] bg-[#111111] hover:bg-[#111111] text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
               >
                 {loading ? 'Please wait...' : mode === 'LOGIN' ? 'Sign In with Email OTP' : 'Sign Up & Verify Email'}
               </button>
@@ -942,11 +942,11 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
           )}
           </>
           )}
-          <div className="pt-2 border-t border-[#D7D1C9] text-center text-[11px] text-[#706862]">
+          <div className="pt-2 border-t border-[#EFE8D8] text-center text-[11px] text-[#4A3E2D]">
             By continuing, you agree to Giriraj City Garments{' '}
-            <a href="/terms" className="underline font-semibold text-[#2B211E]">Terms of Service</a>{' '}
+            <a href="/terms" className="underline font-semibold text-[#111111]">Terms of Service</a>{' '}
             and{' '}
-            <a href="/privacy" className="underline font-semibold text-[#2B211E]">Privacy Policy</a>.
+            <a href="/privacy" className="underline font-semibold text-[#111111]">Privacy Policy</a>.
           </div>
         </div>
       </div>
@@ -957,22 +957,22 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
 
   return (
     <div className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-      <div className="panel-luxury rounded-[14px] border border-[#D7D1C9] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="panel-luxury rounded-[14px] border border-[#EFE8D8] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-[10px] bg-[#E6E3DD] text-[#2B211E] flex items-center justify-center">
+          <div className="w-12 h-12 rounded-[10px] bg-[#F5EBD0] text-[#111111] flex items-center justify-center">
             <User className="w-6 h-6 text-[#A88236]" />
           </div>
           <div>
-            <span className="text-xs font-bold uppercase text-[#2B211E]">
+            <span className="text-xs font-bold uppercase text-[#111111]">
               Customer ID: {loggedInCustomer.customerId}
             </span>
-            <h1 className="font-luxury-serif text-2xl font-bold text-[#282321]">{loggedInCustomer.customerName}</h1>
+            <h1 className="font-luxury-serif text-2xl font-bold text-[#080808]">{loggedInCustomer.customerName}</h1>
           </div>
         </div>
         <button
           type="button"
           onClick={handleSignOut}
-          className="px-4 py-2 rounded-[8px] border border-[#D7D1C9] hover:border-[#2B211E] text-xs font-semibold flex items-center gap-1.5 cursor-pointer self-start sm:self-auto transition-colors"
+          className="px-4 py-2 rounded-[8px] border border-[#EFE8D8] hover:border-[#111111] text-xs font-semibold flex items-center gap-1.5 cursor-pointer self-start sm:self-auto transition-colors"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span>Sign Out</span>
@@ -987,8 +987,8 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
             onClick={() => selectSection(t.id)}
             className={`px-4 py-2 rounded-[8px] text-xs font-semibold border transition-colors cursor-pointer ${
               activeSection === t.id
-                ? 'bg-[#2B211E] text-white border-[#2B211E]'
-                : 'bg-white text-[#282321] border-[#D7D1C9] hover:border-[#2B211E]'
+                ? 'bg-[#111111] text-white border-[#111111]'
+                : 'bg-white text-[#080808] border-[#EFE8D8] hover:border-[#111111]'
             }`}
           >
             {t.label}
@@ -998,42 +998,42 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
 
       {/* Edit Personal Info (updates existing customerId) */}
       {(activeSection === 'profile' || activeSection === 'addresses') && (
-        <div className="panel-luxury rounded-[14px] border border-[#D7D1C9] p-6 space-y-4">
-          <h2 className="font-luxury-serif text-xl font-bold text-[#282321]">
+        <div className="panel-luxury rounded-[14px] border border-[#EFE8D8] p-6 space-y-4">
+          <h2 className="font-luxury-serif text-xl font-bold text-[#080808]">
             {activeSection === 'addresses' ? 'Saved Address' : 'Personal Information'}
           </h2>
-          {savedMsg && <p className="text-xs font-semibold text-[#2B211E]">{savedMsg}</p>}
-          {error && <p className="text-xs font-semibold text-[#2B211E]">{error}</p>}
+          {savedMsg && <p className="text-xs font-semibold text-[#111111]">{savedMsg}</p>}
+          {error && <p className="text-xs font-semibold text-[#111111]">{error}</p>}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Full Name</label>
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Full Name</label>
               <input
                 type="text"
                 value={editName}
                 onChange={(e) => setEditName(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm focus:outline-none focus:border-[#C69B45]"
+                className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Mobile Number</label>
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Mobile Number</label>
               <input
                 type="tel"
                 value={editPhone}
                 onChange={(e) => setEditPhone(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm focus:outline-none focus:border-[#C69B45]"
+                className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Delivery Address</label>
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Delivery Address</label>
               <textarea
                 rows={2}
                 value={editAddress}
                 onChange={(e) => setEditAddress(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm focus:outline-none focus:border-[#C69B45]"
+                className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase text-[#706862] mb-1">PIN Code *</label>
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">PIN Code *</label>
               <input
                 required
                 type="text"
@@ -1042,14 +1042,14 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                 placeholder="6-digit PIN code"
                 value={editPinCode}
                 onChange={(e) => setEditPinCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                className="w-full px-4 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm focus:outline-none focus:border-[#C69B45]"
+                className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
               />
             </div>
           </div>
           <button
             type="button"
             onClick={handleUpdateProfile}
-            className="px-6 py-2.5 rounded-[8px] bg-[#2B211E] hover:bg-[#2B211E] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="px-6 py-2.5 rounded-[8px] bg-[#111111] hover:bg-[#111111] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
           >
             <Save className="w-3.5 h-3.5" />
             <span>Save Profile</span>
@@ -1059,17 +1059,17 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
 
       {/* Multi-Address Book */}
       {activeSection === 'addresses' && (
-        <div className="panel-luxury rounded-[14px] border border-[#D7D1C9] p-6 space-y-5">
-          <h2 className="font-luxury-serif text-xl font-bold text-[#282321]">
+        <div className="panel-luxury rounded-[14px] border border-[#EFE8D8] p-6 space-y-5">
+          <h2 className="font-luxury-serif text-xl font-bold text-[#080808]">
             Saved Delivery Addresses ({customerAddresses.length})
           </h2>
-          {addrMsg && <p className="text-xs font-semibold text-[#2B211E]">{addrMsg}</p>}
+          {addrMsg && <p className="text-xs font-semibold text-[#111111]">{addrMsg}</p>}
           {customerAddresses.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {customerAddresses.map((addr) => (
-                <div key={addr.id} className="p-4 rounded-[8px] border border-[#D7D1C9] space-y-2 text-xs">
+                <div key={addr.id} className="p-4 rounded-[8px] border border-[#EFE8D8] space-y-2 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-bold uppercase tracking-wider text-[#2B211E]">
+                    <span className="font-bold uppercase tracking-wider text-[#111111]">
                       {addr.label || 'Home'} {addr.isDefault ? '· Default' : ''}
                     </span>
                     <div className="flex items-center gap-2">
@@ -1089,7 +1089,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                               );
                             }
                           }}
-                          className="text-[11px] font-semibold text-[#2B211E] hover:underline cursor-pointer"
+                          className="text-[11px] font-semibold text-[#111111] hover:underline cursor-pointer"
                         >
                           Set Default
                         </button>
@@ -1111,7 +1111,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                       </button>
                     </div>
                   </div>
-                  <p className="text-[#282321]">
+                  <p className="text-[#080808]">
                     {[addr.addressLine1, addr.city, addr.state]
                       .filter(Boolean)
                       .join(', ')}{' '}
@@ -1153,15 +1153,15 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                 setAddrMsg(data.error || 'Could not save address.');
               }
             }}
-            className="pt-4 border-t border-[#D7D1C9] space-y-3"
+            className="pt-4 border-t border-[#EFE8D8] space-y-3"
           >
-            <p className="text-xs font-bold uppercase text-[#706862]">Add New Address</p>
+            <p className="text-xs font-bold uppercase text-[#4A3E2D]">Add New Address</p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input
                 placeholder="Label (Home / Office)"
                 value={addrForm.label}
                 onChange={(e) => setAddrForm((f) => ({ ...f, label: e.target.value }))}
-                className="px-3.5 py-2 rounded-[6px] border border-[#D7D1C9] text-sm"
+                className="px-3.5 py-2 rounded-[6px] border border-[#EFE8D8] text-sm"
               />
               <input
                 required
@@ -1193,63 +1193,63 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                     setAddrPinStatus(null);
                   }
                 }}
-                className="px-3.5 py-2 rounded-[6px] border border-[#D7D1C9] text-sm"
+                className="px-3.5 py-2 rounded-[6px] border border-[#EFE8D8] text-sm"
               />
               <input
                 required
                 placeholder="House / Door No *"
                 value={addrForm.doorNo}
                 onChange={(e) => setAddrForm((f) => ({ ...f, doorNo: e.target.value }))}
-                className="px-3.5 py-2 rounded-[6px] border border-[#D7D1C9] text-sm"
+                className="px-3.5 py-2 rounded-[6px] border border-[#EFE8D8] text-sm"
               />
               <input
                 required
                 placeholder="Street *"
                 value={addrForm.street}
                 onChange={(e) => setAddrForm((f) => ({ ...f, street: e.target.value }))}
-                className="px-3.5 py-2 rounded-[6px] border border-[#D7D1C9] text-sm"
+                className="px-3.5 py-2 rounded-[6px] border border-[#EFE8D8] text-sm"
               />
               <input
                 placeholder="Area / Locality"
                 value={addrForm.areaLocation}
                 onChange={(e) => setAddrForm((f) => ({ ...f, areaLocation: e.target.value }))}
-                className="px-3.5 py-2 rounded-[6px] border border-[#D7D1C9] text-sm"
+                className="px-3.5 py-2 rounded-[6px] border border-[#EFE8D8] text-sm"
               />
               <input
                 required
                 placeholder="City *"
                 value={addrForm.city}
                 onChange={(e) => setAddrForm((f) => ({ ...f, city: e.target.value }))}
-                className="px-3.5 py-2 rounded-[6px] border border-[#D7D1C9] text-sm"
+                className="px-3.5 py-2 rounded-[6px] border border-[#EFE8D8] text-sm"
               />
               <input
                 placeholder="District"
                 value={addrForm.district}
                 onChange={(e) => setAddrForm((f) => ({ ...f, district: e.target.value }))}
-                className="px-3.5 py-2 rounded-[6px] border border-[#D7D1C9] text-sm"
+                className="px-3.5 py-2 rounded-[6px] border border-[#EFE8D8] text-sm"
               />
               <input
                 required
                 placeholder="State *"
                 value={addrForm.state}
                 onChange={(e) => setAddrForm((f) => ({ ...f, state: e.target.value }))}
-                className="px-3.5 py-2 rounded-[6px] border border-[#D7D1C9] text-sm"
+                className="px-3.5 py-2 rounded-[6px] border border-[#EFE8D8] text-sm"
               />
               <input
                 placeholder="Landmark (optional)"
                 value={addrForm.landmark}
                 onChange={(e) => setAddrForm((f) => ({ ...f, landmark: e.target.value }))}
-                className="px-3.5 py-2 rounded-[6px] border border-[#D7D1C9] text-sm"
+                className="px-3.5 py-2 rounded-[6px] border border-[#EFE8D8] text-sm"
               />
             </div>
             {addrPinStatus && (
-              <p className={`text-xs font-semibold ${addrPinStatus.serviceable ? 'text-[#2B211E]' : 'text-amber-700'}`}>
+              <p className={`text-xs font-semibold ${addrPinStatus.serviceable ? 'text-[#111111]' : 'text-amber-700'}`}>
                 {addrPinStatus.message}
               </p>
             )}
             <button
               type="submit"
-              className="px-5 py-2 rounded-[6px] bg-[#2B211E] text-white text-xs font-semibold cursor-pointer"
+              className="px-5 py-2 rounded-[6px] bg-[#111111] text-white text-xs font-semibold cursor-pointer"
             >
               Add Delivery Address
             </button>
@@ -1260,37 +1260,37 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
       {/* Account Security — Connected Methods, Set/Change Password & Active Sessions */}
       {(activeSection === 'profile' || activeSection === 'security') && (
         <>
-          <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 space-y-4">
-            <h2 className="font-luxury-serif text-xl font-bold text-[#282321] flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#2B211E]" />
+          <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-6 space-y-4">
+            <h2 className="font-luxury-serif text-xl font-bold text-[#080808] flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-[#111111]" />
               <span>Connected Sign-In Methods</span>
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-              <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9]">
-                <p className="font-bold text-[#282321]">Mobile SMS OTP</p>
-                <p className="text-[#706862] mt-0.5">
+              <div className="p-3 rounded-[8px] bg-[#FFFDF7] border border-[#EFE8D8]">
+                <p className="font-bold text-[#080808]">Mobile SMS OTP</p>
+                <p className="text-[#4A3E2D] mt-0.5">
                   {accountMethods?.hasVerifiedMobile ? `Verified (+91 ${accountMethods.primaryPhone})` : 'Not linked yet'}
                 </p>
               </div>
-              <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9]">
-                <p className="font-bold text-[#282321]">Password Sign-In</p>
-                <p className="text-[#706862] mt-0.5">
+              <div className="p-3 rounded-[8px] bg-[#FFFDF7] border border-[#EFE8D8]">
+                <p className="font-bold text-[#080808]">Password Sign-In</p>
+                <p className="text-[#4A3E2D] mt-0.5">
                   {accountMethods?.hasPassword ? 'Password configured' : 'No password set (Google / OTP only)'}
                 </p>
               </div>
-              <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9]">
-                <p className="font-bold text-[#282321] flex items-center gap-1">
+              <div className="p-3 rounded-[8px] bg-[#FFFDF7] border border-[#EFE8D8]">
+                <p className="font-bold text-[#080808] flex items-center gap-1">
                   <Link2 className="w-3.5 h-3.5" /> Google Sign-In
                 </p>
-                <p className="text-[#706862] mt-0.5">
+                <p className="text-[#4A3E2D] mt-0.5">
                   {accountMethods?.googleLinked ? `Linked (${accountMethods.googleEmail || 'Google'})` : 'Not linked'}
                 </p>
               </div>
             </div>
             {!accountMethods?.googleLinked && (
               <div className="pt-2 space-y-2">
-                <p className="text-xs text-[#706862]">Link your Google account to sign in seamlessly while keeping your existing Customer ID.</p>
-                {linkMsg && <p className="text-xs font-semibold text-[#2B211E]">{linkMsg}</p>}
+                <p className="text-xs text-[#4A3E2D]">Link your Google account to sign in seamlessly while keeping your existing Customer ID.</p>
+                {linkMsg && <p className="text-xs font-semibold text-[#111111]">{linkMsg}</p>}
                 <GoogleSignInButton
                   label="Link Google Account"
                   onCredential={async (idToken) => {
@@ -1315,10 +1315,10 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
           </div>
 
           {accountMethods && !accountMethods.hasPassword ? (
-            <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 space-y-4">
-              <h2 className="font-luxury-serif text-xl font-bold text-[#282321]">Account Security · Set Password</h2>
-              <p className="text-xs text-[#706862]">Set an account password so you can also sign in with your email and password.</p>
-              {initialPwMsg && <p className="text-xs font-semibold text-[#2B211E]">{initialPwMsg}</p>}
+            <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-6 space-y-4">
+              <h2 className="font-luxury-serif text-xl font-bold text-[#080808]">Account Security · Set Password</h2>
+              <p className="text-xs text-[#4A3E2D]">Set an account password so you can also sign in with your email and password.</p>
+              {initialPwMsg && <p className="text-xs font-semibold text-[#111111]">{initialPwMsg}</p>}
               <form
                 onSubmit={async (e) => {
                   e.preventDefault();
@@ -1346,7 +1346,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                   placeholder="New Strong Password"
                   value={initialPwForm.newPassword}
                   onChange={(e) => setInitialPwForm((p) => ({ ...p, newPassword: e.target.value }))}
-                  className="px-3.5 py-2 rounded-[6px] border border-[#D7D1C9] text-sm"
+                  className="px-3.5 py-2 rounded-[6px] border border-[#EFE8D8] text-sm"
                 />
                 <input
                   required
@@ -1354,12 +1354,12 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                   placeholder="Confirm New Password"
                   value={initialPwForm.confirmPassword}
                   onChange={(e) => setInitialPwForm((p) => ({ ...p, confirmPassword: e.target.value }))}
-                  className="px-3.5 py-2 rounded-[6px] border border-[#D7D1C9] text-sm"
+                  className="px-3.5 py-2 rounded-[6px] border border-[#EFE8D8] text-sm"
                 />
                 <div className="sm:col-span-2">
                   <button
                     type="submit"
-                    className="px-5 py-2 rounded-[6px] bg-[#282321] hover:bg-[#2B211E] text-white text-xs font-semibold cursor-pointer"
+                    className="px-5 py-2 rounded-[6px] bg-[#080808] hover:bg-[#111111] text-white text-xs font-semibold cursor-pointer"
                   >
                     Set Account Password
                   </button>
@@ -1367,9 +1367,9 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
               </form>
             </div>
           ) : (
-            <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 space-y-4">
-              <h2 className="font-luxury-serif text-xl font-bold text-[#282321]">Account Security · Change Password</h2>
-          {pwMsg && <p className="text-xs font-semibold text-[#2B211E]">{pwMsg}</p>}
+            <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-6 space-y-4">
+              <h2 className="font-luxury-serif text-xl font-bold text-[#080808]">Account Security · Change Password</h2>
+          {pwMsg && <p className="text-xs font-semibold text-[#111111]">{pwMsg}</p>}
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -1396,7 +1396,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
               placeholder="Current Password"
               value={pwForm.currentPassword}
               onChange={(e) => setPwForm((p) => ({ ...p, currentPassword: e.target.value }))}
-              className="px-3.5 py-2 rounded-[6px] border border-[#D7D1C9] text-sm"
+              className="px-3.5 py-2 rounded-[6px] border border-[#EFE8D8] text-sm"
             />
             <input
               required
@@ -1404,7 +1404,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
               placeholder="New Strong Password"
               value={pwForm.newPassword}
               onChange={(e) => setPwForm((p) => ({ ...p, newPassword: e.target.value }))}
-              className="px-3.5 py-2 rounded-[6px] border border-[#D7D1C9] text-sm"
+              className="px-3.5 py-2 rounded-[6px] border border-[#EFE8D8] text-sm"
             />
             <input
               required
@@ -1412,12 +1412,12 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
               placeholder="Confirm New Password"
               value={pwForm.confirmPassword}
               onChange={(e) => setPwForm((p) => ({ ...p, confirmPassword: e.target.value }))}
-              className="px-3.5 py-2 rounded-[6px] border border-[#D7D1C9] text-sm"
+              className="px-3.5 py-2 rounded-[6px] border border-[#EFE8D8] text-sm"
             />
             <div className="sm:col-span-3">
               <button
                 type="submit"
-                className="px-5 py-2 rounded-[6px] bg-[#282321] hover:bg-[#2B211E] text-white text-xs font-semibold cursor-pointer"
+                className="px-5 py-2 rounded-[6px] bg-[#080808] hover:bg-[#111111] text-white text-xs font-semibold cursor-pointer"
               >
                 Update Password
               </button>
@@ -1425,11 +1425,11 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
           </form>
         </div>
           )}
-        <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 space-y-4">
-          <h2 className="font-luxury-serif text-xl font-bold text-[#282321]">
+        <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-6 space-y-4">
+          <h2 className="font-luxury-serif text-xl font-bold text-[#080808]">
             Change Mobile Number
           </h2>
-          <p className="text-xs text-[#706862]">
+          <p className="text-xs text-[#4A3E2D]">
             Current verified mobile: <strong>+91 {loggedInCustomer.primaryPhone}</strong>. Enter a new 10-digit mobile number and verify via SMS OTP.
           </p>
           <SmsOtpPanel
@@ -1448,34 +1448,34 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
       )}
 
       {activeSection === 'measurements' && (
-        <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 space-y-4">
+        <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-luxury-serif text-xl font-bold text-[#282321]">Saved Measurement Profile</h2>
+            <h2 className="font-luxury-serif text-xl font-bold text-[#080808]">Saved Measurement Profile</h2>
             {onOpenTailoring && (
               <button
                 type="button"
                 onClick={onOpenTailoring}
-                className="px-4 py-2 rounded-[6px] bg-[#2B211E] text-white text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-[6px] bg-[#111111] text-white text-xs font-semibold cursor-pointer"
               >
                 Update in Measurement Studio
               </button>
             )}
           </div>
           {savedProfiles.length > 0 && (
-            <div className="space-y-2.5 pt-2 border-t border-[#D7D1C9]">
-              <p className="text-xs font-bold uppercase tracking-wider text-[#2B211E]">
+            <div className="space-y-2.5 pt-2 border-t border-[#EFE8D8]">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#111111]">
                 Versioned Measurement Profiles ({savedProfiles.length})
               </p>
               {savedProfiles.map((prof) => (
-                <div key={prof.profileId} className="p-3 bg-[#F0EFEB] border border-[#D7D1C9] rounded-[8px] text-xs flex flex-wrap items-center justify-between gap-2">
+                <div key={prof.profileId} className="p-3 bg-[#FFFDF7] border border-[#EFE8D8] rounded-[8px] text-xs flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="font-bold text-[#282321]">{prof.profileName} ({prof.garmentType})</p>
-                    <p className="text-[#706862]">
+                    <p className="font-bold text-[#080808]">{prof.profileName} ({prof.garmentType})</p>
+                    <p className="text-[#4A3E2D]">
                       Version {prof.version || 1} · Unit: {prof.unit} · Updated: {String(prof.updatedAt || '').slice(0, 10)}
                     </p>
                   </div>
                   {Array.isArray(prof.versions) && prof.versions.length > 0 && (
-                    <span className="text-[11px] text-[#2B211E] font-semibold">
+                    <span className="text-[11px] text-[#111111] font-semibold">
                       {prof.versions.length} prior version(s) preserved
                     </span>
                   )}
@@ -1491,16 +1491,16 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                   {Object.entries(m)
                     .filter(([, v]) => v !== '' && v !== null && v !== undefined)
                     .map(([k, v]) => (
-                      <div key={k} className="p-3 bg-[#F0EFEB] border border-[#D7D1C9] rounded-[8px]">
-                        <p className="text-[10px] uppercase tracking-wider text-[#706862] font-semibold">{k}</p>
-                        <p className="text-sm font-bold text-[#282321] mt-0.5">{String(v)}</p>
+                      <div key={k} className="p-3 bg-[#FFFDF7] border border-[#EFE8D8] rounded-[8px]">
+                        <p className="text-[10px] uppercase tracking-wider text-[#4A3E2D] font-semibold">{k}</p>
+                        <p className="text-sm font-bold text-[#080808] mt-0.5">{String(v)}</p>
                       </div>
                     ))}
                 </div>
               );
             }
             return (
-              <p className="text-sm text-[#706862]">
+              <p className="text-sm text-[#4A3E2D]">
                 No saved measurements on file yet. Submit measurements during Custom Tailoring to save them here.
               </p>
             );
@@ -1509,16 +1509,16 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
       )}
 
       {activeSection === 'designs' && (
-        <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 space-y-4">
-          <h2 className="font-luxury-serif text-xl font-bold text-[#282321]">Saved Garment Designs</h2>
-          <p className="text-sm text-[#706862]">
+        <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-6 space-y-4">
+          <h2 className="font-luxury-serif text-xl font-bold text-[#080808]">Saved Garment Designs</h2>
+          <p className="text-sm text-[#4A3E2D]">
             Create, duplicate, and manage your custom blouse, kurthi, and anarkali designs in Design Studio.
           </p>
           {onOpenDesignStudio && (
             <button
               type="button"
               onClick={onOpenDesignStudio}
-              className="px-5 py-2.5 rounded-[6px] bg-[#2B211E] text-white text-xs font-semibold cursor-pointer"
+              className="px-5 py-2.5 rounded-[6px] bg-[#111111] text-white text-xs font-semibold cursor-pointer"
             >
               Open My Designs in Design Studio
             </button>
@@ -1527,16 +1527,16 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
       )}
 
       {activeSection === 'wishlist' && (
-        <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 space-y-4">
-          <h2 className="font-luxury-serif text-xl font-bold text-[#282321]">Saved Wishlist ({wishlistCount})</h2>
-          <p className="text-sm text-[#706862]">
+        <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-6 space-y-4">
+          <h2 className="font-luxury-serif text-xl font-bold text-[#080808]">Saved Wishlist ({wishlistCount})</h2>
+          <p className="text-sm text-[#4A3E2D]">
             View and manage your saved ready-to-wear and custom-fit styles.
           </p>
           {onOpenWishlist && (
             <button
               type="button"
               onClick={onOpenWishlist}
-              className="px-5 py-2.5 rounded-[6px] bg-[#2B211E] text-white text-xs font-semibold cursor-pointer"
+              className="px-5 py-2.5 rounded-[6px] bg-[#111111] text-white text-xs font-semibold cursor-pointer"
             >
               Open Wishlist Page
             </button>
@@ -1545,23 +1545,23 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
       )}
 
       {activeSection === 'payments' && (
-        <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 space-y-4">
-          <h2 className="font-luxury-serif text-xl font-bold text-[#282321]">Payment &amp; Balance History</h2>
+        <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-6 space-y-4">
+          <h2 className="font-luxury-serif text-xl font-bold text-[#080808]">Payment &amp; Balance History</h2>
           {myOrders.length === 0 ? (
-            <p className="text-sm text-[#706862]">No payment records found yet.</p>
+            <p className="text-sm text-[#4A3E2D]">No payment records found yet.</p>
           ) : (
             <div className="space-y-2.5">
               {myOrders.map((ord) => (
-                <div key={ord.id} className="p-4 rounded-[8px] border border-[#D7D1C9] flex flex-wrap items-center justify-between gap-3">
+                <div key={ord.id} className="p-4 rounded-[8px] border border-[#EFE8D8] flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-bold text-[#282321]">Order #{ord.customer.billNumber || ord.id}</p>
-                    <p className="text-xs text-[#706862]">Date: {ord.customer.date}</p>
+                    <p className="text-sm font-bold text-[#080808]">Order #{ord.customer.billNumber || ord.id}</p>
+                    <p className="text-xs text-[#4A3E2D]">Date: {ord.customer.date}</p>
                   </div>
                   <div className="text-right text-xs">
-                    <p className="font-bold text-[#282321]">
+                    <p className="font-bold text-[#080808]">
                       Total: ₹{Number((ord as any).pricing?.totalAmount ?? (ord as any).payment?.totalAmount ?? 0).toLocaleString('en-IN')}
                     </p>
-                    <p className="text-[#706862]">
+                    <p className="text-[#4A3E2D]">
                       Advance Paid: ₹{Number((ord as any).pricing?.advancePaid ?? (ord as any).payment?.advancePaid ?? 0).toLocaleString('en-IN')}
                     </p>
                   </div>
@@ -1574,32 +1574,32 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
 
       {/* My Orders / Tailoring Requests */}
       {(activeSection === 'orders' || activeSection === 'tailoring-requests' || activeSection === 'profile') && (
-        <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 space-y-4">
-          <h2 className="font-luxury-serif text-xl font-bold text-[#282321] flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-[#2B211E]" />
+        <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-6 space-y-4">
+          <h2 className="font-luxury-serif text-xl font-bold text-[#080808] flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-[#111111]" />
             <span>
               {activeSection === 'tailoring-requests' ? 'Tailoring Requests' : 'My Orders'} ({myOrders.length})
             </span>
           </h2>
           {activeSection === 'tailoring-requests' && tailoringRequests.length > 0 && (
-            <div className="space-y-3 pb-4 border-b border-[#D7D1C9]">
+            <div className="space-y-3 pb-4 border-b border-[#EFE8D8]">
               {quoteActionMsg && (
-                <p className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#2B211E]/40 text-xs font-semibold text-[#2B211E]">
+                <p className="p-3 rounded-[8px] bg-[#FFFDF7] border border-[#111111]/40 text-xs font-semibold text-[#111111]">
                   {quoteActionMsg}
                 </p>
               )}
               {tailoringRequests.map((tr) => (
-                <div key={tr.requestId} className="p-4 rounded-[8px] border border-[#D7D1C9] space-y-2">
+                <div key={tr.requestId} className="p-4 rounded-[8px] border border-[#EFE8D8] space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="font-bold text-sm text-[#282321]">{tr.requestId} — {tr.garmentType}</p>
-                      <p className="text-xs text-[#706862]">
+                      <p className="font-bold text-sm text-[#080808]">{tr.requestId} — {tr.garmentType}</p>
+                      <p className="text-xs text-[#4A3E2D]">
                         Status: <strong>{tr.status}</strong> · Payment: {tr.paymentStatus || 'PAYMENT_ON_HOLD'}
                       </p>
                     </div>
                     {tr.activeQuotation && (
                       <div className="text-right text-xs">
-                        <p className="font-bold text-[#2B211E]">
+                        <p className="font-bold text-[#111111]">
                           Quotation v{tr.activeQuotation.version}: ₹{Number(tr.activeQuotation.totalQuotation || 0).toLocaleString('en-IN')}
                         </p>
                         {tr.status === 'QUOTED' && (
@@ -1607,14 +1607,14 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                             <button
                               type="button"
                               onClick={() => handleQuotationAction(tr.requestId, 'APPROVE')}
-                              className="px-3 py-1 rounded-[6px] bg-[#2B211E] text-white text-[11px] font-semibold cursor-pointer"
+                              className="px-3 py-1 rounded-[6px] bg-[#111111] text-white text-[11px] font-semibold cursor-pointer"
                             >
                               Approve Quotation
                             </button>
                             <button
                               type="button"
                               onClick={() => handleQuotationAction(tr.requestId, 'REQUEST_REVISION')}
-                              className="px-3 py-1 rounded-[6px] border border-[#D7D1C9] text-[11px] font-semibold cursor-pointer"
+                              className="px-3 py-1 rounded-[6px] border border-[#EFE8D8] text-[11px] font-semibold cursor-pointer"
                             >
                               Request Revision
                             </button>
@@ -1628,12 +1628,12 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
             </div>
           )}
           {initialOrderId && (
-            <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#2B211E]/30 text-xs text-[#282321] flex items-center justify-between">
+            <div className="p-3 rounded-[8px] bg-[#FFFDF7] border border-[#111111]/30 text-xs text-[#080808] flex items-center justify-between">
               <span>Selected Order Reference: <strong>{initialOrderId}</strong></span>
               <button
                 type="button"
                 onClick={() => onTrackOrder(initialOrderId)}
-                className="text-xs font-semibold text-[#2B211E] underline cursor-pointer"
+                className="text-xs font-semibold text-[#111111] underline cursor-pointer"
               >
                 Open Live Tracking →
               </button>
@@ -1651,7 +1651,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
             </div>
           )}
           {commerceOrders.length > 0 && (
-            <div className="space-y-3 pb-3 border-b border-[#D7D1C9]">
+            <div className="space-y-3 pb-3 border-b border-[#EFE8D8]">
               {commerceOrders.map((ord) => {
                 const canRetry =
                   String(ord.status || '').toUpperCase() !== 'CANCELLED' &&
@@ -1660,13 +1660,13 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                 return (
                   <div
                     key={ord.orderId}
-                    className="p-4 rounded-[8px] border border-[#D7D1C9] flex flex-wrap items-center justify-between gap-4"
+                    className="p-4 rounded-[8px] border border-[#EFE8D8] flex flex-wrap items-center justify-between gap-4"
                   >
                     <div>
-                      <p className="font-bold text-sm text-[#282321]">
+                      <p className="font-bold text-sm text-[#080808]">
                         Online Order #{ordNo}
                       </p>
-                      <p className="text-xs text-[#706862]">
+                      <p className="text-xs text-[#4A3E2D]">
                         Status: <strong>{ord.status}</strong> · Payment: <strong>{ord.paymentStatus}</strong> · Total: ₹{Number(ord.totalAmount || 0).toLocaleString('en-IN')}
                       </p>
                     </div>
@@ -1676,7 +1676,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                           type="button"
                           disabled={retryingOrderNo === ordNo}
                           onClick={() => void handleRetryPayment(ord)}
-                          className="px-4 py-2 rounded-[6px] bg-[#2B211E] hover:bg-[#333333] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                          className="px-4 py-2 rounded-[6px] bg-[#111111] hover:bg-[#333333] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
                         >
                           {retryingOrderNo === ordNo ? 'Preparing...' : 'Retry Payment'}
                         </button>
@@ -1684,7 +1684,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                       <button
                         type="button"
                         onClick={() => onTrackOrder(ord.orderId)}
-                        className="px-4 py-2 rounded-[6px] bg-[#F0EFEB] border border-[#D7D1C9] text-xs font-semibold cursor-pointer"
+                        className="px-4 py-2 rounded-[6px] bg-[#FFFDF7] border border-[#EFE8D8] text-xs font-semibold cursor-pointer"
                       >
                         Track
                       </button>
@@ -1695,26 +1695,26 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
             </div>
           )}
           {myOrders.length === 0 && commerceOrders.length === 0 ? (
-            <p className="text-sm text-[#706862]">No orders found for your account yet.</p>
+            <p className="text-sm text-[#4A3E2D]">No orders found for your account yet.</p>
           ) : (
             <div className="space-y-3">
               {myOrders.map((ord) => (
                 <div
                   key={ord.id}
-                  className="p-4 rounded-[8px] border border-[#D7D1C9] flex items-center justify-between gap-4"
+                  className="p-4 rounded-[8px] border border-[#EFE8D8] flex items-center justify-between gap-4"
                 >
                   <div>
-                    <p className="font-bold text-sm text-[#282321]">
+                    <p className="font-bold text-sm text-[#080808]">
                       Order #{ord.customer.billNumber || ord.id}
                     </p>
-                    <p className="text-xs text-[#706862]">
+                    <p className="text-xs text-[#4A3E2D]">
                       Date: {ord.customer.date} · Status: {ord.status.replace(/_/g, ' ')}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => onTrackOrder(ord.id)}
-                    className="px-4 py-2 rounded-[6px] bg-[#F0EFEB] border border-[#D7D1C9] text-xs font-semibold cursor-pointer"
+                    className="px-4 py-2 rounded-[6px] bg-[#FFFDF7] border border-[#EFE8D8] text-xs font-semibold cursor-pointer"
                   >
                     Track
                   </button>

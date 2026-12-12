@@ -80,33 +80,33 @@ export const OnlineOrdersManagementView: React.FC = () => {
 
   return (
     <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6">
-      <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-white border border-[#EFE8D8] rounded-[10px] p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-[8px] bg-[#2B211E] text-white flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-[8px] bg-[#111111] text-white flex items-center justify-center shrink-0">
             <Globe className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-[#2B211E] leading-tight">Online Orders</h1>
-            <p className="text-sm text-[#706862]">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#111111] leading-tight">Online Orders</h1>
+            <p className="text-sm text-[#4A3E2D]">
               Customer-facing e-commerce orders, delivery addresses, payment verification, and dispatch.
             </p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-[#706862] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#4A3E2D] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search order #, customer..."
-              className="h-10 !pl-9 pr-3 w-64 rounded-[8px] border border-[#D7D1C9] bg-[#F0EFEB] text-sm"
+              className="h-10 !pl-9 pr-3 w-64 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-sm"
             />
           </div>
           <button
             type="button"
             onClick={fetchOnlineOrders}
-            className="h-10 inline-flex items-center gap-2 px-4 bg-white border border-[#D7D1C9] text-sm font-semibold text-[#2B211E] hover:bg-[#F0EFEB] rounded-[8px] cursor-pointer"
+            className="h-10 inline-flex items-center gap-2 px-4 bg-white border border-[#EFE8D8] text-sm font-semibold text-[#111111] hover:bg-[#FFFDF7] rounded-[8px] cursor-pointer"
           >
             <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -123,8 +123,8 @@ export const OnlineOrdersManagementView: React.FC = () => {
             onClick={() => setActiveTab(tab)}
             className={`h-9 px-3.5 text-xs font-semibold rounded-[8px] border cursor-pointer transition-colors ${
               activeTab === tab
-                ? 'bg-[#B84F35] text-white border-[#B84F35]'
-                : 'bg-white text-[#706862] border-[#D7D1C9] hover:border-[#2B211E] hover:text-[#2B211E]'
+                ? 'bg-[#D6B66B] text-[#080808] border-[#B89545]'
+                : 'bg-white text-[#4A3E2D] border-[#EFE8D8] hover:border-[#111111] hover:text-[#111111]'
             }`}
           >
             {tab.replace(/_/g, ' ')}
@@ -140,7 +140,7 @@ export const OnlineOrdersManagementView: React.FC = () => {
             header: 'Order No',
             sortable: true,
             sortValue: (o) => o.id,
-            render: (ord) => <span className="font-bold text-[#3B2B25] whitespace-nowrap">#{ord.id}</span>,
+            render: (ord) => <span className="font-bold text-[#1A1710] whitespace-nowrap">#{ord.id}</span>,
           },
           {
             key: 'date',
@@ -148,7 +148,7 @@ export const OnlineOrdersManagementView: React.FC = () => {
             sortable: true,
             sortValue: (o) => o.createdAt || '',
             render: (ord) => (
-              <span className="whitespace-nowrap text-[#706862]">
+              <span className="whitespace-nowrap text-[#4A3E2D]">
                 {ord.createdAt ? formatDateDDMMYYYY(ord.createdAt) : '—'}
               </span>
             ),
@@ -160,10 +160,10 @@ export const OnlineOrdersManagementView: React.FC = () => {
             sortValue: (o) => o.customer?.customerName || o.customerName || '',
             render: (ord) => (
               <div className="max-w-[180px]">
-                <div className="font-bold text-[#2B211E] truncate">
+                <div className="font-bold text-[#111111] truncate">
                   {ord.customer?.customerName || ord.customerName || 'Online Customer'}
                 </div>
-                <div className="text-[11px] text-[#706862] truncate">
+                <div className="text-[11px] text-[#4A3E2D] truncate">
                   {ord.customer?.address?.city
                     ? `${ord.customer.address.city}${ord.customer.address.pinCode ? ` · ${ord.customer.address.pinCode}` : ''}`
                     : ord.customer?.customerId || ord.customerId || '—'}
@@ -188,7 +188,7 @@ export const OnlineOrdersManagementView: React.FC = () => {
             sortable: true,
             sortValue: (o) => Number(o.billing?.grandTotal || 0),
             render: (ord) => (
-              <span className="font-bold text-[#2B211E]">
+              <span className="font-bold text-[#111111]">
                 ₹{Number(ord.billing?.grandTotal || 0).toLocaleString('en-IN')}
               </span>
             ),
@@ -217,7 +217,7 @@ export const OnlineOrdersManagementView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => updateFulfillment(ord.id, 'DELIVERED')}
-                    className="h-7 px-2.5 text-[11px] font-semibold bg-[#2B211E] hover:bg-[#3B2B25] text-white rounded-[5px] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    className="h-7 px-2.5 text-[11px] font-semibold bg-[#111111] hover:bg-[#1A1710] text-white rounded-[5px] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                   >
                     <CheckCircle2 className="w-3 h-3" /> Mark Delivered
                   </button>
@@ -228,7 +228,7 @@ export const OnlineOrdersManagementView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => updateFulfillment(ord.id, 'DISPATCHED')}
-                    className="h-7 px-2.5 text-[11px] font-semibold bg-[#3B2B25] hover:bg-[#2B211E] text-white rounded-[5px] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    className="h-7 px-2.5 text-[11px] font-semibold bg-[#1A1710] hover:bg-[#111111] text-white rounded-[5px] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                   >
                     <Truck className="w-3 h-3" /> Dispatch
                   </button>
@@ -238,9 +238,9 @@ export const OnlineOrdersManagementView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => updateFulfillment(ord.id, 'READY_FOR_DISPATCH')}
-                  className="h-7 px-2.5 text-[11px] font-semibold bg-[#F0EFEB] border border-[#D7D1C9] hover:border-[#3B2B25] text-[#2B211E] rounded-[5px] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  className="h-7 px-2.5 text-[11px] font-semibold bg-[#FFFDF7] border border-[#EFE8D8] hover:border-[#1A1710] text-[#111111] rounded-[5px] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                 >
-                  <CreditCard className="w-3 h-3 text-[#3B2B25]" /> Ready to Dispatch
+                  <CreditCard className="w-3 h-3 text-[#1A1710]" /> Ready to Dispatch
                 </button>
               );
             },

@@ -2,6 +2,7 @@ import express, { Request, Response } from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import dotenv from 'dotenv';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { getPrisma } from './prisma';
@@ -68,6 +69,7 @@ import {
   listCustomers,
   findCustomerById,
   upsertCustomerRecord,
+  syncCustomerMeasurementsRecord,
   deleteOrArchiveCustomer,
   generateNextCustomerId,
 } from './repositories/customerRepository';
@@ -890,6 +892,7 @@ app.put('/api/orders/:id', requireAuth, requireStaff, requirePermission('update'
 
     res.json(updated);
   } catch (error: any) {
+    console.error('[PUT /api/orders/:id] ERROR:', error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -1161,6 +1164,40 @@ app.put('/api/customers/:customerId', requireAuth, requireStaff, requirePermissi
 
     res.json(updated);
   } catch (error: any) {
+    console.error('[PUT /api/customers/:customerId] ERROR:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Dedicated Customer Measurement DB Sync (used by Order Intake Page 2, Customer Details, and Cutting Panel)
+app.patch('/api/customers/:customerId/measurements', requireAuth, requireStaff, requirePermission('update'), async (req: Request, res: Response) => {
+  if (!isDatabaseReady()) {
+    return res.status(503).json({ error: 'Database disconnected' });
+  }
+  try {
+    const targetId = String(req.params.customerId || '').trim();
+    const measurements =
+      req.body?.measurements && typeof req.body.measurements === 'object'
+        ? req.body.measurements
+        : req.body?.longDressMeasurements && typeof req.body.longDressMeasurements === 'object'
+          ? req.body.longDressMeasurements
+          : {};
+    const unit = req.body?.unit === 'cm' ? 'cm' : 'in';
+    const orderId = req.body?.orderId ? String(req.body.orderId).trim() : undefined;
+    const actor = req.user?.username || 'STAFF';
+
+    const updated = await syncCustomerMeasurementsRecord(targetId, {
+      measurements,
+      unit,
+      actor,
+      orderId,
+    });
+    if (!updated) {
+      return res.status(404).json({ error: `Customer ${targetId} not found.` });
+    }
+    res.json(updated);
+  } catch (error: any) {
+    console.error('[PATCH /api/customers/:customerId/measurements] ERROR:', error);
     res.status(500).json({ error: error.message });
   }
 });

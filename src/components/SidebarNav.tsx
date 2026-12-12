@@ -157,25 +157,21 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       badge: savedOrders.length > 0 ? String(savedOrders.length) : undefined
     },
     {
-      id: 'ONLINE_ORDERS',
-      label: 'Online Orders',
-      shortLabel: 'Online',
-      icon: ShoppingBag
-    },
-    {
-      id: 'INCOMING_COMMERCE',
-      label: 'Incoming E-commerce Work',
-      shortLabel: 'Commerce Work',
-      icon: ShoppingBag
-    },
-    {
       id: 'CUTTING_DEPT',
       label: 'Cutting Admin Panel',
       shortLabel: 'Cutting',
       icon: Scissors,
       section: 'PRODUCTION',
       badge: cuttingCount > 0 ? String(cuttingCount) : undefined,
-      badgeColor: 'bg-[#F0EFEB] text-[#2B211E]'
+      badgeColor: 'bg-[#FFFDF7] text-[#111111]'
+    },
+    {
+      id: 'STITCHING_DEPT',
+      label: 'Stitching Workspace',
+      shortLabel: 'Stitching',
+      icon: Sparkles,
+      badge: stitchingCount > 0 ? String(stitchingCount) : undefined,
+      badgeColor: 'bg-amber-50 text-amber-800'
     },
     {
       id: 'DISPATCH_DEPT',
@@ -250,7 +246,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       {/* Sidebar Container */}
       <aside
         style={{ ['--erp-sidebar-w' as any]: `${isCollapsed ? 64 : sidebarWidth}px` }}
-        className={`fixed top-0 bottom-0 left-0 z-40 bg-[#2B211E] text-slate-100 border-r border-[#3B2B25] flex flex-col ${
+        className={`fixed top-0 bottom-0 left-0 z-40 bg-[#080808] text-white border-r border-[#D6B66B]/25 flex flex-col ${
           isSidebarResizing ? '' : 'transition-all duration-300'
         } no-print ${
           // Mobile drawer classes
@@ -272,9 +268,9 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         />
 
         {/* Brand Header */}
-        <div className="h-12 px-3 flex items-center justify-between border-b border-[#3B2B25] bg-[#2B211E]">
+        <div className="h-12 px-3 flex items-center justify-between border-b border-[#D6B66B]/25 bg-[#080808]">
           <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="w-7 h-7 rounded-[6px] bg-[#B84F35] text-white flex items-center justify-center font-bold text-[11px] flex-shrink-0 shadow-2xs">
+            <div className="w-7 h-7 rounded-[6px] bg-[#D6B66B] text-[#080808] flex items-center justify-center font-bold text-[11px] flex-shrink-0 shadow-2xs">
               GCG
             </div>
             {(!isCollapsed || isMobileOpen) && (
@@ -282,7 +278,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 <span className="text-[12px] font-bold text-white tracking-tight leading-tight truncate">
                   GIRIRAJ CITY GARMENTS
                 </span>
-                <span className="text-[10px] text-slate-400 font-medium uppercase truncate">
+                <span className="text-[10px] text-[#D6B66B] font-medium uppercase truncate">
                   {staffRole ? `${staffRole} · ERP` : 'Enterprise ERP'}
                 </span>
               </div>
@@ -293,7 +289,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           <button
             type="button"
             onClick={toggleCollapse}
-            className="hidden lg:flex w-7 h-7 rounded-[6px] bg-[#3B2B25] hover:bg-slate-700 text-slate-200 border border-slate-700 items-center justify-center transition-all cursor-pointer"
+            className="hidden lg:flex w-7 h-7 rounded-[6px] bg-[#111111] hover:bg-[#1E190C] text-[#D6B66B] border border-[#D6B66B]/35 items-center justify-center transition-all cursor-pointer"
             title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
           >
             {isCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
@@ -303,33 +299,35 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           <button
             type="button"
             onClick={onCloseMobile}
-            className="lg:hidden w-7 h-7 rounded-[6px] bg-[#3B2B25] text-white flex items-center justify-center cursor-pointer"
+            className="lg:hidden w-7 h-7 rounded-[6px] bg-[#111111] border border-[#D6B66B]/35 text-white flex items-center justify-center cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Quick Action: New Order Booking */}
-        <div className="p-2 border-b border-[#3B2B25]">
-          <button
-            type="button"
-            onClick={() => {
-              createNewOrder();
-              setActiveModule('FRONT_DESK');
-              onCloseMobile();
-            }}
-            className={`w-full h-8 rounded-[6px] bg-[#B84F35] hover:bg-[#9E3F28] text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs ${
-              isCollapsed && !isMobileOpen ? 'px-0' : 'px-2.5'
-            }`}
-            title="Book New Customer Order"
-          >
-            <PlusCircle className="w-3.5 h-3.5 flex-shrink-0" />
-            {(!isCollapsed || isMobileOpen) && <span>New Order</span>}
-          </button>
-        </div>
+        {/* Quick Action: New Order Booking (Role-gated) */}
+        {(!staffRole || isModuleAllowedForRole(staffRole, 'FRONT_DESK', staffTabPermissions)) && (
+          <div className="p-2 border-b border-[#D6B66B]/20 bg-[#080808]">
+            <button
+              type="button"
+              onClick={() => {
+                createNewOrder();
+                setActiveModule('FRONT_DESK');
+                onCloseMobile();
+              }}
+              className={`w-full h-8 rounded-[6px] bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs ${
+                isCollapsed && !isMobileOpen ? 'px-0' : 'px-2.5'
+              }`}
+              title="Book New Customer Order"
+            >
+              <PlusCircle className="w-3.5 h-3.5 flex-shrink-0" />
+              {(!isCollapsed || isMobileOpen) && <span>New Order</span>}
+            </button>
+          </div>
+        )}
 
         {/* Main Navigation List */}
-        <nav className="flex-1 overflow-y-auto px-2 py-2 space-y-0.5 bg-[#2B211E]">
+        <nav className="flex-1 overflow-y-auto px-2 py-1.5 space-y-0.5 bg-[#080808]">
           {NAV_ITEMS.filter((item) => !staffRole || isModuleAllowedForRole(staffRole, item.id, staffTabPermissions)).map((item) => {
             const Icon = item.icon;
             const isActive = activeModule === item.id;
@@ -337,23 +335,23 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
             return (
               <React.Fragment key={item.id}>
                 {item.section && (!isCollapsed || isMobileOpen) && (
-                  <div className="px-2.5 pt-2.5 pb-0.5 text-[9.5px] font-bold uppercase tracking-wider text-slate-300">
+                  <div className="px-2 pt-2 pb-0.5 text-[9.5px] font-bold uppercase tracking-wider text-[#D6B66B]/85">
                     {item.section}
                   </div>
                 )}
                 <button
                   type="button"
                   onClick={() => handleNavClick(item.id)}
-                  className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-[6px] text-[12px] transition-all group relative cursor-pointer ${
+                  className={`w-full h-8 flex items-center gap-2 px-2 rounded-[6px] text-[12px] transition-all group relative cursor-pointer ${
                     isActive
-                      ? 'bg-[#3B2B25] text-white font-semibold border-l-2 border-[#B84F35] shadow-2xs'
-                      : 'text-slate-300 hover:bg-[#3B2B25]/70 hover:text-white font-medium border-l-2 border-transparent'
+                      ? 'bg-[#1A160B] text-[#D6B66B] font-semibold border-l-2 border-[#D6B66B] shadow-2xs'
+                      : 'text-white/90 hover:bg-[#14120A] hover:text-[#D6B66B] font-medium border-l-2 border-transparent'
                   } ${isCollapsed && !isMobileOpen ? 'justify-center px-0' : ''}`}
                   title={isCollapsed ? item.label : undefined}
                 >
                 <Icon 
-                  className={`w-4 h-4 flex-shrink-0 transition-colors ${
-                    isActive ? 'text-[#60A5FA]' : 'text-slate-400 group-hover:text-white'
+                  className={`w-[15px] h-[15px] flex-shrink-0 transition-colors ${
+                    isActive ? 'text-[#D6B66B]' : 'text-white/75 group-hover:text-[#D6B66B]'
                   }`} 
                 />
 
@@ -365,10 +363,10 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
                 {/* Badge indicator */}
                 {item.badge && (!isCollapsed || isMobileOpen) && (
-                  <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-[6px] tabular-nums ${
+                  <span className={`text-[10.5px] font-bold px-1.5 py-0.5 rounded-[5px] tabular-nums ${
                     isActive
-                      ? 'bg-[#B84F35]/25 text-blue-200'
-                      : 'bg-[#3B2B25] text-slate-300'
+                      ? 'bg-[#D6B66B] text-[#080808]'
+                      : 'bg-[#1A160B] text-[#F5EBD0] border border-[#D6B66B]/30'
                   }`}>
                     {item.badge}
                   </span>
@@ -376,7 +374,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
                 {/* Collapsed Tooltip Hover */}
                 {isCollapsed && !isMobileOpen && (
-                  <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-[#2B211E] border border-[#3B2B25] text-white text-xs font-semibold rounded-[8px] shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
+                  <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-[#080808] border border-[#D6B66B] text-white text-xs font-semibold rounded-[7px] shadow-xl whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
                     {item.label}
                     {item.badge && ` (${item.badge})`}
                   </div>
@@ -388,7 +386,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         </nav>
 
         {/* Bottom Section: Database & Public Site */}
-        <div className="p-3 border-t border-[#3B2B25] bg-[#2B211E] space-y-2">
+        <div className="p-2.5 border-t border-[#D6B66B]/25 bg-[#080808] space-y-1.5">
           {/* Staff Sign Out Button */}
           {onLogout && (
             <button
@@ -397,12 +395,12 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 onLogout();
                 onCloseMobile();
               }}
-              className={`w-full h-9 rounded-[8px] bg-[#3B2B25] hover:bg-slate-700 text-slate-100 border border-slate-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              className={`w-full h-8 rounded-[7px] bg-[#111111] hover:bg-[#1A160B] text-white border border-[#D6B66B]/30 hover:border-[#D6B66B] font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 isCollapsed && !isMobileOpen ? 'px-0' : 'px-3'
               }`}
               title="Sign Out of ERP"
             >
-              <LogOut className="w-3.5 h-3.5 flex-shrink-0 text-slate-300" />
+              <LogOut className="w-3.5 h-3.5 flex-shrink-0 text-[#D6B66B]" />
               {(!isCollapsed || isMobileOpen) && <span>Sign Out</span>}
             </button>
           )}
@@ -415,22 +413,22 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 onOpenPublicWebsite();
                 onCloseMobile();
               }}
-              className={`w-full h-9 rounded-[8px] bg-[#3B2B25] border border-slate-700 hover:border-[#B84F35] text-slate-100 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              className={`w-full h-8 rounded-[7px] bg-[#111111] border border-[#D6B66B]/30 hover:border-[#D6B66B] hover:bg-[#1A160B] text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                 isCollapsed && !isMobileOpen ? 'px-0' : 'px-3'
               }`}
               title="View Public Website"
             >
-              <ExternalLink className="w-3.5 h-3.5 flex-shrink-0 text-slate-300" />
+              <ExternalLink className="w-3.5 h-3.5 flex-shrink-0 text-[#D6B66B]" />
               {(!isCollapsed || isMobileOpen) && <span>View Public Website</span>}
             </button>
           )}
 
           {/* Database Health Pill */}
           <div 
-            className={`flex items-center gap-2 px-2.5 py-1.5 rounded-[8px] border text-xs font-semibold ${
+            className={`flex items-center gap-2 px-2.5 py-1.5 rounded-[7px] border text-xs font-semibold ${
               isConnected
-                ? 'bg-emerald-950/60 border-emerald-700/60 text-emerald-300'
-                : 'bg-amber-950/60 border-amber-700/60 text-amber-300'
+                ? 'bg-[#0C261A] border-[#168451]/60 text-[#6EE7B7]'
+                : 'bg-[#2B1D0A] border-[#D58A24]/60 text-[#FCD34D]'
             } ${isCollapsed && !isMobileOpen ? 'justify-center px-0' : ''}`}
             title={isConnected ? `Connected to MySQL: ${dbStatus?.name}` : 'Storage: Offline'}
           >
@@ -440,7 +438,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 {isConnected ? 'MariaDB Live' : 'Offline Fallback'}
               </span>
             )}
-            <span className={`erp-dot w-2 h-2 rounded-full flex-shrink-0 ${isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-red-400'}`} />
+            <span className={`erp-dot w-2 h-2 rounded-full flex-shrink-0 ${isConnected ? 'bg-[#168451] animate-pulse' : 'bg-[#B42335]'}`} />
           </div>
         </div>
 
@@ -453,7 +451,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           onPointerDown={handleResizePointerDown}
           onDoubleClick={handleResizeDoubleClick}
           className={`hidden lg:block absolute top-0 right-0 bottom-0 w-1.5 cursor-col-resize z-50 transition-colors ${
-            localResizing ? 'bg-[#B84F35]' : 'hover:bg-[#B84F35]/60'
+            localResizing ? 'bg-[#D6B66B]' : 'hover:bg-[#D6B66B]/60'
           }`}
         />
 

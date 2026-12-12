@@ -4,6 +4,7 @@ import QRCode from 'qrcode';
 import { Order, GarmentSpecification } from '../../types/order';
 import { resolveSavedMeasurementValue } from '../../data/longDressMeasurements';
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
+import { printHtmlDocument } from '../../utils/printHtmlDocument';
 
 export interface StitchingJobCardItem {
   dressType: string;
@@ -341,16 +342,10 @@ export function buildStitchingJobCardDocumentHTML(order: Order, garmentIndex?: n
 
 export function printStitchingJobCard(order: Order, garmentIndex?: number): boolean {
   const html = buildStitchingJobCardDocumentHTML(order, garmentIndex);
-  const win = window.open('', '_blank', 'width=440,height=660');
-  if (!win) return false;
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
-  setTimeout(() => {
-    win.focus();
-    win.print();
-  }, 250);
-  return true;
+  return printHtmlDocument(html, {
+    frameId: 'giriraj-jobcard-print-frame',
+    windowFeatures: 'width=440,height=660',
+  });
 }
 
 interface StitchingJobCardModalProps {

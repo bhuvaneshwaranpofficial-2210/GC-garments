@@ -3,20 +3,20 @@ import { Heart, Eye, ShoppingBag, Check } from 'lucide-react';
 import type { CatalogItem } from './ShopPage';
 
 const COLOR_HEX_MAP: Record<string, string> = {
-  burgundy: '#2B211E',
-  wine: '#2B211E',
-  maroon: '#2B211E',
-  red: '#2B211E',
-  crimson: '#2B211E',
-  ivory: '#F0EFEB',
-  cream: '#E6E3DD',
+  burgundy: '#111111',
+  wine: '#111111',
+  maroon: '#111111',
+  red: '#111111',
+  crimson: '#111111',
+  ivory: '#FFFDF7',
+  cream: '#F5EBD0',
   white: '#FFFFFF',
-  beige: '#E6E3DD',
-  gold: '#C69B45',
-  mustard: '#C69B45',
-  yellow: '#C69B45',
-  black: '#282321',
-  charcoal: '#282321',
+  beige: '#F5EBD0',
+  gold: '#D6B66B',
+  mustard: '#D6B66B',
+  yellow: '#D6B66B',
+  black: '#080808',
+  charcoal: '#080808',
   navy: '#1D2D44',
   blue: '#2D527C',
   teal: '#1F5C61',
@@ -35,7 +35,7 @@ function resolveSwatchColor(name: string): string {
   for (const [token, hex] of Object.entries(COLOR_HEX_MAP)) {
     if (key.includes(token)) return hex;
   }
-  return '#C69B45';
+  return '#D6B66B';
 }
 
 export interface ProductCardProps {
@@ -90,13 +90,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   // Priority badge selection (max 1 badge so cards stay clean & luxury)
   let priorityBadge: { label: string; tone: string } | null = null;
   if (isOutOfStock) {
-    priorityBadge = { label: 'Out of Stock', tone: 'bg-[#282321]/90 text-white' };
+    priorityBadge = { label: 'Out of Stock', tone: 'bg-[#080808]/90 text-white' };
   } else if (discountPct >= 5) {
-    priorityBadge = { label: `${discountPct}% Off`, tone: 'bg-[#2B211E] text-white' };
+    priorityBadge = { label: `${discountPct}% Off`, tone: 'bg-[#111111] text-white' };
   } else if (badgeHint === 'NEW') {
-    priorityBadge = { label: 'New Arrival', tone: 'bg-[#F0EFEB]/95 text-[#2B211E] border border-[#C69B45]/50' };
+    priorityBadge = { label: 'New Arrival', tone: 'bg-[#FFFDF7]/95 text-[#111111] border border-[#D6B66B]/50' };
   } else if (badgeHint === 'BESTSELLER') {
-    priorityBadge = { label: 'Bestseller', tone: 'bg-[#C69B45] text-[#282321]' };
+    priorityBadge = { label: 'Bestseller', tone: 'bg-[#D6B66B] text-[#080808]' };
   }
 
   const handleImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
@@ -121,14 +121,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     <article
-      className="group card-luxury p-2.5 flex flex-col justify-between transition-all duration-300 hover:border-[#C69B45]/80 hover:shadow-md"
+      className="group card-luxury p-2.5 flex flex-col justify-between transition-all duration-300 hover:border-[#D6B66B]/80 hover:shadow-md"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
       {/* 1. 4:5 Portrait Image Container */}
       <div
         onClick={() => onOpenProduct(product.id)}
-        className="relative w-full aspect-[4/5] rounded-[8px] bg-[#E6E3DD]/60 overflow-hidden border border-[#D7D1C9] cursor-pointer"
+        className="relative w-full aspect-[4/5] rounded-[8px] bg-[#F5EBD0]/60 overflow-hidden border border-[#EFE8D8] cursor-pointer"
       >
         {primaryImage && !imgError ? (
           <>
@@ -167,9 +167,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             )}
           </>
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-[#F0EFEB]">
-            <span className="font-luxury-serif text-2xl text-[#2B211E]/40">GCG</span>
-            <span className="text-[10px] uppercase tracking-[0.2em] text-[#706862]">
+          <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-[#FFFDF7]">
+            <span className="font-luxury-serif text-2xl text-[#111111]/40">GCG</span>
+            <span className="text-[10px] uppercase tracking-[0.2em] text-[#4A3E2D]">
               {product.category || 'Atelier Piece'}
             </span>
           </div>
@@ -193,9 +193,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               onToggleWishlist(product.id);
             }}
             aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-            className="absolute top-2 right-2 w-7 h-7 rounded-[6px] bg-white/95 border border-[#D7D1C9] text-[#2B211E] flex items-center justify-center hover:border-[#2B211E] transition-colors cursor-pointer shadow-xs"
+            className="absolute top-2 right-2 w-7 h-7 rounded-[6px] bg-white/95 border border-[#EFE8D8] text-[#111111] flex items-center justify-center hover:border-[#111111] transition-colors cursor-pointer shadow-xs"
           >
-            <Heart className={`w-3.5 h-3.5 ${isWishlisted ? 'fill-[#2B211E]' : ''}`} />
+            <Heart className={`w-3.5 h-3.5 ${isWishlisted ? 'fill-[#111111]' : ''}`} />
           </button>
         )}
 
@@ -208,7 +208,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 e.stopPropagation();
                 onQuickView(product);
               }}
-              className="flex-1 py-2 px-2.5 rounded-[6px] bg-white/95 backdrop-blur-sm hover:bg-white text-[#2B211E] text-[10px] font-semibold uppercase tracking-[0.12em] border border-[#D7D1C9] hover:border-[#2B211E] inline-flex items-center justify-center gap-1 cursor-pointer"
+              className="flex-1 py-2 px-2.5 rounded-[6px] bg-white/95 backdrop-blur-sm hover:bg-white text-[#111111] text-[10px] font-semibold uppercase tracking-[0.12em] border border-[#EFE8D8] hover:border-[#111111] inline-flex items-center justify-center gap-1 cursor-pointer"
             >
               <Eye className="w-3.5 h-3.5" />
               <span>Quick View</span>
@@ -219,7 +219,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               type="button"
               onClick={handleQuickAdd}
               aria-label="Add to bag"
-              className="px-3 py-2 rounded-[6px] bg-[#2B211E] hover:bg-[#2B211E] text-white text-[10px] font-semibold uppercase tracking-[0.12em] inline-flex items-center justify-center cursor-pointer"
+              className="px-3 py-2 rounded-[6px] bg-[#111111] hover:bg-[#111111] text-white text-[10px] font-semibold uppercase tracking-[0.12em] inline-flex items-center justify-center cursor-pointer"
             >
               {added ? <Check className="w-3.5 h-3.5" /> : <ShoppingBag className="w-3.5 h-3.5" />}
             </button>
@@ -235,7 +235,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               onQuickView(product);
             }}
             aria-label={`Quick view ${product.name}`}
-            className="md:hidden absolute bottom-2 right-2 w-8 h-8 rounded-[6px] bg-white/95 border border-[#D7D1C9] text-[#282321] flex items-center justify-center shadow-xs cursor-pointer"
+            className="md:hidden absolute bottom-2 right-2 w-8 h-8 rounded-[6px] bg-white/95 border border-[#EFE8D8] text-[#080808] flex items-center justify-center shadow-xs cursor-pointer"
           >
             <Eye className="w-3.5 h-3.5" />
           </button>
@@ -250,17 +250,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <p className="text-[10px] uppercase tracking-[0.14em] text-[#8E7945] font-semibold truncate">
           {product.category}
         </p>
-        <h3 className="font-luxury-serif text-[15px] sm:text-[16px] leading-snug text-[#2B211E] transition-colors line-clamp-1">
+        <h3 className="font-luxury-serif text-[15px] sm:text-[16px] leading-snug text-[#111111] transition-colors line-clamp-1">
           {product.name}
         </h3>
 
         <div className="flex flex-wrap items-baseline gap-1.5 pt-0.5 luxury-price">
-          <span className="text-[13px] sm:text-[14px] font-semibold text-[#2B211E]">
+          <span className="text-[13px] sm:text-[14px] font-semibold text-[#111111]">
             {price > 0 ? `₹${price.toLocaleString('en-IN')}` : 'Custom Quote'}
           </span>
           {mrp > price && price > 0 && (
             <>
-              <span className="text-[11px] line-through text-[#706862]">
+              <span className="text-[11px] line-through text-[#4A3E2D]">
                 ₹{mrp.toLocaleString('en-IN')}
               </span>
               <span className="text-[10px] font-semibold text-[#8E7945]">
@@ -281,14 +281,14 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 onClick={() => setSelectedColor(clr)}
                 className={`w-3.5 h-3.5 rounded-full border cursor-pointer transition-transform ${
                   selectedColor === clr
-                    ? 'border-[#2B211E] ring-1 ring-[#2B211E] scale-110'
-                    : 'border-[#D7D1C9]'
+                    ? 'border-[#111111] ring-1 ring-[#111111] scale-110'
+                    : 'border-[#EFE8D8]'
                 }`}
                 style={{ backgroundColor: resolveSwatchColor(clr) }}
               />
             ))}
             {uniqueColors.length > 5 && (
-              <span className="text-[10px] text-[#706862]">+{uniqueColors.length - 5}</span>
+              <span className="text-[10px] text-[#4A3E2D]">+{uniqueColors.length - 5}</span>
             )}
           </div>
         )}

@@ -2,10 +2,10 @@ export const GIRIRAJ_TOKENS = {
   colors: {
     burgundy: '#571B2A',
     deepBurgundy: '#3E111E',
-    warmIvory: '#F8F5EF',
+    warmIvory: '#FFFDF7',
     champagneGold: '#B99A67',
     charcoal: '#292625',
-    warmGray: '#625C57',
+    warmGray: '#4A3E2D',
     taupe: '#DED5CA',
     border: '#E3DBD0',
     white: '#FFFFFF',

@@ -27,7 +27,13 @@
 
 import { Order } from '../types/order';
 import { resolveSavedMeasurementValue } from '../data/longDressMeasurements';
+import {
+  decodeDynamicSpecsFromNeckDepthNotes,
+  getGarmentSpecBadges,
+  resolveGarmentSpecFamily,
+} from '../data/garmentSpecifications';
 import { formatDateDDMMYYYY } from '../utils/dateFormat';
+import { printHtmlDocument } from '../utils/printHtmlDocument';
 
 export function buildBookingFormHTML(
   order?: Order | null,
@@ -37,9 +43,9 @@ export function buildBookingFormHTML(
   const c = order?.customer;
   const isBlankForm = !order;
   const isKurthi = options?.mode === 'KURTHI' || options?.hideBottomFold === false;
-  const primaryAccent = isKurthi ? '#1D4ED8' : '#dc2626';
-  const borderMain = isKurthi ? '#1D4ED8' : '#000';
-  const softBg = isKurthi ? '#EFF6FF' : '#f8fafc';
+  const primaryAccent = isKurthi ? '#1B365D' : '#dc2626';
+  const borderMain = isKurthi ? '#1B365D' : '#000';
+  const softBg = isKurthi ? '#EEF2F7' : '#f8fafc';
 
   const billNo      = c?.billNumber  || order?.id || '';
   const sNo         = order?.serialNumber || '';
@@ -102,6 +108,92 @@ export function buildBookingFormHTML(
   const activeGarments = Array.isArray(order?.garmentQuantities)
     ? order!.garmentQuantities.filter((g: any) => Number(g.quantity) > 0)
     : [];
+  const totalSelectedCount = activeGarments.reduce((sum: number, g: any) => sum + Math.max(1, Math.floor(Number(g.quantity) || 0)), 0);
+
+  const classifyGarmentItem = (g: any) => {
+    const lbl = String(g.label || g.category || '').toLowerCase();
+    const sec = String(g.section || '').toUpperCase();
+    const isSareeItem =
+      lbl.includes('saree') ||
+      lbl.includes('falls') ||
+      lbl.includes('pico') ||
+      lbl.includes('kuchu') ||
+      lbl.includes('tassel') ||
+      lbl.includes('lace / border');
+    const isBlouseItem =
+      !isSareeItem &&
+      (sec === 'BLOUSE' || lbl.includes('blouse') || (!isKurthi && sec !== 'BOTTOM_WEAR' && sec !== 'TOP_WEAR'));
+    const isBottomItem =
+      !isSareeItem &&
+      !isBlouseItem &&
+      (sec === 'BOTTOM_WEAR' ||
+        lbl.includes('skirt') ||
+        lbl.includes('salwar') ||
+        lbl.includes('pant') ||
+        lbl.includes('palazzo') ||
+        lbl.includes('pattela') ||
+        lbl.includes('punjabi') ||
+        lbl.includes('bell bottom') ||
+        lbl.includes('gathering'));
+    const isTopItem = !isSareeItem && !isBlouseItem && !isBottomItem;
+    return { isBlouseItem, isTopItem, isBottomItem, isSareeItem };
+  };
+
+  const classifiedGarments = activeGarments.map((g: any) => ({ g, ...classifyGarmentItem(g) }));
+  const fold2Garments = classifiedGarments.filter((x) => !x.isBottomItem);
+  const fold3BottomGarments = classifiedGarments.filter((x) => x.isBottomItem);
+  const showFold2Section = isBlankForm || activeGarments.length === 0 || fold2Garments.length > 0;
+
+  const customMeasFields = Array.isArray(order?.measurements?.customFields) ? order!.measurements.customFields : [];
+  const getCustomMeasVal = (key: string): string => {
+    const f = customMeasFields.find((cf) => cf.code === key || cf.id === key);
+    if (!f) return '';
+    if (f.note !== undefined && String(f.note).trim() !== '') return String(f.note).trim();
+    if (f.value !== undefined && String(f.value).trim() !== '') return String(f.value).trim();
+    return '';
+  };
+
+  const specsList = Array.isArray(order?.garmentSpecs) ? order!.garmentSpecs : [];
+  const collectSpecNotes = (filterFn: (spec: any) => boolean): string[] => {
+    const out: string[] = [];
+    const seen = new Set<string>();
+    const add = (txt: string) => {
+      const clean = String(txt || '').trim();
+      if (!clean || seen.has(clean.toLowerCase())) return;
+      seen.add(clean.toLowerCase());
+      out.push(clean);
+    };
+    for (const sp of specsList) {
+      if (!filterFn(sp)) continue;
+      const prefix = String(sp.title || sp.category || '').trim();
+      const ci = String(sp.customerInstructions || '').trim();
+      const ti = String(sp.tailorInstructions || '').trim();
+      if (ci) add(prefix ? `${prefix}: ${ci}` : ci);
+      if (ti) add(prefix ? `${prefix}: ${ti}` : ti);
+    }
+    return out;
+  };
+  const topInstructionNotes = [
+    ...(typeof (order as any)?.notes === 'string' && String((order as any).notes).trim()
+      ? [String((order as any).notes).trim()]
+      : []),
+    ...collectSpecNotes((sp) => !classifyGarmentItem(sp).isBottomItem),
+  ];
+  const bottomInstructionNotes = collectSpecNotes((sp) => classifyGarmentItem(sp).isBottomItem);
+
+  const relationLabel =
+    c?.relationshipType === 'W/O' || (husbandName && !fatherName)
+      ? 'W/O'
+      : c?.relationshipType === 'D/O' || fatherName
+        ? 'D/O'
+        : 'D/O / W/O';
+  const relationValue =
+    relationLabel === 'W/O'
+      ? husbandName
+      : relationLabel === 'D/O'
+        ? fatherName
+        : husbandName || fatherName || '';
+  const formattedDate = date ? formatDateDDMMYYYY(date, date) : '';
   const hasSaree = activeGarments.some((g: any) =>
     String(g.label || g.category || '').toLowerCase().includes('saree')
   );
@@ -140,7 +232,7 @@ html, body {
   flex-direction: column;
   overflow: hidden;
   background: #fff;
-  font-size: 9.5pt;
+  font-size: ${isBlankForm ? '9.5pt' : '10.5pt'};
   line-height: 1.25;
   border: 1.5px solid ${borderMain};
   padding: 2mm;
@@ -154,10 +246,9 @@ html, body {
   flex-direction: column;
 }
 
-/* Fold 1: 101mm (reduced by 10mm / 1cm to make folds balanced after printout) */
+/* Fold 1 (Original Blank: 101mm | Populated Order: exact 2 : 2 : 1.3 ratio) */
 .fold-1 {
-  height: 101mm;
-  max-height: 101mm;
+  ${isBlankForm ? 'height: 101mm;\n  max-height: 101mm;' : 'flex: 2 0 0;\n  min-height: 0;'}
   border-bottom: 2px dashed #666;
   padding-bottom: 1.5mm;
   margin-bottom: 1.5mm;
@@ -165,10 +256,9 @@ html, body {
   position: relative;
 }
 
-/* Fold 2: 109mm (balanced middle section) */
+/* Fold 2 (Original Blank: 109mm | Populated Order: exact 2 : 2 : 1.3 ratio) */
 .fold-2 {
-  height: 109mm;
-  max-height: 109mm;
+  ${isBlankForm ? 'height: 109mm;\n  max-height: 109mm;' : 'flex: 2 0 0;\n  min-height: 0;'}
   border-bottom: 2px dashed #666;
   padding-bottom: 1.5mm;
   margin-bottom: 1.5mm;
@@ -176,12 +266,13 @@ html, body {
   position: relative;
 }
 
-/* Fold 3: fills remaining height to bottom border */
+/* Fold 3 (Original Blank: flex 1 | Populated Order: exact 2 : 2 : 1.3 ratio) */
 .fold-3 {
-  flex: 1;
+  ${isBlankForm ? 'flex: 1;' : 'flex: 1.3 0 0;'}
   display: flex;
   flex-direction: column;
   min-height: 0;
+  overflow: hidden;
 }
 
 /* ── FOLD 1: HEADER & SHOP BRANDING ──────────────────────── */
@@ -239,15 +330,15 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
   padding: 1.1mm 2mm;
   vertical-align: middle;
 }
-.lbl { font-weight: 800; font-size: 9pt; white-space: nowrap; color: ${isKurthi ? '#1e3a8a' : '#000'}; }
-.val-block { font-size: 9.5pt; font-weight: 700; color: #000; }
+.lbl { font-weight: 800; font-size: ${isBlankForm ? '9pt' : '10pt'}; white-space: nowrap; color: ${isKurthi ? '#1e3a8a' : '#000'}; }
+.val-block { font-size: ${isBlankForm ? '9.5pt' : '10.5pt'}; font-weight: 700; color: #000; }
 .highlight-red {
   color: ${primaryAccent} !important;
   font-weight: 800;
 }
 
 .addr-val {
-  font-size: 9.5pt;
+  font-size: ${isBlankForm ? '9.5pt' : '10.5pt'};
   font-weight: 600;
   display: block;
   min-height: 14mm; /* Large spacious box for writing full address */
@@ -278,7 +369,7 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
   min-height: 18mm;
 }
 .large-items-header {
-  font-size: 9.5pt;
+  font-size: ${isBlankForm ? '9.5pt' : '10.5pt'};
   font-weight: 900;
   color: #000;
   text-transform: uppercase;
@@ -407,7 +498,7 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
   align-items: center;
   margin-bottom: 1.2mm;
   background: ${softBg};
-  color: ${isKurthi ? '#1D4ED8' : '#000'};
+  color: ${isKurthi ? '#1B365D' : '#000'};
 }
 .two-col-tailoring {
   display: grid;
@@ -436,7 +527,7 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
 }
 .section-box-title {
   font-weight: 900;
-  font-size: 9.5pt;
+  font-size: ${isBlankForm ? '9.5pt' : '10.5pt'};
   margin-bottom: 0.5mm;
   color: #000;
   display: flex;
@@ -471,7 +562,7 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
   font-size: 10pt;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: ${isKurthi ? '#1D4ED8' : '#000'};
+  color: ${isKurthi ? '#1B365D' : '#000'};
   border-bottom: 1.2px solid ${borderMain};
   padding-bottom: 1mm;
   margin-bottom: 1.5mm;
@@ -585,8 +676,10 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
     </div>
 
     <!-- UNIFIED CUSTOMER INFO TABLE (PERFECT GRID ALIGNMENT) -->
-    <table class="info-table">
-      <!-- ROW 1: BILL NO / S.NO / DATE -->
+    ${
+      isBlankForm
+        ? `<table class="info-table">
+      <!-- ORIGINAL BLANK A4 FORM (PRESERVED UNCHANGED) -->
       <tr>
         <td class="lbl" style="width:20mm;">BILL NO&nbsp;:</td>
         <td style="width:46mm;"><span class="val-block">${billNo}</span></td>
@@ -595,54 +688,34 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
         <td class="lbl" style="width:13mm;">DATE&nbsp;:</td>
         <td><span class="val-block">${date}</span></td>
       </tr>
-
-      <!-- ROW 2: NAME / R.NO -->
       <tr>
         <td class="lbl" style="width:16mm;">NAME&nbsp;:</td>
         <td colspan="3"><span class="val-block highlight-red">${name}</span></td>
         <td class="lbl" style="width:16mm;">R.NO&nbsp;:</td>
         <td><span class="val-block highlight-red">${rNo}</span></td>
       </tr>
-
-      <!-- ROW 3: FATHER NAME -->
       <tr>
         <td class="lbl" style="width:30mm;">FATHER NAME&nbsp;:</td>
         <td colspan="5"><span class="val-block">${fatherName}</span></td>
       </tr>
-
-      <!-- ROW 4: HUSBAND NAME -->
       <tr>
         <td class="lbl" style="width:30mm;">HUSBAND NAME&nbsp;:</td>
         <td colspan="5"><span class="val-block">${husbandName}</span></td>
       </tr>
-
-      <!-- ROW 5: P.NO (3 REG) ON LEFT, ITEMS ON RIGHT -->
       <tr>
         <td colspan="4" style="padding:1.5mm 2mm; vertical-align:top; background:#fafafa;">
           <div class="phones-hdr">P.NO (3 REG) :</div>
-          <div class="phones-list">
-            ${
-              recent3Phones.length > 0
-                ? `<span style="font-size:12pt; font-weight:700; color:#000;">${recent3Phones.join(', ')}</span>`
-                : '<div style="height:5mm;"></div>'
-            }
-          </div>
+          <div class="phones-list"><div style="height:5mm;"></div></div>
         </td>
         <td colspan="2" style="padding:1.5mm 2mm; vertical-align:top; background:#fff;">
           <div class="large-items-header">ITEMS :</div>
-          <div class="large-items-write">
-            <span class="items-square-blank"></span>
-          </div>
+          <div class="large-items-write"><span class="items-square-blank"></span></div>
         </td>
       </tr>
-
-      <!-- ROW 6: ADDRESS -->
       <tr>
         <td class="lbl" style="width:20mm; vertical-align:top; padding-top:1.2mm;">ADDRESS&nbsp;:</td>
         <td colspan="5"><span class="addr-val">${address}</span></td>
       </tr>
-
-      <!-- ROW 7 & 8: NO. OF QUANTITIES (PERFECTLY INTEGRATED IN TABLE GRID) -->
       <tr>
         <td class="lbl" rowspan="2" style="width:20mm; vertical-align:middle; text-align:center;">NO. OF&nbsp;:</td>
         <td colspan="5" style="padding: 1mm 1.5mm;">
@@ -664,15 +737,132 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
           </div>
         </td>
       </tr>
+    </table>`
+        : `<table class="info-table" style="table-layout:fixed;">
+      <!-- ROW 1: BILL NO / R.NO (replaces S.NO, zero duplicates) / DATE -->
+      <tr>
+        <td class="lbl" style="width:26mm;">BILL NO&nbsp;:</td>
+        <td style="width:42mm;"><span class="val-block">${billNo}</span></td>
+        <td class="lbl" style="width:16mm;">R.NO&nbsp;:</td>
+        <td style="width:35mm;"><span class="val-block highlight-red">${rNo}</span></td>
+        <td class="lbl" style="width:15mm;">DATE&nbsp;:</td>
+        <td><span class="val-block">${formattedDate}</span></td>
+      </tr>
+
+      <!-- ROW 2: NAME (Full Width, no duplicate R.NO) -->
+      <tr>
+        <td class="lbl">NAME&nbsp;:</td>
+        <td colspan="5"><span class="val-block highlight-red">${name}</span></td>
+      </tr>
+
+      <!-- ROW 3: DYNAMIC D/O OR W/O ROW (ONLY WHEN PROVIDED) -->
+      ${
+        relationValue
+          ? `<tr>
+        <td class="lbl">${relationLabel}&nbsp;:</td>
+        <td colspan="5"><span class="val-block">${relationValue}</span></td>
+      </tr>`
+          : ''
+      }
+
+      <!-- ROW 4: DYNAMIC SINGLE-LINE PHONE NO (ONLY WHEN PROVIDED) -->
+      ${
+        recent3Phones.length > 0
+          ? `<tr>
+        <td class="lbl" style="white-space:nowrap;">PHONE NO&nbsp;:</td>
+        <td colspan="5">
+          <span class="val-block" style="font-size:11pt; font-weight:800; color:#000;">
+            ${recent3Phones.join(', ')}
+          </span>
+        </td>
+      </tr>`
+          : ''
+      }
+
+      <!-- ROW 5: DYNAMIC COMPACT ADDRESS ROW (ONLY WHEN PROVIDED) -->
+      ${
+        address
+          ? `<tr>
+        <td class="lbl" style="vertical-align:top; padding-top:1.5mm;">ADDRESS&nbsp;:</td>
+        <td colspan="5" style="padding:1.5mm 2.5mm; vertical-align:top; background:#fafafa;">
+          <div style="font-size:9.8pt; font-weight:600; color:#111; line-height:1.35; word-break:break-word;">
+            ${address}
+          </div>
+        </td>
+      </tr>`
+          : ''
+      }
     </table>
+
+    <!-- DYNAMIC MULTI-COLUMN ORDERED MATERIALS TABLE (1–2 items: 2 cols | 3–6 items: 4 cols | 7+ items: 6 cols) -->
+    ${(() => {
+      const count = activeGarments.length;
+      const pairCols = count <= 2 ? 1 : count <= 6 ? 2 : 3;
+      const totalCols = pairCols * 2;
+      const rowCount = Math.max(1, Math.ceil(count / pairCols));
+      const labelW = pairCols === 1 ? '82%' : pairCols === 2 ? '38%' : '25%';
+      const qtyW = pairCols === 1 ? '18%' : pairCols === 2 ? '12%' : '8.33%';
+      const fontSize = pairCols === 3 ? '9.5pt' : '10.5pt';
+      const qtyFontSize = pairCols === 3 ? '10pt' : '11pt';
+      const cellPad = pairCols === 3 ? '1mm 1.5mm' : '1.2mm 2.2mm';
+
+      const headerCells = Array.from({ length: pairCols })
+        .map(
+          () => `
+            <th style="border:1px solid ${borderMain}; border-top:none; padding:${cellPad}; text-align:left; font-size:9pt; font-weight:900; color:${primaryAccent}; width:${labelW};">DRESS TYPE</th>
+            <th style="border:1px solid ${borderMain}; border-top:none; padding:1mm 1mm; text-align:center; font-size:9pt; font-weight:900; color:${primaryAccent}; width:${qtyW};">QTY</th>`
+        )
+        .join('');
+
+      const dataRows: string[] = [];
+      for (let r = 0; r < rowCount; r++) {
+        const cells = Array.from({ length: pairCols })
+          .map((_, cIdx) => {
+            const item = activeGarments[r * pairCols + cIdx];
+            const lbl = item ? String(item.label || item.category || '').trim() : '';
+            const qty = item ? Math.max(1, Math.floor(Number(item.quantity) || 0)) : '';
+            return `
+              <td style="padding:${cellPad}; font-size:${fontSize}; font-weight:700; color:#000; height:5.8mm; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${lbl}</td>
+              <td style="padding:1mm 1mm; font-size:${qtyFontSize}; font-weight:800; color:#000; text-align:center; height:5.8mm;">${qty}</td>`;
+          })
+          .join('');
+        dataRows.push(`<tr>${cells}</tr>`);
+      }
+
+      const trailingSpan = totalCols - 2;
+      return `
+      <table class="info-table" data-dynamic-cols="${totalCols}" style="table-layout:fixed; border-top:none;">
+        <thead>
+          <tr style="background:${softBg};">
+            ${headerCells}
+          </tr>
+        </thead>
+        <tbody>
+          ${
+            count > 0
+              ? dataRows.join('')
+              : `<tr><td colspan="${totalCols}" style="padding:2mm; text-align:center; font-size:9pt; color:#64748b; font-style:italic;">No garments selected</td></tr>`
+          }
+          <tr style="background:${softBg};">
+            <td style="padding:1.3mm 2.2mm; font-size:9pt; font-weight:900; color:${primaryAccent}; letter-spacing:0.3px;">TOTAL QUANTITY</td>
+            <td style="padding:1.3mm 1mm; font-size:10.5pt; font-weight:900; color:#000; text-align:center;">${totalSelectedCount}</td>
+            ${
+              trailingSpan > 0
+                ? `<td colspan="${trailingSpan}" style="padding:1.3mm 2.2mm; font-size:8.6pt; font-weight:700; color:#334155; text-align:right;">
+                    ${totalSelectedCount} ${totalSelectedCount === 1 ? 'Piece' : 'Pieces'} Ordered
+                  </td>`
+                : ''
+            }
+          </tr>
+        </tbody>
+      </table>`;
+    })()}`
+    }
 
   </div><!-- end fold-1 -->
 
   <!-- ========================================================
-       FOLD 2: TAILORING DETAILS (MIDDLE FOLD)
-       - Left Half: LINING, SLEEVE (SL), BH, SLIT, FITTING (below slit)
-       - Right Half: OTHER INSTRUCTIONS (full 2nd half)
-       - ZIP, NECK, BOTTOM removed
+       FOLD 2: TAILORING DETAILS (MIDDLE FOLD — FIXED 109mm PHYSICAL FOLD HEIGHT PRESERVED)
        ======================================================== -->
   <div class="fold-section fold-2">
     <div class="fold-2-inner">
@@ -683,59 +873,282 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
 
       <div class="two-col-tailoring">
 
-        <!-- LEFT HALF: LINING, SLEEVE, BH, SLIT, FITTING -->
-        <div class="col-stack-left">
-
-          <!-- LINING -->
+        <!-- LEFT HALF: BLANK FORM = ORIGINAL 5 BOXES | POPULATED ORDER = DYNAMIC GARMENT-SPECIFIC SPEC TABLE -->
+        ${
+          isBlankForm
+            ? `<div class="col-stack-left">
           <div class="section-box" style="flex:1;">
-            <div class="section-box-title">
-              <span>LINING :</span>
-            </div>
+            <div class="section-box-title"><span>LINING :</span></div>
             <span class="write-box-sm"></span>
           </div>
-
-          <!-- SLEEVE (SL) -->
           <div class="section-box" style="flex:1.2;">
-            <div class="section-box-title">
-              <span>SLEEVE (SL) :</span>
-            </div>
+            <div class="section-box-title"><span>SLEEVE (SL) :</span></div>
             <span class="write-box-md"></span>
           </div>
-
-          <!-- BH -->
           <div class="section-box" style="flex:1.2;">
-            <div class="section-box-title">
-              <span>BH :</span>
-            </div>
+            <div class="section-box-title"><span>BH :</span></div>
             <span class="write-box-md"></span>
           </div>
-
-          <!-- SLIT -->
           <div class="section-box" style="flex:1;">
-            <div class="section-box-title">
-              <span>SLIT :</span>
-            </div>
+            <div class="section-box-title"><span>SLIT :</span></div>
             <span class="write-box-sm"></span>
           </div>
-
-          <!-- FITTING (MOVED BELOW SLIT) -->
           <div class="section-box" style="flex:1;">
-            <div class="section-box-title">
-              <span>FITTING :</span>
-            </div>
+            <div class="section-box-title"><span>FITTING :</span></div>
             <span class="write-box-sm"></span>
           </div>
+        </div>`
+            : (() => {
+                const esc = (s: unknown) =>
+                  String(s ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
 
-        </div><!-- end left half -->
+                const shortenSleeve = (raw: string) =>
+                  raw
+                    .replace(/\s*Sleeves?/i, '')
+                    .trim();
+
+                const TOP_SPEC_FAMILIES = new Set([
+                  'LONG_TOP',
+                  'ANARKALI',
+                  'FROCK',
+                  'NIGHTY',
+                  'OTHER_TOP',
+                ]);
+
+                const decodedSpecs = specsList.map((sp: any) => {
+                  const dec = decodeDynamicSpecsFromNeckDepthNotes(sp?.neckDepthNotes);
+                  const dyn = (sp?.dynamicSpecs && typeof sp.dynamicSpecs === 'object'
+                    ? sp.dynamicSpecs
+                    : dec.dynamicSpecs) || null;
+                  const fam =
+                    dyn?.family ||
+                    resolveGarmentSpecFamily(String(sp?.category || sp?.title || ''));
+                  return { sp, dyn, fam, plainNote: dec.plainNote };
+                });
+
+                // KURTHI FOLD 2: Clear piece-wise specification & instruction table using exact Page 1 V2 specs (no measurements/heights here)
+                if (isKurthi) {
+                  const topSpecEntries = decodedSpecs.filter(({ fam }) => TOP_SPEC_FAMILIES.has(fam));
+
+                  type KurthiFold2Row = {
+                    piece: string;
+                    details: string[];
+                  };
+
+                  const kurthiRows: KurthiFold2Row[] = [];
+
+                  if (topSpecEntries.length > 0) {
+                    for (const { sp, plainNote } of topSpecEntries) {
+                      const pieceTitle = String(sp?.title || sp?.category || 'Top').trim();
+                      const badges = getGarmentSpecBadges(sp);
+                      const parts: string[] = badges.map((b) => `${b.label}: ${b.value}`);
+
+                      const notes = [
+                        plainNote,
+                        String(sp?.customerInstructions || '').trim(),
+                        String(sp?.tailorInstructions || '').trim(),
+                      ].filter(Boolean);
+                      for (const n of notes) {
+                        if (!parts.includes(n)) parts.push(n);
+                      }
+
+                      kurthiRows.push({ piece: pieceTitle, details: parts });
+                    }
+                  } else {
+                    const topFallback = fold2Garments.filter((x) => !x.isSareeItem);
+                    for (const { g } of topFallback) {
+                      const lbl = String(g.label || g.category || 'Top').trim();
+                      const qty = Math.max(1, Math.floor(Number(g.quantity) || 0));
+                      kurthiRows.push({
+                        piece: qty > 1 ? `${lbl} (×${qty})` : lbl,
+                        details: [],
+                      });
+                    }
+                  }
+
+                  const dense = kurthiRows.length >= 6;
+                  const cellPad = dense ? '1mm 1.5mm' : '1.4mm 2mm';
+                  const rowFont = dense ? '8.8pt' : '9.5pt';
+
+                  const kurthiRowsHtml = kurthiRows
+                    .map(
+                      (r) => `
+                      <tr>
+                        <td style="border:1px solid ${borderMain}; padding:${cellPad}; font-size:${rowFont}; font-weight:800; color:#000; line-height:1.25; vertical-align:top;">
+                          ${esc(r.piece)}
+                        </td>
+                        <td style="border:1px solid ${borderMain}; padding:${cellPad}; font-size:${rowFont}; font-weight:700; color:#111; line-height:1.35; vertical-align:top;">
+                          ${
+                            r.details.length > 0
+                              ? r.details
+                                  .map(
+                                    (d) =>
+                                      `<span style="display:inline-block; margin-right:2.5mm;">&bull; ${esc(d)}</span>`
+                                  )
+                                  .join('')
+                              : '<span style="color:#94a3b8; font-weight:600;">Standard stitching</span>'
+                          }
+                        </td>
+                      </tr>`
+                    )
+                    .join('');
+
+                  return `
+        <div class="col-stack-left" style="flex:1.5; min-width:0;">
+          <table data-fold2-spec-table="true" style="width:100%; border-collapse:collapse; border:1.5px solid ${borderMain}; background:#fff; table-layout:fixed;">
+            <thead>
+              <tr style="background:${softBg};">
+                <th style="border:1px solid ${borderMain}; padding:1.3mm 1.8mm; text-align:left; font-size:8.6pt; font-weight:900; color:${primaryAccent}; width:30%;">PIECE</th>
+                <th style="border:1px solid ${borderMain}; padding:1.3mm 1.8mm; text-align:left; font-size:8.6pt; font-weight:900; color:${primaryAccent}; width:70%;">SPECIFICATIONS &amp; INSTRUCTIONS</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${
+                kurthiRowsHtml ||
+                `<tr><td colspan="2" style="border:1px solid ${borderMain}; padding:4mm; text-align:center; font-size:8.5pt; color:#64748b;">No top-wear specifications</td></tr>`
+              }
+            </tbody>
+          </table>
+        </div>`;
+                }
+
+                // BLOUSE FOLD 2: 5-column Blouse & Half Saree Blouse specification table
+                type Fold2Row = {
+                  piece: string;
+                  lining: string;
+                  blouseType: string;
+                  sleeve: string;
+                  designNeck: string;
+                };
+
+                const fold2Rows: Fold2Row[] = [];
+
+                const hasV2BlouseSpecs = decodedSpecs.some(
+                  ({ fam, dyn }) =>
+                    fam === 'BLOUSE' ||
+                    (fam === 'OFF_SAREE' &&
+                      Array.isArray(dyn?.offSareeComponents) &&
+                      dyn.offSareeComponents.includes('Half Saree Blouse'))
+                );
+
+                if (hasV2BlouseSpecs) {
+                  for (const { sp, dyn, fam } of decodedSpecs) {
+                    const pieceTitle = String(sp?.title || sp?.category || 'Blouse').trim();
+                    if (fam === 'BLOUSE') {
+                      const lining =
+                        dyn?.lining === 'Lining'
+                          ? dyn?.liningMaterial || 'Lining'
+                          : dyn?.lining || (sp?.lining ? 'Lining' : '');
+                      const sleeveRaw =
+                        dyn?.sleeveType ||
+                        (sp?.sleeveType && sp.sleeveType !== 'Custom Sleeve' ? String(sp.sleeveType) : '');
+                      const designParts = [
+                        dyn?.blouseDesign || '',
+                        dyn?.neckShapeLabel || '',
+                      ].filter(Boolean);
+                      fold2Rows.push({
+                        piece: pieceTitle,
+                        lining,
+                        blouseType: dyn?.blouseType || '',
+                        sleeve: shortenSleeve(sleeveRaw),
+                        designNeck: designParts.join(' · '),
+                      });
+                    } else if (
+                      fam === 'OFF_SAREE' &&
+                      Array.isArray(dyn?.offSareeComponents) &&
+                      dyn.offSareeComponents.includes('Half Saree Blouse')
+                    ) {
+                      const lining =
+                        dyn?.lining === 'Lining'
+                          ? dyn?.liningMaterial || 'Lining'
+                          : dyn?.lining || '';
+                      const sleeveRaw = dyn?.sleeveType || '';
+                      const designParts = [
+                        dyn?.blouseDesign || '',
+                        dyn?.neckShapeLabel || '',
+                      ].filter(Boolean);
+                      fold2Rows.push({
+                        piece: `${pieceTitle} (Blouse)`,
+                        lining,
+                        blouseType: dyn?.blouseType || '',
+                        sleeve: shortenSleeve(sleeveRaw),
+                        designNeck: designParts.join(' · '),
+                      });
+                    }
+                  }
+                } else {
+                  const blouseFallback = fold2Garments.filter((x) => !x.isSareeItem);
+                  for (const { g } of blouseFallback) {
+                    const lbl = String(g.label || g.category || 'Blouse').trim();
+                    const qty = Math.max(1, Math.floor(Number(g.quantity) || 0));
+                    fold2Rows.push({
+                      piece: `${lbl} (×${qty})`,
+                      lining: '',
+                      blouseType: '',
+                      sleeve: '',
+                      designNeck: '',
+                    });
+                  }
+                }
+
+                const dense = fold2Rows.length >= 6;
+                const cellPad = dense ? '0.9mm 1.2mm' : '1.3mm 1.6mm';
+                const rowFont = dense ? '8.5pt' : '9.2pt';
+                const pieceFont = dense ? '8.8pt' : '9.4pt';
+
+                const rowsHtml = fold2Rows
+                  .map(
+                    (r) => `
+                      <tr>
+                        <td style="border:1px solid ${borderMain}; padding:${cellPad}; font-size:${pieceFont}; font-weight:800; color:#000; line-height:1.2;">
+                          ${esc(r.piece)}
+                        </td>
+                        ${[r.lining, r.blouseType, r.sleeve, r.designNeck]
+                          .map(
+                            (v) =>
+                              `<td style="border:1px solid ${borderMain}; padding:${cellPad}; text-align:center; color:#000; font-size:${rowFont}; font-weight:700; line-height:1.2;">${v ? esc(v) : '<span style="color:#94a3b8;">—</span>'}</td>`
+                          )
+                          .join('')}
+                      </tr>`
+                  )
+                  .join('');
+
+                return `
+        <div class="col-stack-left" style="flex:1.5; min-width:0;">
+          <table data-fold2-spec-table="true" style="width:100%; border-collapse:collapse; border:1.5px solid ${borderMain}; background:#fff; table-layout:fixed;">
+            <thead>
+              <tr style="background:${softBg};">
+                <th style="border:1px solid ${borderMain}; padding:1.3mm 1.6mm; text-align:left; font-size:8.6pt; font-weight:900; color:${primaryAccent}; width:26%;">PIECE</th>
+                <th style="border:1px solid ${borderMain}; padding:1.3mm 1mm; text-align:center; font-size:8.4pt; font-weight:900; color:${primaryAccent}; width:16%;">LINING</th>
+                <th style="border:1px solid ${borderMain}; padding:1.3mm 1mm; text-align:center; font-size:8.4pt; font-weight:900; color:${primaryAccent}; width:20%;">TYPE</th>
+                <th style="border:1px solid ${borderMain}; padding:1.3mm 1mm; text-align:center; font-size:8.4pt; font-weight:900; color:${primaryAccent}; width:16%;">SLEEVE</th>
+                <th style="border:1px solid ${borderMain}; padding:1.3mm 1mm; text-align:center; font-size:8.4pt; font-weight:900; color:${primaryAccent}; width:22%;">DESIGN / NECK</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${
+                rowsHtml ||
+                `<tr><td colspan="5" style="border:1px solid ${borderMain}; padding:4mm; text-align:center; font-size:8.5pt; color:#64748b;">No blouse specifications</td></tr>`
+              }
+            </tbody>
+          </table>
+        </div>`;
+              })()
+        }<!-- end left half -->
 
         <!-- RIGHT HALF: OTHER INSTRUCTIONS -->
         <div class="col-stack-right">
           <div class="other-instructions-full">
             <div class="other-instructions-title">OTHER INSTRUCTIONS :</div>
             ${
-              isKurthi || isBlankForm
+              isBlankForm
                 ? `<div class="other-instructions-blank" style="flex:1;background:#fff;"></div>`
-                : `<div class="other-instructions-blank" style="padding: 2mm 3mm; display: grid; grid-template-columns: auto 1fr; gap: 3mm; align-items: start;">
+                : isKurthi
+                  ? `<div class="other-instructions-blank" style="flex:1;background:#fff;padding:1.8mm 2.2mm;font-size:8.5pt;line-height:1.4;color:#111;">${topInstructionNotes.map((n) => `<div style="margin-bottom:1mm;">&bull; ${n}</div>`).join('')}</div>`
+                  : `<div class="other-instructions-blank" style="padding: 2mm 3mm; display: grid; grid-template-columns: auto 1fr; gap: 3mm; align-items: start;">
               <!-- LEFT SIDE: All 10 Converted Measurements -->
               <div style="display: flex; flex-direction: column; gap: 0.6mm;">
                 ${[...convMain, ...convSleeves].map(item => `
@@ -779,7 +1192,31 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
        ======================================================== -->
   <div class="fold-section fold-3">
     <div class="bottom-section">
-      <div class="bottom-strip">
+      ${
+        isKurthi && !isBlankForm
+          ? `<div style="display:flex; justify-content:space-between; align-items:baseline; gap:2mm; padding:0.5mm 0 1.5mm; margin-bottom:1.8mm; border-bottom:1.5px solid ${borderMain}; font-size:8.8pt; line-height:1.2; width:100%;">
+        <div style="white-space:nowrap;">
+          <span style="font-weight:900; color:#000;">ORDER NO :</span>
+          <span style="font-weight:800; color:#000; border-bottom:1px solid #000; padding:0 1.2mm;">${billNo}</span>
+        </div>
+        <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:44mm;">
+          <span style="font-weight:900; color:#000;">NAME :</span>
+          <span style="font-weight:900; color:${primaryAccent}; border-bottom:1px solid #000; padding:0 1.2mm;">${name}</span>
+        </div>
+        <div style="white-space:nowrap;">
+          <span style="font-weight:900; color:#000;">R.NO :</span>
+          <span style="font-weight:900; color:${primaryAccent}; border-bottom:1px solid #000; padding:0 1.2mm;">${rNo}</span>
+        </div>
+        <div style="white-space:nowrap;">
+          <span style="font-weight:900; color:#000;">MOBILE :</span>
+          <span style="font-weight:800; color:#000; border-bottom:1px solid #000; padding:0 1.2mm;">${recent3Phones[0] || ''}</span>
+        </div>
+        <div style="white-space:nowrap;">
+          <span style="font-weight:900; color:#000;">DUE DATE :</span>
+          <span style="font-weight:800; color:#000; border-bottom:1px solid #000; padding:0 1.2mm;">${dueDate}</span>
+        </div>
+      </div>`
+          : `<div class="bottom-strip">
         <div class="bottom-field">
           <span class="lbl">NAME :</span>
           <span class="populated-val highlight-red">${name}</span>
@@ -788,14 +1225,359 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
           <span class="lbl">R.NO :</span>
           <span class="populated-val highlight-red">${rNo}</span>
         </div>
-        <div class="bottom-field" style="max-width:55mm;">
-          <span class="lbl">DUE DATE :</span>
-          <span class="populated-val">${dueDate}</span>
+        <div class="bottom-field" style="max-width:64mm;">
+          <span class="lbl" style="white-space:nowrap;">DUE DATE :</span>
+          <span class="populated-val" style="white-space:nowrap;">${dueDate}</span>
         </div>
-      </div>
+      </div>`
+      }
 
+      ${(() => {
+        if (isBlankForm) return '';
+
+        const esc = (s: unknown) =>
+          String(s ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+
+        const unitLower = String(order?.measurements?.unit || 'in').toLowerCase() === 'cm' ? 'cm' : '"';
+        const waistVal = String(
+          resolveSavedMeasurementValue(resolvedValues, 'waist', ['06', '6']) ||
+            (order?.measurements?.waist !== undefined && order?.measurements?.waist !== ''
+              ? order.measurements.waist
+              : '') ||
+            resolveSavedMeasurementValue(order?.measurements as any, 'waist', ['06', '6']) ||
+            ''
+        ).trim();
+        const seatingVal = String(
+          resolveSavedMeasurementValue(resolvedValues, 'seating', ['hip', 'hips', '07', '7']) ||
+            (order?.measurements?.hip !== undefined && order?.measurements?.hip !== ''
+              ? order.measurements.hip
+              : '') ||
+            resolveSavedMeasurementValue(order?.measurements as any, 'seating', ['hip', 'hips', '07', '7']) ||
+            ''
+        ).trim();
+        const defaultBottomLen = String(
+          resolveSavedMeasurementValue(resolvedValues, 'bottomHeight', ['bottomLength', '19', '17']) ||
+            (order?.measurements?.bottomLength !== undefined && order?.measurements?.bottomLength !== ''
+              ? order.measurements.bottomLength
+              : '') ||
+            resolveSavedMeasurementValue(order?.measurements as any, 'bottomHeight', ['bottomLength', '19', '17']) ||
+            ''
+        ).trim();
+
+        // KURTHI FOLD 3: Clean text summary (no table) with selected bottoms, Waist, Seating, and auto-filled per-garment heights
+        if (isKurthi) {
+          const selectedBottomGarments = fold3BottomGarments.map((x) => x.g);
+          const bottomItems: Array<{ id: string; label: string; qty: number }> =
+            selectedBottomGarments.length > 0
+              ? selectedBottomGarments.map((g: any) => ({
+                  id: String(g.id || ''),
+                  label: String(g.label || g.category || 'Bottom Wear').trim(),
+                  qty: Math.max(1, Math.floor(Number(g.quantity) || 0)),
+                }))
+              : showBottomTable
+                ? bottomWears.map((b: any) => ({
+                    id: '',
+                    label: String(b.type || 'Bottom Wear').trim(),
+                    qty: Math.max(1, Math.floor(Number(b.quantity) || 0)),
+                  }))
+                : [];
+
+          if (bottomItems.length === 0) return '';
+
+          const itemListText = bottomItems
+            .map((item) => (item.qty > 1 ? `${item.label} (×${item.qty})` : item.label))
+            .join(', ');
+
+          const heightEntries = bottomItems.map((item) => {
+            const isSkirtItem = item.label.toLowerCase().includes('skirt');
+            const customSkirtLen =
+              isSkirtItem && item.id
+                ? getCustomMeasVal(`skirt_length:${item.id}`) ||
+                  String(resolvedValues?.[`skirt_length:${item.id}`] || '').trim()
+                : '';
+            const val = customSkirtLen || defaultBottomLen;
+            return {
+              label: item.label,
+              val,
+            };
+          });
+
+          const heightLineHtml = heightEntries
+            .map((e) => {
+              const formattedVal = e.val ? `${esc(e.val)} ${esc(unitLower)}` : '—';
+              return `<span><strong>${esc(e.label)} :</strong> <span style="color:${primaryAccent}; font-weight:900;">${formattedVal}</span></span>`;
+            })
+            .join('<span style="color:#64748b; margin:0 2mm;">,</span> ');
+
+          return `
+      <div data-fold3-kurthi-summary="true" style="display:flex; gap:2.5mm; flex:1; min-height:0; align-items:stretch;">
+        <div style="flex:1.45; min-width:0; display:flex; flex-direction:column; gap:1.8mm; padding:0.8mm 1.2mm; font-size:10.3pt; line-height:1.45; color:#111;">
+          <div style="font-size:11pt; font-weight:900; color:${primaryAccent}; letter-spacing:0.2px; padding-bottom:1mm; border-bottom:1px dashed #cbd5e1;">
+            ${esc(itemListText)}
+          </div>
+          <div style="display:flex; flex-direction:column; gap:1.1mm; margin-top:0.3mm;">
+            <div>
+              <strong>Waist :</strong>
+              <span style="color:${primaryAccent}; font-weight:900; margin-left:1mm;">${waistVal ? `${esc(waistVal)} ${esc(unitLower)}` : '—'}</span>
+            </div>
+            <div>
+              <strong>Seating :</strong>
+              <span style="color:${primaryAccent}; font-weight:900; margin-left:1mm;">${seatingVal ? `${esc(seatingVal)} ${esc(unitLower)}` : '—'}</span>
+            </div>
+            <div style="margin-top:0.4mm; line-height:1.55;">
+              ${heightLineHtml}
+            </div>
+          </div>
+        </div>
+        <div style="flex:0.95; min-width:0; border:1.5px solid ${borderMain}; display:flex; flex-direction:column; background:#fff;">
+          <div style="background:${softBg}; border-bottom:1.2px solid ${borderMain}; padding:1.2mm 2mm; font-size:9pt; font-weight:900; color:${primaryAccent};">
+            INSTRUCTIONS :
+          </div>
+          <div style="flex:1; background:#fff; padding:1.5mm 2mm; font-size:9pt; line-height:1.35; color:#111;">
+            ${bottomInstructionNotes.map((n) => `<div style="margin-bottom:0.8mm;">&bull; ${esc(n)}</div>`).join('')}
+          </div>
+        </div>
+      </div>`;
+        }
+
+        type Fold3Row = {
+          piece: string;
+          workOrModel: string;
+          waist: string;
+          length: string;
+          isSareeOnly: boolean;
+        };
+
+        const fold3Rows: Fold3Row[] = [];
+        const fold3Notes: string[] = [...bottomInstructionNotes];
+        const seenNotes = new Set<string>(fold3Notes.map((n) => n.toLowerCase()));
+        const pushNote = (txt: string) => {
+          const clean = String(txt || '').trim();
+          if (!clean || seenNotes.has(clean.toLowerCase())) return;
+          seenNotes.add(clean.toLowerCase());
+          fold3Notes.push(clean);
+        };
+
+        const decodedSpecs = specsList.map((sp: any) => {
+          const dec = decodeDynamicSpecsFromNeckDepthNotes(sp?.neckDepthNotes);
+          const dyn = (sp?.dynamicSpecs && typeof sp.dynamicSpecs === 'object'
+            ? sp.dynamicSpecs
+            : dec.dynamicSpecs) || null;
+          const fam =
+            dyn?.family ||
+            resolveGarmentSpecFamily(String(sp?.category || sp?.title || ''));
+          return { sp, dyn, fam };
+        });
+
+        const hasV2Fold3Specs = decodedSpecs.some(
+          ({ fam }) => fam === 'OFF_SAREE' || fam === 'SAREE' || fam === 'BOTTOM_WEAR'
+        );
+
+        if (hasV2Fold3Specs) {
+          for (const { sp, dyn, fam } of decodedSpecs) {
+            const pieceTitle = String(sp?.title || sp?.category || 'Item').trim();
+            if (fam === 'OFF_SAREE') {
+              const comps: string[] = Array.isArray(dyn?.offSareeComponents) ? dyn.offSareeComponents : [];
+              const hasSkirtComp = comps.includes('Skirt') || Boolean(dyn?.offSareeSkirtModel);
+              const hasDrapeComp =
+                comps.includes('Half Saree') ||
+                (Array.isArray(dyn?.sareeFinishing) && dyn.sareeFinishing.length > 0);
+
+              if (hasSkirtComp) {
+                fold3Rows.push({
+                  piece: `${pieceTitle} (Skirt)`,
+                  workOrModel: dyn?.offSareeSkirtModel || 'Skirt',
+                  waist: waistVal,
+                  length: defaultBottomLen,
+                  isSareeOnly: false,
+                });
+              }
+              if (hasDrapeComp) {
+                const fin = Array.isArray(dyn?.sareeFinishing) && dyn.sareeFinishing.length > 0
+                  ? dyn.sareeFinishing.join(' + ')
+                  : 'Half Saree';
+                fold3Rows.push({
+                  piece: `${pieceTitle} (Drape)`,
+                  workOrModel: fin,
+                  waist: '',
+                  length: '',
+                  isSareeOnly: true,
+                });
+              }
+              if (!hasSkirtComp && !hasDrapeComp && !comps.includes('Half Saree Blouse')) {
+                fold3Rows.push({
+                  piece: pieceTitle,
+                  workOrModel: 'Half Saree',
+                  waist: waistVal,
+                  length: defaultBottomLen,
+                  isSareeOnly: false,
+                });
+              }
+              if (sp?.customerInstructions) pushNote(`${pieceTitle}: ${sp.customerInstructions}`);
+              if (sp?.tailorInstructions) pushNote(`${pieceTitle}: ${sp.tailorInstructions}`);
+            } else if (fam === 'SAREE') {
+              const fin =
+                Array.isArray(dyn?.sareeFinishing) && dyn.sareeFinishing.length > 0
+                  ? dyn.sareeFinishing.join(' + ')
+                  : 'Falls / Zigzag';
+              fold3Rows.push({
+                piece: pieceTitle,
+                workOrModel: fin,
+                waist: '',
+                length: '',
+                isSareeOnly: true,
+              });
+              if (sp?.customerInstructions) pushNote(`${pieceTitle}: ${sp.customerInstructions}`);
+              if (sp?.tailorInstructions) pushNote(`${pieceTitle}: ${sp.tailorInstructions}`);
+            } else if (fam === 'BOTTOM_WEAR') {
+              const srcId = String(dyn?.sourceGarmentId || '').trim();
+              const isSkirtRow = pieceTitle.toLowerCase().includes('skirt');
+              const rowLen = (isSkirtRow && srcId ? getCustomMeasVal(`skirt_length:${srcId}`) : '') || defaultBottomLen;
+              const workParts = [
+                dyn?.skirtModel || '',
+                dyn?.bottomModel || '',
+                dyn?.waistFinish || '',
+                sp?.openingType || '',
+              ].filter(Boolean);
+              fold3Rows.push({
+                piece: pieceTitle,
+                workOrModel: workParts.join(' · '),
+                waist: waistVal,
+                length: rowLen,
+                isSareeOnly: false,
+              });
+            }
+          }
+        } else {
+          // Fallback for orders without V2 specs (e.g. legacy Kurthi bottoms or Saree/Half Saree quantities)
+          const sareeQuantities = classifiedGarments.filter((x) => x.isSareeItem);
+          for (const { g } of sareeQuantities) {
+            const lbl = String(g.label || g.category || 'Saree').trim();
+            const qty = Math.max(1, Math.floor(Number(g.quantity) || 0));
+            const isHalf = lbl.toLowerCase().includes('half saree') || lbl.toLowerCase().includes('off saree');
+            fold3Rows.push({
+              piece: `${lbl} (×${qty})`,
+              workOrModel: isHalf ? 'Skirt / Drape' : 'Falls / Zigzag',
+              waist: isHalf ? waistVal : '',
+              length: isHalf ? defaultBottomLen : '',
+              isSareeOnly: !isHalf,
+            });
+          }
+
+          const selectedBottomGarments = fold3BottomGarments.map((x) => x.g);
+          const bottomItemsForTable: Array<{ id: string; label: string; qty: number }> =
+            selectedBottomGarments.length > 0
+              ? selectedBottomGarments.map((g: any) => ({
+                  id: String(g.id || ''),
+                  label: String(g.label || g.category || 'Bottom Wear').trim(),
+                  qty: Math.max(1, Math.floor(Number(g.quantity) || 0)),
+                }))
+              : showBottomTable
+                ? bottomWears.map((b: any) => ({
+                    id: '',
+                    label: String(b.type || 'Bottom Wear').trim(),
+                    qty: Math.max(1, Math.floor(Number(b.quantity) || 0)),
+                  }))
+                : [];
+
+          for (const item of bottomItemsForTable) {
+            const isSkirtRow = item.label.toLowerCase().includes('skirt');
+            const sp: any = specsList.find((s) => {
+              const t = String(s.title || s.category || '').toLowerCase();
+              return t && (t === item.label.toLowerCase() || t.includes(item.label.toLowerCase()));
+            });
+            const rowLen = (isSkirtRow && item.id ? getCustomMeasVal(`skirt_length:${item.id}`) : '') || defaultBottomLen;
+            fold3Rows.push({
+              piece: `${item.label} (×${item.qty})`,
+              workOrModel: String(sp?.openingType || '').trim(),
+              waist: waistVal,
+              length: rowLen,
+              isSareeOnly: false,
+            });
+          }
+        }
+
+        if (fold3Rows.length === 0) return '';
+
+        const hasMeasurementRows = fold3Rows.some((r) => !r.isSareeOnly);
+        const hasSareeOrHalfSareeRows = fold3Rows.some(
+          (r) => r.isSareeOnly || r.piece.toLowerCase().includes('half saree')
+        );
+        const fold3Title = hasSareeOrHalfSareeRows && !isKurthi
+          ? 'HALF SAREE SKIRT &amp; SAREE FINISHING (FALLS / ZIGZAG)'
+          : 'BOTTOM WEAR SPECIFICATIONS &amp; CUTTING INSTRUCTIONS';
+        const fold3SubTitle = hasSareeOrHalfSareeRows && !isKurthi
+          ? 'FOLD 3 – BOTTOM / SAREE SECTION'
+          : 'FOLD 3 – BOTTOM SECTION';
+
+        const dense = fold3Rows.length >= 5;
+        const cellPad = dense ? '0.9mm 1.3mm' : '1.3mm 1.8mm';
+        const rowFont = dense ? '8.6pt' : '9.3pt';
+
+        const bRowsHtml = fold3Rows
+          .map((r) => {
+            const measCols = hasMeasurementRows
+              ? r.isSareeOnly
+                ? `<td style="border:1px solid ${borderMain}; padding:${cellPad}; text-align:center; color:#94a3b8; background:#f8fafc; font-size:${rowFont};">—</td>
+                   <td style="border:1px solid ${borderMain}; padding:${cellPad}; text-align:center; color:#94a3b8; background:#f8fafc; font-size:${rowFont};">—</td>`
+                : `<td style="border:1px solid ${borderMain}; padding:${cellPad}; text-align:center; color:#000; font-size:${rowFont}; font-weight:700;">${r.waist ? esc(r.waist) : ''}</td>
+                   <td style="border:1px solid ${borderMain}; padding:${cellPad}; text-align:center; color:#000; font-size:${rowFont}; font-weight:700;">${r.length ? esc(r.length) : ''}</td>`
+              : '';
+            return `
+              <tr>
+                <td style="border:1px solid ${borderMain}; padding:${cellPad}; font-size:${rowFont}; font-weight:800; color:#000; line-height:1.2;">
+                  ${esc(r.piece)}
+                </td>
+                <td style="border:1px solid ${borderMain}; padding:${cellPad}; text-align:center; color:#000; font-size:${rowFont}; font-weight:700; line-height:1.2;">
+                  ${r.workOrModel ? esc(r.workOrModel) : '<span style="color:#94a3b8;">—</span>'}
+                </td>
+                ${measCols}
+              </tr>`;
+          })
+          .join('');
+
+        return `
+      <div style="margin-top:2mm; display:flex; flex-direction:column; flex:1; gap:1.8mm; min-height:0;">
+        <div class="fold-2-hdr" style="margin-bottom:0;">
+          <span>${fold3Title}</span>
+          <span style="font-size:8.5pt; font-weight:700; color:#444;">${fold3SubTitle}</span>
+        </div>
+        <div style="display:flex; gap:2.5mm; flex:1; min-height:0; align-items:stretch;">
+          <div style="flex:1.55; min-width:0;">
+            <table data-fold3-bottom-table="true" style="width:100%; border-collapse:collapse; border:1.5px solid ${borderMain}; background:#fff; table-layout:fixed;">
+              <thead>
+                <tr style="background:${softBg};">
+                  <th style="border:1px solid ${borderMain}; padding:1.3mm 1.8mm; text-align:left; font-size:8.6pt; font-weight:900; color:${primaryAccent}; width:${hasMeasurementRows ? '34%' : '45%'};">PIECE / ITEM</th>
+                  <th style="border:1px solid ${borderMain}; padding:1.3mm 1mm; text-align:center; font-size:8.4pt; font-weight:900; color:${primaryAccent}; width:${hasMeasurementRows ? '34%' : '55%'};">WORK / MODEL</th>
+                  ${
+                    hasMeasurementRows
+                      ? `<th style="border:1px solid ${borderMain}; padding:1.3mm 1mm; text-align:center; font-size:8.2pt; font-weight:900; color:${primaryAccent}; width:16%;">WAIST (06)</th>
+                         <th style="border:1px solid ${borderMain}; padding:1.3mm 1mm; text-align:center; font-size:8.2pt; font-weight:900; color:${primaryAccent}; width:16%;">HEIGHT (19)</th>`
+                      : ''
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                ${bRowsHtml}
+              </tbody>
+            </table>
+          </div>
+          <div style="flex:0.95; min-width:0; border:1.5px solid ${borderMain}; display:flex; flex-direction:column; background:#fff;">
+            <div style="background:${softBg}; border-bottom:1.2px solid ${borderMain}; padding:1.2mm 2mm; font-size:9pt; font-weight:900; color:${primaryAccent};">
+              BOTTOM / SAREE NOTES :
+            </div>
+            <div style="flex:1; background:#fff; padding:1.5mm 2mm; font-size:9pt; line-height:1.35; color:#111;">
+              ${fold3Notes.map((n) => `<div style="margin-bottom:0.8mm;">&bull; ${esc(n)}</div>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>`;
+      })()}
       ${
-        showBottomTable
+        false && showBottomTable
           ? `<!-- Fold 3 Split Layout: Compact Left ~52% Measurement Table + Selected Bottom Wear | Expanded Right ~48% Writing & Extra Notes Space -->
       <div style="display:flex;gap:3mm;margin-top:2mm;align-items:stretch;flex:1;">
         <!-- LEFT SIDE (COMPACT ~52% WIDTH) -->
@@ -868,125 +1650,6 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
   </div><!-- end fold-3 -->
 
 </div><!-- end .page -->
-
-${
-  isKurthi
-    ? (() => {
-        const kBox = (val?: string, lbl?: string, w = '15mm', h = '12mm') => `
-          <div style="display:flex;flex-direction:column;align-items:center;gap:1mm;">
-            ${lbl ? `<span style="font-size:8.5pt;font-weight:900;color:#1D4ED8;line-height:1;">${lbl}</span>` : ''}
-            <div style="width:${w};height:${h};border:1.8px solid #1D4ED8;background:#fff;display:flex;align-items:center;justify-content:center;font-size:11.5pt;font-weight:900;color:#111;padding:1mm;text-align:center;line-height:1.1;">
-              ${val || ''}
-            </div>
-          </div>`;
-        return `
-<div class="page" style="page-break-before:always;break-before:page;border:2px solid #1D4ED8;padding:6mm;display:flex;flex-direction:column;justify-content:space-between;background:#EFF6FF;">
-  <!-- Page 2 Header -->
-  <div style="border-bottom:2px solid #1D4ED8;padding-bottom:2.5mm;display:flex;justify-content:space-between;align-items:center;background:#fff;padding:2.5mm 3.5mm;border:1.5px solid #1D4ED8;">
-    <div>
-      <div style="font-size:13pt;font-weight:900;color:#1D4ED8;letter-spacing:0.6px;">GIRIRAJ CITY GARMENTS — KURTHI CONVERSION SHEET</div>
-      <div style="font-size:10pt;font-weight:700;color:#111;margin-top:0.8mm;">
-        NAME: <strong style="color:#1D4ED8;font-size:11.5pt;">${name}</strong> &nbsp;|&nbsp; R.NO: <strong style="color:#1D4ED8;">${rNo}</strong> &nbsp;|&nbsp; BILL: <strong>#${billNo}</strong> &nbsp;|&nbsp; DUE: <strong>${dueDate || '—'}</strong>
-      </div>
-    </div>
-  </div>
-
-  <!-- Top Section: Left (2x2 + 5 vertical) & Right (GT..FH + 3+2 sleeves + 3x2 extra) -->
-  <div style="display:grid;grid-template-columns:1fr 1.15fr;gap:8mm;align-items:start;padding:2mm 4mm;">
-    <div style="display:flex;flex-direction:column;align-items:center;gap:3mm;">
-      <div style="display:flex;gap:3.5mm;">${kBox(ws.fc_box1, '', '16mm', '12.5mm')}${kBox(ws.fc_box3, '', '16mm', '12.5mm')}</div>
-      <div style="display:flex;gap:3.5mm;">${kBox(ws.fh_box1, '', '16mm', '12.5mm')}${kBox(ws.fh_box3, '', '16mm', '12.5mm')}</div>
-      <div style="display:flex;flex-direction:column;gap:2.5mm;margin-top:1mm;">
-        ${kBox(ws.mid_box1, '', '16mm', '12mm')}
-        ${kBox(ws.mid_box2, '', '16mm', '12mm')}
-        ${kBox(ws.mid_box3, '', '16mm', '12mm')}
-        ${kBox(ws.mid_box4, '', '16mm', '12mm')}
-        ${kBox(ws.mid_box5, '', '16mm', '12mm')}
-      </div>
-    </div>
-
-    <div style="display:flex;flex-direction:column;align-items:center;gap:4mm;">
-      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2.5mm;">
-        ${kBox(ws.kurthi_top_gt, 'GT', '15mm', '11.5mm')}
-        ${kBox(ws.kurthi_top_st, 'ST', '15mm', '11.5mm')}
-        ${kBox(ws.kurthi_top_jt, 'JT', '15mm', '11.5mm')}
-        ${kBox(ws.kurthi_top_kt, 'KT', '15mm', '11.5mm')}
-        ${kBox(ws.kurthi_top_sht, 'SHT', '15mm', '11.5mm')}
-        ${kBox(ws.kurthi_top_lt, 'LT', '15mm', '11.5mm')}
-        ${kBox(ws.kurthi_top_af, 'AF', '15mm', '11.5mm')}
-        ${kBox(ws.kurthi_top_fh, 'FH', '15mm', '11.5mm')}
-      </div>
-      <div style="display:flex;flex-direction:column;align-items:center;">
-        <div style="display:flex;border:1.8px solid #1D4ED8;background:#fff;">
-          ${[ws.kurthi_top_s1, ws.kurthi_top_s2, ws.kurthi_top_s3].map((v, i) => `<div style="width:16mm;height:11.5mm;${i < 2 ? 'border-right:1.5px solid #1D4ED8;' : ''}display:flex;align-items:center;justify-content:center;font-size:11pt;font-weight:900;">${v || ''}</div>`).join('')}
-        </div>
-        <div style="display:flex;border-left:1.8px solid #1D4ED8;border-right:1.8px solid #1D4ED8;border-bottom:1.8px solid #1D4ED8;background:#fff;">
-          ${[ws.kurthi_top_s4, ws.kurthi_top_s5].map((v, i) => `<div style="width:16mm;height:11.5mm;${i === 0 ? 'border-right:1.5px solid #1D4ED8;' : ''}display:flex;align-items:center;justify-content:center;font-size:11pt;font-weight:900;">${v || ''}</div>`).join('')}
-        </div>
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:2.5mm;">
-        ${[ws.kurthi_extra_r1c1, ws.kurthi_extra_r1c2, ws.kurthi_extra_r2c1, ws.kurthi_extra_r2c2, ws.kurthi_extra_r3c1, ws.kurthi_extra_r3c2].map(v => kBox(v, '', '16mm', '11mm')).join('')}
-      </div>
-    </div>
-  </div>
-
-  <!-- Middle Section: Tops (+2 Converted Heights) & Sleeves (+2 Converted / Top-Left Box) -->
-  <div style="display:flex;flex-direction:column;align-items:center;gap:2.5mm;border-top:1.5px solid #93C5FD;padding-top:3mm;">
-    <span style="font-size:9.5pt;font-weight:900;color:#1D4ED8;letter-spacing:0.5px;">TOPS (+2 CONVERTED HEIGHTS)</span>
-    <div style="display:flex;gap:2.5mm;justify-content:center;">
-      ${[
-        { l: 'GT', v: ws.kurthi_conv_gt },
-        { l: 'ST', v: ws.kurthi_conv_st },
-        { l: 'JT', v: ws.kurthi_conv_jt },
-        { l: 'KT', v: ws.kurthi_conv_kt },
-        { l: 'SHT', v: ws.kurthi_conv_sht },
-        { l: 'LT', v: ws.kurthi_conv_lt },
-        { l: 'AF', v: ws.kurthi_conv_af },
-        { l: 'FH', v: ws.kurthi_conv_fh },
-      ].map(t => kBox(t.v, t.l, '15mm', '12mm')).join('')}
-    </div>
-    <span style="font-size:9.5pt;font-weight:900;color:#1D4ED8;letter-spacing:0.5px;margin-top:2mm;">SLEEVES (+2 CONVERTED / TOP-LEFT BOX)</span>
-    <div style="display:flex;gap:3mm;justify-content:center;">
-      ${[
-        { l: 'S1', v: ws.kurthi_conv_s1 },
-        { l: 'S2', v: ws.kurthi_conv_s2 },
-        { l: 'S3', v: ws.kurthi_conv_s3 },
-        { l: 'S4', v: ws.kurthi_conv_s4 },
-        { l: 'S5', v: ws.kurthi_conv_s5 },
-      ].map(s => kBox(s.v, s.l, '20mm', '12mm')).join('')}
-    </div>
-  </div>
-
-  <!-- Bottom Section: Left (bh_top_box, bh_box, 3+2 manual, bh_top_box) | Right (FN, BN, 2 manual) -->
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6mm;align-items:center;border-top:1.5px solid #93C5FD;padding-top:4mm;padding-bottom:2mm;">
-    <div style="display:flex;flex-direction:column;align-items:center;gap:2.5mm;">
-      ${kBox(ws.bh_top_box, '', '42mm', '11.5mm')}
-      ${kBox(ws.bh_box, '', '42mm', '12.5mm')}
-      <div style="display:flex;flex-direction:column;align-items:center;">
-        <div style="display:flex;border:1.8px solid #1D4ED8;background:#fff;">
-          ${[ws.bh_sub1, ws.bh_sub2, ws.bh_sub3].map((v, i) => `<div style="width:15mm;height:11mm;${i < 2 ? 'border-right:1.5px solid #1D4ED8;' : ''}display:flex;align-items:center;justify-content:center;font-size:10.5pt;font-weight:900;">${v || ''}</div>`).join('')}
-        </div>
-        <div style="display:flex;border-left:1.8px solid #1D4ED8;border-right:1.8px solid #1D4ED8;border-bottom:1.8px solid #1D4ED8;background:#fff;">
-          ${[ws.bh_sub4, ws.bh_sub5].map((v, i) => `<div style="width:15mm;height:11mm;${i === 0 ? 'border-right:1.5px solid #1D4ED8;' : ''}display:flex;align-items:center;justify-content:center;font-size:10.5pt;font-weight:900;">${v || ''}</div>`).join('')}
-        </div>
-      </div>
-      ${kBox(ws.bh_top_box, '', '42mm', '11.5mm')}
-    </div>
-    <div style="display:flex;flex-direction:column;align-items:center;gap:5mm;">
-      <div style="display:flex;gap:4mm;align-items:end;">
-        ${kBox(ws.kurthi_front_neck || resolvedValues?.frontNeck || '', 'FN (FRONT NECK)', '24mm', '13mm')}
-        ${kBox(ws.right_note_box, '', '24mm', '13mm')}
-      </div>
-      <div style="display:flex;gap:4mm;align-items:end;">
-        ${kBox(ws.kurthi_back_neck || resolvedValues?.backNeck || '', 'BN (BACK NECK)', '24mm', '13mm')}
-        ${kBox(ws.neck_entry_box, '', '24mm', '13mm')}
-      </div>
-    </div>
-  </div>
-</div>`;
-      })()
-    : ''
-}
 
 ${(() => {
   if (options?.includeReferenceImages === false || !order) return '';
@@ -1063,42 +1726,10 @@ export function printCustomerBookingForm(
   options?: { hideBottomFold?: boolean; includeReferenceImages?: boolean; mode?: 'BLOUSE' | 'KURTHI' }
 ): void {
   const html = buildBookingFormHTML(order, resolvedValues, options);
-  const existingFrame = document.getElementById('giriraj-booking-print-frame') as HTMLIFrameElement | null;
-  if (existingFrame) {
-    existingFrame.remove();
-  }
-
-  const iframe = document.createElement('iframe');
-  iframe.id = 'giriraj-booking-print-frame';
-  iframe.style.position = 'fixed';
-  iframe.style.left = '-10000px';
-  iframe.style.top = '0';
-  iframe.style.width = '210mm';
-  iframe.style.height = '297mm';
-  iframe.style.border = '0';
-
-  iframe.onload = () => {
-    const win = iframe.contentWindow;
-    if (!win) return;
-    win.requestAnimationFrame(() => {
-      try {
-        win.focus();
-        win.print();
-      } catch {
-        const printWindow = window.open('', '_blank', 'width=940,height=1180,scrollbars=yes');
-        if (printWindow) {
-          printWindow.document.open();
-          printWindow.document.write(html);
-          printWindow.document.close();
-          printWindow.focus();
-          printWindow.print();
-        }
-      }
-    });
-  };
-
-  document.body.appendChild(iframe);
-  iframe.srcdoc = html;
+  printHtmlDocument(html, {
+    frameId: 'giriraj-booking-print-frame',
+    windowFeatures: 'width=940,height=1180,scrollbars=yes',
+  });
 }
 
 export function printBlankBookingForm(): void {

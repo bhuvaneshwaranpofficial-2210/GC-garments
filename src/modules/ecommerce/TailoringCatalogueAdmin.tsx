@@ -83,16 +83,16 @@ export const TailoringCatalogueAdmin: React.FC = () => {
   };
 
   return (
-    <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-6 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D7D1C9] pb-4">
+    <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-6 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] pb-4">
         <div>
-          <h3 className="text-lg font-black text-[#3B2B25]">Bespoke Tailoring Catalogue</h3>
-          <p className="text-xs text-[#706862]">Manage garments, fabrics, designs, additional works &amp; 50% advance policy.</p>
+          <h3 className="text-lg font-black text-[#1A1710]">Bespoke Tailoring Catalogue</h3>
+          <p className="text-xs text-[#4A3E2D]">Manage garments, fabrics, designs, additional works &amp; 50% advance policy.</p>
         </div>
         <button
           type="button"
           onClick={loadAll}
-          className="px-3 py-1.5 rounded-lg border border-[#D7D1C9] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+          className="px-3 py-1.5 rounded-lg border border-[#EFE8D8] text-xs font-bold flex items-center gap-1.5 cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           <span>Refresh</span>
@@ -106,7 +106,7 @@ export const TailoringCatalogueAdmin: React.FC = () => {
             type="button"
             onClick={() => setTab(t)}
             className={`px-3.5 py-1.5 rounded-[6px] text-xs font-bold cursor-pointer ${
-              tab === t ? 'bg-[#3B2B25] text-white' : 'bg-[#F0EFEB] text-[#2B211E] border border-[#D7D1C9]'
+              tab === t ? 'bg-[#1A1710] text-white' : 'bg-[#FFFDF7] text-[#111111] border border-[#EFE8D8]'
             }`}
           >
             {t}
@@ -115,7 +115,7 @@ export const TailoringCatalogueAdmin: React.FC = () => {
       </div>
 
       {statusMsg && (
-        <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9] text-xs font-bold text-[#3B2B25]">
+        <div className="p-3 rounded-[8px] bg-[#FFFDF7] border border-[#EFE8D8] text-xs font-bold text-[#1A1710]">
           {statusMsg}
         </div>
       )}
@@ -123,7 +123,7 @@ export const TailoringCatalogueAdmin: React.FC = () => {
       {tab === 'SETTINGS' ? (
         <form onSubmit={handleSaveSettings} className="max-w-md space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase text-[#706862] mb-1">
+            <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">
               Advance Payment Percentage (%)
             </label>
             <input
@@ -132,11 +132,11 @@ export const TailoringCatalogueAdmin: React.FC = () => {
               max={100}
               value={advancePercentage}
               onChange={(e) => setAdvancePercentage(Number(e.target.value))}
-              className="w-full px-3 py-2 border border-[#D7D1C9] rounded-lg text-sm font-bold"
+              className="w-full px-3 py-2 border border-[#EFE8D8] rounded-lg text-sm font-bold"
             />
           </div>
           <div>
-            <label className="block text-xs font-bold uppercase text-[#706862] mb-1">
+            <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">
               Default Delivery Charge (₹)
             </label>
             <input
@@ -144,12 +144,12 @@ export const TailoringCatalogueAdmin: React.FC = () => {
               min={0}
               value={deliveryCharge}
               onChange={(e) => setDeliveryCharge(Number(e.target.value))}
-              className="w-full px-3 py-2 border border-[#D7D1C9] rounded-lg text-sm font-bold"
+              className="w-full px-3 py-2 border border-[#EFE8D8] rounded-lg text-sm font-bold"
             />
           </div>
           <button
             type="submit"
-            className="px-5 py-2 rounded-[6px] bg-[#3B2B25] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+            className="px-5 py-2 rounded-[6px] bg-[#1A1710] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
           >
             <Save className="w-3.5 h-3.5" />
             <span>Save Settings</span>
@@ -157,25 +157,25 @@ export const TailoringCatalogueAdmin: React.FC = () => {
         </form>
       ) : (
         <div className="space-y-5">
-          <form onSubmit={handleCreate} className="flex flex-wrap items-end gap-3 bg-[#F0EFEB] p-4 rounded-[8px] border border-[#D7D1C9]">
+          <form onSubmit={handleCreate} className="flex flex-wrap items-end gap-3 bg-[#FFFDF7] p-4 rounded-[8px] border border-[#EFE8D8]">
             <div className="flex-1 min-w-[180px]">
-              <label className="block text-[10px] font-bold uppercase text-[#706862] mb-1">Name</label>
+              <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Name</label>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={`New ${tab.toLowerCase().slice(0, -1)} name`}
-                className="w-full px-3 py-2 bg-white border border-[#D7D1C9] rounded-lg text-xs font-bold"
+                className="w-full px-3 py-2 bg-white border border-[#EFE8D8] rounded-lg text-xs font-bold"
               />
             </div>
             {tab === 'DESIGNS' && (
               <div>
-                <label className="block text-[10px] font-bold uppercase text-[#706862] mb-1">Category</label>
+                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Category</label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="px-3 py-2 bg-white border border-[#D7D1C9] rounded-lg text-xs font-bold"
+                  className="px-3 py-2 bg-white border border-[#EFE8D8] rounded-lg text-xs font-bold"
                 >
                   <option value="FRONT_NECK">Front Neck</option>
                   <option value="BACK_NECK">Back Neck</option>
@@ -186,19 +186,19 @@ export const TailoringCatalogueAdmin: React.FC = () => {
               </div>
             )}
             <div className="w-32">
-              <label className="block text-[10px] font-bold uppercase text-[#706862] mb-1">Price (₹)</label>
+              <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Price (₹)</label>
               <input
                 type="number"
                 min={0}
                 required
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-[#D7D1C9] rounded-lg text-xs font-bold"
+                className="w-full px-3 py-2 bg-white border border-[#EFE8D8] rounded-lg text-xs font-bold"
               />
             </div>
             <button
               type="submit"
-              className="px-4 py-2 rounded-lg bg-[#3B2B25] text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-[#1A1710] text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add</span>
@@ -208,14 +208,14 @@ export const TailoringCatalogueAdmin: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {(tab === 'GARMENTS' ? garments : tab === 'FABRICS' ? fabrics : tab === 'DESIGNS' ? designs : works).map(
               (item, idx) => (
-                <div key={idx} className="p-3.5 rounded-[8px] border border-[#D7D1C9] bg-white flex justify-between items-center">
+                <div key={idx} className="p-3.5 rounded-[8px] border border-[#EFE8D8] bg-white flex justify-between items-center">
                   <div>
-                    <p className="text-sm font-bold text-[#2B211E]">{item.name}</p>
-                    <p className="text-xs text-[#706862]">
+                    <p className="text-sm font-bold text-[#111111]">{item.name}</p>
+                    <p className="text-xs text-[#4A3E2D]">
                       ₹{Number(item.basePrice ?? item.pricePerMetre ?? item.additionalPrice ?? item.price ?? 0).toLocaleString('en-IN')}
                     </p>
                   </div>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-[5px] ${item.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-[#E6E3DD] text-[#706862]'}`}>
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-[5px] ${item.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-[#F5EBD0] text-[#4A3E2D]'}`}>
                     {item.isActive ? 'Active' : 'Archived'}
                   </span>
                 </div>

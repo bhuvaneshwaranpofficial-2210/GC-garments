@@ -36,11 +36,11 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({ image, onC
       onClick={onClose}
     >
       <div
-        className="bg-white w-full max-w-4xl max-h-[94vh] rounded-[8px] shadow-2xl border border-[#D7D1C9] overflow-hidden flex flex-col"
+        className="bg-white w-full max-w-4xl max-h-[94vh] rounded-[8px] shadow-2xl border border-[#EFE8D8] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-4 sm:px-5 py-3 bg-[#3B2B25] text-white flex flex-wrap items-center justify-between gap-2">
+        <div className="px-4 sm:px-5 py-3 bg-[#1A1710] text-white flex flex-wrap items-center justify-between gap-2">
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-sm sm:text-base font-black truncate">
@@ -98,7 +98,7 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({ image, onC
             <button
               type="button"
               onClick={onClose}
-              className="h-8 px-3 rounded-lg bg-white text-[#3B2B25] hover:bg-[#E6E3DD] text-xs font-black flex items-center gap-1 cursor-pointer ml-1"
+              className="h-8 px-3 rounded-lg bg-white text-[#1A1710] hover:bg-[#F5EBD0] text-xs font-black flex items-center gap-1 cursor-pointer ml-1"
               aria-label="Close Preview"
             >
               <X className="w-4 h-4" />
@@ -108,12 +108,12 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({ image, onC
         </div>
 
         {/* Image Viewport */}
-        <div className="flex-1 bg-[#2B211E]/95 overflow-auto flex items-center justify-center p-4 min-h-[300px]">
+        <div className="flex-1 bg-[#111111]/95 overflow-auto flex items-center justify-center p-4 min-h-[300px]">
           {hasError ? (
-            <div className="text-center text-slate-300 space-y-2 py-12">
-              <ImageOff className="w-10 h-10 mx-auto text-slate-400" />
+            <div className="text-center text-[#F5EBD0] space-y-2 py-12">
+              <ImageOff className="w-10 h-10 mx-auto text-[#4A3E2D]" />
               <p className="text-sm font-bold">Reference image could not be loaded</p>
-              <p className="text-xs text-slate-400">It may have been removed or you may lack permission.</p>
+              <p className="text-xs text-[#4A3E2D]">It may have been removed or you may lack permission.</p>
             </div>
           ) : (
             <img
@@ -132,8 +132,8 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({ image, onC
 
         {/* Footer Notes */}
         {image.notes && (
-          <div className="px-4 sm:px-5 py-2.5 bg-[#F0EFEB] border-t border-[#D7D1C9] text-xs font-semibold text-[#2B211E]">
-            <span className="font-black text-[#3B2B25] uppercase mr-2">Design Notes:</span>
+          <div className="px-4 sm:px-5 py-2.5 bg-[#FFFDF7] border-t border-[#EFE8D8] text-xs font-semibold text-[#111111]">
+            <span className="font-black text-[#1A1710] uppercase mr-2">Design Notes:</span>
             {image.notes}
           </div>
         )}

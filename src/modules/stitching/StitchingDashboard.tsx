@@ -10,8 +10,13 @@ import { StitchingWorksheetPrint } from './StitchingWorksheetPrint';
 import { StitchingJobCardModal } from '../../components/print/StitchingJobCardPrint';
 import { TailorMasterView } from './TailorMasterView';
 import { PieceRateWageLedger } from './PieceRateWageLedger';
+import { IncomingCommerceWorkView } from '../erp/IncomingCommerceWorkView';
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
 import { isPieceEligibleForStitching } from '../../utils/pipelineStage';
+import {
+  isStitchingPieceArchived,
+  sortQueueItemsFCFS,
+} from '../../utils/workQueueEngine';
 import {
   Scissors,
   Users,
@@ -34,7 +39,7 @@ import {
   MessageSquare
 } from 'lucide-react';
 
-type StitchingTab = 'QUEUE' | 'TAILORS' | 'WAGES';
+type StitchingTab = 'QUEUE' | 'COMMERCE' | 'TAILORS' | 'WAGES';
 
 interface FlatGarmentRow {
   order: Order;
@@ -94,10 +99,10 @@ export const StitchingDashboard: React.FC = () => {
   const flatGarmentRows: FlatGarmentRow[] = useMemo(() => {
     const rows: FlatGarmentRow[] = [];
 
-    // Only include pieces that have completed cutting (or rework routed to stitching) and are not yet delivered/cancelled
+    // Include pieces eligible for stitching OR archived completed stitching pieces (for Stitching Archive tab)
     savedOrders.forEach(order => {
       order.garmentSpecs.forEach((spec, gIdx) => {
-        if (!isPieceEligibleForStitching(order, spec)) {
+        if (!isPieceEligibleForStitching(order, spec) && !isStitchingPieceArchived(order, spec)) {
           return;
         }
 
@@ -159,39 +164,37 @@ export const StitchingDashboard: React.FC = () => {
         row.tailorName.toLowerCase().includes(q) ||
         row.itemTitle.toLowerCase().includes(q);
 
+      const isArchived = isStitchingPieceArchived(row.order, row.spec);
+
       let matchesStatus = true;
-      if (statusFilter === 'EXPRESS') {
-        matchesStatus = row.priority === 'Express';
-      } else if (statusFilter === 'URGENT') {
-        matchesStatus = row.priority === 'Urgent';
-      } else if (statusFilter === 'PENDING') {
-        matchesStatus = row.stitchingStatus === 'WAITING_FOR_STITCHING';
-      } else if (statusFilter === 'ALLOCATED') {
-        matchesStatus = row.stitchingStatus === 'CUT_PIECES_ALLOCATED';
-      } else if (statusFilter === 'IN_PROGRESS') {
-        matchesStatus = row.stitchingStatus === 'STITCHING_IN_PROGRESS';
-      } else if (statusFilter === 'OVERLOCK') {
-        matchesStatus = row.stitchingStatus === 'OVERLOCK_HEMMING_DONE';
-      } else if (statusFilter === 'READY_FOR_QC') {
-        matchesStatus = row.stitchingStatus === 'READY_FOR_QC';
-      } else if (statusFilter === 'ON_HOLD') {
-        matchesStatus = row.stitchingStatus === 'ON_HOLD';
+      if (statusFilter === 'READY_FOR_QC') {
+        // Stitching Archive: completed stitching pieces moved out of active queue
+        matchesStatus = isArchived;
+      } else {
+        // All active stitching queues automatically exclude completed/archived stitching work
+        if (isArchived) return false;
+        if (statusFilter === 'EXPRESS') {
+          matchesStatus = row.priority === 'Express';
+        } else if (statusFilter === 'URGENT') {
+          matchesStatus = row.priority === 'Urgent';
+        } else if (statusFilter === 'PENDING') {
+          matchesStatus = row.stitchingStatus === 'WAITING_FOR_STITCHING';
+        } else if (statusFilter === 'ALLOCATED') {
+          matchesStatus = row.stitchingStatus === 'CUT_PIECES_ALLOCATED';
+        } else if (statusFilter === 'IN_PROGRESS') {
+          matchesStatus = row.stitchingStatus === 'STITCHING_IN_PROGRESS';
+        } else if (statusFilter === 'OVERLOCK') {
+          matchesStatus = row.stitchingStatus === 'OVERLOCK_HEMMING_DONE';
+        } else if (statusFilter === 'ON_HOLD') {
+          matchesStatus = row.stitchingStatus === 'ON_HOLD';
+        }
       }
 
       return matchesSearch && matchesStatus;
     });
 
-    // Priority Queue Ranking: Express > Urgent > Normal, then Due Date
-    return [...matched].sort((a, b) => {
-      const rank: Record<string, number> = { Express: 1, Urgent: 2, Normal: 3 };
-      const rankA = rank[a.priority] || 3;
-      const rankB = rank[b.priority] || 3;
-      if (rankA !== rankB) return rankA - rankB;
-
-      const dateA = new Date(a.dueDate).getTime() || 0;
-      const dateB = new Date(b.dueDate).getTime() || 0;
-      return dateA - dateB;
-    });
+    // FCFS + Priority Override: P1 (Express) -> P2 (Urgent) -> P3 (Normal) -> FCFS (oldest createdAt first)
+    return sortQueueItemsFCFS(matched, (r) => r.order, undefined, (r) => r.garmentIndex);
   }, [flatGarmentRows, searchQuery, statusFilter]);
 
   // Handlers for modal confirms
@@ -230,23 +233,23 @@ export const StitchingDashboard: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5 text-[#2B211E]">
+    <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 py-3.5 sm:py-4 space-y-4 text-[#111111]">
       {/* Unified Header Card */}
-      <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-4 sm:p-5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white border border-[#EFE8D8] rounded-[10px] p-4 sm:p-5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-11 h-11 rounded-[8px] bg-[#2B211E] text-white flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-[8px] bg-[#111111] text-white flex items-center justify-center shrink-0">
             <Users className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#2B211E]">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#111111]">
                 Stitching &amp; Tailor Allocation Master
               </h1>
               <span className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold px-2.5 py-0.5 rounded-[6px] uppercase tracking-wider">
                 Workshop Floor
               </span>
             </div>
-            <p className="text-sm text-[#706862] mt-0.5">
+            <p className="text-sm text-[#4A3E2D] mt-0.5">
               Piece Allocation to Specialist Tailors · Progress Tracking · Piece-Rate Wage Ledger
             </p>
           </div>
@@ -255,7 +258,7 @@ export const StitchingDashboard: React.FC = () => {
         <button
           type="button"
           onClick={() => checkDbHealth()}
-          className="h-10 px-4 bg-[#B84F35] hover:bg-[#9E3F28] text-white rounded-[8px] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer shadow-2xs shrink-0"
+          className="h-10 px-4 bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] rounded-[8px] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer shadow-2xs shrink-0"
           title="Refresh queue"
         >
           <RefreshCw className="w-4 h-4" />
@@ -266,14 +269,14 @@ export const StitchingDashboard: React.FC = () => {
       <div className="space-y-6">
         
         {/* Department Sub-Tabs */}
-        <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-1.5 shadow-2xs flex items-center gap-1.5 overflow-x-auto">
+        <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-1.5 shadow-2xs flex items-center gap-1.5 overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab('QUEUE')}
             className={`h-9 flex items-center gap-2 px-4 rounded-[8px] text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'QUEUE'
-                ? 'bg-[#B84F35] text-white shadow-2xs'
-                : 'text-[#706862] hover:bg-[#F0EFEB] hover:text-[#2B211E]'
+                ? 'bg-[#D6B66B] text-[#080808] shadow-2xs'
+                : 'text-[#4A3E2D] hover:bg-[#FFFDF7] hover:text-[#111111]'
             }`}
           >
             <Layers className="w-4 h-4" />
@@ -285,8 +288,8 @@ export const StitchingDashboard: React.FC = () => {
             onClick={() => setActiveTab('TAILORS')}
             className={`h-9 flex items-center gap-2 px-4 rounded-[8px] text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'TAILORS'
-                ? 'bg-[#B84F35] text-white shadow-2xs'
-                : 'text-[#706862] hover:bg-[#F0EFEB] hover:text-[#2B211E]'
+                ? 'bg-[#D6B66B] text-[#080808] shadow-2xs'
+                : 'text-[#4A3E2D] hover:bg-[#FFFDF7] hover:text-[#111111]'
             }`}
           >
             <Users className="w-4 h-4" />
@@ -295,11 +298,24 @@ export const StitchingDashboard: React.FC = () => {
 
           <button
             type="button"
+            onClick={() => setActiveTab('COMMERCE')}
+            className={`h-9 flex items-center gap-2 px-4 rounded-[8px] text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
+              activeTab === 'COMMERCE'
+                ? 'bg-[#D6B66B] text-[#080808] shadow-2xs'
+                : 'text-[#4A3E2D] hover:bg-[#FFFDF7] hover:text-[#111111]'
+            }`}
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>Incoming E-commerce Work</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveTab('WAGES')}
             className={`h-9 flex items-center gap-2 px-4 rounded-[8px] text-xs sm:text-sm font-semibold transition-all cursor-pointer whitespace-nowrap ${
               activeTab === 'WAGES'
-                ? 'bg-[#B84F35] text-white shadow-2xs'
-                : 'text-[#706862] hover:bg-[#F0EFEB] hover:text-[#2B211E]'
+                ? 'bg-[#D6B66B] text-[#080808] shadow-2xs'
+                : 'text-[#4A3E2D] hover:bg-[#FFFDF7] hover:text-[#111111]'
             }`}
           >
             <IndianRupee className="w-4 h-4" />
@@ -318,59 +334,59 @@ export const StitchingDashboard: React.FC = () => {
             {/* 5 Macro Metrics Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
               
-              <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-4 shadow-sm">
-                <span className="text-[11px] font-black uppercase text-slate-400 block tracking-wider">
+              <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-4 shadow-sm">
+                <span className="text-[11px] font-black uppercase text-[#4A3E2D] block tracking-wider">
                   Waiting for Stitching
                 </span>
-                <div className="text-2xl font-black text-[#3B2B25] mt-1">{metrics.waiting}</div>
-                <span className="text-xs text-[#706862] font-semibold mt-0.5 block">Cut cloth ready</span>
+                <div className="text-2xl font-black text-[#1A1710] mt-1">{metrics.waiting}</div>
+                <span className="text-xs text-[#4A3E2D] font-semibold mt-0.5 block">Cut cloth ready</span>
               </div>
 
-              <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-4 shadow-sm">
-                <span className="text-[11px] font-black uppercase text-slate-400 block tracking-wider">
+              <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-4 shadow-sm">
+                <span className="text-[11px] font-black uppercase text-[#4A3E2D] block tracking-wider">
                   Allocated to Tailors
                 </span>
-                <div className="text-2xl font-black text-[#B84F35] mt-1">{metrics.allocated}</div>
-                <span className="text-xs text-[#706862] font-semibold mt-0.5 block">At sewing tables</span>
+                <div className="text-2xl font-black text-[#8F702E] mt-1">{metrics.allocated}</div>
+                <span className="text-xs text-[#4A3E2D] font-semibold mt-0.5 block">At sewing tables</span>
               </div>
 
-              <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-4 shadow-sm">
-                <span className="text-[11px] font-black uppercase text-slate-400 block tracking-wider">
+              <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-4 shadow-sm">
+                <span className="text-[11px] font-black uppercase text-[#4A3E2D] block tracking-wider">
                   Stitching In Progress
                 </span>
-                <div className="text-2xl font-black text-[#3B2B25] mt-1">{metrics.inProgress}</div>
-                <span className="text-xs text-[#706862] font-semibold mt-0.5 block">Sewing & hemming</span>
+                <div className="text-2xl font-black text-[#1A1710] mt-1">{metrics.inProgress}</div>
+                <span className="text-xs text-[#4A3E2D] font-semibold mt-0.5 block">Sewing & hemming</span>
               </div>
 
-              <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-4 shadow-sm">
-                <span className="text-[11px] font-black uppercase text-slate-400 block tracking-wider">
+              <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-4 shadow-sm">
+                <span className="text-[11px] font-black uppercase text-[#4A3E2D] block tracking-wider">
                   Ready for QC
                 </span>
                 <div className="text-2xl font-black text-[#16834A] mt-1">{metrics.readyQc}</div>
-                <span className="text-xs text-[#706862] font-semibold mt-0.5 block">Awaiting inspection</span>
+                <span className="text-xs text-[#4A3E2D] font-semibold mt-0.5 block">Awaiting inspection</span>
               </div>
 
-              <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-4 shadow-sm">
-                <span className="text-[11px] font-black uppercase text-slate-400 block tracking-wider">
+              <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-4 shadow-sm">
+                <span className="text-[11px] font-black uppercase text-[#4A3E2D] block tracking-wider">
                   Completed Today
                 </span>
-                <div className="text-2xl font-black text-[#2B211E] mt-1">{metrics.completedToday}</div>
-                <span className="text-xs text-[#706862] font-semibold mt-0.5 block">Finished output</span>
+                <div className="text-2xl font-black text-[#111111] mt-1">{metrics.completedToday}</div>
+                <span className="text-xs text-[#4A3E2D] font-semibold mt-0.5 block">Finished output</span>
               </div>
 
             </div>
 
             {/* Work Queue Search and Filter Bar */}
-            <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-4 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+            <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-4 shadow-sm flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
               
               <div className="flex-1 relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                <Search className="w-4 h-4 text-[#4A3E2D] absolute left-3.5 top-3" />
                 <input
                   type="text"
                   placeholder="Search by Bill No, Token, Customer, Tailor, or Garment..."
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm font-semibold bg-[#F0EFEB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3B2B25]"
+                  className="w-full pl-10 pr-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm font-semibold bg-[#FFFDF7] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1A1710]"
                 />
               </div>
 
@@ -391,8 +407,8 @@ export const StitchingDashboard: React.FC = () => {
                     onClick={() => setStatusFilter(f.id)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer whitespace-nowrap ${
                       statusFilter === f.id
-                        ? 'bg-[#3B2B25] text-white shadow-xs'
-                        : 'bg-[#E6E3DD] text-[#706862] hover:bg-slate-200'
+                        ? 'bg-[#1A1710] text-white shadow-xs'
+                        : 'bg-[#F5EBD0] text-[#4A3E2D] hover:bg-[#F5EBD0]'
                     }`}
                   >
                     {f.label}
@@ -403,11 +419,11 @@ export const StitchingDashboard: React.FC = () => {
             </div>
 
             {/* WORK QUEUE TABLE */}
-            <div className="bg-white rounded-[10px] border border-[#D7D1C9] shadow-sm overflow-hidden">
+            <div className="bg-white rounded-[10px] border border-[#EFE8D8] shadow-sm overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="bg-[#E6E3DD]/80 border-b border-[#D7D1C9] text-[11px] font-black uppercase text-[#706862] tracking-wider">
+                    <tr className="bg-[#F5EBD0]/80 border-b border-[#EFE8D8] text-[11px] font-black uppercase text-[#4A3E2D] tracking-wider">
                       <th className="py-3 px-4">Token & Bill</th>
                       <th className="py-3 px-4">Customer</th>
                       <th className="py-3 px-4">Garment Piece</th>
@@ -417,31 +433,31 @@ export const StitchingDashboard: React.FC = () => {
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200 text-sm">
+                  <tbody className="divide-y divide-[#EFE8D8] text-sm">
                     {filteredRows.map(row => {
                       const isAllocated = row.stitchingStatus !== 'WAITING_FOR_STITCHING';
 
                       return (
-                        <tr key={`${row.order.id}-${row.garmentIndex}`} className="hover:bg-[#F0EFEB]/80 transition-colors">
+                        <tr key={`${row.order.id}-${row.garmentIndex}`} className="hover:bg-[#FFFDF7]/80 transition-colors">
                           
                           {/* Token & Bill */}
                           <td className="py-3 px-4 whitespace-nowrap">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <strong className="text-base font-black text-[#3B2B25]">#{row.order.id}</strong>
+                              <strong className="text-base font-black text-[#1A1710]">#{row.order.id}</strong>
                               <OrderTypeBadge type={row.order.cuttingOrderType} showUnclassified size="sm" />
                             </div>
                           </td>
 
                           {/* Customer */}
                           <td className="py-4 px-4 whitespace-nowrap">
-                            <strong className="text-[#2B211E] block font-bold">{row.order.customer.customerName}</strong>
-                            <span className="text-xs text-[#706862] font-semibold">{row.order.customer.primaryPhone}</span>
+                            <strong className="text-[#111111] block font-bold">{row.order.customer.customerName}</strong>
+                            <span className="text-xs text-[#4A3E2D] font-semibold">{row.order.customer.primaryPhone}</span>
                           </td>
 
                           {/* Garment Piece */}
                           <td className="py-4 px-4 whitespace-nowrap">
-                            <strong className="text-[#3B2B25] block font-black">{row.itemTitle}</strong>
-                            <span className="text-xs text-[#706862] font-bold uppercase">{row.category}</span>
+                            <strong className="text-[#1A1710] block font-black">{row.itemTitle}</strong>
+                            <span className="text-xs text-[#4A3E2D] font-bold uppercase">{row.category}</span>
                           </td>
 
                           {/* Due Date & Priority */}
@@ -450,7 +466,7 @@ export const StitchingDashboard: React.FC = () => {
                             <span className={`inline-block text-[10px] font-black uppercase px-2 py-0.5 rounded ${
                               row.priority === 'Express' ? 'bg-red-100 text-red-700' :
                               row.priority === 'Urgent' ? 'bg-amber-100 text-amber-800' :
-                              'bg-[#E6E3DD] text-[#706862]'
+                              'bg-[#F5EBD0] text-[#4A3E2D]'
                             }`}>
                               {row.priority}
                             </span>
@@ -460,11 +476,11 @@ export const StitchingDashboard: React.FC = () => {
                           <td className="py-4 px-4 whitespace-nowrap">
                             {isAllocated ? (
                               <div>
-                                <strong className="text-[#2B211E] font-extrabold block">{row.tailorName}</strong>
-                                <span className="text-xs text-[#3B2B25] font-bold">₹{row.pieceRate} piece rate</span>
+                                <strong className="text-[#111111] font-extrabold block">{row.tailorName}</strong>
+                                <span className="text-xs text-[#1A1710] font-bold">₹{row.pieceRate} piece rate</span>
                               </div>
                             ) : (
-                              <span className="text-xs font-bold text-[#3B2B25] bg-[#F0EFEB] px-2.5 py-1 rounded-md border border-[#706862] inline-block">
+                              <span className="text-xs font-bold text-[#1A1710] bg-[#FFFDF7] px-2.5 py-1 rounded-md border border-[#4A3E2D] inline-block">
                                 Awaiting Tailor
                               </span>
                             )}
@@ -474,11 +490,11 @@ export const StitchingDashboard: React.FC = () => {
                           <td className="py-4 px-4 whitespace-nowrap">
                             <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-[8px] text-xs font-black uppercase tracking-wider ${
                               row.stitchingStatus === 'READY_FOR_QC' ? 'bg-[#16834A] text-white' :
-                              row.stitchingStatus === 'STITCHING_IN_PROGRESS' ? 'bg-[#3B2B25] text-white' :
-                              row.stitchingStatus === 'OVERLOCK_HEMMING_DONE' ? 'bg-[#3B2B25] text-white' :
-                              row.stitchingStatus === 'CUT_PIECES_ALLOCATED' ? 'bg-[#3B2B25] text-white' :
+                              row.stitchingStatus === 'STITCHING_IN_PROGRESS' ? 'bg-[#1A1710] text-white' :
+                              row.stitchingStatus === 'OVERLOCK_HEMMING_DONE' ? 'bg-[#1A1710] text-white' :
+                              row.stitchingStatus === 'CUT_PIECES_ALLOCATED' ? 'bg-[#1A1710] text-white' :
                               row.stitchingStatus === 'ON_HOLD' ? 'bg-red-600 text-white' :
-                              'bg-slate-200 text-[#2B211E]'
+                              'bg-[#F5EBD0] text-[#111111]'
                             }`}>
                               {row.stitchingStatus === 'STITCHING_IN_PROGRESS' && <Scissors className="w-3 h-3 animate-spin" />}
                               {row.stitchingStatus === 'READY_FOR_QC' && <CheckCircle2 className="w-3 h-3" />}
@@ -494,7 +510,7 @@ export const StitchingDashboard: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setJobCardConfig({ order: row.order, garmentIndex: row.garmentIndex })}
-                                className="px-2.5 py-1.5 rounded-[6px] bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                                className="px-2.5 py-1.5 rounded-[6px] bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                                 title="Print Stitching Job Card (4×6 in)"
                               >
                                 <Printer className="w-3.5 h-3.5" />
@@ -505,7 +521,7 @@ export const StitchingDashboard: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => openWhatsAppModal(row.order, row.stitchingStatus === 'READY_FOR_QC' ? 'STITCHING_COMPLETED' : 'STITCHING_STARTED')}
-                                className="p-2 rounded-[8px] bg-[#E6E3DD] hover:bg-[#F0EFEB] text-[#3B2B25] cursor-pointer transition-all"
+                                className="p-2 rounded-[8px] bg-[#F5EBD0] hover:bg-[#FFFDF7] text-[#1A1710] cursor-pointer transition-all"
                                 title="Send WhatsApp Stitching Update"
                               >
                                 <MessageSquare className="w-4 h-4" />
@@ -515,9 +531,9 @@ export const StitchingDashboard: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setAllocationModalOrder({ order: row.order, garmentIndices: [row.garmentIndex] })}
-                                className="px-3 py-1.5 rounded-[8px] bg-[#E6E3DD] hover:bg-slate-200 text-[#3B2B25] text-xs font-black flex items-center gap-1 transition-all cursor-pointer"
+                                className="px-3 py-1.5 rounded-[8px] bg-[#F5EBD0] hover:bg-[#F5EBD0] text-[#1A1710] text-xs font-black flex items-center gap-1 transition-all cursor-pointer"
                               >
-                                <UserCheck className="w-3.5 h-3.5 text-[#3B2B25]" />
+                                <UserCheck className="w-3.5 h-3.5 text-[#1A1710]" />
                                 <span>{isAllocated ? 'Reassign' : 'Allocate'}</span>
                               </button>
 
@@ -525,7 +541,7 @@ export const StitchingDashboard: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => setStatusModalConfig({ order: row.order, garmentIndex: row.garmentIndex })}
-                                className="px-3.5 py-1.5 rounded-[8px] bg-[#3B2B25] hover:bg-[#1a2d47] text-white text-xs font-black flex items-center gap-1 shadow-xs transition-all cursor-pointer"
+                                className="px-3.5 py-1.5 rounded-[8px] bg-[#1A1710] hover:bg-[#1a2d47] text-white text-xs font-black flex items-center gap-1 shadow-xs transition-all cursor-pointer"
                               >
                                 <span>Update Status</span>
                                 <ChevronRight className="w-3.5 h-3.5" />
@@ -540,7 +556,7 @@ export const StitchingDashboard: React.FC = () => {
 
                     {filteredRows.length === 0 && (
                       <tr>
-                        <td colSpan={7} className="py-12 text-center text-[#706862] font-semibold">
+                        <td colSpan={7} className="py-12 text-center text-[#4A3E2D] font-semibold">
                           No garment pieces found matching current filter or search criteria.
                         </td>
                       </tr>
@@ -563,6 +579,11 @@ export const StitchingDashboard: React.FC = () => {
             onUpdateTailor={updateTailor}
             onDeleteTailor={deleteTailor}
           />
+        )}
+
+        {/* TAB 2B: INCOMING E-COMMERCE WORK (SEPARATE DATASET) */}
+        {activeTab === 'COMMERCE' && (
+          <IncomingCommerceWorkView />
         )}
 
         {/* ======================================================== */}

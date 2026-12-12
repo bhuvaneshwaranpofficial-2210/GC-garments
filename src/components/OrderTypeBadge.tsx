@@ -48,14 +48,14 @@ export const OrderTypeBadge: React.FC<OrderTypeBadgeProps> = ({
   if (normalized === 'KURTHI') {
     const toneClass =
       variant === 'dark'
-        ? 'bg-[#B84F35] text-white border-[#B84F35]'
-        : 'bg-[#F6E9E4] text-blue-800 border-[#CC7755]/40';
+        ? 'bg-[#D6B66B] text-[#080808] border-[#B89545]'
+        : 'bg-[#F5EBD0] text-blue-800 border-[#D58A24]/40';
     return (
       <span
         className={`inline-flex items-center rounded-[6px] border font-bold uppercase tracking-wider whitespace-nowrap ${sizeClass} ${toneClass} ${className}`}
         title="Order Workspace Type: KURTHI"
       >
-        <span className={`erp-dot w-1.5 h-1.5 rounded-full ${variant === 'dark' ? 'bg-white' : 'bg-[#B84F35]'}`} />
+        <span className={`erp-dot w-1.5 h-1.5 rounded-full ${variant === 'dark' ? 'bg-white' : 'bg-[#B89545]'}`} />
         <span>KURTHI</span>
       </span>
     );

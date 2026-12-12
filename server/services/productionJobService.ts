@@ -177,8 +177,16 @@ export async function syncProductionJobsForOrder(input: CreateJobsForOrderInput)
       continue;
     }
 
-    const doc = await prisma.productionJob.create({
-      data: {
+    const doc = await prisma.productionJob.upsert({
+      where: { jobId: job.jobId },
+      update: {
+        garmentType: job.garmentType,
+        quantity: job.quantity,
+        measurementSnapJson: measurements,
+        conversionInstJson: job.conversionInstructions,
+        bottomWearJson: job.bottomWearDetails || [],
+      },
+      create: {
         jobId: job.jobId,
         orderId,
         orderItemId: job.orderItemId,

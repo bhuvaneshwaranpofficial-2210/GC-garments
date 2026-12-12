@@ -516,12 +516,35 @@ export const api = {
       const res = await fetch(`${API_BASE}/customers/${encodeURIComponent(customerId)}`, {
         credentials: 'include',
         headers: getAuthHeaders(),
-        signal: AbortSignal.timeout(5000),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(8000),
       });
       if (!res.ok) return null;
       return await res.json();
     } catch {
       return null;
+    }
+  },
+
+  async syncCustomerMeasurements(
+    customerId: string,
+    payload: { measurements: Record<string, string>; unit?: 'in' | 'cm'; orderId?: string }
+  ): Promise<{ ok: boolean; customer?: CustomerRecord; error?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/customers/${encodeURIComponent(customerId)}/measurements`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(10000),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { ok: false, error: json.error || `Failed to sync measurements (${res.status})` };
+      }
+      return { ok: true, customer: json };
+    } catch (err: any) {
+      return { ok: false, error: err?.message || 'Network error while syncing measurements' };
     }
   },
 
@@ -631,6 +654,41 @@ export const api = {
       return { ok: true, message: json.message };
     } catch {
       return { ok: false, error: 'Network error during registration' };
+    }
+  },
+
+  async getCustomGarmentTypes(): Promise<{ ok: boolean; items: any[]; error?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/erp/custom-garment-types`, {
+        headers: getAuthHeaders(),
+        credentials: 'include',
+      });
+      const json = await res.json();
+      if (!res.ok) return { ok: false, items: [], error: json.error || 'Failed to load custom garment types' };
+      return { ok: true, items: Array.isArray(json.items) ? json.items : [] };
+    } catch {
+      return { ok: false, items: [], error: 'Network error loading custom garment types' };
+    }
+  },
+
+  async createCustomGarmentType(payload: {
+    name: string;
+    section: 'BLOUSE' | 'TOP_WEAR' | 'BOTTOM_WEAR';
+    subGroup?: 'BLOUSE' | 'TOP' | 'SKIRT' | 'OTHER_BOTTOM';
+    measurementTemplate?: 'BLOUSE' | 'TOP_WEAR' | 'BOTTOM_WEAR' | 'SKIRT' | 'NEEDS_CONFIG';
+  }): Promise<{ ok: boolean; item?: any; items?: any[]; error?: string }> {
+    try {
+      const res = await fetch(`${API_BASE}/erp/custom-garment-types`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        credentials: 'include',
+        body: JSON.stringify(payload),
+      });
+      const json = await res.json();
+      if (!res.ok) return { ok: false, error: json.error || 'Failed to create custom garment type' };
+      return { ok: true, item: json.item, items: json.items };
+    } catch {
+      return { ok: false, error: 'Network error creating custom garment type' };
     }
   },
 

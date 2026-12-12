@@ -12,15 +12,15 @@ export const BrandLoader: React.FC<BrandLoaderProps> = ({
   label,
 }) => {
   const isErp = variant === 'erp';
-  const containerBg = isErp ? 'bg-[#F0EFEB]' : 'bg-[#F0EFEB]';
-  const strokeColor = isErp ? '#2B211E' : '#2B211E';
-  const accentColor = isErp ? '#334155' : '#C69B45';
-  const trackColor = isErp ? 'bg-[#D7D1C9]' : 'bg-[#D7D1C9]';
-  const fillColor = isErp ? 'bg-[#2B211E]' : 'bg-[#C69B45]';
-  const ringBorder = isErp ? 'border-[#CBD5E1]' : 'border-[#D7D1C9]';
-  const titleColor = isErp ? 'text-[#2B211E]' : 'text-[#2B211E]';
-  const subColor = isErp ? 'text-[#706862]' : 'text-[#282321]';
-  const labelColor = isErp ? 'text-[#706862]' : 'text-[#706862]';
+  const containerBg = isErp ? 'bg-[#FFFDF7]' : 'bg-[#FFFDF7]';
+  const strokeColor = isErp ? '#111111' : '#111111';
+  const accentColor = isErp ? '#4A3E2D' : '#D6B66B';
+  const trackColor = isErp ? 'bg-[#EFE8D8]' : 'bg-[#EFE8D8]';
+  const fillColor = isErp ? 'bg-[#111111]' : 'bg-[#D6B66B]';
+  const ringBorder = isErp ? 'border-[#EFE8D8]' : 'border-[#EFE8D8]';
+  const titleColor = isErp ? 'text-[#111111]' : 'text-[#111111]';
+  const subColor = isErp ? 'text-[#4A3E2D]' : 'text-[#080808]';
+  const labelColor = isErp ? 'text-[#4A3E2D]' : 'text-[#4A3E2D]';
   const glowColor = isErp ? 'rgba(15, 23, 42, 0.06)' : 'rgba(200, 184, 138, 0.16)';
 
   return (
@@ -50,7 +50,7 @@ export const BrandLoader: React.FC<BrandLoaderProps> = ({
             cy="60"
             r="56"
             fill="none"
-            stroke={isErp ? '#D7D1C9' : '#D7D1C9'}
+            stroke={isErp ? '#EFE8D8' : '#EFE8D8'}
             strokeWidth="1.5"
           />
           <circle

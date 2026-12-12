@@ -210,13 +210,13 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
         onMouseEnter={cancelHoverClose}
         className={`sticky top-0 z-50 px-2.5 sm:px-5 lg:px-6 transition-all duration-300 ${
           isScrolled
-            ? 'pt-1.5 pb-1.5 bg-[#F7F1E7]/92 backdrop-blur-md shadow-[0_6px_20px_-14px_rgba(43,33,30,0.18)]'
-            : 'pt-2.5 pb-2 bg-[#F7F1E7]/85 backdrop-blur-sm'
+            ? 'pt-1.5 pb-1.5 bg-[#FFFDF7]/92 backdrop-blur-md shadow-[0_6px_20px_-14px_rgba(8,8,8,0.12)]'
+            : 'pt-2.5 pb-2 bg-[#FFFDF7]/85 backdrop-blur-sm'
         }`}
       >
         <div className="relative max-w-[1380px] mx-auto">
           {/* SINGLE-ROW FLOATING EDITORIAL NAVIGATION CONTAINER */}
-          <div className="rounded-full bg-[#FAF4EB]/95 border border-[#DEC8A4] shadow-[0_8px_24px_-12px_rgba(43,33,30,0.16),inset_0_1px_0_rgba(255,255,255,0.85)] px-3 sm:px-4 lg:px-5">
+          <div className="rounded-full bg-[#FAF4EB]/95 border border-[#D6B66B] shadow-[0_8px_24px_-12px_rgba(43,33,30,0.16),inset_0_1px_0_rgba(255,255,255,0.85)] px-3 sm:px-4 lg:px-5">
             {/* DESKTOP SINGLE-ROW HEADER (lg+) */}
             <nav
               aria-label="Primary Navigation"
@@ -231,7 +231,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                   onClick={() => setMobileMenuOpen(true)}
                   aria-label="Open Navigation Menu"
                   aria-expanded={mobileMenuOpen}
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-[#5E1D2A] hover:bg-[#EFE4D4] transition-colors cursor-pointer flex-shrink-0"
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-[#8F702E] hover:bg-[#EFE4D4] transition-colors cursor-pointer flex-shrink-0"
                 >
                   <Menu className="w-[18px] h-[18px] stroke-[1.8]" />
                 </button>
@@ -241,8 +241,8 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                   onClick={() => handleNav('HOME')}
                   className={`relative h-9 inline-flex items-center gap-1.5 text-[12.5px] whitespace-nowrap transition-colors cursor-pointer ${
                     activePage === 'HOME'
-                      ? 'text-[#5E1D2A] font-semibold'
-                      : 'text-[#2B211E] hover:text-[#5E1D2A] font-medium'
+                      ? 'text-[#8F702E] font-semibold'
+                      : 'text-[#111111] hover:text-[#8F702E] font-medium'
                   }`}
                 >
                   <Home className="w-3.5 h-3.5 stroke-[1.9]" />
@@ -250,7 +250,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                   {activePage === 'HOME' && (
                     <span
                       aria-hidden="true"
-                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#5E1D2A]"
+                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#B89545]"
                     />
                   )}
                 </button>
@@ -272,20 +272,20 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                   }}
                   className={`relative h-9 inline-flex items-center gap-1 text-[12.5px] whitespace-nowrap transition-colors cursor-pointer ${
                     activePage === 'SHOP' || activePage === 'PRODUCT'
-                      ? 'text-[#5E1D2A] font-semibold'
-                      : 'text-[#2B211E] hover:text-[#5E1D2A] font-medium'
+                      ? 'text-[#8F702E] font-semibold'
+                      : 'text-[#111111] hover:text-[#8F702E] font-medium'
                   }`}
                 >
                   <span>Shop</span>
                   <ChevronDown
-                    className={`w-3.5 h-3.5 text-[#706862] transition-transform duration-200 ${
-                      activeDropdown === 'SHOP' ? 'rotate-180 text-[#5E1D2A]' : ''
+                    className={`w-3.5 h-3.5 text-[#4A3E2D] transition-transform duration-200 ${
+                      activeDropdown === 'SHOP' ? 'rotate-180 text-[#8F702E]' : ''
                     }`}
                   />
                   {(activePage === 'SHOP' || activePage === 'PRODUCT' || activeDropdown === 'SHOP') && (
                     <span
                       aria-hidden="true"
-                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#5E1D2A]"
+                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#B89545]"
                     />
                   )}
                 </button>
@@ -307,20 +307,20 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                   }}
                   className={`relative h-9 inline-flex items-center gap-1 text-[12.5px] whitespace-nowrap transition-colors cursor-pointer ${
                     activePage === 'COLLECTIONS'
-                      ? 'text-[#5E1D2A] font-semibold'
-                      : 'text-[#2B211E] hover:text-[#5E1D2A] font-medium'
+                      ? 'text-[#8F702E] font-semibold'
+                      : 'text-[#111111] hover:text-[#8F702E] font-medium'
                   }`}
                 >
                   <span>Collections</span>
                   <ChevronDown
-                    className={`w-3.5 h-3.5 text-[#706862] transition-transform duration-200 ${
-                      activeDropdown === 'COLLECTIONS' ? 'rotate-180 text-[#5E1D2A]' : ''
+                    className={`w-3.5 h-3.5 text-[#4A3E2D] transition-transform duration-200 ${
+                      activeDropdown === 'COLLECTIONS' ? 'rotate-180 text-[#8F702E]' : ''
                     }`}
                   />
                   {(activePage === 'COLLECTIONS' || activeDropdown === 'COLLECTIONS') && (
                     <span
                       aria-hidden="true"
-                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#5E1D2A]"
+                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#B89545]"
                     />
                   )}
                 </button>
@@ -330,20 +330,20 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                   onClick={() => handleNav('ABOUT')}
                   className={`relative h-9 inline-flex items-center text-[12.5px] whitespace-nowrap transition-colors cursor-pointer ${
                     activePage === 'ABOUT'
-                      ? 'text-[#5E1D2A] font-semibold'
-                      : 'text-[#2B211E] hover:text-[#5E1D2A] font-medium'
+                      ? 'text-[#8F702E] font-semibold'
+                      : 'text-[#111111] hover:text-[#8F702E] font-medium'
                   }`}
                 >
                   <span>About</span>
                   {activePage === 'ABOUT' && (
                     <span
                       aria-hidden="true"
-                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#5E1D2A]"
+                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#B89545]"
                     />
                   )}
                 </button>
 
-                <span aria-hidden="true" className="hidden xl:block h-6 w-px bg-[#DEC8A4] ml-auto flex-shrink-0" />
+                <span aria-hidden="true" className="hidden xl:block h-6 w-px bg-[#D6B66B] ml-auto flex-shrink-0" />
               </div>
 
               {/* CENTRE: Precisely Centred Brand Identity */}
@@ -363,7 +363,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
 
               {/* RIGHT: Custom Tailoring | Contact | Search | Wishlist | Bag | Account */}
               <div className="flex items-center justify-end gap-3 xl:gap-4 min-w-0">
-                <span aria-hidden="true" className="hidden xl:block h-6 w-px bg-[#DEC8A4] mr-auto flex-shrink-0" />
+                <span aria-hidden="true" className="hidden xl:block h-6 w-px bg-[#D6B66B] mr-auto flex-shrink-0" />
 
                 <div className="flex items-center gap-2.5 xl:gap-3.5">
                   <button
@@ -371,27 +371,27 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                     onClick={() => handleNav('TAILORING')}
                     className={`text-[12.5px] whitespace-nowrap transition-colors cursor-pointer ${
                       activePage === 'TAILORING'
-                        ? 'text-[#5E1D2A] font-semibold underline underline-offset-4'
-                        : 'text-[#2B211E] hover:text-[#5E1D2A] font-medium'
+                        ? 'text-[#8F702E] font-semibold underline underline-offset-4'
+                        : 'text-[#111111] hover:text-[#8F702E] font-medium'
                     }`}
                   >
                     Custom Tailoring
                   </button>
-                  <span aria-hidden="true" className="h-3.5 w-px bg-[#DEC8A4]/80" />
+                  <span aria-hidden="true" className="h-3.5 w-px bg-[#D6B66B]/80" />
                   <button
                     type="button"
                     onClick={() => handleNav('CONTACT')}
                     className={`text-[12.5px] whitespace-nowrap transition-colors cursor-pointer ${
                       activePage === 'CONTACT'
-                        ? 'text-[#5E1D2A] font-semibold underline underline-offset-4'
-                        : 'text-[#2B211E] hover:text-[#5E1D2A] font-medium'
+                        ? 'text-[#8F702E] font-semibold underline underline-offset-4'
+                        : 'text-[#111111] hover:text-[#8F702E] font-medium'
                     }`}
                   >
                     Contact
                   </button>
                 </div>
 
-                <span aria-hidden="true" className="h-6 w-px bg-[#DEC8A4] flex-shrink-0" />
+                <span aria-hidden="true" className="h-6 w-px bg-[#D6B66B] flex-shrink-0" />
 
                 <div className="flex items-center gap-2">
                   <button
@@ -402,7 +402,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                     }}
                     aria-label="Open Search"
                     title="Search"
-                    className="w-10 h-10 rounded-full flex items-center justify-center text-[#2B211E] hover:bg-[#EFE4D4] hover:text-[#5E1D2A] transition-colors cursor-pointer"
+                    className="w-10 h-10 rounded-full flex items-center justify-center text-[#111111] hover:bg-[#EFE4D4] hover:text-[#8F702E] transition-colors cursor-pointer"
                   >
                     <Search className="w-[20px] h-[20px] stroke-[1.75]" />
                   </button>
@@ -415,11 +415,11 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                     }}
                     aria-label="Wishlist"
                     title="Saved Wishlist"
-                    className="relative w-10 h-10 rounded-full flex items-center justify-center text-[#2B211E] hover:bg-[#EFE4D4] hover:text-[#5E1D2A] transition-colors"
+                    className="relative w-10 h-10 rounded-full flex items-center justify-center text-[#111111] hover:bg-[#EFE4D4] hover:text-[#8F702E] transition-colors"
                   >
                     <Heart className="w-[20px] h-[20px] stroke-[1.75]" />
                     {typeof wishlistCount === 'number' && wishlistCount > 0 && (
-                      <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#C69B45] text-[#2B211E] text-[9.5px] font-bold tabular-nums flex items-center justify-center">
+                      <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#D6B66B] text-[#111111] text-[9.5px] font-bold tabular-nums flex items-center justify-center">
                         {wishlistCount}
                       </span>
                     )}
@@ -433,10 +433,10 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                     }}
                     aria-label={`Shopping Bag (${cartCount} items)`}
                     title="Shopping Bag"
-                    className="relative w-10 h-10 rounded-full flex items-center justify-center text-[#2B211E] hover:bg-[#EFE4D4] hover:text-[#5E1D2A] transition-colors"
+                    className="relative w-10 h-10 rounded-full flex items-center justify-center text-[#111111] hover:bg-[#EFE4D4] hover:text-[#8F702E] transition-colors"
                   >
                     <ShoppingBag className="w-[20px] h-[20px] stroke-[1.75]" />
-                    <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#5E1D2A] text-white text-[10px] font-bold tabular-nums flex items-center justify-center">
+                    <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D6B66B] text-[#080808] text-[10px] font-bold tabular-nums flex items-center justify-center">
                       {cartCount}
                     </span>
                   </a>
@@ -449,7 +449,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                     }}
                     aria-label={loggedInCustomerName ? `Account: ${loggedInCustomerName}` : 'Customer Account'}
                     title={loggedInCustomerName ? `Signed in as ${loggedInCustomerName}` : 'Sign In / My Account'}
-                    className="w-10 h-10 rounded-full flex items-center justify-center text-[#2B211E] hover:bg-[#EFE4D4] hover:text-[#5E1D2A] transition-colors"
+                    className="w-10 h-10 rounded-full flex items-center justify-center text-[#111111] hover:bg-[#EFE4D4] hover:text-[#8F702E] transition-colors"
                   >
                     <User className="w-[20px] h-[20px] stroke-[1.75]" />
                   </a>
@@ -458,20 +458,20 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
             </nav>
 
             {/* MOBILE & TABLET HEADER (<lg): Hamburger | Centred Logo | Search + Bag */}
-            <div className="lg:hidden grid grid-cols-[88px_1fr_88px] items-center h-[52px]">
+            <div className="lg:hidden grid grid-cols-[44px_1fr_82px] sm:grid-cols-[84px_1fr_84px] items-center gap-1 h-[52px]">
               <div className="flex items-center justify-start">
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(true)}
                   aria-label="Open Navigation Menu"
                   aria-expanded={mobileMenuOpen}
-                  className="min-w-[42px] min-h-[42px] flex items-center justify-center text-[#5E1D2A] hover:bg-[#EFE4D4] rounded-full cursor-pointer transition-colors"
+                  className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-[#8F702E] hover:bg-[#EFE4D4] rounded-full cursor-pointer transition-colors"
                 >
-                  <Menu className="w-[22px] h-[22px] stroke-[1.75]" />
+                  <Menu className="w-[21px] h-[21px] stroke-[1.75]" />
                 </button>
               </div>
 
-              <div className="flex items-center justify-center">
+              <div className="flex items-center justify-center min-w-0">
                 <a
                   href="/"
                   onClick={(e) => {
@@ -485,14 +485,14 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                 </a>
               </div>
 
-              <div className="flex items-center justify-end gap-1">
+              <div className="flex items-center justify-end gap-0.5 pr-1">
                 <button
                   type="button"
                   onClick={() => setSearchOverlayOpen(true)}
                   aria-label="Open Search"
-                  className="min-w-[42px] min-h-[42px] flex items-center justify-center text-[#2B211E] hover:bg-[#EFE4D4] rounded-full cursor-pointer transition-colors"
+                  className="w-9 h-9 sm:w-10 sm:h-10 flex items-center justify-center text-[#111111] hover:bg-[#EFE4D4] rounded-full cursor-pointer transition-colors"
                 >
-                  <Search className="w-[21px] h-[21px] stroke-[1.75]" />
+                  <Search className="w-[20px] h-[20px] stroke-[1.75]" />
                 </button>
                 <a
                   href="/cart"
@@ -501,10 +501,10 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                     handleNav('CART');
                   }}
                   aria-label={`Shopping Bag (${cartCount} items)`}
-                  className="relative min-w-[42px] min-h-[42px] flex items-center justify-center text-[#2B211E] hover:bg-[#EFE4D4] rounded-full transition-colors"
+                  className="relative w-9 h-9 sm:w-10 sm:h-10 mr-0.5 flex items-center justify-center text-[#111111] hover:bg-[#EFE4D4] rounded-full transition-colors"
                 >
-                  <ShoppingBag className="w-[21px] h-[21px] stroke-[1.75]" />
-                  <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#5E1D2A] text-white text-[9.5px] font-bold tabular-nums flex items-center justify-center">
+                  <ShoppingBag className="w-[20px] h-[20px] stroke-[1.75]" />
+                  <span className="absolute top-0.5 right-0 min-w-[16px] h-[16px] px-1 rounded-full bg-[#D6B66B] text-[#080808] text-[9px] font-bold tabular-nums flex items-center justify-center">
                     {cartCount}
                   </span>
                 </a>

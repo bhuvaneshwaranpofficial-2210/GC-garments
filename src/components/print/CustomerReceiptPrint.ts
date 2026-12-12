@@ -1,6 +1,7 @@
 import { Order } from '../../types/order';
 import { calculateOrderBilling, BillingCalculationResult } from '../../utils/billingCalculator';
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
+import { printHtmlDocument } from '../../utils/printHtmlDocument';
 
 export interface InvoiceBusinessMeta {
   businessName?: string;
@@ -905,60 +906,14 @@ export function buildCustomerInvoiceHTML(
 </html>`;
 }
 
-function printViaHiddenIframe(html: string): boolean {
-  try {
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    iframe.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(iframe);
-
-    const doc = iframe.contentWindow?.document;
-    if (!doc) {
-      iframe.remove();
-      return false;
-    }
-    doc.open();
-    doc.write(html);
-    doc.close();
-    setTimeout(() => {
-      try {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-      } finally {
-        setTimeout(() => iframe.remove(), 60000);
-      }
-    }, 250);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 export function printCustomerReceipt(
   order: Partial<Order> | any,
   meta?: InvoiceBusinessMeta,
   options?: PrintInvoiceOptions
 ): boolean {
   const html = buildCustomerInvoiceHTML(order, meta, options);
-  if (typeof window === 'undefined') return false;
-
-  const win = window.open('', '_blank', 'width=940,height=780');
-  if (!win) {
-    return printViaHiddenIframe(html);
-  }
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
-  win.focus();
-  setTimeout(() => {
-    try {
-      win.print();
-    } catch {}
-  }, 300);
-  return true;
+  return printHtmlDocument(html, {
+    frameId: 'giriraj-receipt-print-frame',
+    windowFeatures: 'width=940,height=780',
+  });
 }

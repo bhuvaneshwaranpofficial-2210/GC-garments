@@ -4,18 +4,19 @@ import { Header } from './components/Header';
 import { SidebarNav } from './components/SidebarNav';
 import { StepIndicator } from './components/StepIndicator';
 import { BottomNav } from './components/BottomNav';
-import { CustomerSearchModal } from './components/CustomerSearchModal';
-import { OrderListModal } from './components/OrderListModal';
-import { Page1Customer } from './pages/Page1Customer';
-import { Page2Measurements } from './pages/Page2Measurements';
-import { Page3BillingPayment } from './pages/Page3BillingPayment';
-import { Page3Conversion } from './pages/Page3Conversion';
-import { Page4Printing } from './pages/Page4Printing';
-import { OrderDetailModal } from './components/OrderDetailModal';
-import { DemoModeModal } from './components/DemoModeModal';
-import { WhatsAppNotificationModal } from './components/whatsapp/WhatsAppNotificationModal';
 import { CheckCircle, Info, AlertTriangle } from 'lucide-react';
 import { Order, WhatsAppNotificationRecord } from './types/order';
+
+const Page1Customer = lazy(() => import('./pages/Page1Customer').then(m => ({ default: m.Page1Customer })));
+const Page2Measurements = lazy(() => import('./pages/Page2Measurements').then(m => ({ default: m.Page2Measurements })));
+const Page3BillingPayment = lazy(() => import('./pages/Page3BillingPayment').then(m => ({ default: m.Page3BillingPayment })));
+const CustomerSearchModal = lazy(() => import('./components/CustomerSearchModal').then(m => ({ default: m.CustomerSearchModal })));
+const OrderListModal = lazy(() => import('./components/OrderListModal').then(m => ({ default: m.OrderListModal })));
+const OrderDetailModal = lazy(() => import('./components/OrderDetailModal').then(m => ({ default: m.OrderDetailModal })));
+const DemoModeModal = lazy(() => import('./components/DemoModeModal').then(m => ({ default: m.DemoModeModal })));
+const WhatsAppNotificationModal = lazy(() => import('./components/whatsapp/WhatsAppNotificationModal').then(m => ({ default: m.WhatsAppNotificationModal })));
+const StaffLoginPage = lazy(() => import('./components/StaffLoginPage').then(m => ({ default: m.StaffLoginPage })));
+const CommerceLoginView = lazy(() => import('./modules/commerce/CommerceLoginView').then(m => ({ default: m.CommerceLoginView })));
 
 const PublicWebsite = lazy(() => import('./public-site/PublicWebsite').then(m => ({ default: m.PublicWebsite })));
 const CuttingDashboard = lazy(() => import('./modules/cutting/CuttingDashboard').then(m => ({ default: m.CuttingDashboard })));
@@ -39,8 +40,8 @@ const IncomingCommerceWorkView = lazy(() => import('./modules/erp/IncomingCommer
 const WorkerManagementView = lazy(() => import('./modules/admin/WorkerManagementView').then(m => ({ default: m.WorkerManagementView })));
 const QrJobActionView = lazy(() => import('./components/QrJobActionView').then(m => ({ default: m.QrJobActionView })));
 
-import { StaffLoginPage, StaffUser } from './components/StaffLoginPage';
-import { CommerceLoginView, CommerceAdminUser } from './modules/commerce/CommerceLoginView';
+import type { StaffUser } from './components/StaffLoginPage';
+import type { CommerceAdminUser } from './modules/commerce/CommerceLoginView';
 import { BrandLoader } from './components/BrandLoader';
 import { ErrorBoundary, ConnectionStatus } from './design-system';
 import { api } from './services/api';
@@ -140,7 +141,7 @@ const MainLayout: React.FC<{
   const defaultModule = getDefaultModuleForRole(staffUser.role);
 
   return (
-    <div className="min-h-screen flex bg-[#F0EFEB] text-[#2B211E] management-shell erp-light">
+    <div className="min-h-screen flex bg-[#FFFDF7] text-[#111111] management-shell erp-light">
       
       {/* Toast Alert */}
       {toastMessage && (
@@ -150,7 +151,7 @@ const MainLayout: React.FC<{
               ? 'bg-[#16A34A] text-white border-[#15803D]'
               : toastMessage.type === 'warning'
               ? 'bg-[#D97706] text-white border-[#B45309]'
-              : 'bg-[#2B211E] text-white border-[#3B2B25]'
+              : 'bg-[#111111] text-white border-[#1A1710]'
           }`}>
             {toastMessage.type === 'success' && <CheckCircle className="w-5 h-5 flex-shrink-0" />}
             {toastMessage.type === 'warning' && <AlertTriangle className="w-5 h-5 flex-shrink-0" />}
@@ -194,15 +195,15 @@ const MainLayout: React.FC<{
           {/* Tab-Level Access Gate */}
           {!isModuleAllowedForRole(staffUser.role, activeModule, staffUser.tabPermissions) ? (
             <main className="flex-1 flex items-center justify-center p-6">
-              <div className="max-w-md w-full bg-white border border-[#D7D1C9] rounded-[10px] p-6 text-center space-y-3 shadow-2xs">
-                <h2 className="text-lg font-bold text-[#2B211E]">Access Denied</h2>
-                <p className="text-xs text-[#706862]">
+              <div className="max-w-md w-full bg-white border border-[#EFE8D8] rounded-[10px] p-6 text-center space-y-3 shadow-2xs">
+                <h2 className="text-lg font-bold text-[#111111]">Access Denied</h2>
+                <p className="text-xs text-[#4A3E2D]">
                   Your account does not have permission to access <strong>{activeModule.replace(/_/g, ' ')}</strong>. Contact your Super Admin if you need access.
                 </p>
                 <button
                   type="button"
                   onClick={() => setActiveModule((staffUser.allowedModules?.[0] as any) || defaultModule)}
-                  className="px-4 py-2 rounded-[8px] bg-[#2B211E] text-white text-xs font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-[8px] bg-[#111111] text-white text-xs font-semibold cursor-pointer"
                 >
                   Go to Permitted Workspace
                 </button>
@@ -287,12 +288,12 @@ const MainLayout: React.FC<{
             </main>
           ) : (
             /* FRONT_DESK: Customer Management, Order Entry & Measurement Entry */
-            <div className="flex-1 flex flex-col w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
-              {/* 2-Step Front Desk Pipeline Indicator */}
+            <div className="flex-1 flex flex-col w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6">
+              {/* 3-Step Front Desk Pipeline Indicator */}
               <StepIndicator />
 
               {/* Workflow Step Pages (Front Desk: Step 1 Customer & Order Details, Step 2 Measurements, Step 3 Billing & Payment) */}
-              <main className="flex-1 pb-44 pt-3 w-full">
+              <main className="flex-1 pb-24 pt-2 w-full">
                 {currentStep === 1 && <Page1Customer onOpenSearch={() => setIsSearchOpen(true)} />}
                 {currentStep === 2 && <Page2Measurements />}
                 {currentStep >= 3 && <Page3BillingPayment />}
@@ -308,43 +309,50 @@ const MainLayout: React.FC<{
 
       </div>
 
-      {/* Customer Search Modal */}
-      <CustomerSearchModal 
-        isOpen={isSearchOpen} 
-        onClose={() => setIsSearchOpen(false)} 
-      />
+      <Suspense fallback={null}>
+        {isSearchOpen && (
+          <CustomerSearchModal 
+            isOpen={isSearchOpen} 
+            onClose={() => setIsSearchOpen(false)} 
+          />
+        )}
 
-      {/* Orders Book Modal */}
-      <OrderListModal 
-        isOpen={isOrdersModalVisible} 
-        onClose={() => {
-          setIsOrdersOpen(false);
-          if (activeModule === 'ORDERS') {
-            setActiveModule('OVERVIEW');
-          }
-        }} 
-      />
+        {isOrdersModalVisible && (
+          <OrderListModal 
+            isOpen={isOrdersModalVisible} 
+            onClose={() => {
+              setIsOrdersOpen(false);
+              if (activeModule === 'ORDERS') {
+                setActiveModule('OVERVIEW');
+              }
+            }} 
+          />
+        )}
 
-      {/* Universal Order Detail Inspector */}
-      <OrderDetailModal 
-        order={selectedDetailOrder}
-        onClose={() => setSelectedDetailOrder(null)}
-      />
+        {selectedDetailOrder && (
+          <OrderDetailModal 
+            order={selectedDetailOrder}
+            onClose={() => setSelectedDetailOrder(null)}
+          />
+        )}
 
-      {/* Demo Tour Station Modal */}
-      <DemoModeModal 
-        isOpen={isDemoOpen} 
-        onClose={() => setIsDemoOpen(false)} 
-      />
+        {isDemoOpen && (
+          <DemoModeModal 
+            isOpen={isDemoOpen} 
+            onClose={() => setIsDemoOpen(false)} 
+          />
+        )}
 
-      {/* Centralized WhatsApp Notification Modal */}
-      <WhatsAppNotificationModal
-        order={whatsAppModalOrder}
-        defaultTemplate={whatsAppDefaultTemplate}
-        isOpen={!!whatsAppModalOrder}
-        onClose={closeWhatsAppModal}
-        onRecordNotification={(orderId, record) => recordNotificationLog(orderId, record)}
-      />
+        {whatsAppModalOrder && (
+          <WhatsAppNotificationModal
+            order={whatsAppModalOrder}
+            defaultTemplate={whatsAppDefaultTemplate}
+            isOpen={!!whatsAppModalOrder}
+            onClose={closeWhatsAppModal}
+            onRecordNotification={(orderId, record) => recordNotificationLog(orderId, record)}
+          />
+        )}
+      </Suspense>
 
     </div>
   );
@@ -490,19 +498,21 @@ export function App() {
           !commerceAuthChecked ? (
             <BrandLoader fullScreen variant="erp" label="Authenticating Commerce Workspace..." />
           ) : !commerceUser || currentPathname === '/commerce/login' ? (
-            <CommerceLoginView
-              onLoginSuccess={(u) => {
-                setCommerceUser(u);
-                window.history.replaceState({ commerce: true }, '', '/commerce/dashboard');
-                setCurrentPathname('/commerce/dashboard');
-              }}
-              onSwitchToErp={() => {
-                const target = staffUser ? '/erp/dashboard' : '/staff/login';
-                window.history.pushState({}, '', target);
-                setCurrentPathname(target);
-              }}
-              onBackToPublic={openPublicWebsite}
-            />
+            <Suspense fallback={<BrandLoader fullScreen variant="erp" label="Loading Commerce Login..." />}>
+              <CommerceLoginView
+                onLoginSuccess={(u) => {
+                  setCommerceUser(u);
+                  window.history.replaceState({ commerce: true }, '', '/commerce/dashboard');
+                  setCurrentPathname('/commerce/dashboard');
+                }}
+                onSwitchToErp={() => {
+                  const target = staffUser ? '/erp/dashboard' : '/staff/login';
+                  window.history.pushState({}, '', target);
+                  setCurrentPathname(target);
+                }}
+                onBackToPublic={openPublicWebsite}
+              />
+            </Suspense>
           ) : (
             <Suspense fallback={<BrandLoader fullScreen variant="erp" label="Loading Commerce Console..." />}>
               <CommerceWorkspaceView
@@ -521,10 +531,12 @@ export function App() {
         ) : !authChecked && window.location.pathname !== '/staff/login' ? (
           <BrandLoader fullScreen variant="erp" label="Opening Giriraj ERP..." />
         ) : !staffUser ? (
-          <StaffLoginPage
-            onLoginSuccess={handleStaffLoginSuccess}
-            onBackToPublic={openPublicWebsite}
-          />
+          <Suspense fallback={<BrandLoader fullScreen variant="erp" label="Loading Staff Login..." />}>
+            <StaffLoginPage
+              onLoginSuccess={handleStaffLoginSuccess}
+              onBackToPublic={openPublicWebsite}
+            />
+          </Suspense>
         ) : /^\/staff\/job\/([^/]+)/i.test(currentPathname) ? (
           <Suspense fallback={<PageLoader />}>
             <QrJobActionView

@@ -131,7 +131,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
         {/* Header */}
         <div className="relative px-6 py-4 pr-14 bg-[#F8F9FA] border-b border-[#CDD2D8] flex flex-wrap items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#334155]">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#4A3E2D]">
               {wf?.garmentWorkflowType === 'BLOUSE'
                 ? 'BLOUSE — 15-STAGE PRODUCTION WORKFLOW'
                 : wf?.garmentWorkflowType === 'KURTHI'
@@ -170,7 +170,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
         {overrideOpen && (
           <div className="px-6 py-3 bg-[#F8F9FA] border-b border-[#CDD2D8] flex flex-wrap items-end gap-3 text-xs">
             <div>
-              <label className="block font-bold text-[#334155] mb-1">Priority</label>
+              <label className="block font-bold text-[#4A3E2D] mb-1">Priority</label>
               <select
                 value={overridePriority}
                 onChange={(e) => setOverridePriority(e.target.value as any)}
@@ -182,7 +182,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
               </select>
             </div>
             <div className="flex-1 min-w-[200px]">
-              <label className="block font-bold text-[#334155] mb-1">Reason *</label>
+              <label className="block font-bold text-[#4A3E2D] mb-1">Reason *</label>
               <input
                 value={overrideReason}
                 onChange={(e) => setOverrideReason(e.target.value)}
@@ -203,7 +203,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
                   setOverrideReason('');
                 }
               }}
-              className="px-3.5 py-1.5 rounded-lg bg-[#706862] text-white font-semibold cursor-pointer"
+              className="px-3.5 py-1.5 rounded-lg bg-[#168451] hover:bg-[#105C3B] text-white font-semibold cursor-pointer transition-colors"
             >
               Apply Override
             </button>
@@ -237,7 +237,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
               type="button"
               onClick={() => setTab(t.id as any)}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                tab === t.id ? 'bg-[#706862] text-white' : 'bg-[#F8F9FA] text-[#111827] border border-[#CDD2D8]'
+                tab === t.id ? 'bg-[#111111] text-white' : 'bg-[#FFFDF7] text-[#080808] border border-[#EFE8D8] hover:border-[#D6B66B]'
               }`}
             >
               {t.icon}
@@ -256,11 +256,11 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
           )}
 
           {loading || !wf ? (
-            <div className="py-12 text-center text-sm text-[#334155]">Loading 15-stage production timeline...</div>
+            <div className="py-12 text-center text-sm text-[#4A3E2D]">Loading 15-stage production timeline...</div>
           ) : tab === 'TIMELINE' ? (
             <div className="space-y-2.5">
               {pInfo?.reason && (
-                <div className="p-3 rounded-[8px] bg-[#F8F9FA] border border-[#CDD2D8] text-xs text-[#334155]">
+                <div className="p-3 rounded-[8px] bg-[#F8F9FA] border border-[#CDD2D8] text-xs text-[#4A3E2D]">
                   <strong className="text-[#111827]">Priority Reason:</strong> {pInfo.reason}
                 </div>
               )}
@@ -300,7 +300,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
                     key={st.stageId}
                     className={`p-4 rounded-[8px] border ${
                       isActive
-                        ? 'border-[#706862] bg-[#F8F9FA]'
+                        ? 'border-[#4A3E2D] bg-[#F8F9FA]'
                         : isBlocked || isRework
                           ? 'border-red-300 bg-red-50/40'
                           : isDone
@@ -323,7 +323,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
                           <p className="text-sm font-bold text-[#111827]">
                             {String(st.index).padStart(2, '0')}. {st.name}
                           </p>
-                          <p className="text-xs text-[#334155]">
+                          <p className="text-xs text-[#4A3E2D]">
                             Dept: {st.department} {st.a6Reference ? `· Ref: ${st.a6Reference}` : ''}
                           </p>
                         </div>
@@ -334,7 +334,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
                     </div>
 
                     {st.completedAt && (
-                      <p className="text-[11px] text-[#334155] mt-1.5">
+                      <p className="text-[11px] text-[#4A3E2D] mt-1.5">
                         Completed by <strong>{st.completedBy || 'Staff'}</strong> at {new Date(st.completedAt).toLocaleString()}
                         {st.notes ? ` — "${st.notes}"` : ''}
                       </p>
@@ -366,7 +366,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
                         {st.stageId === 'ACCESSORIES_PREPARATION' && (
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 p-2.5 rounded-lg bg-white border border-[#CDD2D8]">
                             <div>
-                              <label className="block text-[10px] font-bold uppercase text-[#334155] mb-1">
+                              <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">
                                 Mandatory Tailor Name *
                               </label>
                               <input
@@ -378,7 +378,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
                               />
                             </div>
                             <div>
-                              <label className="block text-[10px] font-bold uppercase text-[#334155] mb-1">
+                              <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">
                                 Mandatory Branch Note *
                               </label>
                               <input
@@ -423,7 +423,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
                                 setBranchNoteInput('');
                               }
                             }}
-                            className="px-4 py-1.5 rounded-lg bg-[#706862] hover:bg-[#56667D] text-white text-xs font-bold cursor-pointer"
+                            className="px-4 py-1.5 rounded-lg bg-[#168451] hover:bg-[#105C3B] text-white text-xs font-bold cursor-pointer transition-colors"
                           >
                             MARK AS COMPLETED
                           </button>
@@ -554,7 +554,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
           ) : tab === 'REWORK' ? (
             <div className="space-y-3">
               {(wf.reworks || []).length === 0 ? (
-                <p className="text-sm text-[#334155]">No QC rework tasks recorded for this order.</p>
+                <p className="text-sm text-[#4A3E2D]">No QC rework tasks recorded for this order.</p>
               ) : (
                 wf.reworks.map((rw: any) => (
                   <div key={rw.reworkId} className="p-4 rounded-[8px] border border-[#CDD2D8] space-y-2 text-xs">
@@ -566,8 +566,8 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
                         {rw.status}
                       </span>
                     </div>
-                    <p className="text-[#334155]"><strong>Issue:</strong> {rw.problemDescription}</p>
-                    {rw.instructions && <p className="text-[#334155]"><strong>Instructions:</strong> {rw.instructions}</p>}
+                    <p className="text-[#4A3E2D]"><strong>Issue:</strong> {rw.problemDescription}</p>
+                    {rw.instructions && <p className="text-[#4A3E2D]"><strong>Instructions:</strong> {rw.instructions}</p>}
                     {rw.status !== 'COMPLETED' && (
                       <button
                         type="button"
@@ -590,13 +590,13 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
           ) : tab === 'NOTIFICATIONS' ? (
             <div className="space-y-2.5">
               {(wf.notifications || []).length === 0 ? (
-                <p className="text-sm text-[#334155]">No milestone notifications triggered yet.</p>
+                <p className="text-sm text-[#4A3E2D]">No milestone notifications triggered yet.</p>
               ) : (
                 wf.notifications.map((n: any) => (
                   <div key={n.id} className="p-3.5 rounded-[8px] border border-[#CDD2D8] flex flex-wrap items-center justify-between gap-2 text-xs">
                     <div>
                       <p className="font-bold text-[#111827]">{n.stageName} — {n.message}</p>
-                      <p className="text-[#334155]">
+                      <p className="text-[#4A3E2D]">
                         Channel: {n.channel} · Status: <strong>{n.status}</strong> · {new Date(n.triggeredAt).toLocaleString()}
                       </p>
                     </div>
@@ -625,7 +625,7 @@ export const ProductionTimelineModal: React.FC<ProductionTimelineModalProps> = (
                   <p className="font-bold text-[#111827]">
                     {a.action} ({a.previousValue || '—'} → {a.newValue})
                   </p>
-                  <p className="text-[#334155]">
+                  <p className="text-[#4A3E2D]">
                     By {a.user} · {new Date(a.timestamp).toLocaleString()} {a.reason ? `· ${a.reason}` : ''}
                   </p>
                 </div>

@@ -1,0 +1,205 @@
+//@version=6
+// =====================================================================================================
+//  MARKET MECHANICS - STRATEGY 2 : FOOTPRINT POC VALIDATOR    File: MM_Strategy_2_Footprint_POC_Validator.pine
+// -----------------------------------------------------------------------------------------------------
+//  PURPOSE: measure how far the Engine's ESTIMATED swing POC (5M OHLCV distribution) is from the TRUE
+//  footprint-derived composite POC of the same 1H swing.
+//   * Apply to a 1H chart. Requires a TradingView plan with footprint access (request.footprint, Premium+).
+//   * True composite = per-bar footprint rows (volume_row.total_volume) aggregated on a common tick grid
+//     from the swing anchor to the current bar. Estimated = same grid, 5M bars distributed uniformly.
+//   * Output (Data Window): true POC, estimated POC, difference in ticks and in rows.
+//  This is a research/validation tool only; the Engine does not depend on it.
+// =====================================================================================================
+indicator("MM-S2 Footprint POC Validator", shorttitle = "MM-S2 FP-POC", overlay = true, max_lines_count = 4, max_labels_count = 4)
+
+int    h1L       = input.int(5, "1H swing left (match Engine)", minval = 1)
+int    h1R       = input.int(3, "1H swing right (match Engine)", minval = 1)
+string biasModeS = input.string("Confirmed", "1H bias rule", options = ["Confirmed", "Strict", "Any break"])
+int    fpTicks   = input.int(10, "Ticks per row (footprint and comparison grid)", minval = 1)
+int    fpVA      = input.int(70, "Footprint value area %", minval = 50, maxval = 95)
+int    maxRows   = input.int(60000, "Max stored footprint rows", minval = 1000, maxval = 90000)
+int    maxBars5  = input.int(5000, "Max stored 5M bars", minval = 500, maxval = 20000)
+
+int biasMode = biasModeS == "Strict" ? 1 : biasModeS == "Any break" ? 2 : 0
+
+// ── shared structure definitions (identical to Engine) ──
+f_structure(int pl, int pr) =>
+    var float lastHi    = na
+    var int   lastHiT   = na
+    var bool  hiBroken  = true
+    var int   hiType    = 0
+    var float lastLo    = na
+    var int   lastLoT   = na
+    var bool  loBroken  = true
+    var int   loType    = 0
+    var int   trend     = 0
+    var int   lastBreak = 0
+    var bool  conf      = false
+    var float hiSinceLo = na
+    var float loSinceHi = na
+    float ph    = ta.pivothigh(high, pl, pr)
+    float pv    = ta.pivotlow(low, pl, pr)
+    float hhWin = ta.highest(high, pr + 1)
+    float llWin = ta.lowest(low, pr + 1)
+    hiSinceLo := na(hiSinceLo) ? high : math.max(hiSinceLo, high)
+    loSinceHi := na(loSinceHi) ? low : math.min(loSinceHi, low)
+    if not na(ph)
+        hiType   := na(lastHi) ? 0 : ph > lastHi ? 1 : -1
+        lastHi   := ph
+        lastHiT  := time[pr]
+        hiBroken := false
+        loSinceHi := llWin
+        if trend == -1 and hiType == -1
+            conf := true
+    if not na(pv)
+        loType   := na(lastLo) ? 0 : pv > lastLo ? 1 : -1
+        lastLo   := pv
+        lastLoT  := time[pr]
+        loBroken := false
+        hiSinceLo := hhWin
+        if trend == 1 and loType == 1
+            conf := true
+    int   brk    = 0
+    float brkLvl = na
+    int   brkT   = na
+    if not hiBroken and close > lastHi
+        brk       := trend == -1 ? 2 : 1
+        brkLvl    := lastHi
+        brkT      := lastHiT
+        hiBroken  := true
+        trend     := 1
+        lastBreak := brk
+        conf      := brk == 1
+    else if not loBroken and close < lastLo
+        brk       := trend == 1 ? -2 : -1
+        brkLvl    := lastLo
+        brkT      := lastLoT
+        loBroken  := true
+        trend     := -1
+        lastBreak := brk
+        conf      := brk == -1
+    [trend, lastHi, lastHiT, hiBroken, hiType, lastLo, lastLoT, loBroken, loType, lastBreak, brk, brkLvl, brkT, hiSinceLo, loSinceHi, ph, pv, conf]
+
+f_bias(int trend, int lastBreak, int hiType, int loType, bool conf, int mode) =>
+    int b = 0
+    if mode == 2
+        b := trend
+    else if mode == 1
+        b := trend == 1 and lastBreak == 1 and hiType == 1 and loType == 1 ? 1 : trend == -1 and lastBreak == -1 and hiType == -1 and loType == -1 ? -1 : 0
+    else
+        b := trend == 1 and conf ? 1 : trend == -1 and conf ? -1 : 0
+    b
+
+f_anchor(int bias, int hiT, int loT, bool older) =>
+    int a = na
+    if bias == 1
+        a := loT
+    else if bias == -1
+        a := hiT
+    else
+        a := na(hiT) ? loT : na(loT) ? hiT : older ? math.min(hiT, loT) : math.max(hiT, loT)
+    a
+
+if barstate.isfirst and timeframe.period != "60"
+    runtime.error("Apply the Footprint POC Validator to a 1H chart.")
+
+[tr, lHi, lHiT, hBr, hTy, lLo, lLoT, lBr, lTy, lBrk, brk, brkLvl, brkT, hSL, lSH, ph, pv, conf] = f_structure(h1L, h1R)
+int   bias   = f_bias(tr, lBrk, hTy, lTy, conf, biasMode)
+int   anchor = f_anchor(bias, lHiT, lLoT, true)
+float rowSz  = fpTicks * syminfo.mintick
+
+// ── storage: footprint rows (time, bin, vol) and 5M bars (time, high, low, vol) ──
+var array<int>   fT = array.new<int>()
+var array<int>   fK = array.new<int>()
+var array<float> fV = array.new<float>()
+var array<int>   eT = array.new<int>()
+var array<float> eH = array.new<float>()
+var array<float> eL = array.new<float>()
+var array<float> eV = array.new<float>()
+
+footprint fp = request.footprint(fpTicks, fpVA)
+[ltT, ltH, ltL, ltV] = request.security_lower_tf(syminfo.tickerid, "5", [time, high, low, volume])
+
+if barstate.isconfirmed
+    if not na(fp)
+        array<volume_row> rows = footprint.rows(fp)
+        for r in rows
+            fT.push(time)
+            fK.push(int(math.round(volume_row.down_price(r) / rowSz)))
+            fV.push(volume_row.total_volume(r))
+    while fT.size() > maxRows
+        fT.shift()
+        fK.shift()
+        fV.shift()
+    int nb = ltT.size()
+    if nb > 0
+        for j = 0 to nb - 1
+            eT.push(ltT.get(j))
+            eH.push(ltH.get(j))
+            eL.push(ltL.get(j))
+            eV.push(ltV.get(j))
+    while eT.size() > maxBars5
+        eT.shift()
+        eH.shift()
+        eL.shift()
+        eV.shift()
+
+// Composite rebuild on every confirmed bar (validation tool: clarity over speed).
+f_truePOC(int a) =>
+    map<int, float> m = map.new<int, float>()
+    int   best  = na
+    float bestV = 0.0
+    int n = fT.size()
+    if n > 0 and not na(a)
+        for i = n - 1 to 0
+            if fT.get(i) < a
+                break
+            int   k  = fK.get(i)
+            float nv = nz(m.get(k)) + fV.get(i)
+            m.put(k, nv)
+            if nv > bestV
+                bestV := nv
+                best  := k
+    na(best) ? float(na) : (best + 0.5) * rowSz
+
+f_estPOC(int a) =>
+    map<int, float> m = map.new<int, float>()
+    int   best  = na
+    float bestV = 0.0
+    int n = eT.size()
+    if n > 0 and not na(a)
+        for i = n - 1 to 0
+            if eT.get(i) < a
+                break
+            float v = eV.get(i)
+            if not na(v) and v > 0
+                int b0 = int(math.floor(eL.get(i) / rowSz))
+                int b1 = int(math.floor(eH.get(i) / rowSz))
+                int cnt = math.min(b1 - b0 + 1, 400)
+                for b = b0 to b0 + cnt - 1
+                    float nv = nz(m.get(b)) + v / cnt
+                    m.put(b, nv)
+                    if nv > bestV
+                        bestV := nv
+                        best  := b
+    na(best) ? float(na) : (best + 0.5) * rowSz
+
+float truePOC = na
+float estPOC  = na
+if barstate.isconfirmed and barstate.isrealtime or barstate.islastconfirmedhistory
+    truePOC := f_truePOC(anchor)
+    estPOC  := f_estPOC(anchor)
+
+var line lnT = na
+var line lnE = na
+if not na(truePOC)
+    line.delete(lnT)
+    lnT := line.new(anchor, truePOC, time, truePOC, xloc = xloc.bar_time, color = color.new(color.aqua, 0), width = 2)
+if not na(estPOC)
+    line.delete(lnE)
+    lnE := line.new(anchor, estPOC, time, estPOC, xloc = xloc.bar_time, color = color.new(color.orange, 0), style = line.style_dashed, width = 1)
+
+plot(truePOC, "True footprint swing POC", display = display.data_window)
+plot(estPOC, "Estimated swing POC (Engine method, fixed grid)", display = display.data_window)
+plot(na(truePOC) or na(estPOC) ? na : (estPOC - truePOC) / syminfo.mintick, "Estimate - true (ticks)", display = display.data_window)
+plot(na(truePOC) or na(estPOC) ? na : (estPOC - truePOC) / rowSz, "Estimate - true (rows)", display = display.data_window)

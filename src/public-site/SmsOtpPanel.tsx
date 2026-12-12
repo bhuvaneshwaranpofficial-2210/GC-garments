@@ -203,18 +203,18 @@ export const SmsOtpPanel: React.FC<SmsOtpPanelProps> = ({
   };
 
   return (
-    <form onSubmit={handleVerifyOtp} className="space-y-4 text-xs text-[#282321]">
+    <form onSubmit={handleVerifyOtp} className="space-y-4 text-xs text-[#080808]">
       {smsEnabled === false && (
-        <div className="rounded-lg border border-[#D7D1C9] bg-[#F0EFEB] px-3 py-2 text-[#706862]">
+        <div className="rounded-lg border border-[#EFE8D8] bg-[#FFFDF7] px-3 py-2 text-[#4A3E2D]">
           SMS OTP verification is currently unavailable. Please use Email &amp; Password or contact store support.
         </div>
       )}
       <div>
-        <label className="block font-semibold text-[#2B211E] mb-1">
+        <label className="block font-semibold text-[#111111] mb-1">
           {purpose === 'CHANGE_MOBILE' ? 'New Mobile Number' : 'Mobile Number'}
         </label>
         <div className="flex items-center gap-2">
-          <span className="px-3 py-2 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9] font-bold text-[#2B211E]">
+          <span className="px-3 py-2 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8] font-bold text-[#111111]">
             +91
           </span>
           <input
@@ -225,14 +225,14 @@ export const SmsOtpPanel: React.FC<SmsOtpPanelProps> = ({
             disabled={Boolean(requestToken) || loading || smsEnabled === false}
             onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
             placeholder="10-digit mobile number"
-            className="flex-1 px-3 py-2 rounded-lg bg-white border border-[#D7D1C9] focus:outline-none focus:border-[#B84F35]"
+            className="flex-1 px-3 py-2 rounded-lg bg-white border border-[#EFE8D8] focus:outline-none focus:border-[#B89545]"
           />
           {!requestToken ? (
             <button
               type="button"
               disabled={loading || smsEnabled === false}
               onClick={handleSendOtp}
-              className="px-3.5 py-2 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white font-semibold cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
+              className="px-3.5 py-2 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] font-semibold cursor-pointer disabled:opacity-60 inline-flex items-center gap-1.5"
             >
               <Smartphone className="w-3.5 h-3.5" />
               Send OTP
@@ -247,7 +247,7 @@ export const SmsOtpPanel: React.FC<SmsOtpPanelProps> = ({
                 setErrorMsg(null);
                 setStatusMsg(null);
               }}
-              className="px-2.5 py-2 rounded-lg border border-[#D7D1C9] bg-[#F0EFEB] text-[#2B211E] font-semibold cursor-pointer"
+              className="px-2.5 py-2 rounded-lg border border-[#EFE8D8] bg-[#FFFDF7] text-[#111111] font-semibold cursor-pointer"
             >
               Change
             </button>
@@ -258,7 +258,7 @@ export const SmsOtpPanel: React.FC<SmsOtpPanelProps> = ({
       {requestToken && !verifiedDone && (
         <>
           <div>
-            <label className="block font-semibold text-[#2B211E] mb-1.5">Enter 6-Digit SMS OTP</label>
+            <label className="block font-semibold text-[#111111] mb-1.5">Enter 6-Digit SMS OTP</label>
             <div className="flex items-center gap-2">
               {otpDigits.map((d, idx) => (
                 <input
@@ -273,14 +273,14 @@ export const SmsOtpPanel: React.FC<SmsOtpPanelProps> = ({
                   aria-label={`OTP digit ${idx + 1}`}
                   onChange={(e) => handleDigitChange(idx, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(idx, e)}
-                  className="w-10 h-10 text-center text-sm font-bold rounded-lg border border-[#D7D1C9] bg-[#F0EFEB]/60 focus:bg-white focus:border-[#B84F35] focus:outline-none"
+                  className="w-10 h-10 text-center text-sm font-bold rounded-lg border border-[#EFE8D8] bg-[#FFFDF7]/60 focus:bg-white focus:border-[#B89545] focus:outline-none"
                 />
               ))}
               <button
                 type="button"
                 disabled={cooldown > 0 || loading}
                 onClick={handleResendOtp}
-                className="ml-auto px-3 py-2 rounded-lg border border-[#D7D1C9] bg-white text-[11px] font-semibold text-[#2B211E] disabled:opacity-50 cursor-pointer inline-flex items-center gap-1"
+                className="ml-auto px-3 py-2 rounded-lg border border-[#EFE8D8] bg-white text-[11px] font-semibold text-[#111111] disabled:opacity-50 cursor-pointer inline-flex items-center gap-1"
               >
                 <RefreshCw className="w-3 h-3" />
                 {cooldown > 0 ? `Resend (${cooldown}s)` : 'Resend OTP'}
@@ -296,7 +296,7 @@ export const SmsOtpPanel: React.FC<SmsOtpPanelProps> = ({
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
                 placeholder="Full Name *"
-                className="px-3 py-2 rounded-lg border border-[#D7D1C9] bg-white"
+                className="px-3 py-2 rounded-lg border border-[#EFE8D8] bg-white"
               />
               <input
                 type="email"
@@ -304,7 +304,7 @@ export const SmsOtpPanel: React.FC<SmsOtpPanelProps> = ({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Email Address *"
-                className="px-3 py-2 rounded-lg border border-[#D7D1C9] bg-white"
+                className="px-3 py-2 rounded-lg border border-[#EFE8D8] bg-white"
               />
               <input
                 type="password"
@@ -312,23 +312,23 @@ export const SmsOtpPanel: React.FC<SmsOtpPanelProps> = ({
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Create Strong Password *"
-                className="sm:col-span-2 px-3 py-2 rounded-lg border border-[#D7D1C9] bg-white"
+                className="sm:col-span-2 px-3 py-2 rounded-lg border border-[#EFE8D8] bg-white"
               />
             </div>
           )}
 
           {purpose === 'FORGOT_PASSWORD' && (
             <div>
-              <label className="block font-semibold text-[#2B211E] mb-1">New Password *</label>
+              <label className="block font-semibold text-[#111111] mb-1">New Password *</label>
               <div className="relative">
-                <Lock className="w-3.5 h-3.5 text-[#706862] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Lock className="w-3.5 h-3.5 text-[#4A3E2D] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter new strong password"
-                  className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#D7D1C9] bg-white"
+                  className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#EFE8D8] bg-white"
                 />
               </div>
             </div>
@@ -337,7 +337,7 @@ export const SmsOtpPanel: React.FC<SmsOtpPanelProps> = ({
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 rounded-lg bg-[#2B211E] hover:bg-[#3B2B25] text-white font-semibold cursor-pointer disabled:opacity-60"
+            className="w-full py-2.5 rounded-lg bg-[#111111] hover:bg-[#1A1710] text-white font-semibold cursor-pointer disabled:opacity-60"
           >
             {loading ? 'Verifying...' : 'Verify SMS OTP & Continue'}
           </button>

@@ -57,12 +57,12 @@ export const CustomerWhatsAppConsentPanel: React.FC = () => {
   };
 
   return (
-    <div className="bg-white rounded-[12px] border border-[#D7D1C9] p-5 space-y-4">
-      <div className="flex items-start justify-between gap-3 border-b border-[#D7D1C9] pb-3">
+    <div className="bg-white rounded-[12px] border border-[#EFE8D8] p-5 space-y-4">
+      <div className="flex items-start justify-between gap-3 border-b border-[#EFE8D8] pb-3">
         <div className="flex items-center gap-2.5">
-          <MessageSquare className="w-5 h-5 text-[#2B211E]" />
+          <MessageSquare className="w-5 h-5 text-[#111111]" />
           <div>
-            <h3 className="text-base font-bold text-[#282321]">WhatsApp Notifications</h3>
+            <h3 className="text-base font-bold text-[#080808]">WhatsApp Notifications</h3>
             <p className="text-xs text-[#666666]">
               Optional preferences — never required to place orders. Reply STOP anytime on WhatsApp to opt out.
             </p>
@@ -79,19 +79,19 @@ export const CustomerWhatsAppConsentPanel: React.FC = () => {
             Updates Active
           </span>
         ) : (
-          <span className="px-2.5 py-1 rounded text-[11px] font-bold bg-[#E6E3DD] text-[#706862]">
+          <span className="px-2.5 py-1 rounded text-[11px] font-bold bg-[#F5EBD0] text-[#4A3E2D]">
             Not Subscribed
           </span>
         )}
       </div>
 
       {loading ? (
-        <p className="text-xs text-[#706862]">Loading preferences...</p>
+        <p className="text-xs text-[#4A3E2D]">Loading preferences...</p>
       ) : (
         <div className="space-y-3">
-          <label className="flex items-start justify-between gap-3 p-3 rounded-[8px] border border-[#D7D1C9] cursor-pointer">
+          <label className="flex items-start justify-between gap-3 p-3 rounded-[8px] border border-[#EFE8D8] cursor-pointer">
             <div>
-              <span className="block text-sm font-semibold text-[#282321]">
+              <span className="block text-sm font-semibold text-[#080808]">
                 Order, Payment &amp; Tailoring Updates (Transactional)
               </span>
               <span className="block text-xs text-[#666666] mt-0.5">
@@ -103,13 +103,13 @@ export const CustomerWhatsAppConsentPanel: React.FC = () => {
               disabled={saving}
               checked={transactionalOptIn}
               onChange={(e) => void savePreferences(e.target.checked, marketingOptIn)}
-              className="mt-1 h-4 w-4 accent-[#2B211E]"
+              className="mt-1 h-4 w-4 accent-[#111111]"
             />
           </label>
 
-          <label className="flex items-start justify-between gap-3 p-3 rounded-[8px] border border-[#D7D1C9] cursor-pointer">
+          <label className="flex items-start justify-between gap-3 p-3 rounded-[8px] border border-[#EFE8D8] cursor-pointer">
             <div>
-              <span className="block text-sm font-semibold text-[#282321]">
+              <span className="block text-sm font-semibold text-[#080808]">
                 Collection Previews &amp; Seasonal Offers (Marketing)
               </span>
               <span className="block text-xs text-[#666666] mt-0.5">
@@ -121,11 +121,11 @@ export const CustomerWhatsAppConsentPanel: React.FC = () => {
               disabled={saving}
               checked={marketingOptIn}
               onChange={(e) => void savePreferences(transactionalOptIn, e.target.checked)}
-              className="mt-1 h-4 w-4 accent-[#2B211E]"
+              className="mt-1 h-4 w-4 accent-[#111111]"
             />
           </label>
 
-          {feedback && <p className="text-xs font-semibold text-[#2B211E]">{feedback}</p>}
+          {feedback && <p className="text-xs font-semibold text-[#111111]">{feedback}</p>}
         </div>
       )}
     </div>

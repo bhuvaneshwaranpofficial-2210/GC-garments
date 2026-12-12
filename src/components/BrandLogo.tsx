@@ -54,9 +54,9 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 }) => {
   const isReverse = variant === 'reverse';
   const isMono = variant === 'monochrome' || variant === 'label';
-  const iconColor = isReverse ? '#FFFFFF' : isMono ? '#282321' : '#2B211E';
-  const titleColor = isReverse ? 'text-white' : 'text-[#2B211E]';
-  const subColor = isReverse ? 'text-[#C69B45]' : isMono ? 'text-[#706862]' : 'text-[#282321]';
+  const iconColor = isReverse ? '#FFFFFF' : isMono ? '#080808' : '#111111';
+  const titleColor = isReverse ? 'text-white' : 'text-[#111111]';
+  const subColor = isReverse ? 'text-[#D6B66B]' : isMono ? 'text-[#4A3E2D]' : 'text-[#080808]';
 
   if (variant === 'icon' || variant === 'label') {
     const dim = size === 'sm' ? 'w-7 h-7' : size === 'lg' ? 'w-12 h-12' : 'w-9 h-9';
@@ -84,17 +84,24 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   }
 
   // horizontal, compact, reverse, monochrome
-  const iconDim = variant === 'compact' ? 'w-8 h-8' : 'w-10 h-10';
-  const titleSize = variant === 'compact' ? 'text-lg' : 'text-xl sm:text-2xl';
+  const isCompact = variant === 'compact';
+  const iconDim = isCompact ? 'w-7 h-7 sm:w-8 sm:h-8' : 'w-10 h-10';
+  const titleSize = isCompact ? 'text-[15px] sm:text-lg' : 'text-xl sm:text-2xl';
+  const subSize = isCompact
+    ? 'text-[8.5px] sm:text-[10px] tracking-[0.16em] sm:tracking-[0.22em]'
+    : 'text-[10px] tracking-[0.24em]';
+  const gapClass = isCompact ? 'gap-1.5 sm:gap-2.5' : 'gap-2.5';
 
   return (
-    <div className={`inline-flex items-center gap-2.5 text-left ${className}`}>
+    <div className={`inline-flex items-center ${gapClass} text-left ${className}`}>
       <GcgMonogramSvg color={iconColor} className={`${iconDim} shrink-0`} />
       <div className="min-w-0">
-        <span className={`block font-luxury-serif tracking-[0.08em] leading-none ${titleColor} ${titleSize}`}>
+        <span
+          className={`block font-luxury-serif tracking-[0.08em] leading-none whitespace-nowrap ${titleColor} ${titleSize}`}
+        >
           GIRIRAJ
         </span>
-        <span className={`block text-[10px] uppercase tracking-[0.24em] font-semibold mt-0.5 ${subColor}`}>
+        <span className={`block uppercase font-semibold leading-none whitespace-nowrap mt-0.5 ${subSize} ${subColor}`}>
           CITY GARMENTS
         </span>
       </div>

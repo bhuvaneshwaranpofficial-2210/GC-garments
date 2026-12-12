@@ -1,13 +1,15 @@
 import React from 'react';
-import { CustomerRecord, Order } from '../../types/order';
+import { CustomerRecord, CuttingOrderType, GarmentQuantityItem, Order } from '../../types/order';
 import {
   MAIN_BODY_MEASUREMENTS,
   TOP_TYPE_REFERENCES,
   SLEEVE_CATEGORY_REFERENCES,
   resolveSavedMeasurementValue,
 } from '../../data/longDressMeasurements';
+import { buildDynamicMeasurementPlan } from '../../data/dynamicMeasurementEngine';
 import { buildApprovedMeasurementDiagramSVG } from '../../public-site/LongDressIllustration';
 import { Printer, X } from 'lucide-react';
+import { printHtmlDocument } from '../../utils/printHtmlDocument';
 
 export const BOTTOM_WEAR_OPTIONS = [
   'Salwar',
@@ -31,6 +33,8 @@ export interface MeasurementPrintInput {
   date?: string;
   unit?: 'in' | 'cm';
   values?: Record<string, string>;
+  cuttingOrderType?: CuttingOrderType | null;
+  garmentQuantities?: GarmentQuantityItem[];
   selectedBottomWear?: string[];
   convertedBottomValues?: Record<string, string>;
 }
@@ -63,10 +67,26 @@ export function extractMeasurementPrintInput(
   if (ord?.measurements) {
     MAIN_BODY_MEASUREMENTS.forEach((m) => {
       const ordVal = ord.measurements[m.orderField];
-      if (ordVal !== undefined && ordVal !== '' && !dict[m.key]) {
+      if (ordVal !== undefined && ordVal !== '') {
         dict[m.key] = String(ordVal);
       }
     });
+    if (Array.isArray(ord.measurements.customFields)) {
+      ord.measurements.customFields.forEach((cf) => {
+        const cfId = String(cf.id || '').trim();
+        const cfCode = String(cf.code || '').trim();
+        const cfVal =
+          cf.note !== undefined && cf.note !== ''
+            ? String(cf.note)
+            : cf.value !== undefined && cf.value !== ''
+              ? String(cf.value)
+              : '';
+        if (cfVal !== '') {
+          if (cfId) dict[cfId] = cfVal;
+          if (cfCode) dict[cfCode] = cfVal;
+        }
+      });
+    }
   }
 
   return {
@@ -76,6 +96,8 @@ export function extractMeasurementPrintInput(
     date,
     unit,
     values: dict,
+    cuttingOrderType: ord?.cuttingOrderType ?? null,
+    garmentQuantities: ord?.garmentQuantities ?? [],
   };
 }
 
@@ -84,10 +106,19 @@ export function buildMeasurementPrintoutHTML(input?: MeasurementPrintInput): str
   const custId = escapeHtml(input?.customerId);
   const phone = escapeHtml(input?.primaryPhone);
   const date = escapeHtml(input?.date || new Date().toISOString().split('T')[0]);
-  const unit = escapeHtml((input?.unit || 'in').toUpperCase());
+  const unit = (input?.unit || 'in') === 'cm' ? 'CM' : '"';
   const dict = input?.values || {};
 
-  const diagramSvg = buildApprovedMeasurementDiagramSVG(null);
+  const hasDynamicContext = Boolean(
+    input?.cuttingOrderType || (Array.isArray(input?.garmentQuantities) && input.garmentQuantities.length > 0)
+  );
+  const dynamicPlan = hasDynamicContext
+    ? buildDynamicMeasurementPlan(input?.cuttingOrderType, input?.garmentQuantities || [])
+    : null;
+
+  const diagramSvg = buildApprovedMeasurementDiagramSVG(null, {
+    showNeckHeightGuide: dynamicPlan ? dynamicPlan.showNeckHeightGuide : true,
+  });
 
   const renderRow = (code: string, label: string, key: string, legacyKeys?: string[]) => {
     const val = escapeHtml(resolveSavedMeasurementValue(dict, key, legacyKeys));
@@ -378,8 +409,64 @@ html, body {
     </div>
 
     <div class="table-pane">
+      ${
+        dynamicPlan && dynamicPlan.selectedGarmentsSummary.length > 0
+          ? `<div style="padding:1.5mm 2.5mm;border-bottom:1.2px solid #222222;background:#FAF4EB;font-family:Arial,Helvetica,sans-serif;font-size:7.6pt;line-height:1.3;color:#2B211E;">
+              <strong style="color:#7B1113;text-transform:uppercase;">Selected Garments (${dynamicPlan.selectedGarmentsSummary.reduce((s, g) => s + g.quantity, 0)} pcs):</strong>
+              ${dynamicPlan.selectedGarmentsSummary
+                .map((g) => `${escapeHtml(g.label)} &times; ${g.quantity}`)
+                .join(' &middot; ')}
+            </div>`
+          : ''
+      }
       <table class="meas-table">
         <tbody>
+          ${
+            dynamicPlan
+              ? `
+          <tr class="section-hdr"><td colspan="3">${
+            dynamicPlan.mode === 'BLOUSE'
+              ? 'Blouse Measurements'
+              : dynamicPlan.mode === 'BOTTOM_ONLY'
+                ? 'Bottom Wear Measurements'
+                : 'Top Wear & Body Measurements'
+          }</td></tr>
+          ${dynamicPlan.bodyMeasurements
+            .map((m) => renderRow(m.code, m.label, m.key, m.legacyKeys))
+            .join('\n')}
+          ${
+            dynamicPlan.garmentHeightFields.length > 0
+              ? `<tr class="section-hdr"><td colspan="3">Garment-Specific Height</td></tr>
+              ${dynamicPlan.garmentHeightFields
+                .map((hf) =>
+                  renderRow(
+                    hf.isFullHeight ? 'FH' : 'HT',
+                    hf.label,
+                    hf.key,
+                    hf.fallbackRefKey ? [hf.fallbackRefKey] : undefined
+                  )
+                )
+                .join('\n')}`
+              : ''
+          }
+          ${
+            dynamicPlan.skirtLengthFields.length > 0
+              ? `<tr class="section-hdr"><td colspan="3">Skirt Length (Customer Specified)</td></tr>
+              ${dynamicPlan.skirtLengthFields
+                .map((sf) => renderRow('SK', sf.label, sf.key))
+                .join('\n')}`
+              : ''
+          }
+          ${
+            dynamicPlan.includeSleeves
+              ? `<tr class="section-hdr"><td colspan="3">Sleeve Categories (SL1–SL5)</td></tr>
+              ${dynamicPlan.sleeveMeasurements
+                .map((s) => renderRow(s.code, s.label, s.key, s.legacyKeys))
+                .join('\n')}`
+              : ''
+          }
+          `
+              : `
           <tr class="section-hdr"><td colspan="3">Main Body Measurements</td></tr>
           ${renderUpperBodyRows()}
           <tr class="section-hdr"><td colspan="3">Top Types (11–17)</td></tr>
@@ -387,6 +474,8 @@ html, body {
           ${renderLowerBodyAndArmholeRows()}
           <tr class="section-hdr"><td colspan="3">21 · Sleeve Categories (SL1–SL5)</td></tr>
           ${renderSleeveRows()}
+          `
+          }
         </tbody>
       </table>
     </div>
@@ -409,62 +498,10 @@ export function printBlankMeasurementForm(): void {
 
 export function printCustomerMeasurementChart(input?: MeasurementPrintInput): void {
   const html = buildMeasurementPrintoutHTML(input);
-  const existingFrame = document.getElementById('giriraj-measurement-print-frame') as HTMLIFrameElement | null;
-  if (existingFrame) {
-    existingFrame.remove();
-  }
-
-  const iframe = document.createElement('iframe');
-  iframe.id = 'giriraj-measurement-print-frame';
-  iframe.style.position = 'fixed';
-  iframe.style.left = '-10000px';
-  iframe.style.top = '0';
-  iframe.style.width = '210mm';
-  iframe.style.height = '297mm';
-  iframe.style.border = '0';
-
-  iframe.onload = () => {
-    const win = iframe.contentWindow;
-    const doc = iframe.contentDocument;
-    if (!win) return;
-
-    const triggerPrint = () => {
-      win.requestAnimationFrame(() => {
-        try {
-          win.focus();
-          win.print();
-        } catch {
-          const w = window.open('', '_blank', 'width=940,height=1180,scrollbars=yes');
-          if (w) {
-            w.document.open();
-            w.document.write(html);
-            w.document.close();
-            w.focus();
-            w.print();
-          }
-        }
-      });
-    };
-
-    const imgs = doc ? Array.from(doc.images) : [];
-    const pending = imgs.filter((img) => !img.complete);
-    if (pending.length === 0) {
-      triggerPrint();
-    } else {
-      let remaining = pending.length;
-      const onDone = () => {
-        remaining -= 1;
-        if (remaining <= 0) triggerPrint();
-      };
-      pending.forEach((img) => {
-        img.addEventListener('load', onDone, { once: true });
-        img.addEventListener('error', onDone, { once: true });
-      });
-    }
-  };
-
-  document.body.appendChild(iframe);
-  iframe.srcdoc = html;
+  printHtmlDocument(html, {
+    frameId: 'giriraj-measurement-print-frame',
+    windowFeatures: 'width=940,height=1180,scrollbars=yes',
+  });
 }
 
 interface CustomerMeasurementPrintModalProps {

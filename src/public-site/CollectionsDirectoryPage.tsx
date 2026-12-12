@@ -38,24 +38,24 @@ export const CollectionsDirectoryPage: React.FC<CollectionsDirectoryPageProps> =
 
   return (
     <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-9">
-      <div className="border-b border-[#D7D1C9] pb-4 flex flex-col md:flex-row md:items-end justify-between gap-3">
+      <div className="border-b border-[#EFE8D8] pb-4 flex flex-col md:flex-row md:items-end justify-between gap-3">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.18em] text-[#706862] mb-1">
+          <p className="text-[11px] uppercase tracking-[0.18em] text-[#4A3E2D] mb-1">
             Home / Collections
           </p>
-          <h1 className="font-luxury-serif text-[26px] sm:text-[34px] lg:text-[38px] leading-tight text-[#282321] tracking-tight">
+          <h1 className="font-luxury-serif text-[26px] sm:text-[34px] lg:text-[38px] leading-tight text-[#080808] tracking-tight">
             Signature Collections
           </h1>
-          <p className="text-[13px] text-[#706862] mt-1 max-w-2xl">
+          <p className="text-[13px] text-[#4A3E2D] mt-1 max-w-2xl">
             Explore eight foundational Indian women&apos;s fashion silhouettes — crafted as ready-to-wear styles or tailored to your personal measurements.
           </p>
         </div>
         <button
           type="button"
           onClick={onBookTailoring}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-[7px] bg-[#2B211E] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#B84F35] transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-[7px] bg-[#111111] text-white text-xs font-semibold uppercase tracking-wider hover:bg-[#B89545] transition-colors cursor-pointer shrink-0"
         >
-          <Sparkles className="w-3.5 h-3.5 text-[#C69B45]" />
+          <Sparkles className="w-3.5 h-3.5 text-[#D6B66B]" />
           <span>Book Custom Tailoring</span>
         </button>
       </div>
@@ -69,9 +69,9 @@ export const CollectionsDirectoryPage: React.FC<CollectionsDirectoryPageProps> =
               e.preventDefault();
               onSelectCategory(col.category);
             }}
-            className="group card-luxury rounded-[12px] border border-[#D7D1C9] hover:border-[#C69B45] transition-all overflow-hidden flex flex-col"
+            className="group card-luxury rounded-[12px] border border-[#EFE8D8] hover:border-[#D6B66B] transition-all overflow-hidden flex flex-col"
           >
-            <div className="aspect-[4/5] bg-[#F0EFEB] overflow-hidden">
+            <div className="aspect-[4/5] bg-[#FFFDF7] overflow-hidden">
               <img
                 src={CATEGORY_IMAGES[col.category] || '/assets/fashion/categories/cat-kurthi.webp'}
                 alt={col.title}
@@ -80,10 +80,10 @@ export const CollectionsDirectoryPage: React.FC<CollectionsDirectoryPageProps> =
             </div>
             <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between space-y-2">
               <div>
-                <h2 className="font-luxury-serif text-[18px] text-[#282321]">{col.title}</h2>
-                <p className="text-xs text-[#706862] mt-1 leading-relaxed line-clamp-2">{col.description}</p>
+                <h2 className="font-luxury-serif text-[18px] text-[#080808]">{col.title}</h2>
+                <p className="text-xs text-[#4A3E2D] mt-1 leading-relaxed line-clamp-2">{col.description}</p>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#2B211E]">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#111111]">
                 <span>Explore {col.category}</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </span>
@@ -93,10 +93,10 @@ export const CollectionsDirectoryPage: React.FC<CollectionsDirectoryPageProps> =
       </div>
 
       {curated.length > 0 && (
-        <div className="space-y-6 pt-4 border-t border-[#D7D1C9]">
+        <div className="space-y-6 pt-4 border-t border-[#EFE8D8]">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.2em] text-[#2B211E] font-semibold">Curated Edits</p>
-            <h2 className="font-luxury-serif text-2xl sm:text-3xl text-[#282321] mt-1">Seasonal &amp; Bridal Stories</h2>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-[#111111] font-semibold">Curated Edits</p>
+            <h2 className="font-luxury-serif text-2xl sm:text-3xl text-[#080808] mt-1">Seasonal &amp; Bridal Stories</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {curated.map((c) => (
@@ -107,11 +107,11 @@ export const CollectionsDirectoryPage: React.FC<CollectionsDirectoryPageProps> =
                   e.preventDefault();
                   onOpenCollection(c.slug);
                 }}
-                className="group card-luxury rounded-[12px] border border-[#D7D1C9] hover:border-[#C69B45] p-6 space-y-3 transition-all"
+                className="group card-luxury rounded-[12px] border border-[#EFE8D8] hover:border-[#D6B66B] p-6 space-y-3 transition-all"
               >
-                <h3 className="font-luxury-serif text-xl text-[#282321] group-hover:text-[#2B211E]">{c.name}</h3>
-                {c.description && <p className="text-xs text-[#706862] leading-relaxed">{c.description}</p>}
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2B211E]">
+                <h3 className="font-luxury-serif text-xl text-[#080808] group-hover:text-[#111111]">{c.name}</h3>
+                {c.description && <p className="text-xs text-[#4A3E2D] leading-relaxed">{c.description}</p>}
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#111111]">
                   <span>View Edit</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </span>

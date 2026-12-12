@@ -50,14 +50,14 @@ interface DesignStudioPageProps {
 }
 
 const COLOR_SWATCHES = [
-  { name: 'Royal Burgundy', hex: '#B84F35' },
-  { name: 'Champagne Gold', hex: '#C69B45' },
+  { name: 'Royal Burgundy', hex: '#B89545' },
+  { name: 'Champagne Gold', hex: '#D6B66B' },
   { name: 'Emerald Silk', hex: '#1B5E4A' },
   { name: 'Midnight Indigo', hex: '#1E2A4A' },
   { name: 'Rosewood Blush', hex: '#9E4B5A' },
   { name: 'Warm Ivory', hex: '#E8DFD1' },
   { name: 'Mustard Ochre', hex: '#C68B2C' },
-  { name: 'Deep Charcoal', hex: '#282321' },
+  { name: 'Deep Charcoal', hex: '#080808' },
 ];
 
 const SLEEVE_LENGTHS = ['Sleeveless', 'Cap', 'Short', 'Elbow', 'Three-Quarter', 'Full'];
@@ -284,7 +284,7 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
     setSelectedGarmentId(d.garmentId || '');
     setSelectedFabricId(d.fabricId || '');
     setCustomerProvidedFabric(Boolean(d.customerProvidedFabric));
-    setSelectedColor({ name: d.colorName || 'Royal Burgundy', hex: d.colorHex || '#2B211E' });
+    setSelectedColor({ name: d.colorName || 'Royal Burgundy', hex: d.colorHex || '#111111' });
     setFrontNeckId(d.frontNeckId || '');
     setBackNeckId(d.backNeckId || '');
     setSleeveId(d.sleeveId || '');
@@ -297,19 +297,19 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
   };
 
   return (
-    <div className="bg-[#F0EFEB] min-h-screen">
+    <div className="bg-[#FFFDF7] min-h-screen">
       {/* Studio Landing Header */}
-      <section className="bg-[#2B211E] text-white border-b border-[#C69B45]/40 py-6 sm:py-8 px-4 sm:px-6 lg:px-8">
+      <section className="bg-[#111111] text-white border-b border-[#D6B66B]/40 py-6 sm:py-8 px-4 sm:px-6 lg:px-8">
         <div className="max-w-[1360px] mx-auto flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-[#C69B45] font-bold">
+            <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-[#D6B66B] font-bold">
               <Sparkles className="w-3.5 h-3.5" />
               <span>Giriraj Custom Design Studio</span>
             </div>
             <h1 className="font-luxury-serif text-[26px] sm:text-[34px] lg:text-[38px] leading-tight text-white">
               Your Style. Your Design. Your Perfect Fit.
             </h1>
-            <p className="text-sm text-[#F0EFEB]/80">
+            <p className="text-sm text-[#FFFDF7]/80">
               Configure your silhouette, fabric, colour palette, neckline, and sleeve detailing, then proceed seamlessly into Guided Tailoring with live studio pricing.
             </p>
           </div>
@@ -319,7 +319,7 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
               onClick={() => setActiveTab('STUDIO')}
               className={`px-5 py-2.5 text-xs font-bold uppercase tracking-wider border cursor-pointer ${
                 activeTab === 'STUDIO'
-                  ? 'bg-[#C69B45] text-[#282321] border-[#C69B45]'
+                  ? 'bg-[#D6B66B] text-[#080808] border-[#D6B66B]'
                   : 'bg-transparent text-white border-white/40 hover:border-white'
               }`}
             >
@@ -330,7 +330,7 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
               onClick={() => setActiveTab('SAVED')}
               className={`px-5 py-2.5 text-xs font-bold uppercase tracking-wider border cursor-pointer ${
                 activeTab === 'SAVED'
-                  ? 'bg-[#C69B45] text-[#282321] border-[#C69B45]'
+                  ? 'bg-[#D6B66B] text-[#080808] border-[#D6B66B]'
                   : 'bg-transparent text-white border-white/40 hover:border-white'
               }`}
             >
@@ -344,15 +344,15 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
         {activeTab === 'SAVED' ? (
           <div className="space-y-6">
             {!loggedInCustomer ? (
-              <div className="bg-white border border-[#D7D1C9] p-8 text-center space-y-3">
-                <p className="text-base font-medium text-[#282321]">Sign in to view and manage your saved design projects.</p>
+              <div className="bg-white border border-[#EFE8D8] p-8 text-center space-y-3">
+                <p className="text-base font-medium text-[#080808]">Sign in to view and manage your saved design projects.</p>
                 <button type="button" onClick={onNavigateAccount} className="btn-luxury-primary cursor-pointer">
                   Sign In / Register
                 </button>
               </div>
             ) : savedDesigns.length === 0 ? (
-              <div className="bg-white border border-[#D7D1C9] p-8 text-center space-y-3">
-                <p className="text-base font-medium text-[#282321]">You have no saved designs yet.</p>
+              <div className="bg-white border border-[#EFE8D8] p-8 text-center space-y-3">
+                <p className="text-base font-medium text-[#080808]">You have no saved designs yet.</p>
                 <button type="button" onClick={() => setActiveTab('STUDIO')} className="btn-luxury-primary cursor-pointer">
                   Start Designing
                 </button>
@@ -360,32 +360,32 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {savedDesigns.map((d) => (
-                  <div key={d.designProjectId} className="bg-white border border-[#D7D1C9] p-5 space-y-3">
+                  <div key={d.designProjectId} className="bg-white border border-[#EFE8D8] p-5 space-y-3">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <h3 className="font-luxury-serif text-lg text-[#282321]">{d.title}</h3>
-                        <p className="text-xs text-[#706862]">{d.garmentName} • {d.colorName}</p>
+                        <h3 className="font-luxury-serif text-lg text-[#080808]">{d.title}</h3>
+                        <p className="text-xs text-[#4A3E2D]">{d.garmentName} • {d.colorName}</p>
                       </div>
-                      <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-[#F0EFEB] border border-[#D7D1C9] text-[#2B211E]">
+                      <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-[#FFFDF7] border border-[#EFE8D8] text-[#111111]">
                         {d.status}
                       </span>
                     </div>
-                    <div className="text-xs text-[#706862] space-y-1 border-t border-[#D7D1C9] pt-2">
+                    <div className="text-xs text-[#4A3E2D] space-y-1 border-t border-[#EFE8D8] pt-2">
                       <p>Fabric: {d.fabricName || 'Standard'}</p>
                       <p>Sleeve: {d.sleeveName || d.sleeveLength} • Lining: {d.liningOption}</p>
                       {d.quotationSnapshot?.totalAmount ? (
-                        <p className="font-bold text-[#2B211E]">Est. Quote: ₹{Number(d.quotationSnapshot.totalAmount).toLocaleString('en-IN')}</p>
+                        <p className="font-bold text-[#111111]">Est. Quote: ₹{Number(d.quotationSnapshot.totalAmount).toLocaleString('en-IN')}</p>
                       ) : null}
                     </div>
                     <div className="flex flex-wrap gap-2 pt-2">
-                      <button type="button" onClick={() => loadIntoStudio(d)} className="px-3 py-1.5 border border-[#D7D1C9] text-xs font-bold hover:border-[#2B211E] cursor-pointer">
+                      <button type="button" onClick={() => loadIntoStudio(d)} className="px-3 py-1.5 border border-[#EFE8D8] text-xs font-bold hover:border-[#111111] cursor-pointer">
                         Edit
                       </button>
-                      <button type="button" onClick={() => handleDuplicate(d.designProjectId)} className="px-3 py-1.5 border border-[#D7D1C9] text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
+                      <button type="button" onClick={() => handleDuplicate(d.designProjectId)} className="px-3 py-1.5 border border-[#EFE8D8] text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
                         <Copy className="w-3 h-3" /> Duplicate
                       </button>
                       {d.status === 'DRAFT' && (
-                        <button type="button" onClick={() => handleSubmitForApproval(d.designProjectId)} className="px-3 py-1.5 border border-[#2B211E] text-[#2B211E] text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
+                        <button type="button" onClick={() => handleSubmitForApproval(d.designProjectId)} className="px-3 py-1.5 border border-[#111111] text-[#111111] text-xs font-bold inline-flex items-center gap-1 cursor-pointer">
                           <Send className="w-3 h-3" /> Submit
                         </button>
                       )}
@@ -399,7 +399,7 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
             )}
           </div>
         ) : loading ? (
-          <div className="py-16 text-center text-sm text-[#706862]">Loading studio options...</div>
+          <div className="py-16 text-center text-sm text-[#4A3E2D]">Loading studio options...</div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
             {/* Left: Sticky Layered Preview */}
@@ -411,7 +411,7 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
                     type="button"
                     onClick={() => setView(v)}
                     className={`flex-1 py-2 text-xs font-bold uppercase tracking-wider border cursor-pointer ${
-                      view === v ? 'bg-[#2B211E] text-white border-[#2B211E]' : 'bg-white text-[#282321] border-[#D7D1C9]'
+                      view === v ? 'bg-[#111111] text-white border-[#111111]' : 'bg-white text-[#080808] border-[#EFE8D8]'
                     }`}
                   >
                     {v} View
@@ -437,19 +437,19 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
 
               {/* Authoritative Quotation Card */}
               {quote && (
-                <div className="bg-white border border-[#D7D1C9] p-5 space-y-2 text-sm">
-                  <p className="text-[11px] uppercase tracking-[0.18em] text-[#2B211E] font-bold">
+                <div className="bg-white border border-[#EFE8D8] p-5 space-y-2 text-sm">
+                  <p className="text-[11px] uppercase tracking-[0.18em] text-[#111111] font-bold">
                     Live Studio Quotation
                   </p>
-                  <div className="flex justify-between text-xs text-[#706862]"><span>Tailoring Base</span><span>₹{quote.basePrice}</span></div>
-                  <div className="flex justify-between text-xs text-[#706862]"><span>Fabric Charge</span><span>₹{quote.fabricCharge}</span></div>
-                  <div className="flex justify-between text-xs text-[#706862]"><span>Design Customizations</span><span>₹{quote.designCharges}</span></div>
-                  <div className="flex justify-between text-xs text-[#706862]"><span>Additional Work</span><span>₹{quote.additionalWorkCharges}</span></div>
-                  <div className="flex justify-between font-bold text-[#282321] border-t border-[#D7D1C9] pt-2">
+                  <div className="flex justify-between text-xs text-[#4A3E2D]"><span>Tailoring Base</span><span>₹{quote.basePrice}</span></div>
+                  <div className="flex justify-between text-xs text-[#4A3E2D]"><span>Fabric Charge</span><span>₹{quote.fabricCharge}</span></div>
+                  <div className="flex justify-between text-xs text-[#4A3E2D]"><span>Design Customizations</span><span>₹{quote.designCharges}</span></div>
+                  <div className="flex justify-between text-xs text-[#4A3E2D]"><span>Additional Work</span><span>₹{quote.additionalWorkCharges}</span></div>
+                  <div className="flex justify-between font-bold text-[#080808] border-t border-[#EFE8D8] pt-2">
                     <span>Estimated Total</span>
-                    <span className="text-[#2B211E]">₹{quote.totalAmount}</span>
+                    <span className="text-[#111111]">₹{quote.totalAmount}</span>
                   </div>
-                  <p className="text-[11px] text-[#706862]">
+                  <p className="text-[11px] text-[#4A3E2D]">
                     Advance ({quote.advancePercentage}%): ₹{quote.advanceAmount} • Est. Turnaround: {quote.turnaroundDays} days
                   </p>
                 </div>
@@ -457,16 +457,16 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
             </div>
 
             {/* Right: Configuration Controls */}
-            <div className="lg:col-span-7 bg-white border border-[#D7D1C9] p-6 space-y-6">
+            <div className="lg:col-span-7 bg-white border border-[#EFE8D8] p-6 space-y-6">
               {statusMsg && (
-                <div className={`p-3 border text-xs font-medium flex items-center gap-2 ${statusMsg.type === 'ok' ? 'bg-[#E6E3DD] border-[#C69B45] text-[#2B211E]' : 'bg-red-50 border-red-200 text-red-700'}`}>
+                <div className={`p-3 border text-xs font-medium flex items-center gap-2 ${statusMsg.type === 'ok' ? 'bg-[#F5EBD0] border-[#D6B66B] text-[#111111]' : 'bg-red-50 border-red-200 text-red-700'}`}>
                   {statusMsg.type === 'ok' ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
                   <span>{statusMsg.text}</span>
                 </div>
               )}
 
               <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#2B211E] mb-1.5">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-[#111111] mb-1.5">
                   Project Title (Optional)
                 </label>
                 <input
@@ -474,13 +474,13 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g., Festive Silk Anarkali"
-                  className="w-full px-3 py-2 text-sm border border-[#D7D1C9] focus:outline-none focus:border-[#2B211E]"
+                  className="w-full px-3 py-2 text-sm border border-[#EFE8D8] focus:outline-none focus:border-[#111111]"
                 />
               </div>
 
               {/* 1. Garment Selection */}
               <div className="space-y-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#2B211E] flex items-center gap-1.5">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#111111] flex items-center gap-1.5">
                   <Scissors className="w-3.5 h-3.5" /> 1. Select Tailoring Garment
                 </h3>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -491,12 +491,12 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
                       onClick={() => setSelectedGarmentId(g.garmentId)}
                       className={`p-3 border text-left transition-colors cursor-pointer ${
                         selectedGarmentId === g.garmentId
-                          ? 'bg-[#2B211E] text-white border-[#2B211E]'
-                          : 'bg-[#F0EFEB]/50 text-[#282321] border-[#D7D1C9] hover:border-[#2B211E]'
+                          ? 'bg-[#111111] text-white border-[#111111]'
+                          : 'bg-[#FFFDF7]/50 text-[#080808] border-[#EFE8D8] hover:border-[#111111]'
                       }`}
                     >
                       <p className="text-xs font-bold">{g.name}</p>
-                      <p className={`text-[11px] ${selectedGarmentId === g.garmentId ? 'text-white/80' : 'text-[#706862]'}`}>
+                      <p className={`text-[11px] ${selectedGarmentId === g.garmentId ? 'text-white/80' : 'text-[#4A3E2D]'}`}>
                         From ₹{g.basePrice}
                       </p>
                     </button>
@@ -505,11 +505,11 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
               </div>
 
               {/* 2. Fabric & Colour */}
-              <div className="space-y-3 border-t border-[#D7D1C9] pt-4">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#2B211E] flex items-center gap-1.5">
+              <div className="space-y-3 border-t border-[#EFE8D8] pt-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#111111] flex items-center gap-1.5">
                   <Palette className="w-3.5 h-3.5" /> 2. Fabric &amp; Colour Swatch
                 </h3>
-                <label className="inline-flex items-center gap-2 text-xs text-[#282321] cursor-pointer">
+                <label className="inline-flex items-center gap-2 text-xs text-[#080808] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={customerProvidedFabric}
@@ -526,12 +526,12 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
                         onClick={() => setSelectedFabricId(f.fabricId)}
                         className={`p-2.5 border text-left text-xs cursor-pointer ${
                           selectedFabricId === f.fabricId
-                            ? 'border-[#2B211E] bg-[#F0EFEB] font-bold'
-                            : 'border-[#D7D1C9] bg-white'
+                            ? 'border-[#111111] bg-[#FFFDF7] font-bold'
+                            : 'border-[#EFE8D8] bg-white'
                         }`}
                       >
                         <p>{f.name}</p>
-                        <p className="text-[11px] text-[#706862]">₹{f.pricePerMetre}/m</p>
+                        <p className="text-[11px] text-[#4A3E2D]">₹{f.pricePerMetre}/m</p>
                       </button>
                     ))}
                   </div>
@@ -544,7 +544,7 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
                       onClick={() => setSelectedColor(sw)}
                       title={sw.name}
                       className={`w-8 h-8 rounded-[6px] border-2 cursor-pointer transition-transform ${
-                        selectedColor.name === sw.name ? 'border-[#2B211E] scale-110 ring-2 ring-[#C69B45]' : 'border-[#D7D1C9]'
+                        selectedColor.name === sw.name ? 'border-[#111111] scale-110 ring-2 ring-[#D6B66B]' : 'border-[#EFE8D8]'
                       }`}
                       style={{ backgroundColor: sw.hex }}
                     />
@@ -553,14 +553,14 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
               </div>
 
               {/* 3. Neck, Sleeve & Detailing */}
-              <div className="space-y-3 border-t border-[#D7D1C9] pt-4">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#2B211E] flex items-center gap-1.5">
+              <div className="space-y-3 border-t border-[#EFE8D8] pt-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#111111] flex items-center gap-1.5">
                   <Layers className="w-3.5 h-3.5" /> 3. Neck, Sleeve &amp; Detailing
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#706862] mb-1">Front Neck</label>
-                    <select value={frontNeckId} onChange={(e) => setFrontNeckId(e.target.value)} className="w-full px-2.5 py-2 text-xs border border-[#D7D1C9] bg-white">
+                    <label className="block text-[11px] font-semibold text-[#4A3E2D] mb-1">Front Neck</label>
+                    <select value={frontNeckId} onChange={(e) => setFrontNeckId(e.target.value)} className="w-full px-2.5 py-2 text-xs border border-[#EFE8D8] bg-white">
                       <option value="">Classic Round (Standard)</option>
                       {frontNeckList.map((d) => (
                         <option key={d.designId} value={d.designId}>{d.name} (+₹{d.additionalPrice})</option>
@@ -568,8 +568,8 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#706862] mb-1">Back Neck</label>
-                    <select value={backNeckId} onChange={(e) => setBackNeckId(e.target.value)} className="w-full px-2.5 py-2 text-xs border border-[#D7D1C9] bg-white">
+                    <label className="block text-[11px] font-semibold text-[#4A3E2D] mb-1">Back Neck</label>
+                    <select value={backNeckId} onChange={(e) => setBackNeckId(e.target.value)} className="w-full px-2.5 py-2 text-xs border border-[#EFE8D8] bg-white">
                       <option value="">Classic Round (Standard)</option>
                       {backNeckList.map((d) => (
                         <option key={d.designId} value={d.designId}>{d.name} (+₹{d.additionalPrice})</option>
@@ -577,8 +577,8 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#706862] mb-1">Sleeve Style</label>
-                    <select value={sleeveId} onChange={(e) => setSleeveId(e.target.value)} className="w-full px-2.5 py-2 text-xs border border-[#D7D1C9] bg-white">
+                    <label className="block text-[11px] font-semibold text-[#4A3E2D] mb-1">Sleeve Style</label>
+                    <select value={sleeveId} onChange={(e) => setSleeveId(e.target.value)} className="w-full px-2.5 py-2 text-xs border border-[#EFE8D8] bg-white">
                       <option value="">Standard Sleeve</option>
                       {sleeveList.map((d) => (
                         <option key={d.designId} value={d.designId}>{d.name} (+₹{d.additionalPrice})</option>
@@ -589,20 +589,20 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#706862] mb-1">Sleeve Length</label>
-                    <select value={sleeveLength} onChange={(e) => setSleeveLength(e.target.value)} className="w-full px-2.5 py-2 text-xs border border-[#D7D1C9] bg-white">
+                    <label className="block text-[11px] font-semibold text-[#4A3E2D] mb-1">Sleeve Length</label>
+                    <select value={sleeveLength} onChange={(e) => setSleeveLength(e.target.value)} className="w-full px-2.5 py-2 text-xs border border-[#EFE8D8] bg-white">
                       {SLEEVE_LENGTHS.map((l) => <option key={l} value={l}>{l}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#706862] mb-1">Border / Piping</label>
-                    <select value={borderStyle} onChange={(e) => setBorderStyle(e.target.value)} className="w-full px-2.5 py-2 text-xs border border-[#D7D1C9] bg-white">
+                    <label className="block text-[11px] font-semibold text-[#4A3E2D] mb-1">Border / Piping</label>
+                    <select value={borderStyle} onChange={(e) => setBorderStyle(e.target.value)} className="w-full px-2.5 py-2 text-xs border border-[#EFE8D8] bg-white">
                       {BORDER_STYLES.map((b) => <option key={b} value={b}>{b}</option>)}
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#706862] mb-1">Lining</label>
-                    <select value={liningOption} onChange={(e) => setLiningOption(e.target.value)} className="w-full px-2.5 py-2 text-xs border border-[#D7D1C9] bg-white">
+                    <label className="block text-[11px] font-semibold text-[#4A3E2D] mb-1">Lining</label>
+                    <select value={liningOption} onChange={(e) => setLiningOption(e.target.value)} className="w-full px-2.5 py-2 text-xs border border-[#EFE8D8] bg-white">
                       {LINING_OPTIONS.map((l) => <option key={l} value={l}>{l}</option>)}
                     </select>
                   </div>
@@ -622,7 +622,7 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
                             )
                           }
                           className={`px-3 py-1.5 rounded-[6px] text-xs border cursor-pointer transition-colors ${
-                            active ? 'bg-[#2B211E] text-white border-[#2B211E]' : 'bg-white text-[#282321] border-[#D7D1C9] hover:border-[#2B211E]'
+                            active ? 'bg-[#111111] text-white border-[#111111]' : 'bg-white text-[#080808] border-[#EFE8D8] hover:border-[#111111]'
                           }`}
                         >
                           {w.name} (+₹{w.price})
@@ -637,17 +637,17 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
                   onChange={(e) => setDesignNotes(e.target.value)}
                   rows={2}
                   placeholder="Optional design or fitting notes for our master tailors..."
-                  className="w-full px-3.5 py-2.5 rounded-[8px] text-xs border border-[#D7D1C9] focus:outline-none focus:border-[#C69B45]"
+                  className="w-full px-3.5 py-2.5 rounded-[8px] text-xs border border-[#EFE8D8] focus:outline-none focus:border-[#D6B66B]"
                 />
               </div>
 
               {/* Actions */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#D7D1C9] pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#EFE8D8] pt-4">
                 <button
                   type="button"
                   disabled={busy}
                   onClick={handleSaveDesign}
-                  className="px-5 py-2.5 rounded-[8px] border border-[#2B211E] text-[#2B211E] hover:bg-[#F0EFEB] text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer transition-colors"
+                  className="px-5 py-2.5 rounded-[8px] border border-[#111111] text-[#111111] hover:bg-[#FFFDF7] text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer transition-colors"
                 >
                   <Save className="w-4 h-4" />
                   <span>{editingId ? 'Update Saved Design' : 'Save Design'}</span>
@@ -655,7 +655,7 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
                 <button
                   type="button"
                   onClick={() => onProceedToTailoring(buildConfig())}
-                  className="px-6 py-2.5 rounded-[8px] bg-[#2B211E] hover:bg-[#2B211E] text-white text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer transition-colors"
+                  className="px-6 py-2.5 rounded-[8px] bg-[#111111] hover:bg-[#111111] text-white text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer transition-colors"
                 >
                   <span>Continue to Guided Tailoring</span>
                   <ArrowRight className="w-4 h-4" />
@@ -666,7 +666,7 @@ export const DesignStudioPage: React.FC<DesignStudioPageProps> = ({
             <button
               type="button"
               onClick={() => document.getElementById('studio-preview-panel')?.scrollIntoView({ behavior: 'smooth' })}
-              className="lg:hidden fixed bottom-6 right-4 z-40 px-4 py-2.5 rounded-[6px] bg-[#2B211E] text-white text-xs font-bold uppercase tracking-wider shadow-lg cursor-pointer"
+              className="lg:hidden fixed bottom-6 right-4 z-40 px-4 py-2.5 rounded-[6px] bg-[#111111] text-white text-xs font-bold uppercase tracking-wider shadow-lg cursor-pointer"
             >
               View Preview
             </button>

@@ -141,7 +141,7 @@ export const OrderBillingLifecyclePanel: React.FC<OrderBillingLifecyclePanelProp
   };
 
   if (loading) {
-    return <div className="py-10 text-center text-xs text-[#334155]">Loading billing lifecycle...</div>;
+    return <div className="py-10 text-center text-xs text-[#4A3E2D]">Loading billing lifecycle...</div>;
   }
 
   if (!billing) {
@@ -205,19 +205,19 @@ export const OrderBillingLifecyclePanel: React.FC<OrderBillingLifecyclePanelProp
         <p className="text-[11px] text-amber-900">{prov?.notice}</p>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
           <div className="bg-white p-2.5 rounded border border-amber-200">
-            <div className="text-[10px] text-[#64748B] uppercase">Estimated Total</div>
+            <div className="text-[10px] text-[#4A3E2D] uppercase">Estimated Total</div>
             <div className="font-bold text-sm">₹{Number(prov?.estimatedTotal || 0).toLocaleString('en-IN')}</div>
           </div>
           <div className="bg-white p-2.5 rounded border border-amber-200">
-            <div className="text-[10px] text-[#64748B] uppercase">Initial Advance</div>
+            <div className="text-[10px] text-[#4A3E2D] uppercase">Initial Advance</div>
             <div className="font-bold text-sm">₹{Number(prov?.initialAdvanceReceived || 0).toLocaleString('en-IN')}</div>
           </div>
           <div className="bg-white p-2.5 rounded border border-amber-200">
-            <div className="text-[10px] text-[#64748B] uppercase">Estimated Balance</div>
+            <div className="text-[10px] text-[#4A3E2D] uppercase">Estimated Balance</div>
             <div className="font-bold text-sm">₹{Number(prov?.estimatedBalance || 0).toLocaleString('en-IN')}</div>
           </div>
           <div className="bg-white p-2.5 rounded border border-amber-200">
-            <div className="text-[10px] text-[#64748B] uppercase">Bill / Order #</div>
+            <div className="text-[10px] text-[#4A3E2D] uppercase">Bill / Order #</div>
             <div className="font-bold text-sm">#{prov?.billNumber || orderId}</div>
           </div>
         </div>
@@ -229,14 +229,14 @@ export const OrderBillingLifecyclePanel: React.FC<OrderBillingLifecyclePanelProp
           <span className="font-bold uppercase tracking-wide text-[#111827]">
             B. Additional Production Work &amp; Changes
           </span>
-          <span className="text-[11px] font-semibold text-[#334155]">
+          <span className="text-[11px] font-semibold text-[#4A3E2D]">
             Approved: <strong>₹{Number(addSummary.approvedTotal || 0).toLocaleString('en-IN')}</strong> · Pending:{' '}
             <strong>₹{Number(addSummary.pendingTotal || 0).toLocaleString('en-IN')}</strong>
           </span>
         </div>
 
         {!finalInv?.locked && (
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 p-3 rounded-lg bg-[#F8F9FA] border border-[#E2E8F0]">
+          <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 p-3 rounded-lg bg-[#F8F9FA] border border-[#EFE8D8]">
             <input
               value={addDesc}
               onChange={(e) => setAddDesc(e.target.value)}
@@ -289,7 +289,7 @@ export const OrderBillingLifecyclePanel: React.FC<OrderBillingLifecyclePanelProp
                   setAddRemarks('');
                 }
               }}
-              className="sm:col-span-2 px-3 py-1.5 rounded bg-[#3B2B25] text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+              className="sm:col-span-2 px-3 py-1.5 rounded bg-[#1A1710] text-white font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Add</span>
@@ -298,16 +298,16 @@ export const OrderBillingLifecyclePanel: React.FC<OrderBillingLifecyclePanelProp
         )}
 
         {addWork.length === 0 ? (
-          <p className="text-[#64748B] text-[11px]">No additional production work recorded.</p>
+          <p className="text-[#4A3E2D] text-[11px]">No additional production work recorded.</p>
         ) : (
           <div className="space-y-2">
             {addWork.map((item) => (
-              <div key={item.id} className="p-2.5 rounded border border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2">
+              <div key={item.id} className="p-2.5 rounded border border-[#EFE8D8] flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <div className="font-bold text-[#111827]">
                     {item.description} (Qty {item.quantity} × ₹{item.unitCharge} = ₹{item.totalCharge})
                   </div>
-                  <div className="text-[11px] text-[#475569]">
+                  <div className="text-[11px] text-[#4A3E2D]">
                     Status: <strong>{item.approvalStatus}</strong> · By {item.recordedBy}
                     {item.reason ? ` · Reason: ${item.reason}` : ''}
                   </div>
@@ -360,7 +360,7 @@ export const OrderBillingLifecyclePanel: React.FC<OrderBillingLifecyclePanelProp
                             `Cancelled "${item.description}".`
                           )
                         }
-                        className="px-2.5 py-1 rounded bg-slate-100 text-slate-800 border border-slate-300 font-bold text-[11px] cursor-pointer"
+                        className="px-2.5 py-1 rounded bg-[#F5EBD0] text-[#080808] border border-[#EFE8D8] font-bold text-[11px] cursor-pointer"
                       >
                         Cancel
                       </button>
@@ -374,11 +374,11 @@ export const OrderBillingLifecyclePanel: React.FC<OrderBillingLifecyclePanelProp
       </div>
 
       {/* C. Stage 13 Final Billing */}
-      <div className="p-4 rounded-lg border border-[#3B2B25] bg-[#FAF8F5] space-y-3">
+      <div className="p-4 rounded-lg border border-[#1A1710] bg-[#FFFDF7] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Receipt className="w-4 h-4 text-[#3B2B25]" />
-            <span className="font-bold uppercase tracking-wide text-[#2B211E]">
+            <Receipt className="w-4 h-4 text-[#1A1710]" />
+            <span className="font-bold uppercase tracking-wide text-[#111111]">
               C. Stage 13 — Final Billing &amp; Summary
             </span>
           </div>
@@ -391,22 +391,22 @@ export const OrderBillingLifecyclePanel: React.FC<OrderBillingLifecyclePanelProp
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <div className="bg-white p-2.5 rounded border border-[#D7D1C9]">
-            <div className="text-[10px] text-[#706862] uppercase">Original Estimate</div>
+          <div className="bg-white p-2.5 rounded border border-[#EFE8D8]">
+            <div className="text-[10px] text-[#4A3E2D] uppercase">Original Estimate</div>
             <div className="font-bold">₹{Number(prov?.estimatedTotal || 0).toLocaleString('en-IN')}</div>
           </div>
-          <div className="bg-white p-2.5 rounded border border-[#D7D1C9]">
-            <div className="text-[10px] text-[#706862] uppercase">+ Approved Add-ons</div>
+          <div className="bg-white p-2.5 rounded border border-[#EFE8D8]">
+            <div className="text-[10px] text-[#4A3E2D] uppercase">+ Approved Add-ons</div>
             <div className="font-bold">₹{Number(finalInv ? finalInv.approvedAdditionalTotal : addSummary.approvedTotal).toLocaleString('en-IN')}</div>
           </div>
-          <div className="bg-white p-2.5 rounded border border-[#D7D1C9]">
-            <div className="text-[10px] text-[#706862] uppercase">Final Invoice Total</div>
-            <div className="font-bold text-sm text-[#2B211E]">
+          <div className="bg-white p-2.5 rounded border border-[#EFE8D8]">
+            <div className="text-[10px] text-[#4A3E2D] uppercase">Final Invoice Total</div>
+            <div className="font-bold text-sm text-[#111111]">
               ₹{Number(finalInv ? finalInv.finalInvoiceAmount : previewFinalAmount).toLocaleString('en-IN')}
             </div>
           </div>
-          <div className="bg-white p-2.5 rounded border border-[#D7D1C9]">
-            <div className="text-[10px] text-[#706862] uppercase">Outstanding Balance</div>
+          <div className="bg-white p-2.5 rounded border border-[#EFE8D8]">
+            <div className="text-[10px] text-[#4A3E2D] uppercase">Outstanding Balance</div>
             <div className="font-bold text-sm text-red-900">
               ₹{Number(finalInv ? paySummary.outstandingBalance : previewOutstanding).toLocaleString('en-IN')}
             </div>
@@ -417,7 +417,7 @@ export const OrderBillingLifecyclePanel: React.FC<OrderBillingLifecyclePanelProp
           <div className="space-y-2.5 pt-1">
             <div className="grid grid-cols-3 gap-2">
               <div>
-                <label className="block text-[10px] font-bold text-[#706862] uppercase mb-1">Applicable Tax (₹)</label>
+                <label className="block text-[10px] font-bold text-[#4A3E2D] uppercase mb-1">Applicable Tax (₹)</label>
                 <input
                   type="number"
                   min={0}
@@ -427,7 +427,7 @@ export const OrderBillingLifecyclePanel: React.FC<OrderBillingLifecyclePanelProp
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-[#706862] uppercase mb-1">Adjustments (₹)</label>
+                <label className="block text-[10px] font-bold text-[#4A3E2D] uppercase mb-1">Adjustments (₹)</label>
                 <input
                   type="number"
                   value={adjInput}
@@ -436,7 +436,7 @@ export const OrderBillingLifecyclePanel: React.FC<OrderBillingLifecyclePanelProp
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-[#706862] uppercase mb-1">Final Discount (-₹)</label>
+                <label className="block text-[10px] font-bold text-[#4A3E2D] uppercase mb-1">Final Discount (-₹)</label>
                 <input
                   type="number"
                   min={0}
@@ -452,7 +452,7 @@ export const OrderBillingLifecyclePanel: React.FC<OrderBillingLifecyclePanelProp
                 type="button"
                 disabled={busy}
                 onClick={() => setConfirmFinalOpen(true)}
-                className="px-4 py-2 rounded-lg bg-[#3B2B25] text-white font-bold cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-[#1A1710] text-white font-bold cursor-pointer"
               >
                 Prepare &amp; Confirm Final Invoice
               </button>
@@ -559,7 +559,7 @@ export const OrderBillingLifecyclePanel: React.FC<OrderBillingLifecyclePanelProp
                   setReviseReason('');
                 }
               }}
-              className="px-3.5 py-1.5 rounded bg-[#3B2B25] text-white font-bold cursor-pointer disabled:opacity-50"
+              className="px-3.5 py-1.5 rounded bg-[#1A1710] text-white font-bold cursor-pointer disabled:opacity-50"
             >
               Save Authorized Revision
             </button>
@@ -571,17 +571,17 @@ export const OrderBillingLifecyclePanel: React.FC<OrderBillingLifecyclePanelProp
       <div className="p-4 rounded-lg border border-[#CDD2D8] bg-white space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <CreditCard className="w-4 h-4 text-[#2B211E]" />
+            <CreditCard className="w-4 h-4 text-[#111111]" />
             <span className="font-bold uppercase tracking-wide text-[#111827]">
               D. Stage 14/15 — Payment Status &amp; Dispatch Collection
             </span>
           </div>
-          <span className="px-2.5 py-0.5 rounded bg-[#F0EFEB] border border-[#D7D1C9] font-bold">
+          <span className="px-2.5 py-0.5 rounded bg-[#FFFDF7] border border-[#EFE8D8] font-bold">
             Status: {paySummary.paymentStatus}
           </span>
         </div>
 
-        <div className="text-[11px] text-[#475569]">
+        <div className="text-[11px] text-[#4A3E2D]">
           Advance Paid: <strong>₹{Number(paySummary.advancePaid || 0).toLocaleString('en-IN')}</strong> · Subsequent/Dispatch Paid:{' '}
           <strong>₹{Number(paySummary.otherPaymentsPaid || 0).toLocaleString('en-IN')}</strong> · Outstanding:{' '}
           <strong className="text-red-900">₹{Number(paySummary.outstandingBalance || 0).toLocaleString('en-IN')}</strong>
@@ -589,7 +589,7 @@ export const OrderBillingLifecyclePanel: React.FC<OrderBillingLifecyclePanelProp
 
         {Number(paySummary.outstandingBalance || 0) > 0 && (
           <div className="p-3 rounded-lg bg-[#F8F9FA] border border-[#CDD2D8] space-y-2">
-            <div className="font-semibold text-[#2B211E]">
+            <div className="font-semibold text-[#111111]">
               Payment Due at Dispatch — Please settle the outstanding invoice balance at the time of collection or dispatch.
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
@@ -673,7 +673,7 @@ export const OrderBillingLifecyclePanel: React.FC<OrderBillingLifecyclePanelProp
                           setCreditReason('');
                         }
                       }}
-                      className="px-3 py-1.5 rounded bg-[#3B2B25] text-white font-bold cursor-pointer disabled:opacity-50"
+                      className="px-3 py-1.5 rounded bg-[#1A1710] text-white font-bold cursor-pointer disabled:opacity-50"
                     >
                       Approve Credit
                     </button>

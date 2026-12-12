@@ -93,7 +93,7 @@ export const WhatsAppNotificationModal: React.FC<WhatsAppNotificationModalProps>
   return (
     <div className="fixed inset-0 z-60 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
       <div 
-        className="bg-white rounded-[8px] max-w-xl w-full border border-[#D7D1C9] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150"
+        className="bg-white rounded-[8px] max-w-xl w-full border border-[#EFE8D8] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-150"
         onClick={e => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -121,17 +121,17 @@ export const WhatsAppNotificationModal: React.FC<WhatsAppNotificationModalProps>
         </div>
 
         {/* Modal Body - Single Column Vertical Layout */}
-        <div className="p-5 overflow-y-auto flex-1 flex flex-col gap-4 text-[#2B211E] text-sm">
+        <div className="p-5 overflow-y-auto flex-1 flex flex-col gap-4 text-[#111111] text-sm">
           
           {/* Template Selector */}
           <div className="flex flex-col gap-1.5 w-full">
-            <label className="text-[15px] font-bold text-[#3B2B25]">
+            <label className="text-[15px] font-bold text-[#1A1710]">
               Select WhatsApp Notification Template
             </label>
             <select
               value={selectedTemplate}
               onChange={(e) => setSelectedTemplate(e.target.value as WhatsAppTemplateId)}
-              className="w-full min-h-[48px] px-3.5 bg-[#F0EFEB] border-2 border-[#D7D1C9] focus:border-[#128C7E] rounded-[6px] text-[16px] font-bold text-[#2B211E] focus:outline-none cursor-pointer"
+              className="w-full min-h-[48px] px-3.5 bg-[#FFFDF7] border-2 border-[#EFE8D8] focus:border-[#128C7E] rounded-[6px] text-[16px] font-bold text-[#111111] focus:outline-none cursor-pointer"
             >
               {Object.values(WHATSAPP_TEMPLATES).map(t => (
                 <option key={t.id} value={t.id}>
@@ -143,7 +143,7 @@ export const WhatsAppNotificationModal: React.FC<WhatsAppNotificationModalProps>
 
           {/* Already Sent Warning Banner */}
           {alreadySent && (
-            <div className="p-3 bg-[#F0EFEB] border border-amber-300 rounded-[8px] flex items-start gap-2.5 text-amber-900 text-xs">
+            <div className="p-3 bg-[#FFFDF7] border border-amber-300 rounded-[8px] flex items-start gap-2.5 text-amber-900 text-xs">
               <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
               <div>
                 <strong>Notice:</strong> This template ({WHATSAPP_TEMPLATES[selectedTemplate].title}) has already been sent to this customer. You can send it again if required.
@@ -153,12 +153,12 @@ export const WhatsAppNotificationModal: React.FC<WhatsAppNotificationModalProps>
 
           {/* Customer Phone Input */}
           <div className="flex flex-col gap-1.5 w-full">
-            <label className="text-[15px] font-bold text-[#3B2B25] flex items-center gap-1.5">
+            <label className="text-[15px] font-bold text-[#1A1710] flex items-center gap-1.5">
               <Phone className="w-4 h-4 text-[#128C7E]" />
               <span>Customer WhatsApp Phone Number</span>
             </label>
             <div className="relative flex items-center">
-              <span className="absolute left-3.5 font-bold text-[#706862] text-[16px]">
+              <span className="absolute left-3.5 font-bold text-[#4A3E2D] text-[16px]">
                 +91
               </span>
               <input
@@ -167,7 +167,7 @@ export const WhatsAppNotificationModal: React.FC<WhatsAppNotificationModalProps>
                 onChange={e => setCustomPhone(e.target.value.replace(/\D/g, ''))}
                 maxLength={10}
                 placeholder="9840123456"
-                className="w-full min-h-[48px] pl-14 pr-3 bg-white border-2 border-[#D7D1C9] focus:border-[#128C7E] rounded-[8px] text-[17px] font-bold text-[#2B211E] focus:outline-none"
+                className="w-full min-h-[48px] pl-14 pr-3 bg-white border-2 border-[#EFE8D8] focus:border-[#128C7E] rounded-[8px] text-[17px] font-bold text-[#111111] focus:outline-none"
               />
             </div>
           </div>
@@ -175,7 +175,7 @@ export const WhatsAppNotificationModal: React.FC<WhatsAppNotificationModalProps>
           {/* Message Preview Textarea */}
           <div className="flex flex-col gap-1.5 w-full">
             <div className="flex items-center justify-between">
-              <label className="text-[15px] font-bold text-[#3B2B25]">
+              <label className="text-[15px] font-bold text-[#1A1710]">
                 Message Preview (Staff can edit before sending):
               </label>
               <button
@@ -193,20 +193,20 @@ export const WhatsAppNotificationModal: React.FC<WhatsAppNotificationModalProps>
               rows={5}
               value={messageText}
               onChange={e => setMessageText(e.target.value)}
-              className="w-full p-3.5 bg-[#F0EFEB] border-2 border-[#D7D1C9] focus:border-[#128C7E] rounded-[8px] text-[15px] font-medium text-[#2B211E] focus:outline-none leading-relaxed resize-none"
+              className="w-full p-3.5 bg-[#FFFDF7] border-2 border-[#EFE8D8] focus:border-[#128C7E] rounded-[8px] text-[15px] font-medium text-[#111111] focus:outline-none leading-relaxed resize-none"
             />
-            <span className="text-[11px] text-[#706862] font-medium">
+            <span className="text-[11px] text-[#4A3E2D] font-medium">
               Note: Clicking "Update Customer via WhatsApp" will open WhatsApp Web or Desktop with this pre-filled message.
             </span>
           </div>
 
           {/* Notification History Toggle */}
           {history.length > 0 && (
-            <div className="border-t border-[#D7D1C9] pt-3 flex flex-col gap-2">
+            <div className="border-t border-[#EFE8D8] pt-3 flex flex-col gap-2">
               <button
                 type="button"
                 onClick={() => setShowHistory(!showHistory)}
-                className="flex items-center justify-between text-xs font-bold text-[#706862] hover:text-[#2B211E] cursor-pointer"
+                className="flex items-center justify-between text-xs font-bold text-[#4A3E2D] hover:text-[#111111] cursor-pointer"
               >
                 <span className="flex items-center gap-1.5">
                   <History className="w-3.5 h-3.5" />
@@ -218,14 +218,14 @@ export const WhatsAppNotificationModal: React.FC<WhatsAppNotificationModalProps>
               </button>
 
               {showHistory && (
-                <div className="bg-[#F0EFEB] rounded-[8px] border border-[#D7D1C9] p-3 space-y-2 max-h-36 overflow-y-auto">
+                <div className="bg-[#FFFDF7] rounded-[8px] border border-[#EFE8D8] p-3 space-y-2 max-h-36 overflow-y-auto">
                   {history.map((log) => (
-                    <div key={log.id} className="text-xs border-b border-[#D7D1C9] pb-1.5 last:border-0 last:pb-0">
-                      <div className="flex items-center justify-between text-[#706862]">
-                        <strong className="text-[#2B211E]">{log.templateType}</strong>
+                    <div key={log.id} className="text-xs border-b border-[#EFE8D8] pb-1.5 last:border-0 last:pb-0">
+                      <div className="flex items-center justify-between text-[#4A3E2D]">
+                        <strong className="text-[#111111]">{log.templateType}</strong>
                         <span>{new Date(log.sentAt).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })}</span>
                       </div>
-                      <div className="text-[11px] text-[#706862] truncate mt-0.5">
+                      <div className="text-[11px] text-[#4A3E2D] truncate mt-0.5">
                         {log.messageText.replace(/\n/g, ' ')}
                       </div>
                     </div>
@@ -238,11 +238,11 @@ export const WhatsAppNotificationModal: React.FC<WhatsAppNotificationModalProps>
         </div>
 
         {/* Modal Footer with Visible Buttons */}
-        <div className="px-5 py-4 bg-[#F0EFEB] border-t border-[#D7D1C9] flex items-center justify-end gap-3">
+        <div className="px-5 py-4 bg-[#FFFDF7] border-t border-[#EFE8D8] flex items-center justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="min-h-[46px] px-4 rounded-[6px] border border-[#D7D1C9] bg-white hover:bg-[#E6E3DD] text-[#2B211E] font-bold text-[15px] transition-all cursor-pointer"
+            className="min-h-[46px] px-4 rounded-[6px] border border-[#EFE8D8] bg-white hover:bg-[#F5EBD0] text-[#111111] font-bold text-[15px] transition-all cursor-pointer"
           >
             Cancel
           </button>

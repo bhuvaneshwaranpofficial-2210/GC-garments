@@ -66,10 +66,10 @@ const STAGE_LABELS: Record<string, string> = {
 };
 
 const PENDING_CATEGORY_META: Array<{ key: string; title: string; tone: string }> = [
-  { key: 'PENDING_CUTTING', title: 'Pending Cutting', tone: 'bg-[#F0EFEB] text-[#2B211E] border-[#D7D1C9]' },
+  { key: 'PENDING_CUTTING', title: 'Pending Cutting', tone: 'bg-[#FFFDF7] text-[#111111] border-[#EFE8D8]' },
   { key: 'CUTTING_COMPLETED_AWAITING_HANDOVER', title: 'Cutting Completed — Awaiting Handover', tone: 'bg-amber-50 text-amber-900 border-amber-200' },
   { key: 'HANDOVER_AWAITING_STITCHING_ACCEPTANCE', title: 'Handover — Awaiting Stitching Acceptance', tone: 'bg-orange-50 text-orange-900 border-orange-200' },
-  { key: 'STITCHING_RECEIVED_NOT_STARTED', title: 'Stitching Received — Not Started', tone: 'bg-stone-100 text-[#2B211E] border-[#D7D1C9]' },
+  { key: 'STITCHING_RECEIVED_NOT_STARTED', title: 'Stitching Received — Not Started', tone: 'bg-[#F5EBD0] text-[#111111] border-[#EFE8D8]' },
   { key: 'STITCHING_IN_PROGRESS', title: 'Stitching In Progress', tone: 'bg-amber-50 text-amber-900 border-amber-200' },
   { key: 'STITCHING_COMPLETED_AWAITING_RETURN', title: 'Stitching Completed — Awaiting Physical Return', tone: 'bg-orange-50 text-orange-900 border-orange-200' },
   { key: 'RETURNED_AWAITING_VERIFICATION', title: 'Returned — Awaiting Verification', tone: 'bg-emerald-50 text-emerald-900 border-emerald-200' },
@@ -240,19 +240,19 @@ export const ProductionRegisterView: React.FC = () => {
   const canCorrectOrRework = ['QC', 'DISPATCH', 'BRANCH_MANAGER', 'OWNER', 'SUPER_ADMIN'].includes(actorRole);
 
   return (
-    <div className="max-w-[1560px] mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5 text-[#282321]">
+    <div className="max-w-[1560px] mx-auto px-3 sm:px-5 lg:px-6 py-3.5 sm:py-4 space-y-4 text-[#080808]">
       {/* Top Bar */}
-      <div className="bg-white border border-[#D7D1C9] rounded-xl p-4 sm:p-5 shadow-2xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="bg-white border border-[#EFE8D8] rounded-xl p-4 sm:p-5 shadow-2xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#2B211E] text-white">
-              <ClipboardCheck className="w-5 h-5 text-[#C69B45]" />
+            <span className="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-[#111111] text-white">
+              <ClipboardCheck className="w-5 h-5 text-[#D6B66B]" />
             </span>
             <div>
-              <h2 className="text-lg sm:text-xl font-bold text-[#2B211E]">
+              <h2 className="text-lg sm:text-xl font-bold text-[#111111]">
                 Production Register — Cutting &amp; Stitching
               </h2>
-              <p className="text-xs text-[#706862]">
+              <p className="text-xs text-[#4A3E2D]">
                 Single 15-point daily checklist with automatic registers, event-based overview &amp; production archive.
               </p>
             </div>
@@ -260,13 +260,13 @@ export const ProductionRegisterView: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-1.5 bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg px-2.5 py-1.5">
-            <Calendar className="w-4 h-4 text-[#706862]" />
+          <div className="flex items-center gap-1.5 bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg px-2.5 py-1.5">
+            <Calendar className="w-4 h-4 text-[#4A3E2D]" />
             <input
               type="date"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="bg-transparent text-xs font-semibold text-[#2B211E] focus:outline-none"
+              className="bg-transparent text-xs font-semibold text-[#111111] focus:outline-none"
             />
           </div>
 
@@ -274,7 +274,7 @@ export const ProductionRegisterView: React.FC = () => {
             type="button"
             onClick={loadSummary}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#2B211E] hover:bg-[#3B2B25] text-white text-xs font-semibold transition cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#111111] hover:bg-[#1A1710] text-white text-xs font-semibold transition cursor-pointer disabled:opacity-60"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Sync
@@ -283,7 +283,7 @@ export const ProductionRegisterView: React.FC = () => {
       </div>
 
       {/* 8 Tabs */}
-      <div className="bg-white border border-[#D7D1C9] rounded-xl p-1.5 shadow-2xs overflow-x-auto">
+      <div className="bg-white border border-[#EFE8D8] rounded-xl p-1.5 shadow-2xs overflow-x-auto">
         <div className="flex items-center gap-1 min-w-max">
           {TAB_DEFS.map((t) => {
             const Icon = t.icon;
@@ -304,8 +304,8 @@ export const ProductionRegisterView: React.FC = () => {
                 onClick={() => setActiveTab(t.id)}
                 className={`inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
                   active
-                    ? 'bg-[#B84F35] text-white shadow-2xs'
-                    : 'text-[#2B211E] hover:bg-[#F0EFEB]'
+                    ? 'bg-[#D6B66B] text-[#080808] shadow-2xs'
+                    : 'text-[#111111] hover:bg-[#FFFDF7]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -313,7 +313,7 @@ export const ProductionRegisterView: React.FC = () => {
                 {badgeCount !== undefined && badgeCount > 0 && (
                   <span
                     className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${
-                      active ? 'bg-white/20 text-white' : 'bg-[#E6E3DD] text-[#2B211E]'
+                      active ? 'bg-white/20 text-white' : 'bg-[#F5EBD0] text-[#111111]'
                     }`}
                   >
                     {badgeCount}
@@ -327,21 +327,21 @@ export const ProductionRegisterView: React.FC = () => {
 
       {/* Shared Filter Bar (for register & archive tabs) */}
       {activeTab !== 'DAILY_OVERVIEW' && activeTab !== 'EMPLOYEE_REPORT' && (
-        <div className="bg-white border border-[#D7D1C9] rounded-xl p-3.5 shadow-2xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="bg-white border border-[#EFE8D8] rounded-xl p-3.5 shadow-2xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div className="relative">
-            <Search className="w-4 h-4 text-[#706862] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#4A3E2D] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
               placeholder="Search order #, customer, phone..."
-              className="w-full pl-9 pr-3 py-2 text-xs bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg focus:outline-none focus:border-[#B84F35]"
+              className="w-full pl-9 pr-3 py-2 text-xs bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg focus:outline-none focus:border-[#B89545]"
             />
           </div>
           <select
             value={garmentFilter}
             onChange={(e) => setGarmentFilter(e.target.value)}
-            className="px-3 py-2 text-xs bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg focus:outline-none focus:border-[#B84F35]"
+            className="px-3 py-2 text-xs bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg focus:outline-none focus:border-[#B89545]"
           >
             <option value="ALL">All Garments (BLOUSE &amp; KURTHI)</option>
             <option value="BLOUSE">BLOUSE Only</option>
@@ -352,12 +352,12 @@ export const ProductionRegisterView: React.FC = () => {
             value={employeeFilter}
             onChange={(e) => setEmployeeFilter(e.target.value)}
             placeholder="Filter by employee name..."
-            className="px-3 py-2 text-xs bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg focus:outline-none focus:border-[#B84F35]"
+            className="px-3 py-2 text-xs bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg focus:outline-none focus:border-[#B89545]"
           />
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="px-3 py-2 text-xs bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg focus:outline-none focus:border-[#B84F35]"
+            className="px-3 py-2 text-xs bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg focus:outline-none focus:border-[#B89545]"
           >
             <option value="ALL">All Active Stages</option>
             {Object.entries(STAGE_LABELS).map(([k, lbl]) => (
@@ -373,16 +373,16 @@ export const ProductionRegisterView: React.FC = () => {
       {activeTab === 'DAILY_ENTRY' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Left: Eligible Order Selector */}
-          <div className="lg:col-span-4 bg-white border border-[#D7D1C9] rounded-xl p-4 shadow-2xs space-y-3">
+          <div className="lg:col-span-4 bg-white border border-[#EFE8D8] rounded-xl p-4 shadow-2xs space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-[#2B211E]">
+              <h3 className="text-sm font-bold text-[#111111]">
                 Eligible Active Orders ({activeRecords.length})
               </h3>
-              <span className="text-[11px] text-[#706862]">Select to update</span>
+              <span className="text-[11px] text-[#4A3E2D]">Select to update</span>
             </div>
             <div className="space-y-2 max-h-[600px] overflow-y-auto pr-1">
               {activeRecords.length === 0 ? (
-                <div className="text-xs text-[#706862] py-8 text-center bg-[#F0EFEB] rounded-lg">
+                <div className="text-xs text-[#4A3E2D] py-8 text-center bg-[#FFFDF7] rounded-lg">
                   No active orders match your filter.
                 </div>
               ) : (
@@ -395,25 +395,25 @@ export const ProductionRegisterView: React.FC = () => {
                       onClick={() => setSelectedOrderId(rec.orderId)}
                       className={`w-full text-left p-3 rounded-lg border transition cursor-pointer ${
                         isSel
-                          ? 'bg-[#2B211E] text-white border-[#2B211E]'
-                          : 'bg-[#F0EFEB]/60 hover:bg-[#F0EFEB] text-[#2B211E] border-[#D7D1C9]'
+                          ? 'bg-[#111111] text-white border-[#111111]'
+                          : 'bg-[#FFFDF7]/60 hover:bg-[#FFFDF7] text-[#111111] border-[#EFE8D8]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-bold">#{rec.orderNumber}</span>
                         <span
                           className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
-                            isSel ? 'bg-[#B84F35] text-white' : 'bg-white text-[#2B211E] border border-[#D7D1C9]'
+                            isSel ? 'bg-[#D6B66B] text-[#080808]' : 'bg-white text-[#111111] border border-[#EFE8D8]'
                           }`}
                         >
                           {rec.cuttingOrderType}
                         </span>
                       </div>
-                      <div className={`text-xs mt-1 font-medium truncate ${isSel ? 'text-stone-200' : 'text-[#282321]'}`}>
+                      <div className={`text-xs mt-1 font-medium truncate ${isSel ? 'text-[#F5EBD0]' : 'text-[#080808]'}`}>
                         {rec.customerName}
                       </div>
                       <div className="flex items-center justify-between mt-1.5 gap-2">
-                        <span className={`text-[11px] truncate ${isSel ? 'text-[#C69B45]' : 'text-[#B84F35] font-semibold'}`}>
+                        <span className={`text-[11px] truncate ${isSel ? 'text-[#D6B66B]' : 'text-[#8F702E] font-semibold'}`}>
                           {STAGE_LABELS[rec.currentStage] || rec.currentStage}
                         </span>
                         {rec.isDelayed && (
@@ -430,23 +430,23 @@ export const ProductionRegisterView: React.FC = () => {
           </div>
 
           {/* Right: 15-Point Checklist & Stage Action */}
-          <div className="lg:col-span-8 bg-white border border-[#D7D1C9] rounded-xl p-5 shadow-2xs space-y-5">
+          <div className="lg:col-span-8 bg-white border border-[#EFE8D8] rounded-xl p-5 shadow-2xs space-y-5">
             {!selectedRecord ? (
-              <div className="py-16 text-center text-sm text-[#706862]">
+              <div className="py-16 text-center text-sm text-[#4A3E2D]">
                 Select an order from the left to view and update its 15-point production checklist.
               </div>
             ) : (
               <>
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#E6E3DD]">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-[#F5EBD0]">
                   <div>
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-base font-bold text-[#2B211E]">
+                      <span className="text-base font-bold text-[#111111]">
                         Order #{selectedRecord.orderNumber}
                       </span>
-                      <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#F0EFEB] border border-[#D7D1C9] text-[#2B211E]">
+                      <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#FFFDF7] border border-[#EFE8D8] text-[#111111]">
                         {selectedRecord.cuttingOrderType}
                       </span>
-                      <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#B84F35]/10 text-[#B84F35]">
+                      <span className="px-2 py-0.5 rounded text-[11px] font-bold bg-[#B89545]/10 text-[#8F702E]">
                         Cycle {selectedRecord.cycle} · v{selectedRecord.version}
                       </span>
                       {selectedRecord.isArchived && (
@@ -455,7 +455,7 @@ export const ProductionRegisterView: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-[#706862] mt-1">
+                    <p className="text-xs text-[#4A3E2D] mt-1">
                       {selectedRecord.customerName} · {selectedRecord.garmentSummary} · Order Date: {selectedRecord.orderDate || '—'} · Due: {selectedRecord.dueDate || '—'}
                     </p>
                   </div>
@@ -469,7 +469,7 @@ export const ProductionRegisterView: React.FC = () => {
                           setCorrectionValue(String(selectedRecord.piecesCut ?? 1));
                           setCorrectionOpen(true);
                         }}
-                        className="px-3 py-1.5 rounded-lg border border-[#D7D1C9] bg-[#F0EFEB] hover:bg-[#E6E3DD] text-xs font-semibold text-[#2B211E] cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg border border-[#EFE8D8] bg-[#FFFDF7] hover:bg-[#F5EBD0] text-xs font-semibold text-[#111111] cursor-pointer"
                       >
                         Authorized Correction
                       </button>
@@ -488,12 +488,12 @@ export const ProductionRegisterView: React.FC = () => {
 
                 {/* Current Stage Action Panel (Minimum-Input UI) */}
                 {!selectedRecord.isArchived && (
-                  <div className="bg-[#F0EFEB] border border-[#D7D1C9] rounded-xl p-4 space-y-3">
+                  <div className="bg-[#FFFDF7] border border-[#EFE8D8] rounded-xl p-4 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#B84F35]">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#8F702E]">
                         Current Stage Action: {STAGE_LABELS[selectedRecord.currentStage] || selectedRecord.currentStage}
                       </span>
-                      <span className="text-[11px] text-[#706862]">
+                      <span className="text-[11px] text-[#4A3E2D]">
                         Operator: {data?.actor?.fullName} ({data?.actor?.role})
                       </span>
                     </div>
@@ -524,7 +524,7 @@ export const ProductionRegisterView: React.FC = () => {
                           type="button"
                           disabled={busyAction}
                           onClick={() => runAction(selectedRecord.orderId, 'CUTTING_START')}
-                          className="px-4 py-2 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                          className="px-4 py-2 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-semibold cursor-pointer disabled:opacity-50"
                         >
                           Start Cutting (Server Timestamp)
                         </button>
@@ -535,7 +535,7 @@ export const ProductionRegisterView: React.FC = () => {
                       (selectedRecord.currentStage === 'PENDING_CUTTING' && !selectedRecord.cuttingCompletedAt)) && (
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                         <div>
-                          <label className="block text-[11px] font-semibold text-[#706862] mb-1">
+                          <label className="block text-[11px] font-semibold text-[#4A3E2D] mb-1">
                             8. Quantity / Pieces Cut *
                           </label>
                           <input
@@ -543,11 +543,11 @@ export const ProductionRegisterView: React.FC = () => {
                             min={1}
                             value={piecesCutInput}
                             onChange={(e) => setPiecesCutInput(e.target.value)}
-                            className="w-full px-3 py-2 text-xs bg-white border border-[#D7D1C9] rounded-lg"
+                            className="w-full px-3 py-2 text-xs bg-white border border-[#EFE8D8] rounded-lg"
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-semibold text-[#706862] mb-1">
+                          <label className="block text-[11px] font-semibold text-[#4A3E2D] mb-1">
                             9. Cutting Remarks (Optional)
                           </label>
                           <input
@@ -555,7 +555,7 @@ export const ProductionRegisterView: React.FC = () => {
                             value={cuttingRemarksInput}
                             onChange={(e) => setCuttingRemarksInput(e.target.value)}
                             placeholder="Optional notes..."
-                            className="w-full px-3 py-2 text-xs bg-white border border-[#D7D1C9] rounded-lg"
+                            className="w-full px-3 py-2 text-xs bg-white border border-[#EFE8D8] rounded-lg"
                           />
                         </div>
                         <button
@@ -567,7 +567,7 @@ export const ProductionRegisterView: React.FC = () => {
                               cuttingRemarks: cuttingRemarksInput,
                             })
                           }
-                          className="px-4 py-2 rounded-lg bg-[#2B211E] hover:bg-[#3B2B25] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                          className="px-4 py-2 rounded-lg bg-[#111111] hover:bg-[#1A1710] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                         >
                           Mark Cutting Completed
                         </button>
@@ -577,7 +577,7 @@ export const ProductionRegisterView: React.FC = () => {
                     {selectedRecord.currentStage === 'CUTTING_COMPLETED_AWAITING_HANDOVER' && (
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                         <div>
-                          <label className="block text-[11px] font-semibold text-[#706862] mb-1">
+                          <label className="block text-[11px] font-semibold text-[#4A3E2D] mb-1">
                             Pieces Handed Over (Max {selectedRecord.piecesCut ?? 1})
                           </label>
                           <input
@@ -586,7 +586,7 @@ export const ProductionRegisterView: React.FC = () => {
                             max={selectedRecord.piecesCut ?? 999}
                             value={handoverQtyInput}
                             onChange={(e) => setHandoverQtyInput(e.target.value)}
-                            className="w-full px-3 py-2 text-xs bg-white border border-[#D7D1C9] rounded-lg"
+                            className="w-full px-3 py-2 text-xs bg-white border border-[#EFE8D8] rounded-lg"
                           />
                         </div>
                         <button
@@ -597,7 +597,7 @@ export const ProductionRegisterView: React.FC = () => {
                               piecesHandedOver: Number(handoverQtyInput),
                             })
                           }
-                          className="px-4 py-2 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                          className="px-4 py-2 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-semibold cursor-pointer disabled:opacity-50"
                         >
                           Hand Over to Stitching
                         </button>
@@ -630,7 +630,7 @@ export const ProductionRegisterView: React.FC = () => {
                               value={discrepancyInput}
                               onChange={(e) => setDiscrepancyInput(e.target.value)}
                               placeholder="Describe missing piece or discrepancy..."
-                              className="flex-1 px-3 py-2 text-xs bg-white border border-[#D7D1C9] rounded-lg"
+                              className="flex-1 px-3 py-2 text-xs bg-white border border-[#EFE8D8] rounded-lg"
                             />
                             <button
                               type="button"
@@ -656,7 +656,7 @@ export const ProductionRegisterView: React.FC = () => {
                           type="button"
                           disabled={busyAction}
                           onClick={() => runAction(selectedRecord.orderId, 'STITCHING_START')}
-                          className="px-4 py-2 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                          className="px-4 py-2 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-semibold cursor-pointer disabled:opacity-50"
                         >
                           Start Stitching (Server Timestamp)
                         </button>
@@ -668,7 +668,7 @@ export const ProductionRegisterView: React.FC = () => {
                         type="button"
                         disabled={busyAction}
                         onClick={() => runAction(selectedRecord.orderId, 'STITCHING_COMPLETE')}
-                        className="px-4 py-2 rounded-lg bg-[#2B211E] hover:bg-[#3B2B25] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                        className="px-4 py-2 rounded-lg bg-[#111111] hover:bg-[#1A1710] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
                       >
                         Mark Stitching Completed
                       </button>
@@ -679,7 +679,7 @@ export const ProductionRegisterView: React.FC = () => {
                         type="button"
                         disabled={busyAction}
                         onClick={() => runAction(selectedRecord.orderId, 'PHYSICAL_RETURN')}
-                        className="px-4 py-2 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-semibold cursor-pointer disabled:opacity-50"
+                        className="px-4 py-2 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-semibold cursor-pointer disabled:opacity-50"
                       >
                         Record Physical Return from Stitching
                       </button>
@@ -699,16 +699,16 @@ export const ProductionRegisterView: React.FC = () => {
                 )}
 
                 {/* 15-Point Checklist Table */}
-                <div className="border border-[#D7D1C9] rounded-xl overflow-hidden">
+                <div className="border border-[#EFE8D8] rounded-xl overflow-hidden">
                   <table className="w-full text-xs">
-                    <thead className="bg-[#F0EFEB] text-[#706862] uppercase text-[10px] font-bold">
+                    <thead className="bg-[#FFFDF7] text-[#4A3E2D] uppercase text-[10px] font-bold">
                       <tr>
                         <th className="px-3 py-2 text-left w-10">#</th>
                         <th className="px-3 py-2 text-left">Checklist Field</th>
                         <th className="px-3 py-2 text-left">Recorded Value</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#E6E3DD]">
+                    <tbody className="divide-y divide-[#F5EBD0]">
                       {[
                         ['1', 'Order Number', `#${selectedRecord.orderNumber} (${selectedRecord.orderId})`],
                         ['2', 'Customer Name', selectedRecord.customerName],
@@ -742,10 +742,10 @@ export const ProductionRegisterView: React.FC = () => {
                             : '—',
                         ],
                       ].map(([num, label, val]) => (
-                        <tr key={num} className="hover:bg-[#F0EFEB]/40">
-                          <td className="px-3 py-2 font-bold text-[#706862]">{num}</td>
-                          <td className="px-3 py-2 font-semibold text-[#2B211E]">{label}</td>
-                          <td className="px-3 py-2 text-[#282321]">{val}</td>
+                        <tr key={num} className="hover:bg-[#FFFDF7]/40">
+                          <td className="px-3 py-2 font-bold text-[#4A3E2D]">{num}</td>
+                          <td className="px-3 py-2 font-semibold text-[#111111]">{label}</td>
+                          <td className="px-3 py-2 text-[#080808]">{val}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -760,7 +760,7 @@ export const ProductionRegisterView: React.FC = () => {
                 ) : (
                   <div className="space-y-4">
                     <div className="space-y-2">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-[#2B211E]">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-[#111111]">
                         {selectedRecord.cuttingOrderType === 'BLOUSE'
                           ? 'Blouse Segregation — Additional Work Branches'
                           : 'Kurthi Preparation — Bottoms Work Branch'}
@@ -774,9 +774,9 @@ export const ProductionRegisterView: React.FC = () => {
                           .map((br) => {
                             if (!br) return null;
                             return (
-                              <div key={br.branchKey} className="p-3.5 rounded-xl border border-[#D7D1C9] bg-[#F0EFEB]/60 space-y-2 text-xs">
+                              <div key={br.branchKey} className="p-3.5 rounded-xl border border-[#EFE8D8] bg-[#FFFDF7]/60 space-y-2 text-xs">
                                 <div className="flex items-center justify-between gap-2">
-                                  <span className="font-bold text-[#2B211E]">{br.label}</span>
+                                  <span className="font-bold text-[#111111]">{br.label}</span>
                                   <span
                                     className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                                       br.status === 'COMPLETED'
@@ -786,14 +786,14 @@ export const ProductionRegisterView: React.FC = () => {
                                         : br.status === 'ON_HOLD'
                                         ? 'bg-rose-100 text-rose-800'
                                         : br.status === 'NOT_REQUIRED'
-                                        ? 'bg-stone-200 text-[#706862]'
-                                        : 'bg-white border border-[#D7D1C9] text-[#2B211E]'
+                                        ? 'bg-[#F5EBD0] text-[#4A3E2D]'
+                                        : 'bg-white border border-[#EFE8D8] text-[#111111]'
                                     }`}
                                   >
                                     {br.status.replace(/_/g, ' ')}
                                   </span>
                                 </div>
-                                <div className="text-[11px] text-[#706862]">
+                                <div className="text-[11px] text-[#4A3E2D]">
                                   Employee: {br.completedBy || br.assignedEmployee || '—'} · Qty: {br.quantity ?? '—'} · Completed: {fmtTs(br.completedAt)}
                                 </div>
                                 {!selectedRecord.isArchived && (
@@ -807,7 +807,7 @@ export const ProductionRegisterView: React.FC = () => {
                                           required: !br.required,
                                         })
                                       }
-                                      className="px-2 py-1 rounded border border-[#D7D1C9] bg-white text-[11px] font-semibold cursor-pointer"
+                                      className="px-2 py-1 rounded border border-[#EFE8D8] bg-white text-[11px] font-semibold cursor-pointer"
                                     >
                                       {br.required ? 'Mark Not Required' : 'Mark Required'}
                                     </button>
@@ -823,7 +823,7 @@ export const ProductionRegisterView: React.FC = () => {
                                                 branchStatus: 'IN_PROGRESS',
                                               })
                                             }
-                                            className="px-2 py-1 rounded bg-[#B84F35] text-white text-[11px] font-semibold cursor-pointer"
+                                            className="px-2 py-1 rounded bg-[#D6B66B] text-[#080808] text-[11px] font-semibold cursor-pointer"
                                           >
                                             Start
                                           </button>
@@ -867,12 +867,12 @@ export const ProductionRegisterView: React.FC = () => {
                     {/* Garment-Specific 15-Stage Workflow Tracker */}
                     {selectedRecord.workflowStages?.length > 0 && (
                       <div className="space-y-2">
-                        <h4 className="text-xs font-bold uppercase tracking-wider text-[#2B211E]">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-[#111111]">
                           {selectedRecord.cuttingOrderType} — 15-Stage Production Workflow
                         </h4>
-                        <div className="border border-[#D7D1C9] rounded-xl overflow-hidden max-h-72 overflow-y-auto">
+                        <div className="border border-[#EFE8D8] rounded-xl overflow-hidden max-h-72 overflow-y-auto">
                           <table className="w-full text-xs">
-                            <thead className="bg-[#F0EFEB] text-[#706862] uppercase text-[10px] font-bold sticky top-0">
+                            <thead className="bg-[#FFFDF7] text-[#4A3E2D] uppercase text-[10px] font-bold sticky top-0">
                               <tr>
                                 <th className="px-3 py-2 text-left w-10">#</th>
                                 <th className="px-3 py-2 text-left">Stage</th>
@@ -882,11 +882,11 @@ export const ProductionRegisterView: React.FC = () => {
                                 <th className="px-3 py-2 text-right">Action</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#E6E3DD]">
+                            <tbody className="divide-y divide-[#F5EBD0]">
                               {selectedRecord.workflowStages.map((st) => (
-                                <tr key={st.stageId} className="hover:bg-[#F0EFEB]/40">
-                                  <td className="px-3 py-2 font-bold text-[#706862]">{st.index}</td>
-                                  <td className="px-3 py-2 font-semibold text-[#2B211E]">{st.name}</td>
+                                <tr key={st.stageId} className="hover:bg-[#FFFDF7]/40">
+                                  <td className="px-3 py-2 font-bold text-[#4A3E2D]">{st.index}</td>
+                                  <td className="px-3 py-2 font-semibold text-[#111111]">{st.name}</td>
                                   <td className="px-3 py-2">
                                     <span
                                       className={`px-2 py-0.5 rounded text-[10px] font-bold ${
@@ -896,7 +896,7 @@ export const ProductionRegisterView: React.FC = () => {
                                           ? 'bg-amber-100 text-amber-900'
                                           : st.status === 'BLOCKED' || st.status === 'ON_HOLD'
                                           ? 'bg-rose-100 text-rose-800'
-                                          : 'bg-[#F0EFEB] text-[#706862]'
+                                          : 'bg-[#FFFDF7] text-[#4A3E2D]'
                                       }`}
                                     >
                                       {st.status}
@@ -915,7 +915,7 @@ export const ProductionRegisterView: React.FC = () => {
                                             stageStatus: 'COMPLETED',
                                           })
                                         }
-                                        className="px-2.5 py-1 rounded bg-[#2B211E] hover:bg-[#3B2B25] text-white text-[11px] font-semibold cursor-pointer"
+                                        className="px-2.5 py-1 rounded bg-[#111111] hover:bg-[#1A1710] text-white text-[11px] font-semibold cursor-pointer"
                                       >
                                         Complete
                                       </button>
@@ -934,19 +934,19 @@ export const ProductionRegisterView: React.FC = () => {
                 {/* Event Audit Trail */}
                 {selectedRecord.events.length > 0 && (
                   <div className="space-y-2">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#706862] flex items-center gap-1.5">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-[#4A3E2D] flex items-center gap-1.5">
                       <History className="w-3.5 h-3.5" /> Auditable Event History ({selectedRecord.events.length})
                     </h4>
-                    <div className="max-h-48 overflow-y-auto border border-[#D7D1C9] rounded-lg divide-y divide-[#E6E3DD] text-xs">
+                    <div className="max-h-48 overflow-y-auto border border-[#EFE8D8] rounded-lg divide-y divide-[#F5EBD0] text-xs">
                       {[...selectedRecord.events].reverse().map((ev) => (
                         <div key={ev.eventId} className="px-3 py-2 flex items-center justify-between gap-2">
                           <div>
-                            <span className="font-bold text-[#2B211E]">{ev.type}</span>{' '}
-                            <span className="text-[#706862]">
+                            <span className="font-bold text-[#111111]">{ev.type}</span>{' '}
+                            <span className="text-[#4A3E2D]">
                               (Cycle {ev.cycle}) by {ev.actorName} [{ev.actorRole}]
                             </span>
                           </div>
-                          <span className="text-[11px] text-[#706862] whitespace-nowrap">{fmtTs(ev.timestamp)}</span>
+                          <span className="text-[11px] text-[#4A3E2D] whitespace-nowrap">{fmtTs(ev.timestamp)}</span>
                         </div>
                       ))}
                     </div>
@@ -978,10 +978,10 @@ export const ProductionRegisterView: React.FC = () => {
             ['Closing Pending Stitching', data.dailyOverview.closingPendingStitching, 'Remaining in stitching'],
             ['Archived Today', data.dailyOverview.archivedToday, 'Verified & archived today'],
           ].map(([title, value, sub]) => (
-            <div key={String(title)} className="bg-white border border-[#D7D1C9] rounded-xl p-4 shadow-2xs">
-              <div className="text-xs font-semibold text-[#706862]">{title}</div>
-              <div className="text-2xl font-bold text-[#2B211E] mt-1 tabular-nums">{value}</div>
-              <div className="text-[11px] text-[#706862] mt-1">{sub}</div>
+            <div key={String(title)} className="bg-white border border-[#EFE8D8] rounded-xl p-4 shadow-2xs">
+              <div className="text-xs font-semibold text-[#4A3E2D]">{title}</div>
+              <div className="text-2xl font-bold text-[#111111] mt-1 tabular-nums">{value}</div>
+              <div className="text-[11px] text-[#4A3E2D] mt-1">{sub}</div>
             </div>
           ))}
         </div>
@@ -989,15 +989,15 @@ export const ProductionRegisterView: React.FC = () => {
 
       {/* TAB 3 & 4: DEDICATED BLOUSE / KURTHI PRODUCTION TABS */}
       {(activeTab === 'BLOUSE_PRODUCTION' || activeTab === 'KURTHI_PRODUCTION') && data && (
-        <div className="bg-white border border-[#D7D1C9] rounded-xl overflow-hidden shadow-2xs">
-          <div className="px-4 py-3 border-b border-[#E6E3DD] bg-[#F0EFEB]/60 text-xs font-bold text-[#2B211E]">
+        <div className="bg-white border border-[#EFE8D8] rounded-xl overflow-hidden shadow-2xs">
+          <div className="px-4 py-3 border-b border-[#F5EBD0] bg-[#FFFDF7]/60 text-xs font-bold text-[#111111]">
             {activeTab === 'BLOUSE_PRODUCTION'
               ? `BLOUSE Production Workflow & Segregation Branches (${(data.blouseRecords || []).length})`
               : `KURTHI Production Workflow & Bottoms Branch (${(data.kurthiRecords || []).length})`}
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-[#F0EFEB] text-[#706862] uppercase text-[10px] font-bold">
+              <thead className="bg-[#FFFDF7] text-[#4A3E2D] uppercase text-[10px] font-bold">
                 <tr>
                   <th className="px-3 py-2.5 text-left">Order #</th>
                   <th className="px-3 py-2.5 text-left">Customer</th>
@@ -1014,7 +1014,7 @@ export const ProductionRegisterView: React.FC = () => {
                   <th className="px-3 py-2.5 text-left">Current Stage</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E3DD]">
+              <tbody className="divide-y divide-[#F5EBD0]">
                 {(activeTab === 'BLOUSE_PRODUCTION' ? data.blouseRecords || [] : data.kurthiRecords || []).map((r) => {
                   const doneCount = (r.workflowStages || []).filter((s) => s.status === 'COMPLETED').length;
                   return (
@@ -1024,7 +1024,7 @@ export const ProductionRegisterView: React.FC = () => {
                         setSelectedOrderId(r.orderId);
                         setActiveTab('DAILY_ENTRY');
                       }}
-                      className="hover:bg-[#F0EFEB]/50 cursor-pointer"
+                      className="hover:bg-[#FFFDF7]/50 cursor-pointer"
                     >
                       <td className="px-3 py-2.5 font-bold">#{r.orderNumber}</td>
                       <td className="px-3 py-2.5">{r.customerName}</td>
@@ -1038,7 +1038,7 @@ export const ProductionRegisterView: React.FC = () => {
                         <td className="px-3 py-2.5">{r.garmentBranches?.bottoms?.status || 'NOT_REQUIRED'}</td>
                       )}
                       <td className="px-3 py-2.5 font-semibold">{doneCount} / 15 Stages</td>
-                      <td className="px-3 py-2.5 font-semibold text-[#B84F35]">
+                      <td className="px-3 py-2.5 font-semibold text-[#8F702E]">
                         {STAGE_LABELS[r.currentStage] || r.currentStage}
                       </td>
                     </tr>
@@ -1052,10 +1052,10 @@ export const ProductionRegisterView: React.FC = () => {
 
       {/* TAB 3: CUTTING LIST */}
       {activeTab === 'CUTTING_LIST' && (
-        <div className="bg-white border border-[#D7D1C9] rounded-xl overflow-hidden shadow-2xs">
+        <div className="bg-white border border-[#EFE8D8] rounded-xl overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-[#F0EFEB] text-[#706862] uppercase text-[10px] font-bold">
+              <thead className="bg-[#FFFDF7] text-[#4A3E2D] uppercase text-[10px] font-bold">
                 <tr>
                   <th className="px-3 py-2.5 text-left">Order #</th>
                   <th className="px-3 py-2.5 text-left">Customer</th>
@@ -1068,7 +1068,7 @@ export const ProductionRegisterView: React.FC = () => {
                   <th className="px-3 py-2.5 text-left">Handover</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E3DD]">
+              <tbody className="divide-y divide-[#F5EBD0]">
                 {activeRecords.map((r) => (
                   <tr
                     key={r.orderId}
@@ -1076,9 +1076,9 @@ export const ProductionRegisterView: React.FC = () => {
                       setSelectedOrderId(r.orderId);
                       setActiveTab('DAILY_ENTRY');
                     }}
-                    className="hover:bg-[#F0EFEB]/50 cursor-pointer"
+                    className="hover:bg-[#FFFDF7]/50 cursor-pointer"
                   >
-                    <td className="px-3 py-2.5 font-bold text-[#2B211E]">
+                    <td className="px-3 py-2.5 font-bold text-[#111111]">
                       #{r.orderNumber}
                       {r.isDelayed && (
                         <span className="ml-1.5 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px]">
@@ -1106,10 +1106,10 @@ export const ProductionRegisterView: React.FC = () => {
 
       {/* TAB 4: STITCHING HANDOVER */}
       {activeTab === 'STITCHING_HANDOVER' && (
-        <div className="bg-white border border-[#D7D1C9] rounded-xl overflow-hidden shadow-2xs">
+        <div className="bg-white border border-[#EFE8D8] rounded-xl overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-[#F0EFEB] text-[#706862] uppercase text-[10px] font-bold">
+              <thead className="bg-[#FFFDF7] text-[#4A3E2D] uppercase text-[10px] font-bold">
                 <tr>
                   <th className="px-3 py-2.5 text-left">Order #</th>
                   <th className="px-3 py-2.5 text-left">Customer</th>
@@ -1122,11 +1122,11 @@ export const ProductionRegisterView: React.FC = () => {
                   <th className="px-3 py-2.5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E3DD]">
+              <tbody className="divide-y divide-[#F5EBD0]">
                 {activeRecords
                   .filter((r) => r.cuttingCompletedAt || r.handoverAt)
                   .map((r) => (
-                    <tr key={r.orderId} className="hover:bg-[#F0EFEB]/40">
+                    <tr key={r.orderId} className="hover:bg-[#FFFDF7]/40">
                       <td className="px-3 py-2.5 font-bold">#{r.orderNumber}</td>
                       <td className="px-3 py-2.5">{r.customerName}</td>
                       <td className="px-3 py-2.5">{r.garmentType}</td>
@@ -1152,7 +1152,7 @@ export const ProductionRegisterView: React.FC = () => {
                               setSelectedOrderId(r.orderId);
                               setActiveTab('DAILY_ENTRY');
                             }}
-                            className="px-2.5 py-1 rounded border border-[#D7D1C9] text-[11px] font-semibold cursor-pointer"
+                            className="px-2.5 py-1 rounded border border-[#EFE8D8] text-[11px] font-semibold cursor-pointer"
                           >
                             Open
                           </button>
@@ -1168,10 +1168,10 @@ export const ProductionRegisterView: React.FC = () => {
 
       {/* TAB 5: STITCHING LIST */}
       {activeTab === 'STITCHING_LIST' && (
-        <div className="bg-white border border-[#D7D1C9] rounded-xl overflow-hidden shadow-2xs">
+        <div className="bg-white border border-[#EFE8D8] rounded-xl overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-[#F0EFEB] text-[#706862] uppercase text-[10px] font-bold">
+              <thead className="bg-[#FFFDF7] text-[#4A3E2D] uppercase text-[10px] font-bold">
                 <tr>
                   <th className="px-3 py-2.5 text-left">Order #</th>
                   <th className="px-3 py-2.5 text-left">Customer</th>
@@ -1183,7 +1183,7 @@ export const ProductionRegisterView: React.FC = () => {
                   <th className="px-3 py-2.5 text-left">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E3DD]">
+              <tbody className="divide-y divide-[#F5EBD0]">
                 {activeRecords
                   .filter((r) => r.handoverAcceptanceStatus === 'ACCEPTED' || r.stitchingStartedAt || r.reworkCount > 0)
                   .map((r) => (
@@ -1193,7 +1193,7 @@ export const ProductionRegisterView: React.FC = () => {
                         setSelectedOrderId(r.orderId);
                         setActiveTab('DAILY_ENTRY');
                       }}
-                      className="hover:bg-[#F0EFEB]/50 cursor-pointer"
+                      className="hover:bg-[#FFFDF7]/50 cursor-pointer"
                     >
                       <td className="px-3 py-2.5 font-bold">
                         #{r.orderNumber}
@@ -1230,17 +1230,17 @@ export const ProductionRegisterView: React.FC = () => {
           {PENDING_CATEGORY_META.map((cat) => {
             const list = data.pendingBuckets[cat.key] || [];
             return (
-              <div key={cat.key} className="bg-white border border-[#D7D1C9] rounded-xl p-4 shadow-2xs space-y-2.5">
+              <div key={cat.key} className="bg-white border border-[#EFE8D8] rounded-xl p-4 shadow-2xs space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className={`px-2.5 py-1 rounded-md text-xs font-bold border ${cat.tone}`}>
                     {cat.title}
                   </span>
-                  <span className="text-xs font-bold text-[#2B211E] tabular-nums">{list.length}</span>
+                  <span className="text-xs font-bold text-[#111111] tabular-nums">{list.length}</span>
                 </div>
                 {list.length === 0 ? (
-                  <div className="text-xs text-[#706862] py-3">No orders in this category.</div>
+                  <div className="text-xs text-[#4A3E2D] py-3">No orders in this category.</div>
                 ) : (
-                  <div className="divide-y divide-[#E6E3DD] max-h-60 overflow-y-auto">
+                  <div className="divide-y divide-[#F5EBD0] max-h-60 overflow-y-auto">
                     {list.map((r) => (
                       <button
                         key={r.orderId}
@@ -1249,17 +1249,17 @@ export const ProductionRegisterView: React.FC = () => {
                           setSelectedOrderId(r.orderId);
                           setActiveTab('DAILY_ENTRY');
                         }}
-                        className="w-full py-2 text-left flex items-center justify-between gap-2 hover:bg-[#F0EFEB]/50 px-1 rounded cursor-pointer"
+                        className="w-full py-2 text-left flex items-center justify-between gap-2 hover:bg-[#FFFDF7]/50 px-1 rounded cursor-pointer"
                       >
                         <div>
-                          <div className="text-xs font-bold text-[#2B211E]">
+                          <div className="text-xs font-bold text-[#111111]">
                             #{r.orderNumber} · {r.customerName}
                           </div>
-                          <div className="text-[11px] text-[#706862]">
+                          <div className="text-[11px] text-[#4A3E2D]">
                             {r.garmentType} · Order Date: {r.orderDate || '—'}
                           </div>
                         </div>
-                        <span className="text-[11px] font-semibold text-[#B84F35] whitespace-nowrap">
+                        <span className="text-[11px] font-semibold text-[#8F702E] whitespace-nowrap">
                           {r.pendingDurationHours}h pending
                         </span>
                       </button>
@@ -1274,10 +1274,10 @@ export const ProductionRegisterView: React.FC = () => {
 
       {/* TAB 7: EMPLOYEE REPORT */}
       {activeTab === 'EMPLOYEE_REPORT' && data && (
-        <div className="bg-white border border-[#D7D1C9] rounded-xl overflow-hidden shadow-2xs">
+        <div className="bg-white border border-[#EFE8D8] rounded-xl overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-[#F0EFEB] text-[#706862] uppercase text-[10px] font-bold">
+              <thead className="bg-[#FFFDF7] text-[#4A3E2D] uppercase text-[10px] font-bold">
                 <tr>
                   <th className="px-3 py-2.5 text-left">Employee</th>
                   <th className="px-3 py-2.5 text-right">Cutting Done</th>
@@ -1292,18 +1292,18 @@ export const ProductionRegisterView: React.FC = () => {
                   <th className="px-3 py-2.5 text-right">Rework</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E3DD]">
+              <tbody className="divide-y divide-[#F5EBD0]">
                 {data.employeeReport.length === 0 ? (
                   <tr>
-                    <td colSpan={11} className="px-4 py-8 text-center text-[#706862]">
+                    <td colSpan={11} className="px-4 py-8 text-center text-[#4A3E2D]">
                       No employee production events recorded yet.
                     </td>
                   </tr>
                 ) : (
                   data.employeeReport.map((emp) => (
-                    <tr key={emp.employeeName} className="hover:bg-[#F0EFEB]/40">
-                      <td className="px-3 py-2.5 font-bold text-[#2B211E] flex items-center gap-1.5">
-                        <UserCheck className="w-3.5 h-3.5 text-[#B84F35]" />
+                    <tr key={emp.employeeName} className="hover:bg-[#FFFDF7]/40">
+                      <td className="px-3 py-2.5 font-bold text-[#111111] flex items-center gap-1.5">
+                        <UserCheck className="w-3.5 h-3.5 text-[#8F702E]" />
                         {emp.employeeName}
                       </td>
                       <td className="px-3 py-2.5 text-right tabular-nums">{emp.cuttingCompleted}</td>
@@ -1314,7 +1314,7 @@ export const ProductionRegisterView: React.FC = () => {
                       <td className="px-3 py-2.5 text-right tabular-nums">{emp.handovers}</td>
                       <td className="px-3 py-2.5 text-right tabular-nums">{emp.stitchingCompleted}</td>
                       <td className="px-3 py-2.5 text-right tabular-nums">{emp.returnsVerified}</td>
-                      <td className="px-3 py-2.5 text-right tabular-nums font-semibold text-[#B84F35]">
+                      <td className="px-3 py-2.5 text-right tabular-nums font-semibold text-[#8F702E]">
                         {emp.pendingWorkload}
                       </td>
                       <td className="px-3 py-2.5 text-right tabular-nums text-rose-700">{emp.reworkRecords}</td>
@@ -1329,19 +1329,19 @@ export const ProductionRegisterView: React.FC = () => {
 
       {/* TAB 8: PRODUCTION ARCHIVE */}
       {activeTab === 'PRODUCTION_ARCHIVE' && (
-        <div className="bg-white border border-[#D7D1C9] rounded-xl overflow-hidden shadow-2xs">
-          <div className="px-4 py-3 border-b border-[#E6E3DD] flex items-center justify-between bg-[#F0EFEB]/60">
-            <div className="text-xs font-bold text-[#2B211E] flex items-center gap-2">
+        <div className="bg-white border border-[#EFE8D8] rounded-xl overflow-hidden shadow-2xs">
+          <div className="px-4 py-3 border-b border-[#F5EBD0] flex items-center justify-between bg-[#FFFDF7]/60">
+            <div className="text-xs font-bold text-[#111111] flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-700" />
               Verified &amp; Automatically Archived Production Records ({archivedRecords.length})
             </div>
-            <span className="text-[11px] text-[#706862]">
+            <span className="text-[11px] text-[#4A3E2D]">
               Production archival is separate from ERP delivery &amp; payment status.
             </span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-[#F0EFEB] text-[#706862] uppercase text-[10px] font-bold">
+              <thead className="bg-[#FFFDF7] text-[#4A3E2D] uppercase text-[10px] font-bold">
                 <tr>
                   <th className="px-3 py-2.5 text-left">Order #</th>
                   <th className="px-3 py-2.5 text-left">Customer</th>
@@ -1355,26 +1355,26 @@ export const ProductionRegisterView: React.FC = () => {
                   <th className="px-3 py-2.5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E3DD]">
+              <tbody className="divide-y divide-[#F5EBD0]">
                 {archivedRecords.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="px-4 py-10 text-center text-[#706862]">
+                    <td colSpan={10} className="px-4 py-10 text-center text-[#4A3E2D]">
                       No archived production records yet. Orders archive automatically once return is verified with zero open discrepancies.
                     </td>
                   </tr>
                 ) : (
                   archivedRecords.map((r) => (
-                    <tr key={r.orderId} className="hover:bg-[#F0EFEB]/40">
-                      <td className="px-3 py-2.5 font-bold text-[#2B211E]">#{r.orderNumber}</td>
+                    <tr key={r.orderId} className="hover:bg-[#FFFDF7]/40">
+                      <td className="px-3 py-2.5 font-bold text-[#111111]">#{r.orderNumber}</td>
                       <td className="px-3 py-2.5">{r.customerName}</td>
                       <td className="px-3 py-2.5">{r.garmentType}</td>
                       <td className="px-3 py-2.5">
                         <div>{fmtTs(r.cuttingCompletedAt)}</div>
-                        <div className="text-[11px] text-[#706862]">{r.cuttingCompletedBy || '—'}</div>
+                        <div className="text-[11px] text-[#4A3E2D]">{r.cuttingCompletedBy || '—'}</div>
                       </td>
                       <td className="px-3 py-2.5">
                         <div>{fmtTs(r.handoverAt)}</div>
-                        <div className="text-[11px] text-[#706862]">{r.receivedByStitching || '—'}</div>
+                        <div className="text-[11px] text-[#4A3E2D]">{r.receivedByStitching || '—'}</div>
                       </td>
                       <td className="px-3 py-2.5">{fmtTs(r.stitchingCompletedAt)}</td>
                       <td className="px-3 py-2.5">
@@ -1416,26 +1416,26 @@ export const ProductionRegisterView: React.FC = () => {
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <form
             onSubmit={handleCorrectionSubmit}
-            className="relative bg-white border border-[#D7D1C9] rounded-xl max-w-md w-full p-5 space-y-4 shadow-2xl"
+            className="relative bg-white border border-[#EFE8D8] rounded-xl max-w-md w-full p-5 space-y-4 shadow-2xl"
           >
             <button
               type="button"
               onClick={() => setCorrectionOpen(false)}
               aria-label="Close modal"
-              className="absolute top-3.5 right-3.5 p-1.5 rounded-lg hover:bg-[#F0EFEB] text-[#706862] hover:text-[#2B211E] cursor-pointer"
+              className="absolute top-3.5 right-3.5 p-1.5 rounded-lg hover:bg-[#FFFDF7] text-[#4A3E2D] hover:text-[#111111] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
-            <div className="flex items-center gap-2 pr-8 text-sm font-bold text-[#2B211E]">
-              <ShieldAlert className="w-4 h-4 text-[#B84F35]" />
+            <div className="flex items-center gap-2 pr-8 text-sm font-bold text-[#111111]">
+              <ShieldAlert className="w-4 h-4 text-[#8F702E]" />
               Authorized Correction — #{selectedRecord.orderNumber}
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#706862] mb-1">Field</label>
+              <label className="block text-xs font-semibold text-[#4A3E2D] mb-1">Field</label>
               <select
                 value={correctionField}
                 onChange={(e) => setCorrectionField(e.target.value as any)}
-                className="w-full px-3 py-2 text-xs bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg"
               >
                 <option value="piecesCut">Quantity / Pieces Cut</option>
                 <option value="piecesHandedOver">Pieces Handed Over</option>
@@ -1443,38 +1443,38 @@ export const ProductionRegisterView: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#706862] mb-1">New Value</label>
+              <label className="block text-xs font-semibold text-[#4A3E2D] mb-1">New Value</label>
               <input
                 type={correctionField === 'cuttingRemarks' ? 'text' : 'number'}
                 required
                 value={correctionValue}
                 onChange={(e) => setCorrectionValue(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#706862] mb-1">Audit Reason *</label>
+              <label className="block text-xs font-semibold text-[#4A3E2D] mb-1">Audit Reason *</label>
               <input
                 type="text"
                 required
                 value={correctionReason}
                 onChange={(e) => setCorrectionReason(e.target.value)}
                 placeholder="Reason for correction..."
-                className="w-full px-3 py-2 text-xs bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg"
               />
             </div>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setCorrectionOpen(false)}
-                className="px-3 py-2 rounded-lg border border-[#D7D1C9] text-xs font-semibold cursor-pointer"
+                className="px-3 py-2 rounded-lg border border-[#EFE8D8] text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={busyAction}
-                className="px-4 py-2 rounded-lg bg-[#B84F35] text-white text-xs font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-[#D6B66B] text-[#080808] text-xs font-semibold cursor-pointer"
               >
                 Save Correction
               </button>
@@ -1488,50 +1488,50 @@ export const ProductionRegisterView: React.FC = () => {
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <form
             onSubmit={handleReworkSubmit}
-            className="relative bg-white border border-[#D7D1C9] rounded-xl max-w-md w-full p-5 space-y-4 shadow-2xl"
+            className="relative bg-white border border-[#EFE8D8] rounded-xl max-w-md w-full p-5 space-y-4 shadow-2xl"
           >
             <button
               type="button"
               onClick={() => setReworkTarget(null)}
               aria-label="Close modal"
-              className="absolute top-3.5 right-3.5 p-1.5 rounded-lg hover:bg-[#F0EFEB] text-[#706862] hover:text-[#2B211E] cursor-pointer"
+              className="absolute top-3.5 right-3.5 p-1.5 rounded-lg hover:bg-[#FFFDF7] text-[#4A3E2D] hover:text-[#111111] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
-            <div className="flex items-center gap-2 pr-8 text-sm font-bold text-[#2B211E]">
+            <div className="flex items-center gap-2 pr-8 text-sm font-bold text-[#111111]">
               <AlertTriangle className="w-4 h-4 text-rose-600" />
               Reopen for Rework — #{reworkTarget.orderNumber}
             </div>
-            <p className="text-xs text-[#706862]">
+            <p className="text-xs text-[#4A3E2D]">
               Historical cycle {reworkTarget.cycle} records and timestamps will be preserved. A new production cycle will begin.
             </p>
             <div>
-              <label className="block text-xs font-semibold text-[#706862] mb-1">Return To Stage</label>
+              <label className="block text-xs font-semibold text-[#4A3E2D] mb-1">Return To Stage</label>
               <select
                 value={reworkStage}
                 onChange={(e) => setReworkStage(e.target.value as any)}
-                className="w-full px-3 py-2 text-xs bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg"
               >
                 <option value="STITCHING_RECEIVED_NOT_STARTED">Stitching Rework</option>
                 <option value="PENDING_CUTTING">Cutting + Stitching Rework</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#706862] mb-1">Rework Reason *</label>
+              <label className="block text-xs font-semibold text-[#4A3E2D] mb-1">Rework Reason *</label>
               <textarea
                 required
                 rows={3}
                 value={reworkReason}
                 onChange={(e) => setReworkReason(e.target.value)}
                 placeholder="Describe required rework..."
-                className="w-full px-3 py-2 text-xs bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg"
+                className="w-full px-3 py-2 text-xs bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg"
               />
             </div>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setReworkTarget(null)}
-                className="px-3 py-2 rounded-lg border border-[#D7D1C9] text-xs font-semibold cursor-pointer"
+                className="px-3 py-2 rounded-lg border border-[#EFE8D8] text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>

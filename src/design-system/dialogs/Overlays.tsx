@@ -45,14 +45,14 @@ export const ConfirmDialog: React.FC<{
       aria-label={title}
     >
       <div
-        className="bg-white rounded-[16px] max-w-md w-full p-6 space-y-4 shadow-2xl border border-[#D7D1C9]"
+        className="bg-white rounded-[16px] max-w-md w-full p-6 space-y-4 shadow-2xl border border-[#EFE8D8]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-3">
-          <h3 className="text-base font-bold text-[#282321]">{title}</h3>
+        <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-3">
+          <h3 className="text-base font-bold text-[#080808]">{title}</h3>
           <CloseButton onClick={() => !loading && onCancel()} />
         </div>
-        <p className="text-xs text-[#706862] leading-relaxed">{message}</p>
+        <p className="text-xs text-[#4A3E2D] leading-relaxed">{message}</p>
         <div className="flex justify-end gap-2 pt-2">
           <OutlineButton onClick={onCancel} disabled={loading}>
             {cancelLabel}
@@ -107,13 +107,13 @@ export const DetailDrawer: React.FC<{
       aria-label={title}
     >
       <div
-        className="w-full max-w-xl bg-white h-full shadow-2xl border-l border-[#E2E8F0] flex flex-col"
+        className="w-full max-w-xl bg-white h-full shadow-2xl border-l border-[#EFE8D8] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-6 py-4 border-b border-[#E2E8F0] flex items-center justify-between gap-3">
+        <div className="px-6 py-4 border-b border-[#EFE8D8] flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="text-base font-bold text-[#0F172A] truncate">{title}</h3>
-            {subtitle && <p className="text-xs text-[#64748B] truncate">{subtitle}</p>}
+            <h3 className="text-base font-bold text-[#111111] truncate">{title}</h3>
+            {subtitle && <p className="text-xs text-[#4A3E2D] truncate">{subtitle}</p>}
           </div>
           <CloseButton onClick={safeClose} />
         </div>

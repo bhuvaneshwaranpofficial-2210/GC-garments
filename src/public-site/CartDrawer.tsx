@@ -33,19 +33,19 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       }`}
       aria-hidden={!isOpen}
     >
-      <div className="absolute inset-0 bg-[#2B211E]/45 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="absolute inset-0 bg-[#111111]/45 backdrop-blur-[2px]" onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Shopping Bag"
-        className={`relative w-full max-w-md bg-[#F0EFEB] h-full flex flex-col border-l border-[#D7D1C9] shadow-2xl transition-transform duration-300 ease-out ${
+        className={`relative w-full max-w-md bg-[#FFFDF7] h-full flex flex-col border-l border-[#EFE8D8] shadow-2xl transition-transform duration-300 ease-out ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
-        <div className="px-4 py-3 bg-white/95 backdrop-blur-md border-b border-[#D7D1C9] flex items-center justify-between">
+        <div className="px-4 py-3 bg-white/95 backdrop-blur-md border-b border-[#EFE8D8] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <ShoppingBag className="w-4 h-4 text-[#2B211E]" />
-            <h2 className="font-luxury-serif text-xl text-[#2B211E]">
+            <ShoppingBag className="w-4 h-4 text-[#111111]" />
+            <h2 className="font-luxury-serif text-xl text-[#111111]">
               Shopping Bag ({cart.reduce((s, e) => s + (e.quantity || 1), 0)})
             </h2>
           </div>
@@ -53,7 +53,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close shopping bag"
-            className="w-8 h-8 rounded-[6px] flex items-center justify-center text-[#706862] hover:text-[#2B211E] hover:bg-[#E6E3DD] transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-[6px] flex items-center justify-center text-[#4A3E2D] hover:text-[#111111] hover:bg-[#F5EBD0] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -62,11 +62,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           {cart.length === 0 ? (
             <div className="panel-luxury text-center py-14 px-6 space-y-4">
-              <div className="w-12 h-12 rounded-[10px] bg-[#E6E3DD] mx-auto flex items-center justify-center">
-                <ShoppingBag className="w-5 h-5 text-[#2B211E]" />
+              <div className="w-12 h-12 rounded-[10px] bg-[#F5EBD0] mx-auto flex items-center justify-center">
+                <ShoppingBag className="w-5 h-5 text-[#111111]" />
               </div>
-              <p className="font-luxury-serif text-xl text-[#2B211E]">Your bag is empty</p>
-              <p className="text-sm text-[#706862]">Explore our curated sarees, kurthis, and bespoke tailoring pieces.</p>
+              <p className="font-luxury-serif text-xl text-[#111111]">Your bag is empty</p>
+              <p className="text-sm text-[#4A3E2D]">Explore our curated sarees, kurthis, and bespoke tailoring pieces.</p>
               <button
                 type="button"
                 onClick={() => {
@@ -91,38 +91,38 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     <img
                       src={entry.item.imageUrl}
                       alt={entry.item.name}
-                      className="w-16 h-20 object-cover rounded-[6px] border border-[#D7D1C9] flex-shrink-0"
+                      className="w-16 h-20 object-cover rounded-[6px] border border-[#EFE8D8] flex-shrink-0"
                     />
                   ) : (
-                    <div className="w-16 h-20 rounded-[6px] bg-[#E6E3DD] border border-[#D7D1C9] flex-shrink-0" />
+                    <div className="w-16 h-20 rounded-[6px] bg-[#F5EBD0] border border-[#EFE8D8] flex-shrink-0" />
                   )}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="font-luxury-serif text-base text-[#2B211E] truncate">
+                      <p className="font-luxury-serif text-base text-[#111111] truncate">
                         {entry.item.name}
                       </p>
                       <button
                         type="button"
                         onClick={() => onRemove(idx)}
                         aria-label={`Remove ${entry.item.name}`}
-                        className="p-1 rounded-[6px] text-[#706862] hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                        className="p-1 rounded-[6px] text-[#4A3E2D] hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
-                    <p className="text-xs text-[#706862] mt-0.5 luxury-price">
+                    <p className="text-xs text-[#4A3E2D] mt-0.5 luxury-price">
                       ₹{unitPrice.toLocaleString('en-IN')} each
                     </p>
                     {entry.notes && (
-                      <p className="text-[11px] text-[#706862] mt-0.5 truncate">{entry.notes}</p>
+                      <p className="text-[11px] text-[#4A3E2D] mt-0.5 truncate">{entry.notes}</p>
                     )}
                     <div className="flex items-center justify-between mt-3">
-                      <div className="inline-flex items-center rounded-[6px] border border-[#C5BEB4] overflow-hidden bg-[#F0EFEB]">
+                      <div className="inline-flex items-center rounded-[6px] border border-[#D6B66B] overflow-hidden bg-[#FFFDF7]">
                         <button
                           type="button"
                           aria-label="Decrease quantity"
                           onClick={() => onUpdateQuantity(idx, Math.max(1, entry.quantity - 1))}
-                          className="w-7 h-7 text-xs font-semibold hover:bg-[#E6E3DD] cursor-pointer"
+                          className="w-7 h-7 text-xs font-semibold hover:bg-[#F5EBD0] cursor-pointer"
                         >
                           -
                         </button>
@@ -131,12 +131,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                           type="button"
                           aria-label="Increase quantity"
                           onClick={() => onUpdateQuantity(idx, entry.quantity + 1)}
-                          className="w-7 h-7 text-xs font-semibold hover:bg-[#E6E3DD] cursor-pointer"
+                          className="w-7 h-7 text-xs font-semibold hover:bg-[#F5EBD0] cursor-pointer"
                         >
                           +
                         </button>
                       </div>
-                      <span className="text-sm font-semibold text-[#2B211E] luxury-price">
+                      <span className="text-sm font-semibold text-[#111111] luxury-price">
                         ₹{lineTotal.toLocaleString('en-IN')}
                       </span>
                     </div>
@@ -148,12 +148,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         </div>
 
         {cart.length > 0 && (
-          <div className="p-5 bg-white border-t border-[#D7D1C9] space-y-3">
-            <div className="flex items-center justify-between text-base font-semibold text-[#2B211E]">
+          <div className="p-5 bg-white border-t border-[#EFE8D8] space-y-3">
+            <div className="flex items-center justify-between text-base font-semibold text-[#111111]">
               <span>Subtotal</span>
               <span className="luxury-price text-lg">₹{subtotal.toLocaleString('en-IN')}</span>
             </div>
-            <p className="text-xs text-[#706862]">Shipping &amp; PIN serviceability calculated at checkout.</p>
+            <p className="text-xs text-[#4A3E2D]">Shipping &amp; PIN serviceability calculated at checkout.</p>
             <button
               type="button"
               onClick={() => {

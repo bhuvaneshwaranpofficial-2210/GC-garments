@@ -1,10 +1,9 @@
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
+import { printHtmlDocument } from '../../utils/printHtmlDocument';
 import {
-  MAIN_BODY_MEASUREMENTS,
-  TOP_TYPE_REFERENCES,
-  SLEEVE_CATEGORY_REFERENCES,
   resolveSavedMeasurementValue,
 } from '../../data/longDressMeasurements';
+import { buildDynamicMeasurementPlan } from '../../data/dynamicMeasurementEngine';
 
 export const CONVERSION_WORKSHEET_BOX_KEYS = [
   // Top row (left 3 boxes: box 1, box 2, FC box; right top box)
@@ -95,7 +94,7 @@ export function buildGarmentConversionHTML(
   const rNo = order?.customerId || c.customerId || c.rNo || 'N/A';
   const billNo = c.billNumber || order?.id || '';
   const dueDate = formatDateDDMMYYYY(order?.billing?.dueDate || order?.dueDate || c.dueDate, 'N/A');
-  const unit = (m?.unit === 'cm' ? 'CM' : 'IN');
+  const unit = (m?.unit === 'cm' ? 'CM' : '"');
 
   const getActualVal = (code: string, key: string, orderField?: string, legacyKeys?: string[]): string => {
     if (resolvedValues && resolvedValues[key]) return String(resolvedValues[key]);
@@ -117,29 +116,58 @@ export function buildGarmentConversionHTML(
     </tr>
   `;
 
-  const mainBodyTopRows = MAIN_BODY_MEASUREMENTS.filter((d) =>
-    ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'].includes(d.code)
-  )
+  const dynamicPlan = buildDynamicMeasurementPlan(
+    order?.cuttingOrderType || (isKurthi ? 'KURTHI' : 'BLOUSE'),
+    Array.isArray(order?.garmentQuantities) ? order.garmentQuantities : []
+  );
+
+  const getCustomFieldVal = (keys: string[]): string => {
+    const cfs = Array.isArray(m?.customFields) ? m.customFields : [];
+    for (const k of keys) {
+      if (resolvedValues && resolvedValues[k] !== undefined && String(resolvedValues[k]).trim() !== '') {
+        return String(resolvedValues[k]).trim();
+      }
+      const cf = cfs.find((f: any) => f && (f.id === k || f.code === k));
+      if (cf) {
+        const v = cf.note !== undefined && String(cf.note).trim() !== '' ? String(cf.note).trim() : String(cf.value ?? '').trim();
+        if (v) return v;
+      }
+      if (c?.longDressMeasurements && c.longDressMeasurements[k]) {
+        return String(c.longDressMeasurements[k]).trim();
+      }
+    }
+    return '';
+  };
+
+  const dynamicBodyRows = dynamicPlan.bodyMeasurements
     .map((d) => renderLeftRow(d.code, d.label, getActualVal(d.code, d.key, d.orderField, d.legacyKeys)))
     .join('');
 
-  const topTypeRows = TOP_TYPE_REFERENCES.map((t) =>
-    renderLeftRow(t.code, t.label, getActualVal(t.code, t.key, undefined, t.legacyKeys))
-  ).join('');
-
-  const mainBodyBottomRows = MAIN_BODY_MEASUREMENTS.filter((d) =>
-    ['18', '19', '20'].includes(d.code)
-  )
-    .map((d) => renderLeftRow(d.code, d.label, getActualVal(d.code, d.key, d.orderField, d.legacyKeys)))
+  const dynamicGarmentHeightRows = dynamicPlan.garmentHeightFields
+    .map((hf) => {
+      const val = getCustomFieldVal(
+        hf.fallbackRefKey ? [hf.key, hf.fallbackRefKey] : [hf.key]
+      );
+      return renderLeftRow(hf.isFullHeight ? 'FH' : 'HT', hf.label, val);
+    })
     .join('');
 
-  const sleeveRows = SLEEVE_CATEGORY_REFERENCES.map((s) =>
-    renderLeftRow(s.code, s.label, getActualVal(s.code, s.key, undefined, s.legacyKeys))
-  ).join('');
-
-  const neckHeightRows = MAIN_BODY_MEASUREMENTS.filter((d) => ['22', '23'].includes(d.code))
-    .map((d) => renderLeftRow(d.code, d.label, getActualVal(d.code, d.key, d.orderField, d.legacyKeys)))
+  const dynamicSkirtLengthRows = dynamicPlan.skirtLengthFields
+    .map((sf) => renderLeftRow('SK', sf.label, getCustomFieldVal([sf.key])))
     .join('');
+
+  const dynamicSleeveRows = dynamicPlan.includeSleeves
+    ? dynamicPlan.sleeveMeasurements
+        .map((s) =>
+          renderLeftRow(
+            s.code,
+            s.label,
+            getCustomFieldVal([s.key, s.code, ...(s.legacyKeys || [])]) ||
+              getActualVal(s.code, s.key, undefined, s.legacyKeys)
+          )
+        )
+        .join('')
+    : '';
 
   const sqBox = (
     val?: string,
@@ -195,21 +223,37 @@ export function buildGarmentConversionHTML(
               </tr>
             </thead>
             <tbody>
-              ${mainBodyTopRows}
-              <tr style="background:${tableAccent};color:#fff;">
+              ${dynamicBodyRows}
+              ${
+                dynamicGarmentHeightRows
+                  ? `<tr style="background:${tableAccent};color:#fff;">
                 <td colspan="3" style="padding:6px 8px;font-size:9.5pt;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">
-                  TOP TYPES (11–17)
+                  GARMENT-SPECIFIC HEIGHT
                 </td>
               </tr>
-              ${topTypeRows}
-              ${mainBodyBottomRows}
-              <tr style="background:${tableAccent};color:#fff;">
+              ${dynamicGarmentHeightRows}`
+                  : ''
+              }
+              ${
+                dynamicSkirtLengthRows
+                  ? `<tr style="background:${tableAccent};color:#fff;">
+                <td colspan="3" style="padding:6px 8px;font-size:9.5pt;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">
+                  SKIRT LENGTH
+                </td>
+              </tr>
+              ${dynamicSkirtLengthRows}`
+                  : ''
+              }
+              ${
+                dynamicSleeveRows
+                  ? `<tr style="background:${tableAccent};color:#fff;">
                 <td colspan="3" style="padding:6px 8px;font-size:9.5pt;font-weight:800;letter-spacing:0.4px;text-transform:uppercase;">
                   SLEEVE CATEGORIES (SL1–SL5)
                 </td>
               </tr>
-              ${sleeveRows}
-              ${neckHeightRows}
+              ${dynamicSleeveRows}`
+                  : ''
+              }
             </tbody>
           </table>
         </div>
@@ -323,11 +367,25 @@ export function buildGarmentConversionHTML(
               ${sqBox(sheet.bh_top_box, '', '126px', '38px')}
               ${sqBox(sheet.bh_box, '', '126px', '38px')}
               <div style="display:flex;flex-direction:column;align-items:center;">
+                ${(() => {
+                  const formatKurthiBottomLeftSleeve = (idx: 1 | 2 | 3 | 4 | 5): string => {
+                    const topSrc = String(
+                      sheet[`kurthi_top_s${idx}`] ||
+                        sheet[`kurthi_sl_${idx}`] ||
+                        getActualVal(`SL${idx}`, `S${idx}`, undefined, [`SL${idx}`]) ||
+                        ''
+                    ).trim();
+                    const rawNum = topSrc.includes('/') ? topSrc.split('/', 2)[0].trim() : topSrc;
+                    const topLeftDen = String(sheet[`mid_box${idx}`] || '').trim();
+                    if (rawNum && topLeftDen) return `${rawNum}/${topLeftDen}`;
+                    return sheet[`bh_sub${idx}`] || rawNum || topLeftDen || '';
+                  };
+                  return `
                 <div style="display:flex;border:1.6px solid #111;background:#fff;">
                   ${[
-                    { label: 'S1', val: sheet.bh_sub1 || '' },
-                    { label: 'S2', val: sheet.bh_sub2 || '' },
-                    { label: 'S3', val: sheet.bh_sub3 || '' },
+                    { label: 'S1', val: formatKurthiBottomLeftSleeve(1) },
+                    { label: 'S2', val: formatKurthiBottomLeftSleeve(2) },
+                    { label: 'S3', val: formatKurthiBottomLeftSleeve(3) },
                   ].map((c, i) => `
                     <div style="width:48px;height:34px;${i < 2 ? 'border-right:1.4px solid #111;' : ''}display:flex;align-items:center;justify-content:center;font-size:9pt;font-weight:900;">
                       ${!c.val ? `<span style="font-size:11pt;font-weight:900;color:rgba(17,17,17,0.2);">${c.label}</span>` : esc(c.val)}
@@ -335,13 +393,14 @@ export function buildGarmentConversionHTML(
                 </div>
                 <div style="display:flex;border-left:1.6px solid #111;border-right:1.6px solid #111;border-bottom:1.6px solid #111;background:#fff;">
                   ${[
-                    { label: 'S4', val: sheet.bh_sub4 || '' },
-                    { label: 'S5', val: sheet.bh_sub5 || '' },
+                    { label: 'S4', val: formatKurthiBottomLeftSleeve(4) },
+                    { label: 'S5', val: formatKurthiBottomLeftSleeve(5) },
                   ].map((c, i) => `
                     <div style="width:48px;height:34px;${i === 0 ? 'border-right:1.4px solid #111;' : ''}display:flex;align-items:center;justify-content:center;font-size:9pt;font-weight:900;">
                       ${!c.val ? `<span style="font-size:11pt;font-weight:900;color:rgba(17,17,17,0.2);">${c.label}</span>` : esc(c.val)}
                     </div>`).join('')}
-                </div>
+                </div>`;
+                })()}
               </div>
               ${sqBox(sheet.bh_bottom_box, '', '126px', '38px')}
             </div>
@@ -566,6 +625,179 @@ export function buildGarmentConversionHTML(
   `;
 }
 
+export function buildKurthiConversionOnlyA4HTML(
+  order: any,
+  resolvedValues?: Record<string, string>
+): string {
+  const c = order?.customer || {};
+  const m = order?.measurements || {};
+  const sheet = extractConversionSheetRecord(order, 'KURTHI');
+  const customerName = order?.customerName || c.customerName || c.name || 'Walk-in';
+  const rNo = order?.customerId || c.customerId || c.rNo || 'N/A';
+  const billNo = c.billNumber || order?.id || '';
+  const dueDate = formatDateDDMMYYYY(order?.billing?.dueDate || order?.dueDate || c.dueDate, '—');
+
+  const getActualVal = (code: string, key: string, orderField?: string, legacyKeys?: string[]): string => {
+    if (resolvedValues && resolvedValues[key]) return String(resolvedValues[key]);
+    if (orderField && m[orderField] !== undefined && m[orderField] !== '') {
+      return String(m[orderField]);
+    }
+    const v = resolveSavedMeasurementValue(resolvedValues || m, key, [...(legacyKeys || []), code]);
+    if (v) return v;
+    const fromCust = resolveSavedMeasurementValue(c?.longDressMeasurements, key, [...(legacyKeys || []), code]);
+    if (fromCust) return fromCust;
+    return resolveSavedMeasurementValue(m, code) || '';
+  };
+
+  const kBox = (val?: string, lbl?: string, w = '15mm', h = '12mm') => `
+    <div style="display:flex;flex-direction:column;align-items:center;gap:1mm;">
+      ${lbl ? `<span style="font-size:8.5pt;font-weight:900;color:#1B365D;line-height:1;">${lbl}</span>` : ''}
+      <div style="width:${w};height:${h};border:1.8px solid #1B365D;background:#fff;display:flex;align-items:center;justify-content:center;font-size:11.5pt;font-weight:900;color:#111;padding:1mm;text-align:center;line-height:1.1;">
+        ${esc(val || '')}
+      </div>
+    </div>`;
+
+  const fnVal =
+    sheet.kurthi_front_neck ||
+    getActualVal('22', 'frontNeckHeight', 'frontNeckDepth', ['frontNeckDepth', 'frontNeckHeight', '20', '21', '22']);
+  const bnVal =
+    sheet.kurthi_back_neck ||
+    getActualVal('23', 'backNeckHeight', 'backNeckDepth', ['backNeckDepth', 'backNeckHeight', '21', '22', '23']);
+
+  return `
+    <div style="border:2px solid #1B365D;padding:6mm;min-height:280mm;display:flex;flex-direction:column;justify-content:space-between;background:#EFF6FF;">
+      <div style="border:1.5px solid #1B365D;background:#fff;padding:2.5mm 3.5mm;display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div style="font-size:13pt;font-weight:900;color:#1B365D;letter-spacing:0.6px;">GIRIRAJ CITY GARMENTS — KURTHI CONVERSION SHEET</div>
+          <div style="font-size:10pt;font-weight:700;color:#111;margin-top:0.8mm;">
+            NAME: <strong style="color:#1B365D;font-size:11.5pt;">${esc(customerName)}</strong> &nbsp;|&nbsp; R.NO: <strong style="color:#1B365D;">${esc(rNo)}</strong> &nbsp;|&nbsp; BILL: <strong>#${esc(billNo)}</strong> &nbsp;|&nbsp; DUE: <strong>${esc(dueDate || '—')}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1.15fr;gap:8mm;align-items:start;padding:2mm 4mm;">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:3mm;">
+          <div style="display:flex;gap:3.5mm;">${kBox(sheet.fc_box1, '', '16mm', '12.5mm')}${kBox(sheet.fc_box3, '', '16mm', '12.5mm')}</div>
+          <div style="display:flex;gap:3.5mm;">${kBox(sheet.fh_box1, '', '16mm', '12.5mm')}${kBox(sheet.fh_box3, '', '16mm', '12.5mm')}</div>
+          <div style="display:flex;flex-direction:column;gap:2.5mm;margin-top:1mm;">
+            ${kBox(sheet.mid_box1, '', '16mm', '12mm')}
+            ${kBox(sheet.mid_box2, '', '16mm', '12mm')}
+            ${kBox(sheet.mid_box3, '', '16mm', '12mm')}
+            ${kBox(sheet.mid_box4, '', '16mm', '12mm')}
+            ${kBox(sheet.mid_box5, '', '16mm', '12mm')}
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4mm;">
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2.5mm;">
+            ${kBox(sheet.kurthi_top_gt, 'GT', '15mm', '11.5mm')}
+            ${kBox(sheet.kurthi_top_st, 'ST', '15mm', '11.5mm')}
+            ${kBox(sheet.kurthi_top_jt, 'JT', '15mm', '11.5mm')}
+            ${kBox(sheet.kurthi_top_kt, 'KT', '15mm', '11.5mm')}
+            ${kBox(sheet.kurthi_top_sht, 'SHT', '15mm', '11.5mm')}
+            ${kBox(sheet.kurthi_top_lt, 'LT', '15mm', '11.5mm')}
+            ${kBox(sheet.kurthi_top_af, 'AF', '15mm', '11.5mm')}
+            ${kBox(sheet.kurthi_top_fh, 'FH', '15mm', '11.5mm')}
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;">
+            <div style="display:flex;border:1.8px solid #1B365D;background:#fff;">
+              ${[sheet.kurthi_top_s1, sheet.kurthi_top_s2, sheet.kurthi_top_s3].map((v, i) => `<div style="width:16mm;height:11.5mm;${i < 2 ? 'border-right:1.5px solid #1B365D;' : ''}display:flex;align-items:center;justify-content:center;font-size:11pt;font-weight:900;">${esc(v || '')}</div>`).join('')}
+            </div>
+            <div style="display:flex;border-left:1.8px solid #1B365D;border-right:1.8px solid #1B365D;border-bottom:1.8px solid #1B365D;background:#fff;">
+              ${[sheet.kurthi_top_s4, sheet.kurthi_top_s5].map((v, i) => `<div style="width:16mm;height:11.5mm;${i === 0 ? 'border-right:1.5px solid #1B365D;' : ''}display:flex;align-items:center;justify-content:center;font-size:11pt;font-weight:900;">${esc(v || '')}</div>`).join('')}
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:2.5mm;">
+            ${[sheet.kurthi_extra_r1c1, sheet.kurthi_extra_r1c2, sheet.kurthi_extra_r2c1, sheet.kurthi_extra_r2c2, sheet.kurthi_extra_r3c1, sheet.kurthi_extra_r3c2].map(v => kBox(v, '', '16mm', '11mm')).join('')}
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;align-items:center;gap:2.5mm;border-top:1.5px solid #93C5FD;padding-top:3mm;">
+        <span style="font-size:9.5pt;font-weight:900;color:#1B365D;letter-spacing:0.5px;">TOPS (+2 CONVERTED HEIGHTS)</span>
+        <div style="display:flex;gap:2.5mm;justify-content:center;">
+          ${[
+            { l: 'GT', v: sheet.kurthi_conv_gt },
+            { l: 'ST', v: sheet.kurthi_conv_st },
+            { l: 'JT', v: sheet.kurthi_conv_jt },
+            { l: 'KT', v: sheet.kurthi_conv_kt },
+            { l: 'SHT', v: sheet.kurthi_conv_sht },
+            { l: 'LT', v: sheet.kurthi_conv_lt },
+            { l: 'AF', v: sheet.kurthi_conv_af },
+            { l: 'FH', v: sheet.kurthi_conv_fh },
+          ].map(t => kBox(t.v, t.l, '15mm', '12mm')).join('')}
+        </div>
+        <span style="font-size:9.5pt;font-weight:900;color:#1B365D;letter-spacing:0.5px;margin-top:2mm;">SLEEVES (+2 CONVERTED / TOP-LEFT BOX)</span>
+        <div style="display:flex;gap:3mm;justify-content:center;">
+          ${[
+            { l: 'S1', v: sheet.kurthi_conv_s1 },
+            { l: 'S2', v: sheet.kurthi_conv_s2 },
+            { l: 'S3', v: sheet.kurthi_conv_s3 },
+            { l: 'S4', v: sheet.kurthi_conv_s4 },
+            { l: 'S5', v: sheet.kurthi_conv_s5 },
+          ].map(s => kBox(s.v, s.l, '20mm', '12mm')).join('')}
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6mm;align-items:center;border-top:1.5px solid #93C5FD;padding-top:4mm;padding-bottom:2mm;">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:2.5mm;">
+          ${kBox(sheet.bh_top_box, '', '42mm', '11.5mm')}
+          ${kBox(sheet.bh_box, '', '42mm', '12.5mm')}
+          <div style="display:flex;flex-direction:column;align-items:center;">
+            <div style="display:flex;border:1.8px solid #1B365D;background:#fff;">
+              ${[sheet.bh_sub1, sheet.bh_sub2, sheet.bh_sub3].map((v, i) => `<div style="width:15mm;height:11mm;${i < 2 ? 'border-right:1.5px solid #1B365D;' : ''}display:flex;align-items:center;justify-content:center;font-size:10.5pt;font-weight:900;">${esc(v || '')}</div>`).join('')}
+            </div>
+            <div style="display:flex;border-left:1.8px solid #1B365D;border-right:1.8px solid #1B365D;border-bottom:1.8px solid #1B365D;background:#fff;">
+              ${[sheet.bh_sub4, sheet.bh_sub5].map((v, i) => `<div style="width:15mm;height:11mm;${i === 0 ? 'border-right:1.5px solid #1B365D;' : ''}display:flex;align-items:center;justify-content:center;font-size:10.5pt;font-weight:900;">${esc(v || '')}</div>`).join('')}
+            </div>
+          </div>
+          ${kBox(sheet.bh_bottom_box || sheet.bh_top_box, '', '42mm', '11.5mm')}
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:5mm;">
+          <div style="display:flex;gap:4mm;align-items:end;">
+            ${kBox(fnVal, 'FN (FRONT NECK)', '24mm', '13mm')}
+            ${kBox(sheet.kurthi_neck_right1 || sheet.right_note_box, '', '24mm', '13mm')}
+          </div>
+          <div style="display:flex;gap:4mm;align-items:end;">
+            ${kBox(bnVal, 'BN (BACK NECK)', '24mm', '13mm')}
+            ${kBox(sheet.kurthi_neck_right2 || sheet.neck_entry_box, '', '24mm', '13mm')}
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+export function printKurthiConversionOnlyA4(
+  order: any,
+  resolvedValues?: Record<string, string>
+): void {
+  const body = buildKurthiConversionOnlyA4HTML(order, resolvedValues);
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Kurthi Conversion Only #${order?.id || ''}</title>
+  <style>
+    @page { size: A4 portrait; margin: 6mm; }
+    * { box-sizing: border-box; }
+    html, body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .a4-sheet { width: 100%; max-width: 198mm; margin: 0 auto; }
+    @media print {
+      html, body { width: 210mm; height: 297mm; overflow: hidden; }
+      .a4-sheet { width: 100%; max-height: 285mm; overflow: hidden; }
+    }
+  </style>
+</head>
+<body><div class="a4-sheet">${body}</div></body>
+</html>`;
+
+  printHtmlDocument(html, {
+    frameId: 'giriraj-kurthi-conversion-only-frame',
+    windowFeatures: 'width=940,height=1180,scrollbars=yes',
+  });
+}
+
 export function printGarmentConversionSheet(
   order: any,
   resolvedValues?: Record<string, string>,
@@ -581,50 +813,20 @@ export function printGarmentConversionSheet(
     @page { size: A4 portrait; margin: 6mm; }
     * { box-sizing: border-box; }
     html, body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .a4-sheet { width: 100%; max-width: 198mm; margin: 0 auto; page-break-inside: avoid; break-inside: avoid; }
+    .a4-sheet { width: 100%; max-width: 198mm; margin: 0 auto; }
     @media print {
-      html, body { width: 210mm; height: 297mm; overflow: hidden; }
-      .a4-sheet { width: 100%; max-height: 285mm; overflow: hidden; }
+      html, body { width: 210mm; height: auto; overflow: visible; }
+      .a4-sheet { width: 100%; overflow: visible; }
     }
   </style>
 </head>
 <body><div class="a4-sheet">${body}</div></body>
 </html>`;
 
-  const iframe = document.createElement('iframe');
-  iframe.style.position = 'fixed';
-  iframe.style.right = '0';
-  iframe.style.bottom = '0';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
-  iframe.style.border = '0';
-  iframe.style.visibility = 'hidden';
-  document.body.appendChild(iframe);
-
-  const doc = iframe.contentWindow?.document;
-  if (!doc || !iframe.contentWindow) {
-    document.body.removeChild(iframe);
-    return;
-  }
-
-  doc.open();
-  doc.write(html);
-  doc.close();
-
-  const cleanup = () => {
-    setTimeout(() => {
-      if (iframe.parentNode) {
-        iframe.parentNode.removeChild(iframe);
-      }
-    }, 500);
-  };
-
-  iframe.contentWindow.onafterprint = cleanup;
-  setTimeout(() => {
-    iframe.contentWindow?.focus();
-    iframe.contentWindow?.print();
-  }, 200);
-  setTimeout(cleanup, 60000);
+  printHtmlDocument(html, {
+    frameId: 'giriraj-conversion-print-frame',
+    windowFeatures: 'width=940,height=1180,scrollbars=yes',
+  });
 }
 
 /**
@@ -821,39 +1023,8 @@ export function printStitchingConversionSlip4x6(
   options?: { theme?: 'BLOUSE' | 'KURTHI' }
 ): boolean {
   const html = buildStitchingConversionSlip4x6HTML(order, resolvedValues, options);
-  const iframe = document.createElement('iframe');
-  iframe.style.position = 'fixed';
-  iframe.style.right = '0';
-  iframe.style.bottom = '0';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
-  iframe.style.border = '0';
-  iframe.style.visibility = 'hidden';
-  document.body.appendChild(iframe);
-
-  const doc = iframe.contentWindow?.document;
-  if (!doc || !iframe.contentWindow) {
-    document.body.removeChild(iframe);
-    return false;
-  }
-
-  doc.open();
-  doc.write(html);
-  doc.close();
-
-  const cleanup = () => {
-    setTimeout(() => {
-      if (iframe.parentNode) {
-        iframe.parentNode.removeChild(iframe);
-      }
-    }, 500);
-  };
-
-  iframe.contentWindow.onafterprint = cleanup;
-  setTimeout(() => {
-    iframe.contentWindow?.focus();
-    iframe.contentWindow?.print();
-  }, 150);
-  setTimeout(cleanup, 60000);
-  return true;
+  return printHtmlDocument(html, {
+    frameId: 'giriraj-stitching-slip-print-frame',
+    windowFeatures: 'width=520,height=740,scrollbars=yes',
+  });
 }

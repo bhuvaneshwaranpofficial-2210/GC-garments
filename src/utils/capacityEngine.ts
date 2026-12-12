@@ -284,9 +284,10 @@ export function checkProductionCapacity(
 }
 
 /**
- * Priority queue sorting function: Express > Urgent > Normal, then Due Date, then Creation/Entry Date.
+ * Priority queue sorting function (FCFS + Priority Override):
+ * P1 (Express) > P2 (Urgent) > P3 (Normal) > Unassigned, then strict FCFS (oldest createdAt first).
  */
-export function sortProductionQueue<T extends { billing: { dueDate: string; priority: OrderPriority }; createdAt: string }>(
+export function sortProductionQueue<T extends { id?: string; billing: { dueDate: string; priority: OrderPriority }; createdAt: string }>(
   items: T[]
 ): T[] {
   const priorityRank: Record<OrderPriority, number> = {
@@ -296,16 +297,15 @@ export function sortProductionQueue<T extends { billing: { dueDate: string; prio
   };
 
   return [...items].sort((a, b) => {
-    const rankA = priorityRank[a.billing.priority] || 3;
-    const rankB = priorityRank[b.billing.priority] || 3;
+    const rankA = priorityRank[a.billing.priority] || 4;
+    const rankB = priorityRank[b.billing.priority] || 4;
     if (rankA !== rankB) return rankA - rankB;
 
-    // Next compare due date (earliest due first)
-    const dateA = new Date(a.billing.dueDate).getTime() || 0;
-    const dateB = new Date(b.billing.dueDate).getTime() || 0;
-    if (dateA !== dateB) return dateA - dateB;
+    // Strict FCFS within each priority level (oldest createdAt first)
+    const createdA = new Date(a.createdAt).getTime() || 0;
+    const createdB = new Date(b.createdAt).getTime() || 0;
+    if (createdA !== createdB) return createdA - createdB;
 
-    // Finally compare creation date (FIFO)
-    return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+    return String(a.id || '').localeCompare(String(b.id || ''), undefined, { numeric: true });
   });
 }

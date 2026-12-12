@@ -202,8 +202,8 @@ export const CollectionsManagerPanel: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-black text-[#282321]">Featured Collections Manager</h2>
-          <p className="text-xs text-[#6E6A66]">
+          <h2 className="text-2xl font-black text-[#080808]">Featured Collections Manager</h2>
+          <p className="text-xs text-[#4A3E2D]">
             Curate editorial collections, assign products, reorder sequences, and publish to the storefront.
           </p>
         </div>
@@ -211,7 +211,7 @@ export const CollectionsManagerPanel: React.FC = () => {
           <button
             type="button"
             onClick={resetForm}
-            className="px-3.5 py-2 rounded-lg border border-[#D7D1C9] bg-white text-xs font-bold cursor-pointer"
+            className="px-3.5 py-2 rounded-lg border border-[#EFE8D8] bg-white text-xs font-bold cursor-pointer"
           >
             + New Collection
           </button>
@@ -230,36 +230,36 @@ export const CollectionsManagerPanel: React.FC = () => {
       )}
 
       {/* Create / Edit Form */}
-      <form onSubmit={handleSave} className="bg-white border border-[#D7D1C9] rounded-[8px] p-5 space-y-4">
-        <h3 className="text-sm font-black uppercase tracking-wider text-[#B84F35]">
+      <form onSubmit={handleSave} className="bg-white border border-[#EFE8D8] rounded-[8px] p-5 space-y-4">
+        <h3 className="text-sm font-black uppercase tracking-wider text-[#8F702E]">
           {editing ? `Editing Collection: ${editing.name}` : 'Create New Collection'}
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
           <div>
-            <label className="block text-[10px] font-bold uppercase text-[#6E6A66] mb-1">Collection Name *</label>
+            <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Collection Name *</label>
             <input
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               placeholder="The Festive Edit"
-              className="w-full px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg"
+              className="w-full px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
               required
             />
           </div>
           <div>
-            <label className="block text-[10px] font-bold uppercase text-[#6E6A66] mb-1">Slug</label>
+            <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Slug</label>
             <input
               value={form.slug}
               onChange={(e) => setForm({ ...form, slug: e.target.value })}
               placeholder="the-festive-edit"
-              className="w-full px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg"
+              className="w-full px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
             />
           </div>
           <div>
-            <label className="block text-[10px] font-bold uppercase text-[#6E6A66] mb-1">Showcase Layout</label>
+            <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Showcase Layout</label>
             <select
               value={form.layoutType}
               onChange={(e) => setForm({ ...form, layoutType: e.target.value })}
-              className="w-full px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg bg-white"
+              className="w-full px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg bg-white"
             >
               <option value="GRID">Three-Column Grid</option>
               <option value="FEATURE">Large Single Feature</option>
@@ -268,11 +268,11 @@ export const CollectionsManagerPanel: React.FC = () => {
             </select>
           </div>
           <div>
-            <label className="block text-[10px] font-bold uppercase text-[#6E6A66] mb-1">Status</label>
+            <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Status</label>
             <select
               value={form.publicationStatus}
               onChange={(e) => setForm({ ...form, publicationStatus: e.target.value })}
-              className="w-full px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg bg-white"
+              className="w-full px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg bg-white"
             >
               <option value="PUBLISHED">PUBLISHED</option>
               <option value="DRAFT">DRAFT</option>
@@ -282,13 +282,13 @@ export const CollectionsManagerPanel: React.FC = () => {
         </div>
 
         <div>
-          <label className="block text-[10px] font-bold uppercase text-[#6E6A66] mb-1">Description</label>
+          <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Description</label>
           <textarea
             rows={2}
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
             placeholder="Handloom silks and artisanal embroideries curated for celebrations."
-            className="w-full px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg"
+            className="w-full px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
           />
         </div>
 
@@ -299,13 +299,13 @@ export const CollectionsManagerPanel: React.FC = () => {
             { key: 'banner' as const, label: 'Collection Hero Banner', img: form.bannerImage },
             { key: 'mobile' as const, label: 'Mobile Cover Image', img: form.mobileCoverImage },
           ].map((slot) => (
-            <div key={slot.key} className="p-3 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9] flex items-center justify-between gap-3">
+            <div key={slot.key} className="p-3 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8] flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-12 h-14 bg-white border border-[#D7D1C9] rounded overflow-hidden shrink-0 flex items-center justify-center">
+                <div className="w-12 h-14 bg-white border border-[#EFE8D8] rounded overflow-hidden shrink-0 flex items-center justify-center">
                   {slot.img ? (
                     <img src={slot.img} alt="" className="w-full h-full object-cover" />
                   ) : (
-                    <ImageIcon className="w-4 h-4 text-[#6E6A66]" />
+                    <ImageIcon className="w-4 h-4 text-[#4A3E2D]" />
                   )}
                 </div>
                 <span className="text-xs font-bold truncate">{slot.label}</span>
@@ -313,7 +313,7 @@ export const CollectionsManagerPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setPickerTarget(slot.key)}
-                className="px-2.5 py-1.5 rounded bg-white border border-[#D7D1C9] hover:border-[#B84F35] text-[11px] font-bold cursor-pointer shrink-0"
+                className="px-2.5 py-1.5 rounded bg-white border border-[#EFE8D8] hover:border-[#B89545] text-[11px] font-bold cursor-pointer shrink-0"
               >
                 Select Media
               </button>
@@ -323,21 +323,21 @@ export const CollectionsManagerPanel: React.FC = () => {
 
         {/* Product Assignment & Reordering */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-          <div className="border border-[#D7D1C9] rounded-lg p-3 max-h-56 overflow-y-auto space-y-1.5">
-            <p className="text-[10px] font-bold uppercase text-[#6E6A66] mb-1">Assign Products ({allProducts.length})</p>
+          <div className="border border-[#EFE8D8] rounded-lg p-3 max-h-56 overflow-y-auto space-y-1.5">
+            <p className="text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Assign Products ({allProducts.length})</p>
             {allProducts.map((p) => {
               const checked = form.productIds.includes(p.productId);
               return (
                 <label key={p.productId} className="flex items-center gap-2 text-xs py-1 cursor-pointer">
                   <input type="checkbox" checked={checked} onChange={() => toggleProduct(p.productId)} />
                   <span className="font-semibold truncate">{p.name}</span>
-                  <span className="text-[10px] text-[#6E6A66] ml-auto">{p.sku}</span>
+                  <span className="text-[10px] text-[#4A3E2D] ml-auto">{p.sku}</span>
                 </label>
               );
             })}
           </div>
-          <div className="border border-[#D7D1C9] rounded-lg p-3 max-h-56 overflow-y-auto space-y-1.5">
-            <p className="text-[10px] font-bold uppercase text-[#6E6A66] mb-1">
+          <div className="border border-[#EFE8D8] rounded-lg p-3 max-h-56 overflow-y-auto space-y-1.5">
+            <p className="text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">
               Selected Order ({form.productIds.length})
             </p>
             {form.productIds.map((pid, idx) => {
@@ -346,8 +346,8 @@ export const CollectionsManagerPanel: React.FC = () => {
                 <div key={pid} className="flex items-center justify-between gap-2 text-xs py-1 border-b border-[#F3EEE6] last:border-b-0">
                   <span className="truncate font-semibold">{idx + 1}. {p?.name || pid}</span>
                   <div className="flex items-center gap-1">
-                    <button type="button" onClick={() => moveProductInForm(idx, -1)} className="p-1 hover:bg-[#F0EFEB] rounded cursor-pointer"><ArrowUp className="w-3 h-3" /></button>
-                    <button type="button" onClick={() => moveProductInForm(idx, 1)} className="p-1 hover:bg-[#F0EFEB] rounded cursor-pointer"><ArrowDown className="w-3 h-3" /></button>
+                    <button type="button" onClick={() => moveProductInForm(idx, -1)} className="p-1 hover:bg-[#FFFDF7] rounded cursor-pointer"><ArrowUp className="w-3 h-3" /></button>
+                    <button type="button" onClick={() => moveProductInForm(idx, 1)} className="p-1 hover:bg-[#FFFDF7] rounded cursor-pointer"><ArrowDown className="w-3 h-3" /></button>
                     <button type="button" onClick={() => toggleProduct(pid)} className="p-1 text-red-600 hover:bg-red-50 rounded cursor-pointer"><Trash2 className="w-3 h-3" /></button>
                   </div>
                 </div>
@@ -358,11 +358,11 @@ export const CollectionsManagerPanel: React.FC = () => {
 
         <div className="flex justify-end gap-2">
           {editing && (
-            <button type="button" onClick={resetForm} className="px-4 py-2 rounded-lg border border-[#D7D1C9] text-xs font-bold cursor-pointer">
+            <button type="button" onClick={resetForm} className="px-4 py-2 rounded-lg border border-[#EFE8D8] text-xs font-bold cursor-pointer">
               Cancel
             </button>
           )}
-          <button type="submit" className="px-5 py-2 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+          <button type="submit" className="px-5 py-2 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
             <Plus className="w-3.5 h-3.5" />
             <span>{editing ? 'Save Collection' : 'Create Collection'}</span>
           </button>
@@ -371,25 +371,25 @@ export const CollectionsManagerPanel: React.FC = () => {
 
       {/* Existing Collections List */}
       <div className="space-y-3">
-        {loading && <p className="text-xs text-[#6E6A66]">Loading collections...</p>}
+        {loading && <p className="text-xs text-[#4A3E2D]">Loading collections...</p>}
         {collections.map((c, idx) => (
-          <div key={c.id} className="bg-white border border-[#D7D1C9] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-4">
+          <div key={c.id} className="bg-white border border-[#EFE8D8] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-14 h-18 bg-[#F0EFEB] border border-[#D7D1C9] rounded overflow-hidden shrink-0">
+              <div className="w-14 h-18 bg-[#FFFDF7] border border-[#EFE8D8] rounded overflow-hidden shrink-0">
                 {c.coverImage ? <img src={c.coverImage} alt={c.name} className="w-full h-full object-cover" /> : null}
               </div>
               <div className="min-w-0">
-                <p className="font-black text-sm text-[#282321]">{c.name}</p>
-                <p className="text-[11px] text-[#6E6A66]">
+                <p className="font-black text-sm text-[#080808]">{c.name}</p>
+                <p className="text-[11px] text-[#4A3E2D]">
                   /collections/{c.slug} · {(c.products || []).length} products · {c.publicationStatus || 'PUBLISHED'}
                 </p>
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <button type="button" onClick={() => moveCollection(idx, -1)} className="p-1.5 border border-[#D7D1C9] rounded hover:border-[#B84F35] cursor-pointer" title="Move Up"><ArrowUp className="w-3.5 h-3.5" /></button>
-              <button type="button" onClick={() => moveCollection(idx, 1)} className="p-1.5 border border-[#D7D1C9] rounded hover:border-[#B84F35] cursor-pointer" title="Move Down"><ArrowDown className="w-3.5 h-3.5" /></button>
-              <button type="button" onClick={() => setPreviewCol(c)} className="px-2.5 py-1.5 rounded border border-[#D7D1C9] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"><Eye className="w-3.5 h-3.5" />Preview</button>
-              <button type="button" onClick={() => startEdit(c)} className="px-2.5 py-1.5 rounded bg-[#282321] text-white text-[11px] font-bold cursor-pointer">Edit</button>
+              <button type="button" onClick={() => moveCollection(idx, -1)} className="p-1.5 border border-[#EFE8D8] rounded hover:border-[#B89545] cursor-pointer" title="Move Up"><ArrowUp className="w-3.5 h-3.5" /></button>
+              <button type="button" onClick={() => moveCollection(idx, 1)} className="p-1.5 border border-[#EFE8D8] rounded hover:border-[#B89545] cursor-pointer" title="Move Down"><ArrowDown className="w-3.5 h-3.5" /></button>
+              <button type="button" onClick={() => setPreviewCol(c)} className="px-2.5 py-1.5 rounded border border-[#EFE8D8] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"><Eye className="w-3.5 h-3.5" />Preview</button>
+              <button type="button" onClick={() => startEdit(c)} className="px-2.5 py-1.5 rounded bg-[#080808] text-white text-[11px] font-bold cursor-pointer">Edit</button>
               {c.publicationStatus !== 'PUBLISHED' && (
                 <button type="button" onClick={() => handleStatusQuick(c, 'PUBLISHED')} className="px-2.5 py-1.5 rounded bg-emerald-50 text-emerald-800 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"><CheckCircle2 className="w-3.5 h-3.5" />Publish</button>
               )}
@@ -412,8 +412,8 @@ export const CollectionsManagerPanel: React.FC = () => {
             {previewCol.coverImage && (
               <img src={previewCol.coverImage} alt={previewCol.name} className="w-full aspect-[4/3] object-cover rounded-[8px]" />
             )}
-            <p className="text-xs text-[#706862]">{previewCol.description || 'No description provided.'}</p>
-            <p className="text-xs font-bold text-[#B84F35]">{(previewCol.products || []).length} assigned products</p>
+            <p className="text-xs text-[#4A3E2D]">{previewCol.description || 'No description provided.'}</p>
+            <p className="text-xs font-bold text-[#8F702E]">{(previewCol.products || []).length} assigned products</p>
           </div>
         </div>
       )}

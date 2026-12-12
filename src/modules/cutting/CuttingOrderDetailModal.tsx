@@ -3,6 +3,7 @@ import { Order, CuttingStatus, MaterialCheckStatus, GarmentSpecification } from 
 import { useOrder } from '../../context/OrderContext';
 import { CuttingWorksheetPrint } from './CuttingWorksheetPrint';
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
+import { getGarmentSpecificMeasurementChips } from '../../data/dynamicMeasurementEngine';
 import {
   ProductionRegisterRecord,
   fetchProductionRegisterOrderDetail,
@@ -149,12 +150,12 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
   return (
     <>
       <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4 md:p-6 overflow-y-auto">
-        <div className="bg-[#F0EFEB] w-full max-w-5xl rounded-[8px] shadow-2xl border border-[#D7D1C9] flex flex-col max-h-[92vh] overflow-hidden">
+        <div className="bg-[#FFFDF7] w-full max-w-5xl rounded-[8px] shadow-2xl border border-[#EFE8D8] flex flex-col max-h-[92vh] overflow-hidden">
           
           {/* Modal Header */}
-          <div className="relative bg-[#3B2B25] text-white px-5 sm:px-7 py-4 pr-16 flex flex-wrap items-center justify-between gap-3 border-b border-[#2B211E] flex-shrink-0">
+          <div className="relative bg-[#1A1710] text-white px-5 sm:px-7 py-4 pr-16 flex flex-wrap items-center justify-between gap-3 border-b border-[#111111] flex-shrink-0">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-[8px] bg-white text-[#3B2B25] flex items-center justify-center font-black shadow">
+              <div className="w-11 h-11 rounded-[8px] bg-white text-[#1A1710] flex items-center justify-center font-black shadow">
                 <Scissors className="w-6 h-6 stroke-[2.5]" />
               </div>
               <div>
@@ -162,15 +163,15 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
                   <h2 className="text-xl sm:text-2xl font-black tracking-tight">#{order.id}</h2>
                   <span className={`text-xs font-black px-3 py-1 rounded-[5px] uppercase tracking-wider ${
                     currentCuttingStatus === 'CUTTING_COMPLETED' ? 'bg-[#16834A] text-white' :
-                    currentCuttingStatus === 'IN_CUTTING' ? 'bg-[#3B2B25] text-white' :
+                    currentCuttingStatus === 'IN_CUTTING' ? 'bg-[#1A1710] text-white' :
                     currentCuttingStatus === 'ON_HOLD' ? 'bg-[#D64545] text-white' :
-                    currentCuttingStatus === 'READY_FOR_CUTTING' ? 'bg-[#B84F35] text-white' :
-                    'bg-[#706862] text-white'
+                    currentCuttingStatus === 'READY_FOR_CUTTING' ? 'bg-[#D6B66B] text-[#080808]' :
+                    'bg-[#111111] text-white'
                   }`}>
                     {currentCuttingStatus.replace(/_/g, ' ')}
                   </span>
                 </div>
-                <p className="text-xs text-slate-300 font-semibold mt-0.5">
+                <p className="text-xs text-[#F5EBD0] font-semibold mt-0.5">
                   Cutting Department Master Station • {order.customer.customerName}
                 </p>
               </div>
@@ -183,7 +184,7 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
                   setSelectedPrintGarmentIndex('ALL');
                   setIsPrintOpen(true);
                 }}
-                className="h-10 px-3.5 sm:px-4 bg-[#3B2B25] hover:bg-[#0e605a] text-white rounded-[8px] text-sm font-bold flex items-center gap-2 transition-all shadow cursor-pointer"
+                className="h-10 px-3.5 sm:px-4 bg-[#1A1710] hover:bg-[#0e605a] text-white rounded-[8px] text-sm font-bold flex items-center gap-2 transition-all shadow cursor-pointer"
                 title="Print Cutting Worksheets (1 Page Per Dress)"
               >
                 <Printer className="w-4 h-4" />
@@ -202,26 +203,26 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
           </div>
 
           {/* Modal Scrollable Body */}
-          <div className="overflow-y-auto p-4 sm:p-6 space-y-6 flex-1 text-[#2B211E]">
+          <div className="overflow-y-auto p-4 sm:p-6 space-y-6 flex-1 text-[#111111]">
 
             {/* Automatic Garment-Specific Workflow & Work Branches */}
             {regRecord && (
-              <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-4 space-y-3 shadow-2xs">
+              <div className="bg-white border border-[#EFE8D8] rounded-[10px] p-4 space-y-3 shadow-2xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#B84F35]">
+                    <div className="text-[11px] font-bold uppercase tracking-wider text-[#8F702E]">
                       {regRecord.cuttingOrderType === 'BLOUSE'
                         ? 'BLOUSE — 15-Stage Workflow & Segregation Branches'
                         : regRecord.cuttingOrderType === 'KURTHI'
                         ? 'KURTHI — 15-Stage Workflow & Bottoms Branch'
                         : 'Unclassified Garment — Authorised Classification Required'}
                     </div>
-                    <div className="text-xs text-[#706862]">
+                    <div className="text-xs text-[#4A3E2D]">
                       Order #{regRecord.orderNumber} · {regRecord.customerName} · Due: {regRecord.dueDate || '—'} · Pending: {regRecord.pendingDurationHours}h
                     </div>
                   </div>
                   {regRecord.cuttingOrderType !== 'UNCLASSIFIED' && (
-                    <span className="px-2.5 py-1 rounded bg-[#F0EFEB] border border-[#D7D1C9] text-xs font-bold text-[#2B211E]">
+                    <span className="px-2.5 py-1 rounded bg-[#FFFDF7] border border-[#EFE8D8] text-xs font-bold text-[#111111]">
                       {regRecord.workflowStages.filter((s) => s.status === 'COMPLETED').length} / 15 Stages Complete
                     </span>
                   )}
@@ -238,17 +239,17 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
                         .map((br) => {
                           if (!br) return null;
                           return (
-                            <div key={br.branchKey} className="p-2.5 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9] flex items-center justify-between gap-2">
+                            <div key={br.branchKey} className="p-2.5 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8] flex items-center justify-between gap-2">
                               <div>
-                                <div className="font-bold text-[#2B211E]">{br.label}</div>
-                                <div className="text-[11px] text-[#706862]">{br.status.replace(/_/g, ' ')}</div>
+                                <div className="font-bold text-[#111111]">{br.label}</div>
+                                <div className="text-[11px] text-[#4A3E2D]">{br.status.replace(/_/g, ' ')}</div>
                               </div>
                               <div className="flex items-center gap-1.5">
                                 <button
                                   type="button"
                                   disabled={regBusy}
                                   onClick={() => handleRegAction({ action: 'BRANCH_CONFIGURE', branchKey: br.branchKey, required: !br.required })}
-                                  className="px-2 py-1 rounded border border-[#D7D1C9] bg-white text-[11px] font-semibold cursor-pointer"
+                                  className="px-2 py-1 rounded border border-[#EFE8D8] bg-white text-[11px] font-semibold cursor-pointer"
                                 >
                                   {br.required ? 'Not Req.' : 'Require'}
                                 </button>
@@ -280,7 +281,7 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
                               ? 'bg-emerald-50 border-emerald-200 text-emerald-800 cursor-default'
                               : st.status === 'IN_PROGRESS'
                               ? 'bg-amber-50 border-amber-300 text-amber-900'
-                              : 'bg-[#F0EFEB] border-[#D7D1C9] text-[#706862]'
+                              : 'bg-[#FFFDF7] border-[#EFE8D8] text-[#4A3E2D]'
                           }`}
                           title={`${st.index}. ${st.name} (${st.status})`}
                         >
@@ -295,7 +296,7 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
             
             {/* Warning Alert if Material Pending */}
             {hasPendingMaterial && (
-              <div className="p-4 bg-[#F0EFEB] border-2 border-amber-400 rounded-[8px] flex items-start gap-3 shadow-sm animate-in fade-in">
+              <div className="p-4 bg-[#FFFDF7] border-2 border-amber-400 rounded-[8px] flex items-start gap-3 shadow-sm animate-in fade-in">
                 <AlertTriangle className="w-6 h-6 text-amber-600 flex-shrink-0 mt-0.5" />
                 <div className="flex-1">
                   <h4 className="text-base font-black text-amber-900">
@@ -308,7 +309,7 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
                 {currentCuttingStatus !== 'ON_HOLD' && (
                   <button
                     onClick={() => setShowHoldDialog(true)}
-                    className="px-3.5 py-1.5 bg-[#3B2B25] hover:bg-[#2B211E] text-white font-bold text-xs rounded-lg uppercase tracking-wider"
+                    className="px-3.5 py-1.5 bg-[#1A1710] hover:bg-[#111111] text-white font-bold text-xs rounded-lg uppercase tracking-wider"
                   >
                     Hold Order
                   </button>
@@ -342,9 +343,9 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               
               {/* Customer Info Card */}
-              <div className="lg:col-span-2 bg-white rounded-[8px] border border-[#D7D1C9] p-4 sm:p-5 shadow-sm space-y-3">
-                <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-2">
-                  <span className="text-xs font-black text-slate-400 uppercase tracking-wider">
+              <div className="lg:col-span-2 bg-white rounded-[8px] border border-[#EFE8D8] p-4 sm:p-5 shadow-sm space-y-3">
+                <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-2">
+                  <span className="text-xs font-black text-[#4A3E2D] uppercase tracking-wider">
                     Customer Information
                   </span>
                   <div className="flex items-center gap-1.5 text-xs font-extrabold text-red-600 bg-red-50 px-2.5 py-1 rounded border border-red-200">
@@ -355,47 +356,47 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                   <div>
-                    <div className="text-[#706862] font-bold text-xs">Customer Name</div>
-                    <div className="text-lg font-black text-[#3B2B25] flex items-center gap-1.5">
-                      <User className="w-4 h-4 text-slate-400" />
+                    <div className="text-[#4A3E2D] font-bold text-xs">Customer Name</div>
+                    <div className="text-lg font-black text-[#1A1710] flex items-center gap-1.5">
+                      <User className="w-4 h-4 text-[#4A3E2D]" />
                       <span>{order.customer.customerName}</span>
                     </div>
-                    <div className="text-xs text-[#706862] font-semibold">
+                    <div className="text-xs text-[#4A3E2D] font-semibold">
                       ID: {order.customer.customerId} • Bill: {order.customer.billNumber}
                     </div>
                   </div>
 
                   <div>
-                    <div className="text-[#706862] font-bold text-xs">Phone Number</div>
-                    <div className="text-base font-extrabold text-[#2B211E] flex items-center gap-1.5">
-                      <Phone className="w-4 h-4 text-[#3B2B25]" />
+                    <div className="text-[#4A3E2D] font-bold text-xs">Phone Number</div>
+                    <div className="text-base font-extrabold text-[#111111] flex items-center gap-1.5">
+                      <Phone className="w-4 h-4 text-[#1A1710]" />
                       <span>{order.customer.primaryPhone}</span>
                       {order.customer.secondaryPhone && (
-                        <span className="text-[#706862] text-xs">/ {order.customer.secondaryPhone}</span>
+                        <span className="text-[#4A3E2D] text-xs">/ {order.customer.secondaryPhone}</span>
                       )}
                     </div>
-                    <div className="text-xs text-[#706862] truncate flex items-center gap-1 mt-1">
-                      <MapPin className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
+                    <div className="text-xs text-[#4A3E2D] truncate flex items-center gap-1 mt-1">
+                      <MapPin className="w-3.5 h-3.5 text-[#4A3E2D] flex-shrink-0" />
                       <span>{order.customer.fullAddress} {order.customer.areaLocation ? `(${order.customer.areaLocation})` : ''}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Priority & Delivery Notes */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#D7D1C9] text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#EFE8D8] text-xs">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-[#706862]">Order Priority:</span>
+                    <span className="font-bold text-[#4A3E2D]">Order Priority:</span>
                     <span className={`px-2 py-0.5 rounded font-black uppercase ${
                       order.billing.priority === 'Express' ? 'bg-red-600 text-white' :
-                      order.billing.priority === 'Urgent' ? 'bg-[#F0EFEB]0 text-white' :
-                      'bg-slate-200 text-[#2B211E]'
+                      order.billing.priority === 'Urgent' ? 'bg-[#FFFDF7]0 text-white' :
+                      'bg-[#F5EBD0] text-[#111111]'
                     }`}>
                       {order.billing.priority}
                     </span>
                   </div>
 
                   {order.billing.deliveryNotes && (
-                    <div className="text-[#706862] bg-[#F0EFEB] px-2 py-1 rounded border border-[#D7D1C9] font-semibold max-w-md truncate">
+                    <div className="text-[#4A3E2D] bg-[#FFFDF7] px-2 py-1 rounded border border-[#EFE8D8] font-semibold max-w-md truncate">
                       <strong>Note:</strong> {order.billing.deliveryNotes}
                     </div>
                   )}
@@ -403,22 +404,22 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
               </div>
 
               {/* Master Workflow Actions Panel */}
-              <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-4 sm:p-5 shadow-sm flex flex-col justify-between space-y-4">
+              <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-4 sm:p-5 shadow-sm flex flex-col justify-between space-y-4">
                 <div>
-                  <div className="text-xs font-black text-slate-400 uppercase tracking-wider mb-2">
+                  <div className="text-xs font-black text-[#4A3E2D] uppercase tracking-wider mb-2">
                     Master Cutting Controls
                   </div>
 
                   {/* Overall progress indicator */}
                   <div className="space-y-1.5 mb-3">
                     <div className="flex justify-between text-xs font-bold">
-                      <span className="text-[#706862]">Garments Completed:</span>
-                      <span className="text-[#3B2B25] font-extrabold">{completedGarments} of {totalGarments} ({progressPct}%)</span>
+                      <span className="text-[#4A3E2D]">Garments Completed:</span>
+                      <span className="text-[#1A1710] font-extrabold">{completedGarments} of {totalGarments} ({progressPct}%)</span>
                     </div>
-                    <div className="w-full h-3 bg-[#E6E3DD] rounded-[6px] overflow-hidden border border-[#D7D1C9]">
+                    <div className="w-full h-3 bg-[#F5EBD0] rounded-[6px] overflow-hidden border border-[#EFE8D8]">
                       <div 
                         className={`h-full transition-all duration-300 ${
-                          progressPct === 100 ? 'bg-[#16834A]' : 'bg-[#3B2B25]'
+                          progressPct === 100 ? 'bg-[#16834A]' : 'bg-[#1A1710]'
                         }`}
                         style={{ width: `${progressPct}%` }}
                       />
@@ -432,7 +433,7 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
                     <button
                       type="button"
                       onClick={handleStartCutting}
-                      className="w-full min-h-[48px] bg-[#3B2B25] hover:bg-[#0e605a] text-white rounded-[8px] font-black text-base flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
+                      className="w-full min-h-[48px] bg-[#1A1710] hover:bg-[#0e605a] text-white rounded-[8px] font-black text-base flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
                     >
                       <Scissors className="w-5 h-5" />
                       <span>Start Cutting Order</span>
@@ -454,7 +455,7 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
                     <button
                       type="button"
                       onClick={() => setShowHoldDialog(true)}
-                      className="w-full min-h-[44px] bg-[#E6E3DD] hover:bg-red-50 text-[#2B211E] hover:text-red-700 border border-[#D7D1C9] rounded-[8px] font-bold text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                      className="w-full min-h-[44px] bg-[#F5EBD0] hover:bg-red-50 text-[#111111] hover:text-red-700 border border-[#EFE8D8] rounded-[8px] font-bold text-sm flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                     >
                       <PauseCircle className="w-4 h-4" />
                       <span>Put On Hold (Missing Info/Cloth)</span>
@@ -463,7 +464,7 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
                     <button
                       type="button"
                       onClick={handleResumeCutting}
-                      className="w-full min-h-[44px] bg-[#3B2B25] hover:bg-[#2B211E] text-white rounded-[8px] font-black text-sm flex items-center justify-center gap-2 shadow transition-all cursor-pointer"
+                      className="w-full min-h-[44px] bg-[#1A1710] hover:bg-[#111111] text-white rounded-[8px] font-black text-sm flex items-center justify-center gap-2 shadow transition-all cursor-pointer"
                     >
                       <Play className="w-4 h-4 fill-white" />
                       <span>Resume Cutting Work</span>
@@ -475,15 +476,15 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
             </div>
 
             {/* Material Verification Checklist */}
-            <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-4 sm:p-5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-2 flex-wrap gap-2">
+            <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-4 sm:p-5 shadow-sm space-y-3">
+              <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-2 flex-wrap gap-2">
                 <div className="flex items-center gap-2">
-                  <Layers className="w-5 h-5 text-[#3B2B25]" />
-                  <h3 className="text-base font-black text-[#3B2B25] uppercase tracking-wide">
+                  <Layers className="w-5 h-5 text-[#1A1710]" />
+                  <h3 className="text-base font-black text-[#1A1710] uppercase tracking-wide">
                     Material Intake Checklist
                   </h3>
                 </div>
-                <span className="text-xs text-[#706862] font-semibold">
+                <span className="text-xs text-[#4A3E2D] font-semibold">
                   Tap to toggle: <strong>Received</strong> • <strong>Pending</strong> • <strong>Not Required</strong>
                 </span>
               </div>
@@ -504,10 +505,10 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
                       onClick={() => handleMaterialToggle(item.key as any, val)}
                       className={`p-3 rounded-[8px] border text-left flex flex-col justify-between min-h-[75px] transition-all cursor-pointer shadow-sm ${
                         val === 'Received'
-                          ? 'bg-[#F0EFEB] border-emerald-300 text-emerald-900 hover:bg-emerald-100'
+                          ? 'bg-[#FFFDF7] border-emerald-300 text-emerald-900 hover:bg-emerald-100'
                           : val === 'Pending'
-                          ? 'bg-[#F0EFEB] border-amber-400 text-amber-900 hover:bg-amber-100'
-                          : 'bg-[#F0EFEB] border-[#D7D1C9] text-[#706862] hover:bg-[#E6E3DD]'
+                          ? 'bg-[#FFFDF7] border-amber-400 text-amber-900 hover:bg-amber-100'
+                          : 'bg-[#FFFDF7] border-[#EFE8D8] text-[#4A3E2D] hover:bg-[#F5EBD0]'
                       }`}
                     >
                       <span className="text-xs font-bold uppercase truncate">{item.label}</span>
@@ -522,7 +523,7 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
               </div>
 
               {matCheck.remarks && (
-                <div className="text-xs bg-[#F0EFEB] p-2.5 rounded-lg border border-[#D7D1C9] text-[#2B211E]">
+                <div className="text-xs bg-[#FFFDF7] p-2.5 rounded-lg border border-[#EFE8D8] text-[#111111]">
                   <strong>Intake Notes:</strong> {matCheck.remarks}
                 </div>
               )}
@@ -530,14 +531,14 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
 
             {/* Individual Garment Specifications Accordions */}
             <div className="space-y-4">
-              <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-2">
+              <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-2">
                 <div className="flex items-center gap-2">
-                  <Scissors className="w-5 h-5 text-[#3B2B25]" />
-                  <h3 className="text-lg font-black text-[#3B2B25] uppercase tracking-wide">
+                  <Scissors className="w-5 h-5 text-[#1A1710]" />
+                  <h3 className="text-lg font-black text-[#1A1710] uppercase tracking-wide">
                     Individual Garment Specifications ({order.garmentSpecs.length} Pieces)
                   </h3>
                 </div>
-                <span className="text-xs text-[#706862] font-semibold">
+                <span className="text-xs text-[#4A3E2D] font-semibold">
                   Original Front Desk measurements and directives preserved
                 </span>
               </div>
@@ -553,12 +554,12 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
                       key={spec.id || idx}
                       className={`bg-white rounded-[8px] border transition-all shadow-sm ${
                         garmentStatus === 'Completed'
-                          ? 'border-emerald-300 bg-[#F0EFEB]/20'
+                          ? 'border-emerald-300 bg-[#FFFDF7]/20'
                           : garmentStatus === 'In Progress'
-                          ? 'border-[#3B2B25] bg-teal-50/20 ring-1 ring-[#3B2B25]/20'
+                          ? 'border-[#1A1710] bg-teal-50/20 ring-1 ring-[#1A1710]/20'
                           : garmentStatus === 'On Hold'
                           ? 'border-red-300 bg-red-50/20'
-                          : 'border-[#D7D1C9]'
+                          : 'border-[#EFE8D8]'
                       }`}
                     >
                       {/* Accordion Header */}
@@ -569,19 +570,19 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
                         <div className="flex items-center gap-3">
                           <span className={`w-8 h-8 rounded-[6px] flex items-center justify-center font-black text-sm ${
                             garmentStatus === 'Completed' ? 'bg-[#16834A] text-white' :
-                            garmentStatus === 'In Progress' ? 'bg-[#3B2B25] text-white' :
-                            'bg-slate-200 text-[#2B211E]'
+                            garmentStatus === 'In Progress' ? 'bg-[#1A1710] text-white' :
+                            'bg-[#F5EBD0] text-[#111111]'
                           }`}>
                             {idx + 1}
                           </span>
                           <div>
                             <div className="flex items-center gap-2 flex-wrap">
-                              <h4 className="text-lg font-black text-[#3B2B25]">{itemTitle}</h4>
-                              <span className="text-xs bg-[#E6E3DD] text-[#2B211E] px-2.5 py-0.5 rounded-[5px] font-bold">
+                              <h4 className="text-lg font-black text-[#1A1710]">{itemTitle}</h4>
+                              <span className="text-xs bg-[#F5EBD0] text-[#111111] px-2.5 py-0.5 rounded-[5px] font-bold">
                                 {spec.category}
                               </span>
                             </div>
-                            <div className="text-xs text-[#706862] font-semibold mt-0.5 flex items-center gap-3">
+                            <div className="text-xs text-[#4A3E2D] font-semibold mt-0.5 flex items-center gap-3">
                               <span>Sleeve: <strong>{spec.sleeveType || 'Standard'}</strong></span>
                               <span>Front Neck: <strong>{spec.frontNeckDesign || 'Round'}</strong></span>
                               <span>Back Neck: <strong>{spec.backNeckDesign || 'Round U'}</strong></span>
@@ -597,14 +598,14 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
                               setSelectedPrintGarmentIndex(idx);
                               setIsPrintOpen(true);
                             }}
-                            className="px-2.5 py-1.5 bg-[#3B2B25]/10 hover:bg-[#3B2B25] hover:text-white text-[#3B2B25] rounded-lg text-xs font-black transition-all flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-1.5 bg-[#1A1710]/10 hover:bg-[#1A1710] hover:text-white text-[#1A1710] rounded-lg text-xs font-black transition-all flex items-center gap-1 cursor-pointer"
                             title={`Print 1-Page A4 Worksheet for ${itemTitle}`}
                           >
                             <Printer className="w-3.5 h-3.5" />
                             <span className="hidden sm:inline">Print Dress A4</span>
                           </button>
 
-                          <div className="flex items-center gap-1 bg-[#E6E3DD] p-1 rounded-[8px] border border-[#D7D1C9]">
+                          <div className="flex items-center gap-1 bg-[#F5EBD0] p-1 rounded-[8px] border border-[#EFE8D8]">
                             {(['Pending', 'In Progress', 'Completed', 'On Hold'] as const).map(st => (
                               <button
                                 key={st}
@@ -615,11 +616,11 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
                                     ? st === 'Completed'
                                       ? 'bg-[#16834A] text-white shadow'
                                       : st === 'In Progress'
-                                      ? 'bg-[#3B2B25] text-white shadow'
+                                      ? 'bg-[#1A1710] text-white shadow'
                                       : st === 'On Hold'
                                       ? 'bg-red-600 text-white shadow'
-                                      : 'bg-slate-700 text-white shadow'
-                                    : 'text-[#706862] hover:bg-slate-200'
+                                      : 'bg-[#111111] text-white shadow'
+                                    : 'text-[#4A3E2D] hover:bg-[#F5EBD0]'
                                 }`}
                               >
                                 {st}
@@ -630,7 +631,7 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
                           <button
                             type="button"
                             onClick={() => setExpandedGarmentIndex(isExpanded ? null : idx)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-[#2B211E] cursor-pointer"
+                            className="p-1.5 rounded-lg text-[#4A3E2D] hover:text-[#111111] cursor-pointer"
                           >
                             {isExpanded ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
                           </button>
@@ -639,107 +640,45 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
 
                       {/* Accordion Expanded Details */}
                       {isExpanded && (
-                        <div className="border-t border-[#D7D1C9] p-4 sm:p-5 bg-[#F0EFEB]/60 space-y-4">
+                        <div className="border-t border-[#EFE8D8] p-4 sm:p-5 bg-[#FFFDF7]/60 space-y-4">
                           
                           {/* Original Measurements Matrix for this Garment */}
                           <div>
-                            <div className="text-xs font-black text-[#706862] uppercase tracking-wider mb-2 flex items-center justify-between">
+                            <div className="text-xs font-black text-[#4A3E2D] uppercase tracking-wider mb-2 flex items-center justify-between">
                               <span>Customer Measurements ({order.measurements.unit})</span>
-                              <span className="text-[11px] font-normal text-slate-400">Master record unaltered</span>
+                              <span className="text-[11px] font-normal text-[#4A3E2D]">Master record unaltered</span>
                             </div>
 
                             <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-9 gap-2 text-center">
-                              {[
-                                { label: 'Length', val: order.measurements.blouseLength || order.measurements.topLength || order.measurements.frontLength },
-                                { label: 'Shoulder', val: order.measurements.shoulder },
-                                { label: 'Chest', val: order.measurements.chest },
-                                { label: 'Bust', val: order.measurements.bust },
-                                { label: 'Waist', val: order.measurements.waist },
-                                { label: 'Hip', val: order.measurements.hip },
-                                { label: 'Armhole', val: order.measurements.armhole },
-                                { label: 'Sleeve L', val: order.measurements.sleeveLength },
-                                { label: 'Sleeve R', val: order.measurements.sleeveRound },
-                                { label: 'Front Depth', val: order.measurements.frontNeckDepth },
-                                { label: 'Back Depth', val: order.measurements.backNeckDepth },
-                                { label: 'Bottom L', val: order.measurements.bottomLength },
-                                { label: 'Thigh', val: order.measurements.thigh },
-                                { label: 'Knee', val: order.measurements.knee },
-                                { label: 'Ankle', val: order.measurements.ankle },
-                              ]
-                                .filter(m => m.val !== undefined && m.val !== '')
+                              {getGarmentSpecificMeasurementChips(order, spec.category)
                                 .map((m, mIdx) => (
-                                  <div key={mIdx} className="bg-white border border-[#D7D1C9] rounded-lg p-2 shadow-xs">
-                                    <div className="text-[10px] uppercase font-bold text-slate-400 truncate">{m.label}</div>
-                                    <div className="text-sm font-black text-[#3B2B25]">{m.val} {order.measurements.unit}</div>
+                                  <div key={mIdx} className="bg-white border border-[#EFE8D8] rounded-lg p-2 shadow-xs">
+                                    <div className="text-[10px] uppercase font-bold text-[#4A3E2D] truncate">{m.label}</div>
+                                    <div className="text-sm font-black text-[#1A1710]">{m.val} {order.measurements.unit}</div>
                                   </div>
                                 ))}
                             </div>
                           </div>
 
-                          {/* Cut & Design Specifics */}
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                            <div className="bg-white p-2.5 rounded-lg border border-[#D7D1C9]">
-                              <span className="text-slate-400 font-bold uppercase text-[10px] block">Sleeve Pattern</span>
-                              <span className="font-extrabold text-[#2B211E] text-sm mt-0.5 block">{spec.sleeveType || 'Standard'}</span>
-                            </div>
-
-                            <div className="bg-white p-2.5 rounded-lg border border-[#D7D1C9]">
-                              <span className="text-slate-400 font-bold uppercase text-[10px] block">Front Neck Style</span>
-                              <span className="font-extrabold text-[#2B211E] text-sm mt-0.5 block">{spec.frontNeckDesign || spec.neckType || 'Round'}</span>
-                            </div>
-
-                            <div className="bg-white p-2.5 rounded-lg border border-[#D7D1C9]">
-                              <span className="text-slate-400 font-bold uppercase text-[10px] block">Back Neck Style</span>
-                              <span className="font-extrabold text-[#2B211E] text-sm mt-0.5 block">{spec.backNeckDesign || 'Round U'}</span>
-                            </div>
-
-                            <div className="bg-white p-2.5 rounded-lg border border-[#D7D1C9]">
-                              <span className="text-slate-400 font-bold uppercase text-[10px] block">Opening / Hook</span>
-                              <span className="font-extrabold text-[#2B211E] text-sm mt-0.5 block">{spec.frontHookOrBack || 'Front Hook'}</span>
-                            </div>
-
-                            <div className="bg-white p-2.5 rounded-lg border border-[#D7D1C9]">
-                              <span className="text-slate-400 font-bold uppercase text-[10px] block">Lining</span>
-                              <span className="font-extrabold text-[#2B211E] text-sm mt-0.5 block">{spec.lining || 'Full Lining'}</span>
-                            </div>
-
-                            <div className="bg-white p-2.5 rounded-lg border border-[#D7D1C9]">
-                              <span className="text-slate-400 font-bold uppercase text-[10px] block">Fitting</span>
-                              <span className="font-extrabold text-[#2B211E] text-sm mt-0.5 block">{spec.fitting || 'Comfort Fit'}</span>
-                            </div>
-
-                            <div className="bg-white p-2.5 rounded-lg border border-[#D7D1C9]">
-                              <span className="text-slate-400 font-bold uppercase text-[10px] block">Slit / Zip / Bottom</span>
-                              <span className="font-extrabold text-[#2B211E] text-sm mt-0.5 block">
-                                {spec.slit ? `Slit: ${spec.slit}` : spec.bottomStyle ? `Style: ${spec.bottomStyle}` : spec.zip ? `Zip: ${spec.zip}` : 'Standard'}
-                              </span>
-                            </div>
-
-                            <div className="bg-white p-2.5 rounded-lg border border-[#D7D1C9]">
-                              <span className="text-slate-400 font-bold uppercase text-[10px] block">Regional Cut</span>
-                              <span className="font-extrabold text-[#2B211E] text-sm mt-0.5 block">{spec.regionalStyle || 'Standard Tamil Nadu'}</span>
-                            </div>
-                          </div>
-
                           {/* Directives & Customer Wishes */}
                           {(spec.tailorInstructions || spec.customerInstructions || spec.specialDesignNotes) && (
-                            <div className="bg-[#F0EFEB]/70 border border-[#706862] p-3 rounded-[8px] text-xs space-y-1.5">
+                            <div className="bg-[#FFFDF7]/70 border border-[#4A3E2D] p-3 rounded-[8px] text-xs space-y-1.5">
                               {spec.tailorInstructions && (
                                 <div>
                                   <strong className="text-amber-900 uppercase font-black">Workshop Cutting Directives:</strong>{' '}
-                                  <span className="text-[#2B211E] font-bold">{spec.tailorInstructions}</span>
+                                  <span className="text-[#111111] font-bold">{spec.tailorInstructions}</span>
                                 </div>
                               )}
                               {spec.customerInstructions && (
                                 <div>
                                   <strong className="text-blue-900 uppercase font-bold">Customer Notes:</strong>{' '}
-                                  <span className="text-[#2B211E]">{spec.customerInstructions}</span>
+                                  <span className="text-[#111111]">{spec.customerInstructions}</span>
                                 </div>
                               )}
                               {spec.specialDesignNotes && (
                                 <div>
                                   <strong className="text-purple-900 uppercase font-bold">Special Design Details:</strong>{' '}
-                                  <span className="text-[#2B211E]">{spec.specialDesignNotes}</span>
+                                  <span className="text-[#111111]">{spec.specialDesignNotes}</span>
                                 </div>
                               )}
                             </div>
@@ -748,13 +687,13 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
                           {/* Reference Images if uploaded */}
                           {spec.referenceImages && spec.referenceImages.length > 0 && (
                             <div>
-                              <div className="text-xs font-black text-[#706862] uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                                <ImageIcon className="w-4 h-4 text-[#3B2B25]" />
+                              <div className="text-xs font-black text-[#4A3E2D] uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                                <ImageIcon className="w-4 h-4 text-[#1A1710]" />
                                 <span>Reference Images ({spec.referenceImages.length})</span>
                               </div>
                               <div className="flex items-center gap-3 overflow-x-auto pb-2">
                                 {spec.referenceImages.map((img, imgIdx) => (
-                                  <div key={img.id || imgIdx} className="w-24 h-24 rounded-[8px] border border-[#D7D1C9] overflow-hidden bg-[#E6E3DD] flex-shrink-0 relative group">
+                                  <div key={img.id || imgIdx} className="w-24 h-24 rounded-[8px] border border-[#EFE8D8] overflow-hidden bg-[#F5EBD0] flex-shrink-0 relative group">
                                     <img src={img.url} alt={img.title || 'Reference'} className="w-full h-full object-cover" />
                                     <span className="absolute bottom-0 inset-x-0 bg-black/60 text-white text-[10px] p-1 truncate text-center">
                                       {img.title || 'Design Ref'}
@@ -774,11 +713,11 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
             </div>
 
             {/* Cutting Master Notes & Observations */}
-            <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-4 sm:p-5 shadow-sm space-y-3">
-              <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-2">
+            <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-4 sm:p-5 shadow-sm space-y-3">
+              <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-2">
                 <div className="flex items-center gap-2">
-                  <FileText className="w-5 h-5 text-[#3B2B25]" />
-                  <h3 className="text-base font-black text-[#3B2B25] uppercase tracking-wide">
+                  <FileText className="w-5 h-5 text-[#1A1710]" />
+                  <h3 className="text-base font-black text-[#1A1710] uppercase tracking-wide">
                     Cutting Master Log & Remarks
                   </h3>
                 </div>
@@ -790,22 +729,22 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div className="bg-[#F0EFEB] p-3 rounded-lg border border-[#D7D1C9]">
-                  <span className="text-[#706862] font-bold block">Assigned Cutting Master</span>
-                  <span className="text-sm font-extrabold text-[#3B2B25] block mt-0.5">
+                <div className="bg-[#FFFDF7] p-3 rounded-lg border border-[#EFE8D8]">
+                  <span className="text-[#4A3E2D] font-bold block">Assigned Cutting Master</span>
+                  <span className="text-sm font-extrabold text-[#1A1710] block mt-0.5">
                     {cuttingDetails.assignedMaster || 'Senior Master (Table 1)'}
                   </span>
                 </div>
 
-                <div className="bg-[#F0EFEB] p-3 rounded-lg border border-[#D7D1C9]">
-                  <span className="text-[#706862] font-bold block">Cutting Started At</span>
-                  <span className="text-sm font-extrabold text-[#2B211E] block mt-0.5">
+                <div className="bg-[#FFFDF7] p-3 rounded-lg border border-[#EFE8D8]">
+                  <span className="text-[#4A3E2D] font-bold block">Cutting Started At</span>
+                  <span className="text-sm font-extrabold text-[#111111] block mt-0.5">
                     {cuttingDetails.startedAt ? new Date(cuttingDetails.startedAt).toLocaleString() : 'Not started yet'}
                   </span>
                 </div>
 
-                <div className="bg-[#F0EFEB] p-3 rounded-lg border border-[#D7D1C9]">
-                  <span className="text-[#706862] font-bold block">Cutting Completed At</span>
+                <div className="bg-[#FFFDF7] p-3 rounded-lg border border-[#EFE8D8]">
+                  <span className="text-[#4A3E2D] font-bold block">Cutting Completed At</span>
                   <span className="text-sm font-extrabold text-emerald-800 block mt-0.5">
                     {cuttingDetails.completedAt ? new Date(cuttingDetails.completedAt).toLocaleString() : 'In progress / Pending'}
                   </span>
@@ -813,7 +752,7 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
               </div>
 
               <div>
-                <label className="text-xs font-bold text-[#706862] block mb-1">
+                <label className="text-xs font-bold text-[#4A3E2D] block mb-1">
                   Master Cutting Remarks, Fabric Flaws, or Workshop Notes:
                 </label>
                 <textarea
@@ -824,14 +763,14 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
                     setHasUnsavedRemarks(true);
                   }}
                   placeholder="Enter any cutting notes, bias cut adjustments, grain observations, or questions for front desk..."
-                  className="w-full p-3 rounded-[8px] border border-[#D7D1C9] text-sm focus:outline-none focus:ring-2 focus:ring-[#3B2B25] bg-[#F0EFEB]"
+                  className="w-full p-3 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:ring-2 focus:ring-[#1A1710] bg-[#FFFDF7]"
                 />
                 {hasUnsavedRemarks && (
                   <div className="flex justify-end mt-2">
                     <button
                       type="button"
                       onClick={handleSaveRemarks}
-                      className="px-4 py-1.5 bg-[#3B2B25] hover:bg-[#2B211E] text-white rounded-lg text-xs font-bold shadow cursor-pointer"
+                      className="px-4 py-1.5 bg-[#1A1710] hover:bg-[#111111] text-white rounded-lg text-xs font-bold shadow cursor-pointer"
                     >
                       Save Remarks
                     </button>
@@ -843,8 +782,8 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
           </div>
 
           {/* Modal Bottom Actions Footer */}
-          <div className="bg-white border-t border-[#D7D1C9] px-5 sm:px-7 py-3 flex items-center justify-between flex-shrink-0">
-            <div className="text-xs text-[#706862] font-medium">
+          <div className="bg-white border-t border-[#EFE8D8] px-5 sm:px-7 py-3 flex items-center justify-between flex-shrink-0">
+            <div className="text-xs text-[#4A3E2D] font-medium">
               Confidential Workshop Card • Zero Financial / Billing Data Displayed
             </div>
 
@@ -852,7 +791,7 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
               <button
                 type="button"
                 onClick={() => setIsPrintOpen(true)}
-                className="px-4 py-2 bg-[#E6E3DD] hover:bg-slate-200 text-[#2B211E] font-bold text-sm rounded-[6px] flex items-center gap-1.5 transition-all cursor-pointer"
+                className="px-4 py-2 bg-[#F5EBD0] hover:bg-[#F5EBD0] text-[#111111] font-bold text-sm rounded-[6px] flex items-center gap-1.5 transition-all cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
                 <span>Print Job Card</span>
@@ -861,7 +800,7 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
               <button
                 type="button"
                 onClick={onClose}
-                className="px-5 py-2 bg-[#3B2B25] hover:bg-[#2B211E] text-white font-bold text-sm rounded-[8px] shadow transition-all cursor-pointer"
+                className="px-5 py-2 bg-[#1A1710] hover:bg-[#111111] text-white font-bold text-sm rounded-[8px] shadow transition-all cursor-pointer"
               >
                 Done / Close
               </button>
@@ -880,19 +819,19 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
                 <AlertTriangle className="w-6 h-6" />
               </div>
               <div>
-                <h3 className="text-lg font-black text-[#2B211E]">Put Cutting Order On Hold</h3>
-                <p className="text-xs text-[#706862] font-semibold">Specify the reason for the Front Desk & Tailors</p>
+                <h3 className="text-lg font-black text-[#111111]">Put Cutting Order On Hold</h3>
+                <p className="text-xs text-[#4A3E2D] font-semibold">Specify the reason for the Front Desk & Tailors</p>
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-bold text-[#2B211E] block">Reason for Hold:</label>
+              <label className="text-xs font-bold text-[#111111] block">Reason for Hold:</label>
               <textarea
                 rows={3}
                 value={holdReasonInput}
                 onChange={e => setHoldReasonInput(e.target.value)}
                 placeholder="e.g. Customer provided saree cloth is short by 0.5m. Awaiting confirmation."
-                className="w-full p-3 rounded-[8px] border border-[#D7D1C9] text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+                className="w-full p-3 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
               />
             </div>
 
@@ -900,7 +839,7 @@ export const CuttingOrderDetailModal: React.FC<CuttingOrderDetailModalProps> = (
               <button
                 type="button"
                 onClick={() => setShowHoldDialog(false)}
-                className="px-4 py-2 rounded-[6px] bg-[#E6E3DD] hover:bg-slate-200 text-[#2B211E] text-sm font-semibold cursor-pointer"
+                className="px-4 py-2 rounded-[6px] bg-[#F5EBD0] hover:bg-[#F5EBD0] text-[#111111] text-sm font-semibold cursor-pointer"
               >
                 Cancel
               </button>

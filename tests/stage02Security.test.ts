@@ -78,13 +78,13 @@ describe('Stage 02 P0 Security & Data Integrity Verification', () => {
       expect(() => assertProductionAuthSafety()).toThrow(/min 32 chars/);
 
       // Commerce secret below 32 chars must fail
-      process.env.JWT_SECRET = 'a'.repeat(32);
-      process.env.COMMERCE_JWT_SECRET = 'b'.repeat(28);
+      process.env.JWT_SECRET = 'Erp_Prod_Secret_Key_With_High_Entropy_9182';
+      process.env.COMMERCE_JWT_SECRET = 'Comm_Short_Entropy_Key_12345';
       expect(() => assertProductionAuthSafety()).toThrow(/COMMERCE_JWT_SECRET.*min 32 chars/);
 
-      // Identical secrets must fail even when >= 32 chars
-      process.env.JWT_SECRET = 'x'.repeat(32);
-      process.env.COMMERCE_JWT_SECRET = 'x'.repeat(32);
+      // Identical secrets must fail even when >= 32 chars and high entropy
+      process.env.JWT_SECRET = 'Shared_High_Entropy_Secret_Key_9876543210';
+      process.env.COMMERCE_JWT_SECRET = 'Shared_High_Entropy_Secret_Key_9876543210';
       expect(() => assertProductionAuthSafety()).toThrow(/independent distinct secrets/);
 
       // Distinct >= 32-char secrets must pass

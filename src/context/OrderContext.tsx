@@ -33,6 +33,12 @@ import { SAMPLE_ORDERS } from '../data/sampleData';
 import { INITIAL_TAILORS } from '../data/sampleTailors';
 import { INITIAL_GARMENT_CATEGORIES, EMPTY_MEASUREMENTS } from '../data/defaultTemplates';
 import { LONG_DRESS_MEASUREMENTS } from '../data/longDressMeasurements';
+import { getMissingRequiredMeasurements } from '../data/dynamicMeasurementEngine';
+import {
+  resolveGarmentSpecFamily,
+  encodeDynamicSpecsToNeckDepthNotes,
+  decodeDynamicSpecsFromNeckDepthNotes,
+} from '../data/garmentSpecifications';
 import { api, DatabaseStatus } from '../services/api';
 
 // Re-exported AppModule comes from ./ErpUiContext
@@ -69,7 +75,7 @@ interface OrderContextType {
   updateAbbreviationCode: (code: string, label: string) => void;
   nextStep: () => boolean;
   prevStep: () => void;
-  saveDraft: () => Promise<void>;
+  saveDraft: (options?: { silent?: boolean }) => Promise<Order | null>;
   submitOrder: () => Promise<void>;
   createNewOrder: () => void;
   clearOrder: () => void;
@@ -86,10 +92,22 @@ interface OrderContextType {
   searchCustomers: (query: string) => Order[];
   selectCustomerFromHistory: (order: Order) => void;
   updateGarmentQuantity: (id: string, quantity: number) => void;
-  addCustomGarmentCategory: (label: string) => void;
+  addCustomGarmentCategory: (
+    label: string,
+    meta?: {
+      id?: string;
+      section?: 'BLOUSE' | 'TOP_WEAR' | 'BOTTOM_WEAR';
+      subGroup?: 'BLOUSE' | 'TOP' | 'SKIRT' | 'OTHER_BOTTOM';
+      isCustom?: boolean;
+      requiresFullHeight?: boolean;
+      measurementTemplate?: 'BLOUSE' | 'TOP_WEAR' | 'BOTTOM_WEAR' | 'SKIRT' | 'NEEDS_CONFIG';
+      quantity?: number;
+    }
+  ) => void;
   updateMeasurementField: (field: keyof MeasurementRecord, value: number | '' | string) => void;
   updateCustomMeasurementField: (id: string, value: number | '') => void;
   addCustomMeasurementField: (code: string, label: string) => void;
+  upsertOrderCustomMeasurement: (code: string, label: string, value: string) => void;
   toggleMeasurementUnit: () => void;
   updateGarmentSpec: (index: number, fields: Partial<GarmentSpecification>) => void;
   addGarmentSpec: (category?: string) => void;
@@ -180,6 +198,13 @@ interface OrderContextType {
   restoreCustomerDatabase: () => void;
   customers: CustomerRecord[];
   refreshCustomers: () => Promise<void>;
+  fetchCustomerById: (customerId: string) => Promise<CustomerRecord | null>;
+  syncCustomerMeasurements: (
+    customerId: string,
+    measurements: Record<string, string>,
+    unit?: 'in' | 'cm',
+    orderId?: string
+  ) => Promise<{ ok: boolean; customer?: CustomerRecord; error?: string }>;
   registerCustomer: (data: Partial<CustomerRecord> & { forceCreate?: boolean }) => Promise<{ ok: boolean; customer?: CustomerRecord; error?: string; existingCustomer?: CustomerRecord }>;
   updateCustomerRecord: (customerId: string, data: Partial<CustomerRecord>) => Promise<{ ok: boolean; customer?: CustomerRecord; error?: string }>;
   archiveOrDeleteCustomer: (customerId: string) => Promise<{ ok: boolean; archived?: boolean; message?: string; error?: string }>;
@@ -391,9 +416,29 @@ const OrderProviderInner: React.FC<{
           parsed.customer?.customerName === 'Lakshmi Ramakrishnan' ||
           parsed.id === 'GG-2025-0842' ||
           parsed.id === '251126000';
+        const hasAnyMeasurement = Boolean(
+          parsed?.measurements &&
+            (Object.entries(parsed.measurements).some(
+              ([k, v]) =>
+                !['id', 'name', 'unit', 'date', 'customFields', 'rawMeasurements', 'notes'].includes(k) &&
+                v !== '' &&
+                v !== null &&
+                v !== undefined
+            ) ||
+              (Array.isArray(parsed.measurements.customFields) &&
+                parsed.measurements.customFields.some(
+                  (cf: any) =>
+                    cf &&
+                    !/^cf-\d+$/i.test(String(cf.id || cf.code || '')) &&
+                    (String(cf.note || '').trim() !== '' || String(cf.value || '').trim() !== '')
+                )))
+        );
         const hasAnyDraftData =
+          Boolean(parsed?.cuttingOrderType) ||
           Boolean(parsed?.customer?.customerName?.trim()) ||
           Boolean(parsed?.customer?.primaryPhone?.trim()) ||
+          hasAnyMeasurement ||
+          (Array.isArray(parsed?.garmentSpecs) && parsed.garmentSpecs.length > 0) ||
           (Array.isArray(parsed?.garmentQuantities) &&
             parsed.garmentQuantities.some((g: any) => Number(g?.quantity || 0) > 0));
         if (!isStaleLegacyDraft && hasAnyDraftData) {
@@ -408,6 +453,12 @@ const OrderProviderInner: React.FC<{
     }
     return createBlankOrder(SAMPLE_ORDERS, defaultWorkshopUnit);
   });
+
+  const orderRef = useRef<Order>(order);
+  orderRef.current = order;
+  const orderEditSeqRef = useRef<number>(0);
+  const loadOrderSeqRef = useRef<number>(0);
+  const saveQueueByOrderRef = useRef<Map<string, Promise<any>>>(new Map());
 
   const [selectedCuttingOrderId, setSelectedCuttingOrderId] = useState<string | null>(null);
   const [selectedDetailOrder, setSelectedDetailOrder] = useState<Order | null>(null);
@@ -653,11 +704,57 @@ const OrderProviderInner: React.FC<{
     };
   }, [isStaffAuthenticated, checkDbHealth, refreshOrders, refreshTailors]);
 
-  // Only persist the temporary in-progress Front Desk form draft to localStorage (so employee never loses unsaved typing on error/refresh).
+  // Continuously persist the in-progress Order Intake draft & step + rolling intake activity log
+  // to localStorage so even a full browser refresh resumes on the exact page with all entered data intact.
   // NEVER write savedOrders back to localStorage as an authoritative ledger.
+  const lastIntakeLogSigRef = useRef<string>('');
   useEffect(() => {
     try {
-      localStorage.setItem(CURRENT_ORDER_KEY, JSON.stringify({ ...order, currentStep }));
+      const snapshot = { ...order, currentStep };
+      localStorage.setItem(CURRENT_ORDER_KEY, JSON.stringify(snapshot));
+
+      const hasWork =
+        Boolean(order.cuttingOrderType) ||
+        Boolean(order.customer?.customerName?.trim()) ||
+        Boolean(order.customer?.primaryPhone?.trim()) ||
+        (order.garmentQuantities || []).some((g) => Number(g.quantity || 0) > 0);
+      if (hasWork) {
+        const totalQty = (order.garmentQuantities || []).reduce(
+          (acc, g) => acc + Math.max(0, Number(g.quantity || 0)),
+          0
+        );
+        const filledBody = Object.entries(order.measurements || {}).filter(
+          ([k, v]) =>
+            !['id', 'name', 'unit', 'date', 'customFields', 'rawMeasurements', 'notes'].includes(k) &&
+            v !== '' &&
+            v !== null &&
+            v !== undefined
+        ).length;
+        const filledCustom = (order.measurements?.customFields || []).filter(
+          (cf) =>
+            cf &&
+            !/^cf-\d+$/i.test(String(cf.id || cf.code || '')) &&
+            (String(cf.note || '').trim() !== '' || String(cf.value || '').trim() !== '')
+        ).length;
+        const sig = `${order.id}|${currentStep}|${order.cuttingOrderType || ''}|${order.customer?.customerName || ''}|${totalQty}|${filledBody + filledCustom}|${order.billing?.grandTotal || 0}`;
+        if (sig !== lastIntakeLogSigRef.current) {
+          lastIntakeLogSigRef.current = sig;
+          const rawLogs = localStorage.getItem('giriraj_order_intake_logs_v1');
+          const logs: any[] = rawLogs ? JSON.parse(rawLogs) : [];
+          logs.unshift({
+            timestamp: new Date().toISOString(),
+            orderId: order.id,
+            step: currentStep,
+            orderType: order.cuttingOrderType || null,
+            customerId: order.customer?.customerId || '',
+            customerName: order.customer?.customerName || '',
+            totalPieces: totalQty,
+            filledMeasurements: filledBody + filledCustom,
+            grandTotal: Number(order.billing?.grandTotal || 0),
+          });
+          localStorage.setItem('giriraj_order_intake_logs_v1', JSON.stringify(logs.slice(0, 50)));
+        }
+      }
     } catch (e) {
       console.error('Error saving temporary order draft to localStorage', e);
     }
@@ -703,7 +800,6 @@ const OrderProviderInner: React.FC<{
     setOrder((prev) => ({
       ...prev,
       cuttingOrderType,
-      updatedAt: new Date().toISOString(),
     }));
   };
 
@@ -722,6 +818,22 @@ const OrderProviderInner: React.FC<{
         return false;
       }
       syncGarmentSpecsFromQuantities();
+    }
+
+    if (currentStep === 2) {
+      const linkedCustomer =
+        customers.find((c) => c.customerId === order.customer.customerId) || null;
+      const { missingLabels } = getMissingRequiredMeasurements(order, linkedCustomer);
+      if (missingLabels.length > 0) {
+        const preview =
+          missingLabels.slice(0, 3).join(', ') +
+          (missingLabels.length > 3 ? ` +${missingLabels.length - 3} more` : '');
+        showToast(
+          `Please fill all required measurements before proceeding (${missingLabels.length} missing: ${preview})`,
+          'warning'
+        );
+        return false;
+      }
     }
 
     if (currentStep < 3) {
@@ -749,70 +861,87 @@ const OrderProviderInner: React.FC<{
     mode: 'CREATE_OR_SAVE' | 'UPDATE',
     requireCuttingOrderType = false
   ): Promise<Order | null> => {
-    setSyncStatus('SAVING');
-    setLastSaveError(null);
+    const queueKey = String(candidate.id || 'default');
+    const executePersist = async (): Promise<Order | null> => {
+      setSyncStatus('SAVING');
+      setLastSaveError(null);
 
-    const existingServerOrder = savedOrdersRef.current.find((o) => o.id === candidate.id);
-    const idempotencyKey =
-      (candidate as any).idempotencyKey || generateIdempotencyKey(candidate.id);
-    const expectedUpdatedAt =
-      (candidate as any).updatedAt || existingServerOrder?.updatedAt || undefined;
-    const payload: Order & {
-      idempotencyKey?: string;
-      requireCuttingOrderType?: boolean;
-      expectedUpdatedAt?: string;
-    } = {
-      ...candidate,
-      idempotencyKey,
-      ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
-      ...(requireCuttingOrderType ? { requireCuttingOrderType: true } : {}),
+      const existingServerOrder = savedOrdersRef.current.find((o) => o.id === candidate.id);
+      const idempotencyKey =
+        (candidate as any).idempotencyKey || generateIdempotencyKey(candidate.id);
+      const expectedUpdatedAt =
+        existingServerOrder?.updatedAt || (candidate as any).updatedAt || undefined;
+      const payload: Order & {
+        idempotencyKey?: string;
+        requireCuttingOrderType?: boolean;
+        expectedUpdatedAt?: string;
+      } = {
+        ...candidate,
+        idempotencyKey,
+        ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}),
+        ...(requireCuttingOrderType ? { requireCuttingOrderType: true } : {}),
+      };
+
+      let res;
+      if (mode === 'UPDATE') {
+        res = await api.updateOrder(payload.id, payload);
+        if (!res.ok && res.status === 404) {
+          // Order does not exist in DB yet — attempt create (will still enforce RBAC 'create')
+          res = await api.createOrder(payload, { idempotencyKey, isNewOrder: false, requireCuttingOrderType });
+        }
+      } else if (existingServerOrder) {
+        res = await api.updateOrder(payload.id, payload);
+        if (!res.ok && res.status === 404) {
+          res = await api.createOrder(payload, { idempotencyKey, isNewOrder: false, requireCuttingOrderType });
+        }
+      } else {
+        res = await api.createOrder(payload, { idempotencyKey, isNewOrder: true, requireCuttingOrderType });
+      }
+
+      if (!res.ok || !res.order) {
+        const errMsg = res.error || 'Database write failed. Order was NOT saved to MySQL.';
+        setSyncStatus('SYNC_FAILED');
+        setLastSaveError(errMsg);
+        if (res.status === 409 && (res as any).code === 'ORDER_CONFLICT' && (res as any).latestOrder) {
+          const latest = (res as any).latestOrder as Order;
+          const nextSaved = cleanOrdersList([
+            latest,
+            ...savedOrdersRef.current.filter((o) => o.id !== latest.id),
+          ]);
+          savedOrdersRef.current = nextSaved;
+          setSavedOrders(nextSaved);
+          showToast(
+            `Conflict detected on #${payload.id}: updated elsewhere. Refreshed latest order data — please review before saving again.`,
+            'warning'
+          );
+        } else {
+          showToast(`Save failed (${errMsg}). Your form data is preserved — please retry.`, 'warning');
+        }
+        return null;
+      }
+
+      const persisted = res.order;
+      // Update savedOrdersRef synchronously BEFORE releasing the per-order queue lock
+      // so consecutive saves immediately see persisted.updatedAt and never trigger self-409 conflicts.
+      const nextSaved = cleanOrdersList([
+        persisted,
+        ...savedOrdersRef.current.filter((o) => o.id !== persisted.id && o.id !== candidate.id),
+      ]);
+      savedOrdersRef.current = nextSaved;
+      setSavedOrders(nextSaved);
+      setSelectedDetailOrder((prev) =>
+        prev && (prev.id === persisted.id || prev.id === candidate.id) ? persisted : prev
+      );
+      setSyncStatus('SYNCED_WITH_DATABASE');
+      setLastSaveError(null);
+      setLastSyncedAt(new Date().toISOString());
+      return persisted;
     };
 
-    let res;
-    if (mode === 'UPDATE') {
-      res = await api.updateOrder(payload.id, payload);
-      if (!res.ok && res.status === 404) {
-        // Order does not exist in DB yet — attempt create (will still enforce RBAC 'create')
-        res = await api.createOrder(payload, { idempotencyKey, isNewOrder: false, requireCuttingOrderType });
-      }
-    } else if (existingServerOrder) {
-      res = await api.updateOrder(payload.id, payload);
-      if (!res.ok && res.status === 404) {
-        res = await api.createOrder(payload, { idempotencyKey, isNewOrder: false, requireCuttingOrderType });
-      }
-    } else {
-      res = await api.createOrder(payload, { idempotencyKey, isNewOrder: true, requireCuttingOrderType });
-    }
-
-    if (!res.ok || !res.order) {
-      const errMsg = res.error || 'Database write failed. Order was NOT saved to MySQL.';
-      setSyncStatus('SYNC_FAILED');
-      setLastSaveError(errMsg);
-      if (res.status === 409 && (res as any).code === 'ORDER_CONFLICT' && (res as any).latestOrder) {
-        const latest = (res as any).latestOrder as Order;
-        setSavedOrders((prev) => cleanOrdersList([latest, ...prev.filter((o) => o.id !== latest.id)]));
-        showToast(
-          `Conflict detected on #${payload.id}: updated elsewhere. Refreshed latest order data — please review before saving again.`,
-          'warning'
-        );
-      } else {
-        showToast(`Save failed (${errMsg}). Your form data is preserved — please retry.`, 'warning');
-      }
-      return null;
-    }
-
-    const persisted = res.order;
-    setSavedOrders((prev) => {
-      const filtered = prev.filter((o) => o.id !== persisted.id && o.id !== candidate.id);
-      return cleanOrdersList([persisted, ...filtered]);
-    });
-    setSelectedDetailOrder((prev) =>
-      prev && (prev.id === persisted.id || prev.id === candidate.id) ? persisted : prev
-    );
-    setSyncStatus('SYNCED_WITH_DATABASE');
-    setLastSaveError(null);
-    setLastSyncedAt(new Date().toISOString());
-    return persisted;
+    const prevTask = saveQueueByOrderRef.current.get(queueKey) || Promise.resolve(null);
+    const nextTask = prevTask.catch(() => null).then(executePersist);
+    saveQueueByOrderRef.current.set(queueKey, nextTask);
+    return nextTask;
   };
 
   const classifyOrderCuttingType = async (
@@ -845,26 +974,58 @@ const OrderProviderInner: React.FC<{
   };
 
   // Save Draft (MySQL Authoritative — preserves form data on failure, never fakes success)
-  const saveDraft = async () => {
-    if (!order.cuttingOrderType) {
-      showToast('Please select Order Type (BLOUSE or KURTHI) before saving the order', 'warning');
-      return;
+  const saveDraft = async (options?: { silent?: boolean }): Promise<Order | null> => {
+    const isSilent = Boolean(options?.silent);
+    const liveOrder = orderRef.current;
+    const editSeqAtStart = orderEditSeqRef.current;
+    if (!liveOrder.cuttingOrderType) {
+      if (!isSilent) {
+        showToast('Please select Order Type (BLOUSE or KURTHI) before saving the draft', 'warning');
+      }
+      return null;
     }
     const updatedOrder = recalculateBilling({
-      ...order,
-      idempotencyKey: (order as any).idempotencyKey || generateIdempotencyKey(order.id),
-      updatedAt: new Date().toISOString(),
+      ...liveOrder,
+      currentStep,
+      idempotencyKey: (liveOrder as any).idempotencyKey || generateIdempotencyKey(liveOrder.id),
     } as any);
 
-    // Keep temporary unsaved form data in active editor state so employee never loses typing
-    setOrder(updatedOrder);
+    // Persist immediately to localStorage recovery cache so refresh never loses work
+    try {
+      localStorage.setItem(CURRENT_ORDER_KEY, JSON.stringify({ ...updatedOrder, currentStep }));
+    } catch {}
 
-    const persisted = await persistOrderToDatabase(updatedOrder, 'CREATE_OR_SAVE', true);
-    if (persisted) {
-      setOrder(persisted);
-      showToast(`Order #${persisted.id} saved to MySQL (${dbStatus?.name || 'u728224207_City_garments'})!`, 'success');
-      refreshOrders(true);
+    // Keep temporary unsaved form data in active editor state so employee never loses typing
+    if (!isSilent) {
+      setOrder(updatedOrder);
     }
+
+    const persisted = await persistOrderToDatabase(updatedOrder, 'CREATE_OR_SAVE', !isSilent);
+    if (persisted) {
+      // Never overwrite newer in-progress measurements if the user kept typing while the save was in flight
+      const userEditedDuringSave = orderEditSeqRef.current !== editSeqAtStart;
+      if (isSilent || userEditedDuringSave) {
+        setOrder((prev) =>
+          prev.id === persisted.id || prev.id === updatedOrder.id
+            ? {
+                ...persisted,
+                measurements: prev.measurements,
+              }
+            : prev
+        );
+      } else {
+        setOrder(persisted);
+      }
+      if (!isSilent) {
+        showToast(`Draft saved — Order #${persisted.id} synced to database!`, 'success');
+      }
+      // Refresh orders quietly so Order Book & Cutting reflect the saved draft
+      if (!isSilent) {
+        refreshOrders(true);
+      }
+      return persisted;
+    }
+    return null;
   };
 
   // Submit Order from Front Desk -> MySQL first -> Appears across all authorized devices
@@ -906,7 +1067,6 @@ const OrderProviderInner: React.FC<{
         },
         ...(order.workflowHistory || []),
       ],
-      updatedAt: now,
     } as any);
 
     // Preserve form fields in active editor temporarily in case DB write fails and needs retry
@@ -1080,17 +1240,19 @@ const OrderProviderInner: React.FC<{
   };
 
   const loadOrder = (orderId: string) => {
+    const reqSeq = ++loadOrderSeqRef.current;
     const found = savedOrdersRef.current.find((o) => o.id === orderId);
     if (found) {
       setOrder(JSON.parse(JSON.stringify(found)));
       setCurrentStep(found.currentStep || 1);
       showToast(`Loaded order #${found.id} (${found.customer.customerName})`, 'info');
     }
-    // Always hydrate latest full record directly from MySQL so another device gets fresh measurements/images/notes
+    const editSeqAtLoad = orderEditSeqRef.current;
+    // Always hydrate latest full record directly from MySQL so another device gets fresh measurements/images/notes,
+    // UNLESS the user already switched orders or started editing measurements in the meantime.
     fetchOrderById(orderId).then((fresh) => {
-      if (fresh) {
+      if (fresh && loadOrderSeqRef.current === reqSeq && orderEditSeqRef.current === editSeqAtLoad) {
         setOrder(JSON.parse(JSON.stringify(fresh)));
-        setCurrentStep(fresh.currentStep || 1);
       }
     });
   };
@@ -1261,31 +1423,73 @@ const OrderProviderInner: React.FC<{
     });
   };
 
-  const addCustomGarmentCategory = (label: string) => {
-    if (!label.trim()) return;
-    const newId = `cat-custom-${Date.now()}`;
-    const newCategory: GarmentQuantityItem = {
-      id: newId,
-      category: label.trim(),
-      label: label.trim(),
-      quantity: 1,
-      isCustom: true
-    };
-    setOrder(prev => ({
-      ...prev,
-      garmentQuantities: [...prev.garmentQuantities, newCategory]
-    }));
-    showToast(`Added custom category: ${label.trim()}`, 'success');
+  const addCustomGarmentCategory = (
+    label: string,
+    meta?: {
+      id?: string;
+      section?: 'BLOUSE' | 'TOP_WEAR' | 'BOTTOM_WEAR';
+      subGroup?: 'BLOUSE' | 'TOP' | 'SKIRT' | 'OTHER_BOTTOM';
+      isCustom?: boolean;
+      requiresFullHeight?: boolean;
+      measurementTemplate?: 'BLOUSE' | 'TOP_WEAR' | 'BOTTOM_WEAR' | 'SKIRT' | 'NEEDS_CONFIG';
+      quantity?: number;
+    }
+  ) => {
+    const cleanLabel = label.trim();
+    if (!cleanLabel) return;
+    const qty = Math.max(1, Math.floor(meta?.quantity ?? 1));
+    setOrder(prev => {
+      const idx = prev.garmentQuantities.findIndex(
+        c => (meta?.id && c.id === meta.id) || c.label.toLowerCase() === cleanLabel.toLowerCase()
+      );
+      if (idx >= 0) {
+        const updated = prev.garmentQuantities.map((c, i) =>
+          i === idx
+            ? {
+                ...c,
+                quantity: qty,
+                section: meta?.section || c.section,
+                subGroup: meta?.subGroup || c.subGroup,
+                requiresFullHeight: meta?.requiresFullHeight ?? c.requiresFullHeight,
+                measurementTemplate: meta?.measurementTemplate ?? c.measurementTemplate,
+              }
+            : c
+        );
+        return { ...prev, garmentQuantities: updated };
+      }
+      const newId = meta?.id || `cat-custom-${Date.now()}`;
+      const newCategory: GarmentQuantityItem = {
+        id: newId,
+        category: cleanLabel,
+        label: cleanLabel,
+        quantity: qty,
+        isCustom: meta?.isCustom ?? true,
+        ...(meta?.section ? { section: meta.section } : {}),
+        ...(meta?.subGroup ? { subGroup: meta.subGroup } : {}),
+        ...(meta?.requiresFullHeight ? { requiresFullHeight: true } : {}),
+        ...(meta?.measurementTemplate ? { measurementTemplate: meta.measurementTemplate } : {}),
+      };
+      return {
+        ...prev,
+        garmentQuantities: [...prev.garmentQuantities, newCategory],
+      };
+    });
   };
 
   const syncGarmentSpecsFromQuantities = () => {
     setOrder(prev => {
-      const neededGarments: { category: string; title: string }[] = [];
+      const neededGarments: { sourceGarmentId: string; pieceIndex: number; category: string; title: string }[] = [];
       prev.garmentQuantities.forEach(cat => {
-        if (cat.quantity > 0) {
-          const singular = cat.label.endsWith('s') ? cat.label.slice(0, -1) : cat.label;
-          for (let i = 1; i <= cat.quantity; i++) {
+        const qty = Math.floor(Number(cat.quantity) || 0);
+        if (qty > 0) {
+          const cleanLabel = String(cat.label || cat.category || 'Garment').trim();
+          const singular = cleanLabel.endsWith('s') && !cleanLabel.toLowerCase().endsWith('falls') && !cleanLabel.toLowerCase().endsWith('tassels') && !cleanLabel.toLowerCase().endsWith('bottoms')
+            ? cleanLabel.slice(0, -1)
+            : cleanLabel;
+          for (let i = 1; i <= qty; i++) {
             neededGarments.push({
+              sourceGarmentId: cat.id,
+              pieceIndex: i,
               category: singular,
               title: `${singular} ${i.toString().padStart(2, '0')}`
             });
@@ -1293,52 +1497,81 @@ const OrderProviderInner: React.FC<{
         }
       });
 
-      if (neededGarments.length === 0) {
-        neededGarments.push({
-          category: 'Blouse',
-          title: 'Blouse 01: Standard Cut'
+      const usedPrevIndices = new Set<number>();
+      const findExistingSpec = (sourceGarmentId: string, category: string, pieceIndex: number) => {
+        // 1. Exact match by sourceGarmentId + pieceIndex
+        let matchIdx = prev.garmentSpecs.findIndex((s, i) => {
+          if (usedPrevIndices.has(i)) return false;
+          const dyn = s.dynamicSpecs || decodeDynamicSpecsFromNeckDepthNotes(s.neckDepthNotes).dynamicSpecs;
+          return dyn?.sourceGarmentId === sourceGarmentId && dyn?.pieceIndex === pieceIndex;
         });
-      }
+        // 2. Fallback match by normalized category + occurrence order
+        if (matchIdx === -1) {
+          matchIdx = prev.garmentSpecs.findIndex((s, i) => {
+            if (usedPrevIndices.has(i)) return false;
+            return String(s.category || '').trim().toLowerCase() === category.toLowerCase();
+          });
+        }
+        if (matchIdx !== -1) {
+          usedPrevIndices.add(matchIdx);
+          return prev.garmentSpecs[matchIdx];
+        }
+        return undefined;
+      };
 
       const newSpecs: GarmentSpecification[] = neededGarments.map((item, idx) => {
-        const existing = prev.garmentSpecs[idx];
+        const existing = findExistingSpec(item.sourceGarmentId, item.category, item.pieceIndex);
+        const family = resolveGarmentSpecFamily(item.category);
         if (existing) {
+          const existingDyn = existing.dynamicSpecs || decodeDynamicSpecsFromNeckDepthNotes(existing.neckDepthNotes).dynamicSpecs;
+          const preservedDyn = existingDyn
+            ? { ...existingDyn, sourceGarmentId: item.sourceGarmentId, pieceIndex: item.pieceIndex, family }
+            : { specVersion: 2 as const, sourceGarmentId: item.sourceGarmentId, pieceIndex: item.pieceIndex, family };
           return {
             ...existing,
             garmentNumber: idx + 1,
-            title: existing.title || `${item.category} ${(idx + 1).toString().padStart(2, '0')}`,
-            category: existing.category || item.category
+            title: item.title,
+            category: item.category,
+            dynamicSpecs: preservedDyn,
+            neckDepthNotes: existingDyn ? encodeDynamicSpecsToNeckDepthNotes(preservedDyn) : existing.neckDepthNotes,
           };
         }
 
-        const isBlouse = item.category.toLowerCase().includes('blouse');
-        const isKurti = item.category.toLowerCase().includes('kurti') || item.category.toLowerCase().includes('top');
-        const isBottom = item.category.toLowerCase().includes('bottom') || item.category.toLowerCase().includes('pant') || item.category.toLowerCase().includes('churidar') || item.category.toLowerCase().includes('salwar');
+        const isBlouse = family === 'BLOUSE';
+        const isTop = family === 'LONG_TOP' || family === 'ANARKALI' || family === 'FROCK' || family === 'OTHER_TOP' || family === 'NIGHTY';
+        const isBottom = family === 'BOTTOM';
+        const initialDynamic = {
+          specVersion: 2 as const,
+          sourceGarmentId: item.sourceGarmentId,
+          pieceIndex: item.pieceIndex,
+          family,
+        };
 
         return {
           id: `spec-${Date.now()}-${idx}`,
           garmentNumber: idx + 1,
           category: item.category,
-          title: `${item.title}`,
-          sleeveType: isBlouse ? 'Elbow Length (10.5 in)' : isKurti ? '3/4 Sleeve (16.0 in)' : 'Custom Sleeve',
-          garmentType: isBlouse ? 'Princess Cut (Padded)' : isKurti ? 'Long Top (A-Line)' : 'Custom Cut',
-          slit: isKurti ? 'Yes' : 'No',
+          title: item.title,
+          sleeveType: '',
+          garmentType: '',
+          slit: 'N/A',
           zip: 'No',
-          lining: isBlouse || isKurti ? 'Yes' : 'No',
-          neckType: isBlouse || isKurti ? 'Design' : 'Standard',
-          frontNeckDesign: isBlouse ? 'Sweetheart Neck' : isKurti ? 'Round Neck with Notch' : '',
-          backNeckDesign: isBlouse ? 'Deep U-Shape with Dori' : isKurti ? 'Round Neck' : '',
-          frontHookOrBack: isBlouse ? 'Back Hook' : 'Elastic',
-          neckDepthNotes: '',
-          fitting: 'M+',
-          bottomStyle: isBottom ? 'Gathering / Churidar Tight' : 'Salwar (Normal Pleats)',
-          regionalStyle: isBlouse ? 'Tamil Bridal' : 'Traditional Fit',
+          lining: 'No',
+          neckType: 'Standard',
+          frontNeckDesign: '',
+          backNeckDesign: '',
+          frontHookOrBack: isBlouse ? 'Front Hook' : 'Elastic',
+          neckDepthNotes: encodeDynamicSpecsToNeckDepthNotes(initialDynamic),
+          fitting: 'Medium',
+          bottomStyle: isBottom ? item.category : '',
+          regionalStyle: '',
+          dynamicSpecs: initialDynamic,
           materials: [
             {
-              id: `mat-${Date.now()}-1`,
-              category: isBlouse ? 'Blouse Material' : isKurti ? 'Top Material' : isBottom ? 'Bottom Material' : 'Additional Material',
+              id: `mat-${Date.now()}-${idx}`,
+              category: isBlouse ? 'Blouse Material' : isTop ? 'Top Material' : isBottom ? 'Bottom Material' : 'Additional Material',
               name: `${item.category} Fabric`,
-              quantity: isBlouse ? '1.0 Mtr' : isKurti ? '2.5 Mtrs' : isBottom ? '2.0 Mtrs' : '1 Piece',
+              quantity: isBlouse ? '1.0 Mtr' : isTop ? '2.5 Mtrs' : isBottom ? '2.0 Mtrs' : '1 Piece',
               source: 'Self Material',
               receivedStatus: 'Received',
               notes: 'Handed over by customer'
@@ -1398,6 +1631,7 @@ const OrderProviderInner: React.FC<{
   };
 
   const updateMeasurementField = (field: keyof MeasurementRecord, value: number | '' | string) => {
+    orderEditSeqRef.current += 1;
     setOrder(prev => {
       const currentUnit = prev.measurements.unit;
       // Build updated rawMeasurements snapshot for lossless round-trip conversion
@@ -1457,6 +1691,42 @@ const OrderProviderInner: React.FC<{
     }));
     showToast(`Added measurement field: ${label}`, 'success');
   };
+
+  const upsertOrderCustomMeasurement = (code: string, label: string, rawValue: string) => {
+    const cleanCode = String(code || '').trim();
+    if (!cleanCode) return;
+    orderEditSeqRef.current += 1;
+    const trimmedVal = String(rawValue ?? '').trim();
+    const parsedNum = trimmedVal !== '' ? Number(trimmedVal) : NaN;
+    const numericVal: number | '' = trimmedVal !== '' && !Number.isNaN(parsedNum) ? parsedNum : '';
+
+    setOrder((prev) => {
+      const existing = prev.measurements.customFields || [];
+      const idx = existing.findIndex((f) => f.code === cleanCode || f.id === cleanCode);
+      const nextFields =
+        idx >= 0
+          ? existing.map((f, i) =>
+              i === idx ? { ...f, label: label || f.label, value: numericVal, note: trimmedVal } : f
+            )
+          : [
+              ...existing,
+              {
+                id: cleanCode,
+                code: cleanCode,
+                label: label || cleanCode,
+                value: numericVal,
+                note: trimmedVal,
+              },
+            ];
+      return {
+        ...prev,
+        measurements: {
+          ...prev.measurements,
+          customFields: nextFields,
+        },
+      };
+    });
+  };
   
   /**
    * FIX 5: LOSSLESS Measurement Unit Switching
@@ -1488,8 +1758,15 @@ const OrderProviderInner: React.FC<{
       };
 
       // Helper: restore from raw snapshot if available, else convert display value
-      const resolveField = (field: string, displayVal: number | ''): number | '' => {
-        if (displayVal === '' || typeof displayVal !== 'number' || isNaN(displayVal)) return '';
+      const resolveField = (field: string, displayVal: number | string): number | string => {
+        if (displayVal === '' || displayVal === undefined || displayVal === null) return '';
+        if (typeof displayVal === 'string') {
+          if (displayVal.includes('/') || displayVal.includes('-')) return displayVal;
+          const parsed = parseFloat(displayVal);
+          if (!Number.isFinite(parsed)) return displayVal;
+          displayVal = parsed;
+        }
+        if (typeof displayVal !== 'number' || isNaN(displayVal)) return '';
         const raw = rawMap[field];
         if (raw && typeof raw.value === 'number' && !isNaN(raw.value)) {
           return convertLossless(raw.value, raw.unit, targetUnit);
@@ -2824,6 +3101,52 @@ const OrderProviderInner: React.FC<{
     return { ok: true, customer: updated };
   };
 
+  // Authoritative single-customer fetch from MariaDB Customer DB (works for all 4,236+ customers, not just top 50)
+  const fetchCustomerById = useCallback(async (customerId: string): Promise<CustomerRecord | null> => {
+    const cid = String(customerId || '').trim();
+    if (!cid || !isStaffAuthenticated) return null;
+    const profile = await api.getCustomerProfile(cid);
+    const fresh = profile?.customer || null;
+    if (fresh) {
+      setCustomers((prev) => {
+        const exists = prev.some((c) => c.customerId === fresh.customerId);
+        return exists
+          ? prev.map((c) => (c.customerId === fresh.customerId ? fresh : c))
+          : [fresh, ...prev];
+      });
+    }
+    return fresh;
+  }, [isStaffAuthenticated]);
+
+  // Authoritative Customer Measurement DB Sync (PATCH /api/customers/:customerId/measurements)
+  const syncCustomerMeasurements = useCallback(
+    async (
+      customerId: string,
+      measurements: Record<string, string>,
+      unit: 'in' | 'cm' = 'in',
+      orderId?: string
+    ): Promise<{ ok: boolean; customer?: CustomerRecord; error?: string }> => {
+      const cid = String(customerId || '').trim();
+      if (!cid) return { ok: false, error: 'Missing customer ID' };
+      const res = await api.syncCustomerMeasurements(cid, { measurements, unit, orderId });
+      if (!res.ok || !res.customer) {
+        return { ok: false, error: res.error || 'Failed to sync measurements to Customer DB' };
+      }
+      const updated = res.customer;
+      setCustomers((prev) => {
+        const exists = prev.some((c) => c.customerId === updated.customerId);
+        return exists
+          ? prev.map((c) => (c.customerId === updated.customerId ? updated : c))
+          : [updated, ...prev];
+      });
+      setLastSyncedAt(new Date().toISOString());
+      // Quietly refresh orders so Order Book, Cutting, Stitching & QC immediately reflect updated Customer DB measurements
+      void refreshOrders(true);
+      return { ok: true, customer: updated };
+    },
+    [refreshOrders]
+  );
+
   const archiveOrDeleteCustomer = async (customerId: string) => {
     const res = await api.deleteOrArchiveCustomer(customerId);
     if (!res.ok) {
@@ -2978,6 +3301,7 @@ const OrderProviderInner: React.FC<{
       updateMeasurementField,
       updateCustomMeasurementField,
       addCustomMeasurementField,
+      upsertOrderCustomMeasurement,
       toggleMeasurementUnit,
       setMeasurementUnit,
       recordNotificationLog,
@@ -3037,6 +3361,8 @@ const OrderProviderInner: React.FC<{
       restoreCustomerDatabase,
       customers,
       refreshCustomers,
+      fetchCustomerById,
+      syncCustomerMeasurements,
       registerCustomer,
       updateCustomerRecord,
       archiveOrDeleteCustomer,

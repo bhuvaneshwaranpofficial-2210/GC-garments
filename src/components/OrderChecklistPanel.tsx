@@ -86,7 +86,7 @@ export const OrderChecklistPanel: React.FC<OrderChecklistPanelProps> = ({ orderI
 
   if (loading) {
     return (
-      <div className="p-4 border border-[#D7D1C9] rounded-lg bg-[#F0EFEB] flex items-center gap-2 text-sm text-[#706862]">
+      <div className="p-4 border border-[#EFE8D8] rounded-lg bg-[#FFFDF7] flex items-center gap-2 text-sm text-[#4A3E2D]">
         <Loader2 className="w-4 h-4 animate-spin" />
         <span>Loading work checklist...</span>
       </div>
@@ -100,19 +100,19 @@ export const OrderChecklistPanel: React.FC<OrderChecklistPanelProps> = ({ orderI
   const departments = ['FRONT_DESK', 'CUTTING', 'STITCHING', 'QC', 'DISPATCH'] as const;
 
   return (
-    <div className="border border-[#D7D1C9] rounded-[8px] bg-[#F0EFEB] p-4 space-y-4">
+    <div className="border border-[#EFE8D8] rounded-[8px] bg-[#FFFDF7] p-4 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h4 className="text-sm font-bold text-[#2B211E] uppercase tracking-wider">
+          <h4 className="text-sm font-bold text-[#111111] uppercase tracking-wider">
             Order Work Checklist
           </h4>
-          <p className="text-xs text-[#706862]">
+          <p className="text-xs text-[#4A3E2D]">
             {completedCount} of {totalCount} completed ({pct}%)
           </p>
         </div>
-        <div className="w-36 h-2 bg-[#D7D1C9] rounded-[6px] overflow-hidden">
+        <div className="w-36 h-2 bg-[#EFE8D8] rounded-[6px] overflow-hidden">
           <div
-            className="h-full bg-[#3B2B25] transition-all duration-300"
+            className="h-full bg-[#1A1710] transition-all duration-300"
             style={{ width: `${pct}%` }}
           />
         </div>
@@ -124,12 +124,12 @@ export const OrderChecklistPanel: React.FC<OrderChecklistPanelProps> = ({ orderI
           if (deptTasks.length === 0) return null;
           const deptDone = deptTasks.filter((t) => t.status === 'COMPLETED').length;
           return (
-            <div key={dept} className="bg-white border border-[#D7D1C9] rounded-md p-3 space-y-2">
-              <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-1.5">
-                <span className="text-xs font-bold text-[#3B2B25] uppercase tracking-wider">
+            <div key={dept} className="bg-white border border-[#EFE8D8] rounded-md p-3 space-y-2">
+              <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-1.5">
+                <span className="text-xs font-bold text-[#1A1710] uppercase tracking-wider">
                   {DEPT_LABELS[dept] || dept}
                 </span>
-                <span className="text-[11px] text-[#706862] font-medium">
+                <span className="text-[11px] text-[#4A3E2D] font-medium">
                   {deptDone}/{deptTasks.length}
                 </span>
               </div>
@@ -151,9 +151,9 @@ export const OrderChecklistPanel: React.FC<OrderChecklistPanelProps> = ({ orderI
                         {isDone ? (
                           <CheckSquare className="w-4 h-4 text-emerald-700 shrink-0" />
                         ) : (
-                          <Square className="w-4 h-4 text-[#706862] shrink-0" />
+                          <Square className="w-4 h-4 text-[#4A3E2D] shrink-0" />
                         )}
-                        <span className={isDone ? 'line-through text-[#706862]' : 'text-[#2B211E] font-medium'}>
+                        <span className={isDone ? 'line-through text-[#4A3E2D]' : 'text-[#111111] font-medium'}>
                           {task.title}
                         </span>
                       </button>
@@ -164,7 +164,7 @@ export const OrderChecklistPanel: React.FC<OrderChecklistPanelProps> = ({ orderI
                         className={`px-2.5 py-1 rounded-md text-[11px] font-semibold shrink-0 cursor-pointer transition-colors ${
                           isDone
                             ? 'bg-[#E8F7EF] text-[#16A36A] border border-[#16A36A]/20 hover:bg-[#d6f2e3]'
-                            : 'bg-[#3B2B25] text-white hover:bg-[#2B211E]'
+                            : 'bg-[#1A1710] text-white hover:bg-[#111111]'
                         }`}
                       >
                         {isBusy ? '...' : isDone ? 'Done' : 'Mark Done'}

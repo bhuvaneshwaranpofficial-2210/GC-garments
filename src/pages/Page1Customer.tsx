@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { BottomWearSelector, BottomWearRecord } from '../components/BottomWearSelector';
 import { useOrder } from '../context/OrderContext';
 import { 
   User, 
@@ -26,11 +25,13 @@ import {
 } from 'lucide-react';
 import { searchIndianAddress, AddressSuggestion } from '../services/addressService';
 import { printCustomerBookingForm, printBlankBookingForm } from '../components/CustomerBookingFormPrint';
+import { printCustomerOrderIntakeA4 } from '../components/print/CustomerOrderIntakePrint';
 import { CustomDueDateCalendar } from '../components/CustomDueDateCalendar';
-import { OrderReferenceImageSection } from '../components/OrderReferenceImageSection';
 import { api, getAuthHeaders } from '../services/api';
 import { CustomerRecord, CuttingOrderType } from '../types/order';
 import { OrderTypeBadge } from '../components/OrderTypeBadge';
+import { OrderIntakeGarmentSelector } from '../components/OrderIntakeGarmentSelector';
+import { GarmentSpecificationPanel } from '../components/GarmentSpecificationPanel';
 
 interface Page1CustomerProps {
   onOpenSearch: () => void;
@@ -446,49 +447,49 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
     <div className="w-full flex flex-col gap-4 py-1">
       
       {/* Top Meta Strip: Order Identification & Quick Search */}
-      <div className="bg-white rounded-[10px] border border-[#D7D1C9] shadow-xs p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-[10px] border border-[#EFE8D8] shadow-xs p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-4">
           
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-[#3B2B25]/10 flex items-center justify-center text-[#3B2B25]">
+            <div className="w-9 h-9 rounded-lg bg-[#1A1710]/10 flex items-center justify-center text-[#1A1710]">
               <Hash className="w-4 h-4 stroke-[2.5]" />
             </div>
             <div className="flex flex-col">
-              <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider leading-none">
+              <span className="text-[10px] text-[#4A3E2D] uppercase font-bold tracking-wider leading-none">
                 Bill / Job Order
               </span>
-              <span className="text-base sm:text-lg font-black text-[#3B2B25] leading-tight mt-0.5">
+              <span className="text-base sm:text-lg font-black text-[#1A1710] leading-tight mt-0.5">
                 #{order.customer.billNumber || order.id}
               </span>
             </div>
           </div>
 
-          <div className="h-6 w-px bg-slate-200 hidden sm:block" />
+          <div className="h-6 w-px bg-[#F5EBD0] hidden sm:block" />
 
           <div className="flex flex-col">
-            <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider leading-none">
+            <span className="text-[10px] text-[#4A3E2D] uppercase font-bold tracking-wider leading-none">
               Order Date
             </span>
-            <span className="text-sm font-bold text-[#2B211E] mt-0.5">
+            <span className="text-sm font-bold text-[#111111] mt-0.5">
               {order.customer.date}
             </span>
           </div>
 
-          <div className="h-6 w-px bg-slate-200 hidden md:block" />
+          <div className="h-6 w-px bg-[#F5EBD0] hidden md:block" />
 
           <div className="flex flex-col">
-            <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider leading-none">
+            <span className="text-[10px] text-[#4A3E2D] uppercase font-bold tracking-wider leading-none">
               Customer ID
             </span>
-            <span className="text-sm font-black text-[#3B2B25] mt-0.5">
+            <span className="text-sm font-black text-[#1A1710] mt-0.5">
               {order.customer.customerId}
             </span>
           </div>
 
-          <div className="h-6 w-px bg-slate-200 hidden md:block" />
+          <div className="h-6 w-px bg-[#F5EBD0] hidden md:block" />
 
           <div className="flex flex-col">
-            <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider leading-none">
+            <span className="text-[10px] text-[#4A3E2D] uppercase font-bold tracking-wider leading-none">
               Order Workspace
             </span>
             <div className="mt-1">
@@ -502,20 +503,41 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
         <div className="flex items-center gap-2 ml-auto flex-wrap">
           <button
             type="button"
+            onClick={() => printCustomerOrderIntakeA4(order)}
+            disabled={!order.customer.customerName}
+            className="h-8 px-3 rounded-lg bg-[#1A1710] hover:bg-[#111111] text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            title="Print Redesigned Page 1 Customer Order Intake (A4)"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>Print Intake A4</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => printBlankBookingForm()}
+            className="h-8 px-3 rounded-lg bg-white hover:bg-[#FFFDF7] text-[#111111] text-xs font-bold flex items-center gap-1.5 border border-[#EFE8D8] transition-all cursor-pointer"
+            title="Print Original Blank A4 Customer Booking Form"
+          >
+            <Printer className="w-3.5 h-3.5 text-[#4A3E2D]" />
+            <span>Blank A4 Form</span>
+          </button>
+
+          <button
+            type="button"
             onClick={clearOrder}
-            className="h-8 px-3 rounded-lg bg-[#E6E3DD] hover:bg-slate-200 text-[#2B211E] text-xs font-bold flex items-center gap-1.5 border border-[#D7D1C9] transition-all cursor-pointer"
+            className="h-8 px-3 rounded-lg bg-[#F5EBD0] hover:bg-[#F5EBD0] text-[#111111] text-xs font-bold flex items-center gap-1.5 border border-[#EFE8D8] transition-all cursor-pointer"
             title="Clear all fields to blank"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-[#706862]" />
+            <RotateCcw className="w-3.5 h-3.5 text-[#4A3E2D]" />
             <span>Clear / New</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenSearch}
-            className="h-8 px-3 rounded-lg bg-[#D3E4FE] hover:bg-[#B7C8E1] text-[#2B211E] text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+            className="h-8 px-3 rounded-lg bg-[#D3E4FE] hover:bg-[#B7C8E1] text-[#111111] text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
           >
-            <Search className="w-3.5 h-3.5 text-[#2B211E]" />
+            <Search className="w-3.5 h-3.5 text-[#111111]" />
             <span>Search Existing Customer</span>
           </button>
         </div>
@@ -526,21 +548,21 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
         aria-label="Order Type Selection"
         className={`bg-white rounded-[10px] border shadow-xs p-4 sm:p-5 transition-colors ${
           order.cuttingOrderType
-            ? 'border-[#D7D1C9]'
+            ? 'border-[#EFE8D8]'
             : 'border-amber-300 bg-amber-50/30'
         }`}
       >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-base font-black text-[#3B2B25]">
+              <h2 className="text-base font-black text-[#1A1710]">
                 Order Type (Cutting Workspace Classification)
               </h2>
               <span className="px-2 py-0.5 rounded-[5px] bg-red-50 border border-red-200 text-red-700 text-[11px] font-bold uppercase tracking-wider">
                 Required *
               </span>
             </div>
-            <p className="text-xs text-[#706862] mt-0.5">
+            <p className="text-xs text-[#4A3E2D] mt-0.5">
               Select once at Front Desk. Automatically routes the Cutting / Admin Panel directly to the matching Blouse or Kurthi workspace.
             </p>
           </div>
@@ -567,9 +589,9 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
                 value: 'KURTHI' as CuttingOrderType,
                 title: 'KURTHI',
                 subtitle: 'Dedicated Kurthi & Other Dresses workspace, Tops (+2) & Sleeves (+2) conversion, Kurthi A4 & Blue A6 slip.',
-                activeBorder: 'border-[#B84F35] bg-[#F6E9E4]/70 ring-2 ring-[#B84F35]/20',
-                dotClass: 'bg-[#B84F35]',
-                checkClass: 'bg-[#B84F35] text-white',
+                activeBorder: 'border-[#B89545] bg-[#F5EBD0]/70 ring-2 ring-[#B89545]/20',
+                dotClass: 'bg-[#B89545]',
+                checkClass: 'bg-[#D6B66B] text-[#080808]',
               },
             ] as const
           ).map((option) => {
@@ -585,22 +607,22 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
                 className={`text-left p-4 rounded-[10px] border transition-all cursor-pointer flex items-start justify-between gap-3 ${
                   isSelected
                     ? option.activeBorder
-                    : 'border-[#D7D1C9] bg-[#F0EFEB] hover:bg-white hover:border-slate-300'
+                    : 'border-[#EFE8D8] bg-[#FFFDF7] hover:bg-white hover:border-[#EFE8D8]'
                 }`}
               >
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className={`erp-dot w-2.5 h-2.5 rounded-full shrink-0 ${option.dotClass}`} />
-                    <span className="text-base font-black text-[#2B211E] tracking-wide">
+                    <span className="text-base font-black text-[#111111] tracking-wide">
                       {option.title}
                     </span>
                     {isSelected && (
-                      <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-[5px] bg-white border border-[#D7D1C9] text-[#2B211E]">
+                      <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-[5px] bg-white border border-[#EFE8D8] text-[#111111]">
                         Selected
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-[#706862] mt-1.5 leading-relaxed">
+                  <p className="text-xs text-[#4A3E2D] mt-1.5 leading-relaxed">
                     {option.subtitle}
                   </p>
                 </div>
@@ -608,7 +630,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
                   className={`w-6 h-6 rounded-[6px] border flex items-center justify-center shrink-0 mt-0.5 ${
                     isSelected
                       ? `${option.checkClass} border-transparent`
-                      : 'bg-white border-slate-300 text-transparent'
+                      : 'bg-white border-[#EFE8D8] text-transparent'
                   }`}
                 >
                   <Check className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -623,11 +645,11 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         
         {/* Left Column: Select Registered Customer (Read-Only) (7 Cols on desktop) */}
-        <div className="lg:col-span-7 bg-white rounded-[10px] border border-[#D7D1C9] shadow-xs p-4 sm:p-5 flex flex-col gap-4">
-          <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-2.5 flex-wrap gap-2">
+        <div className="lg:col-span-7 bg-white rounded-[10px] border border-[#EFE8D8] shadow-xs p-4 sm:p-5 flex flex-col gap-4">
+          <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-2.5 flex-wrap gap-2">
             <div className="flex items-center gap-2">
-              <User className="w-4 h-4 text-[#3B2B25]" />
-              <h2 className="text-base font-black text-[#3B2B25]">
+              <User className="w-4 h-4 text-[#1A1710]" />
+              <h2 className="text-base font-black text-[#1A1710]">
                 Select Registered Customer
               </h2>
             </div>
@@ -639,7 +661,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
                   setQuickRegDuplicate(null);
                   setShowQuickRegisterModal(true);
                 }}
-                className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white cursor-pointer inline-flex items-center gap-1"
+                className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] cursor-pointer inline-flex items-center gap-1"
               >
                 <PlusCircle className="w-3.5 h-3.5" />
                 <span>Quick Register Customer</span>
@@ -647,7 +669,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
               <button
                 type="button"
                 onClick={() => setActiveModule('CUSTOMERS')}
-                className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-[#F0EFEB] hover:bg-slate-200 border border-[#D7D1C9] text-[#2B211E] cursor-pointer"
+                className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-[#FFFDF7] hover:bg-[#F5EBD0] border border-[#EFE8D8] text-[#111111] cursor-pointer"
               >
                 Full Directory
               </button>
@@ -655,19 +677,19 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
           </div>
 
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#4A3E2D] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={customerSelectQuery}
               onChange={(e) => setCustomerSelectQuery(e.target.value)}
               placeholder="Search registered customer by Name, Mobile, or Customer ID..."
-              className="w-full h-9 !pl-10 pr-9 rounded-lg border border-[#D7D1C9] focus:border-[#3B2B25] focus:outline-none text-sm font-medium text-[#2B211E]"
+              className="w-full h-9 !pl-10 pr-9 rounded-lg border border-[#EFE8D8] focus:border-[#1A1710] focus:outline-none text-sm font-medium text-[#111111]"
             />
             {customerSelectQuery && (
               <button
                 type="button"
                 onClick={() => setCustomerSelectQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 hover:text-[#2B211E] px-1.5 py-0.5 cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#4A3E2D] hover:text-[#111111] px-1.5 py-0.5 cursor-pointer"
                 title="Clear search"
               >
                 ✕
@@ -701,9 +723,9 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
               : localMatches;
 
             return (
-              <div className="max-h-64 overflow-y-auto border border-[#D7D1C9] rounded-[8px] divide-y divide-slate-100 bg-[#F0EFEB]">
+              <div className="max-h-64 overflow-y-auto border border-[#EFE8D8] rounded-[8px] divide-y divide-[#EFE8D8] bg-[#FFFDF7]">
                 {isSearchingServerCustomers && matches.length === 0 ? (
-                  <div className="px-4 py-4 text-center text-sm text-[#706862]">
+                  <div className="px-4 py-4 text-center text-sm text-[#4A3E2D]">
                     Searching customers on server...
                   </div>
                 ) : matches.length > 0 ? (
@@ -735,25 +757,25 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
                               Old R.No: {c.oldRNo}
                             </span>
                           )}
-                          <span className="font-black text-[#2B211E]">{c.customerName}</span>
+                          <span className="font-black text-[#111111]">{c.customerName}</span>
                           {allMobiles.length > 1 && (
-                            <p className="text-xs text-[#706862] mt-0.5">
+                            <p className="text-xs text-[#4A3E2D] mt-0.5">
                               All Mobiles: {allMobiles.join(' · ')}
                             </p>
                           )}
                           {c.fullAddress && (
-                            <p className="text-xs text-[#706862] mt-0.5">{c.fullAddress}</p>
+                            <p className="text-xs text-[#4A3E2D] mt-0.5">{c.fullAddress}</p>
                           )}
                         </div>
-                        <span className="text-sm font-bold text-[#3B2B25] whitespace-nowrap">
+                        <span className="text-sm font-bold text-[#1A1710] whitespace-nowrap">
                           {c.primaryPhone}
                         </span>
                       </button>
                     );
                   })
                 ) : (
-                  <div className="px-4 py-4 text-center text-sm text-[#706862]">
-                    No registered customer found for <span className="font-bold text-[#2B211E]">"{customerSelectQuery.trim()}"</span>.
+                  <div className="px-4 py-4 text-center text-sm text-[#4A3E2D]">
+                    No registered customer found for <span className="font-bold text-[#111111]">"{customerSelectQuery.trim()}"</span>.
                   </div>
                 )}
               </div>
@@ -761,10 +783,10 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
           })()}
 
           {order.customer.customerName ? (
-            <div className="bg-[#F0EFEB] rounded-[10px] border border-[#D7D1C9] p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-3 gap-2 flex-wrap">
+            <div className="bg-[#FFFDF7] rounded-[10px] border border-[#EFE8D8] p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-3 gap-2 flex-wrap">
                 <div>
-                  <span className="text-xs font-black uppercase text-slate-400">Linked Customer ID</span>
+                  <span className="text-xs font-black uppercase text-[#4A3E2D]">Linked Customer ID</span>
                   <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                     <span className="text-sm font-black px-2.5 py-0.5 rounded-md bg-red-50 text-red-700 border border-red-200">
                       {order.customer.customerId || 'N/A'}
@@ -779,7 +801,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
                         </span>
                       ) : null;
                     })()}
-                    <span className="text-xl font-black text-[#2B211E]">{order.customer.customerName}</span>
+                    <span className="text-xl font-black text-[#111111]">{order.customer.customerName}</span>
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
@@ -787,7 +809,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
                     <button
                       type="button"
                       onClick={startEditingCustomer}
-                      className="h-8 px-3 rounded-lg bg-[#3B2B25] hover:bg-[#2B211E] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                      className="h-8 px-3 rounded-lg bg-[#1A1710] hover:bg-[#111111] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                       <span>Edit Customer</span>
@@ -799,7 +821,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
                         setIsEditingCustomer(false);
                         setEditError(null);
                       }}
-                      className="h-8 px-3 rounded-lg bg-[#E6E3DD] hover:bg-slate-200 text-[#2B211E] text-xs font-bold flex items-center gap-1.5 border border-[#D7D1C9] transition-all cursor-pointer"
+                      className="h-8 px-3 rounded-lg bg-[#F5EBD0] hover:bg-[#F5EBD0] text-[#111111] text-xs font-bold flex items-center gap-1.5 border border-[#EFE8D8] transition-all cursor-pointer"
                     >
                       <X className="w-3.5 h-3.5" />
                       <span>Cancel Edit</span>
@@ -809,9 +831,9 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
               </div>
 
               {isEditingCustomer ? (
-                <form onSubmit={handleSaveCustomerEdit} className="bg-white rounded-[10px] border border-[#706862] p-4 space-y-3">
-                  <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-2">
-                    <span className="text-xs font-black text-[#3B2B25] uppercase">
+                <form onSubmit={handleSaveCustomerEdit} className="bg-white rounded-[10px] border border-[#4A3E2D] p-4 space-y-3">
+                  <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-2">
+                    <span className="text-xs font-black text-[#1A1710] uppercase">
                       Editing Customer Record #{order.customer.customerId} (No Duplicate Created)
                     </span>
                   </div>
@@ -825,101 +847,101 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                     <div>
-                      <label className="font-bold text-[#706862] uppercase block mb-1">Customer Name *</label>
+                      <label className="font-bold text-[#4A3E2D] uppercase block mb-1">Customer Name *</label>
                       <input
                         type="text"
                         value={editForm.customerName}
                         onChange={(e) => setEditForm({ ...editForm, customerName: e.target.value })}
-                        className="w-full h-9 px-3 rounded-lg border border-[#D7D1C9] text-sm font-bold text-[#2B211E] focus:outline-none focus:ring-2 focus:ring-[#3B2B25]"
+                        className="w-full h-9 px-3 rounded-lg border border-[#EFE8D8] text-sm font-bold text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#1A1710]"
                         required
                       />
                     </div>
                     <div>
-                      <label className="font-bold text-[#706862] uppercase block mb-1">Primary Mobile *</label>
+                      <label className="font-bold text-[#4A3E2D] uppercase block mb-1">Primary Mobile *</label>
                       <input
                         type="text"
                         value={editForm.primaryPhone}
                         onChange={(e) => setEditForm({ ...editForm, primaryPhone: e.target.value })}
-                        className="w-full h-9 px-3 rounded-lg border border-[#D7D1C9] text-sm font-bold text-[#2B211E] focus:outline-none focus:ring-2 focus:ring-[#3B2B25]"
+                        className="w-full h-9 px-3 rounded-lg border border-[#EFE8D8] text-sm font-bold text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#1A1710]"
                         required
                       />
                     </div>
                     <div>
-                      <label className="font-bold text-[#706862] uppercase block mb-1">Secondary Mobile (Slot 2)</label>
+                      <label className="font-bold text-[#4A3E2D] uppercase block mb-1">Secondary Mobile (Slot 2)</label>
                       <input
                         type="text"
                         value={editForm.secondaryPhone}
                         onChange={(e) => setEditForm({ ...editForm, secondaryPhone: e.target.value })}
-                        className="w-full h-9 px-3 rounded-lg border border-[#D7D1C9] text-sm font-semibold text-[#2B211E] focus:outline-none focus:ring-2 focus:ring-[#3B2B25]"
+                        className="w-full h-9 px-3 rounded-lg border border-[#EFE8D8] text-sm font-semibold text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#1A1710]"
                       />
                     </div>
                     <div className="grid grid-cols-3 gap-1.5">
                       <div>
-                        <label className="font-bold text-[#706862] uppercase block mb-1 text-[10px]">Mobile 3</label>
+                        <label className="font-bold text-[#4A3E2D] uppercase block mb-1 text-[10px]">Mobile 3</label>
                         <input
                           type="text"
                           value={editForm.additionalPhone1}
                           onChange={(e) => setEditForm({ ...editForm, additionalPhone1: e.target.value })}
-                          className="w-full h-9 px-2 rounded-lg border border-[#D7D1C9] text-xs font-semibold text-[#2B211E]"
+                          className="w-full h-9 px-2 rounded-lg border border-[#EFE8D8] text-xs font-semibold text-[#111111]"
                         />
                       </div>
                       <div>
-                        <label className="font-bold text-[#706862] uppercase block mb-1 text-[10px]">Mobile 4</label>
+                        <label className="font-bold text-[#4A3E2D] uppercase block mb-1 text-[10px]">Mobile 4</label>
                         <input
                           type="text"
                           value={editForm.additionalPhone2}
                           onChange={(e) => setEditForm({ ...editForm, additionalPhone2: e.target.value })}
-                          className="w-full h-9 px-2 rounded-lg border border-[#D7D1C9] text-xs font-semibold text-[#2B211E]"
+                          className="w-full h-9 px-2 rounded-lg border border-[#EFE8D8] text-xs font-semibold text-[#111111]"
                         />
                       </div>
                       <div>
-                        <label className="font-bold text-[#706862] uppercase block mb-1 text-[10px]">Mobile 5</label>
+                        <label className="font-bold text-[#4A3E2D] uppercase block mb-1 text-[10px]">Mobile 5</label>
                         <input
                           type="text"
                           value={editForm.additionalPhone3}
                           onChange={(e) => setEditForm({ ...editForm, additionalPhone3: e.target.value })}
-                          className="w-full h-9 px-2 rounded-lg border border-[#D7D1C9] text-xs font-semibold text-[#2B211E]"
+                          className="w-full h-9 px-2 rounded-lg border border-[#EFE8D8] text-xs font-semibold text-[#111111]"
                         />
                       </div>
                     </div>
                     <div>
-                      <label className="font-bold text-[#706862] uppercase block mb-1">Father Name</label>
+                      <label className="font-bold text-[#4A3E2D] uppercase block mb-1">Father Name</label>
                       <input
                         type="text"
                         value={editForm.fatherName}
                         onChange={(e) => setEditForm({ ...editForm, fatherName: e.target.value })}
-                        className="w-full h-9 px-3 rounded-lg border border-[#D7D1C9] text-sm font-semibold text-[#2B211E]"
+                        className="w-full h-9 px-3 rounded-lg border border-[#EFE8D8] text-sm font-semibold text-[#111111]"
                       />
                     </div>
                     <div>
-                      <label className="font-bold text-[#706862] uppercase block mb-1">Husband Name</label>
+                      <label className="font-bold text-[#4A3E2D] uppercase block mb-1">Husband Name</label>
                       <input
                         type="text"
                         value={editForm.husbandName}
                         onChange={(e) => setEditForm({ ...editForm, husbandName: e.target.value })}
-                        className="w-full h-9 px-3 rounded-lg border border-[#D7D1C9] text-sm font-semibold text-[#2B211E]"
+                        className="w-full h-9 px-3 rounded-lg border border-[#EFE8D8] text-sm font-semibold text-[#111111]"
                       />
                     </div>
                     <div className="sm:col-span-2">
-                      <label className="font-bold text-[#706862] uppercase block mb-1">Complete Address</label>
+                      <label className="font-bold text-[#4A3E2D] uppercase block mb-1">Complete Address</label>
                       <input
                         type="text"
                         value={editForm.fullAddress}
                         onChange={(e) => setEditForm({ ...editForm, fullAddress: e.target.value })}
                         placeholder="Door No, Street, Area, City, PIN Code"
-                        className="w-full h-9 px-3 rounded-lg border border-[#D7D1C9] text-sm font-semibold text-[#2B211E]"
+                        className="w-full h-9 px-3 rounded-lg border border-[#EFE8D8] text-sm font-semibold text-[#111111]"
                       />
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#D7D1C9]">
+                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EFE8D8]">
                     <button
                       type="button"
                       onClick={() => {
                         setIsEditingCustomer(false);
                         setEditError(null);
                       }}
-                      className="h-8 px-3 rounded-lg bg-[#E6E3DD] hover:bg-slate-200 text-[#2B211E] text-xs font-bold cursor-pointer"
+                      className="h-8 px-3 rounded-lg bg-[#F5EBD0] hover:bg-[#F5EBD0] text-[#111111] text-xs font-bold cursor-pointer"
                     >
                       Cancel
                     </button>
@@ -936,9 +958,9 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
                   <div>
-                    <span className="text-xs font-bold text-slate-400 uppercase">Primary Mobile</span>
+                    <span className="text-xs font-bold text-[#4A3E2D] uppercase">Primary Mobile</span>
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-black text-[#2B211E] text-base">{order.customer.primaryPhone || '—'}</p>
+                      <p className="font-black text-[#111111] text-base">{order.customer.primaryPhone || '—'}</p>
                       {order.customer.primaryPhone && (
                         <button
                           type="button"
@@ -962,8 +984,8 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
                     </div>
                   </div>
                   <div>
-                    <span className="text-xs font-bold text-slate-400 uppercase">Additional Mobiles</span>
-                    <p className="font-semibold text-[#2B211E]">
+                    <span className="text-xs font-bold text-[#4A3E2D] uppercase">Additional Mobiles</span>
+                    <p className="font-semibold text-[#111111]">
                       {[
                         order.customer.secondaryPhone,
                         ...(Array.isArray(order.customer.additionalPhones) ? order.customer.additionalPhones : []),
@@ -974,351 +996,47 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
                     </p>
                   </div>
                   <div>
-                    <span className="text-xs font-bold text-slate-400 uppercase">Father / Husband Name</span>
-                    <p className="font-semibold text-[#2B211E]">{[order.customer.fatherName, order.customer.husbandName].filter(Boolean).join(' / ') || '—'}</p>
+                    <span className="text-xs font-bold text-[#4A3E2D] uppercase">Father / Husband Name</span>
+                    <p className="font-semibold text-[#111111]">{[order.customer.fatherName, order.customer.husbandName].filter(Boolean).join(' / ') || '—'}</p>
                   </div>
                   <div>
-                    <span className="text-xs font-bold text-slate-400 uppercase">Address</span>
-                    <p className="font-semibold text-[#2B211E]">{order.customer.fullAddress || '—'}</p>
+                    <span className="text-xs font-bold text-[#4A3E2D] uppercase">Address</span>
+                    <p className="font-semibold text-[#111111]">{order.customer.fullAddress || '—'}</p>
                   </div>
                 </div>
               )}
 
-              {/* Select Dress Type (Multiple Selection + Quantity) */}
-              <div className="pt-3 border-t border-[#D7D1C9] space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-black text-[#3B2B25] uppercase">
-                    Select Dress Type (Multiple)
-                  </span>
-                  <span className="text-[11px] font-bold text-[#3B2B25]">
-                    {order.garmentQuantities.filter((g) => (Number(g.quantity) || 0) > 0).length} selected
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {[
-                    { id: 'blouse_saree', label: 'Blouse & Saree' },
-                    { id: 'lehanga', label: 'Lehanga' },
-                    { id: 'nighty', label: 'Nighty' },
-                    { id: 'frock', label: 'Frock' },
-                    { id: 'anarkali', label: 'Anarkali' },
-                    { id: 'chudidhar', label: 'Chudidhar' },
-                  ].map((dress) => {
-                    const existing = order.garmentQuantities.find(
-                      (g) => g.id === dress.id || g.label.toLowerCase() === dress.label.toLowerCase()
-                    );
-                    const qty = existing ? Number(existing.quantity) || 0 : 0;
-                    const isSelected = qty > 0;
-
-                    const toggleDress = () => {
-                      if (isSelected) {
-                        if (existing) updateGarmentQuantity(existing.id, 0);
-                      } else {
-                        if (existing) {
-                          updateGarmentQuantity(existing.id, 1);
-                        } else {
-                          addCustomGarmentCategory(dress.label);
-                        }
-                      }
-                    };
-
-                    return (
-                      <div
-                        key={dress.id}
-                        className={`p-2.5 rounded-[8px] border transition-all flex items-center justify-between gap-2 ${
-                          isSelected
-                            ? 'bg-white border-[#3B2B25] shadow-xs'
-                            : 'bg-white/70 border-[#D7D1C9] hover:border-[#D7D1C9]'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={toggleDress}
-                          className="flex items-center gap-2 text-left cursor-pointer flex-1"
-                        >
-                          <span
-                            className={`w-4 h-4 rounded flex items-center justify-center border text-[10px] font-black ${
-                              isSelected
-                                ? 'bg-[#3B2B25] border-[#3B2B25] text-white'
-                                : 'bg-white border-[#D7D1C9] text-transparent'
-                            }`}
-                          >
-                            ✓
-                          </span>
-                          <span className={`text-xs font-bold ${isSelected ? 'text-[#3B2B25]' : 'text-[#706862]'}`}>
-                            {dress.label}
-                          </span>
-                        </button>
-
-                        {isSelected && existing && (
-                          <div className="flex items-center gap-1">
-                            <span className="text-[10px] font-bold text-slate-400 mr-0.5">Qty:</span>
-                            <button
-                              type="button"
-                              onClick={() => updateGarmentQuantity(existing.id, Math.max(0, qty - 1))}
-                              className="w-6 h-7 flex items-center justify-center rounded-md border border-[#D7D1C9] bg-[#E6E3DD] hover:bg-slate-200 text-xs font-black text-[#3B2B25]"
-                              aria-label="Decrease quantity"
-                            >
-                              -
-                            </button>
-                            <span className="w-8 h-7 flex items-center justify-center rounded-md border border-[#D7D1C9] text-xs font-black text-[#3B2B25] bg-[#F0EFEB]">
-                              {qty}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => updateGarmentQuantity(existing.id, qty + 1)}
-                              className="w-6 h-7 flex items-center justify-center rounded-md border border-[#D7D1C9] bg-[#E6E3DD] hover:bg-slate-200 text-xs font-black text-[#3B2B25]"
-                              aria-label="Increase quantity"
-                            >
-                              +
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* BOTTOM WEAR DETAILS */}
-                <div className="mt-4">
-                  <BottomWearSelector
-                    records={((order as any).bottomWearRecords as BottomWearRecord[]) || []}
-                    onChange={(next) => {
-                      (order as any).bottomWearRecords = next;
-                      if (typeof (useOrder as any) === 'function') {
-                        updateGarmentQuantity('__sync__', 0);
-                      }
-                    }}
-                  />
-                </div>
-
-                {/* GARMENT STYLING & CUTTING DETAILS */}
-                {totalQuantity > 0 && order.garmentSpecs.length > 0 && (
-                  <div className="mt-4 pt-3 border-t border-[#D7D1C9] space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-black text-[#3B2B25] uppercase">
-                        Garment Styling &amp; Cutting Details
-                      </span>
-                      <span className="text-[11px] font-bold text-[#706862]">
-                        {order.garmentSpecs.length} {order.garmentSpecs.length === 1 ? 'garment' : 'garments'}
-                      </span>
-                    </div>
-
-                    <div className="space-y-3">
-                      {order.garmentSpecs.map((spec, idx) => (
-                        <div
-                          key={spec.id || idx}
-                          className="p-3 rounded-[10px] border border-[#D7D1C9] bg-[#F0EFEB]/60 space-y-2.5"
-                        >
-                          <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-1.5">
-                            <span className="text-xs font-black text-[#3B2B25]">
-                              {idx + 1}. {spec.title || `${spec.category} ${String(idx + 1).padStart(2, '0')}`}
-                            </span>
-                            <span className="text-[10px] font-bold uppercase text-[#706862] bg-white px-2 py-0.5 rounded-[8px] border border-[#D7D1C9]">
-                              {spec.category}
-                            </span>
-                          </div>
-
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                            <div>
-                              <label className="block text-[10px] font-bold uppercase text-[#706862] mb-1">
-                                Sleeve Pattern
-                              </label>
-                              <select
-                                value={spec.sleeveType || 'Custom Sleeve'}
-                                onChange={(e) => updateGarmentSpec(idx, { sleeveType: e.target.value })}
-                                className="w-full px-2 py-1.5 rounded-lg border border-[#D7D1C9] bg-white text-xs font-bold text-[#2B211E] focus:outline-none focus:border-[#3B2B25]"
-                              >
-                                <option value="Custom Sleeve">Custom Sleeve</option>
-                                <option value="Mega Sleeve">Mega Sleeve</option>
-                                <option value="1/4 Sleeve">1/4 Sleeve</option>
-                                <option value="Elbow Length (10.5 in)">Elbow Length (10.5 in)</option>
-                                <option value="3/4 Sleeve (16.0 in)">3/4 Sleeve (16.0 in)</option>
-                                <option value="Full Sleeve">Full Sleeve</option>
-                                <option value="Sleeveless">Sleeveless</option>
-                                <option value="Standard">Standard</option>
-                              </select>
-                            </div>
-
-                            <div>
-                              <label className="block text-[10px] font-bold uppercase text-[#706862] mb-1">
-                                Front Neck
-                              </label>
-                              <input
-                                type="text"
-                                list="front-neck-options"
-                                value={spec.frontNeckDesign || ''}
-                                onChange={(e) => updateGarmentSpec(idx, { frontNeckDesign: e.target.value })}
-                                placeholder="Standard"
-                                className="w-full px-2 py-1.5 rounded-lg border border-[#D7D1C9] bg-white text-xs font-bold text-[#2B211E] focus:outline-none focus:border-[#3B2B25]"
-                              />
-                            </div>
-
-                            <div>
-                              <label className="block text-[10px] font-bold uppercase text-[#706862] mb-1">
-                                Back Neck
-                              </label>
-                              <input
-                                type="text"
-                                list="back-neck-options"
-                                value={spec.backNeckDesign || ''}
-                                onChange={(e) => updateGarmentSpec(idx, { backNeckDesign: e.target.value })}
-                                placeholder="Round U"
-                                className="w-full px-2 py-1.5 rounded-lg border border-[#D7D1C9] bg-white text-xs font-bold text-[#2B211E] focus:outline-none focus:border-[#3B2B25]"
-                              />
-                            </div>
-
-                            <div>
-                              <label className="block text-[10px] font-bold uppercase text-[#706862] mb-1">
-                                Hook / Opening
-                              </label>
-                              <select
-                                value={spec.frontHookOrBack || 'Front Hook'}
-                                onChange={(e) =>
-                                  updateGarmentSpec(idx, {
-                                    frontHookOrBack: e.target.value as 'Front Hook' | 'Back Hook' | 'Side Hook' | 'Side Zip' | 'Elastic',
-                                  })
-                                }
-                                className="w-full px-2 py-1.5 rounded-lg border border-[#D7D1C9] bg-white text-xs font-bold text-[#2B211E] focus:outline-none focus:border-[#3B2B25]"
-                              >
-                                <option value="Front Hook">Front Hook</option>
-                                <option value="Back Hook">Back Hook</option>
-                                <option value="Side Hook">Side Hook</option>
-                                <option value="Side Zip">Side Zip</option>
-                                <option value="Elastic">Elastic</option>
-                              </select>
-                            </div>
-
-                            <div>
-                              <label className="block text-[10px] font-bold uppercase text-[#706862] mb-1">
-                                Lining
-                              </label>
-                              <select
-                                value={spec.lining || 'No'}
-                                onChange={(e) =>
-                                  updateGarmentSpec(idx, { lining: e.target.value as 'Yes' | 'No' | 'Double' })
-                                }
-                                className="w-full px-2 py-1.5 rounded-lg border border-[#D7D1C9] bg-white text-xs font-bold text-[#2B211E] focus:outline-none focus:border-[#3B2B25]"
-                              >
-                                <option value="Yes">Yes</option>
-                                <option value="No">No</option>
-                                <option value="Double">Double</option>
-                              </select>
-                            </div>
-
-                            <div>
-                              <label className="block text-[10px] font-bold uppercase text-[#706862] mb-1">
-                                Fitting Type
-                              </label>
-                              <select
-                                value={spec.fitting || 'M+'}
-                                onChange={(e) =>
-                                  updateGarmentSpec(idx, {
-                                    fitting: e.target.value as 'Tight' | 'M+' | 'Medium' | 'Loose Fit',
-                                  })
-                                }
-                                className="w-full px-2 py-1.5 rounded-lg border border-[#D7D1C9] bg-white text-xs font-bold text-[#2B211E] focus:outline-none focus:border-[#3B2B25]"
-                              >
-                                <option value="Tight">Tight</option>
-                                <option value="M+">M+</option>
-                                <option value="Medium">Medium</option>
-                                <option value="Loose Fit">Loose Fit</option>
-                              </select>
-                            </div>
-
-                            <div>
-                              <label className="block text-[10px] font-bold uppercase text-[#706862] mb-1">
-                                Slit / Zip / Bottom
-                              </label>
-                              <div className="grid grid-cols-2 gap-1">
-                                <select
-                                  aria-label="Slit"
-                                  value={spec.slit || 'No'}
-                                  onChange={(e) =>
-                                    updateGarmentSpec(idx, { slit: e.target.value as 'Yes' | 'No' | 'N/A' })
-                                  }
-                                  className="w-full px-1.5 py-1.5 rounded-lg border border-[#D7D1C9] bg-white text-[11px] font-bold text-[#2B211E] focus:outline-none focus:border-[#3B2B25]"
-                                >
-                                  <option value="No">Slit: No</option>
-                                  <option value="Yes">Slit: Yes</option>
-                                  <option value="N/A">Slit: N/A</option>
-                                </select>
-                                <select
-                                  aria-label="Zip"
-                                  value={spec.zip || 'No'}
-                                  onChange={(e) =>
-                                    updateGarmentSpec(idx, {
-                                      zip: e.target.value as 'Yes' | 'No' | 'Side Zip' | 'Back Zip',
-                                    })
-                                  }
-                                  className="w-full px-1.5 py-1.5 rounded-lg border border-[#D7D1C9] bg-white text-[11px] font-bold text-[#2B211E] focus:outline-none focus:border-[#3B2B25]"
-                                >
-                                  <option value="No">Zip: No</option>
-                                  <option value="Yes">Zip: Yes</option>
-                                  <option value="Side Zip">Side Zip</option>
-                                  <option value="Back Zip">Back Zip</option>
-                                </select>
-                              </div>
-                            </div>
-
-                            <div>
-                              <label className="block text-[10px] font-bold uppercase text-[#706862] mb-1">
-                                Regional Style
-                              </label>
-                              <input
-                                type="text"
-                                list="regional-style-options"
-                                value={spec.regionalStyle || ''}
-                                onChange={(e) => updateGarmentSpec(idx, { regionalStyle: e.target.value })}
-                                placeholder="Traditional Fit"
-                                className="w-full px-2 py-1.5 rounded-lg border border-[#D7D1C9] bg-white text-xs font-bold text-[#2B211E] focus:outline-none focus:border-[#3B2B25]"
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <datalist id="front-neck-options">
-                      <option value="Standard" />
-                      <option value="Sweetheart Neck" />
-                      <option value="Round Neck" />
-                      <option value="Round Neck with Notch" />
-                      <option value="V-Neck" />
-                      <option value="Boat Neck" />
-                      <option value="Square Neck" />
-                      <option value="Collar Neck" />
-                    </datalist>
-                    <datalist id="back-neck-options">
-                      <option value="Round U" />
-                      <option value="Deep U-Shape with Dori" />
-                      <option value="Round Neck" />
-                      <option value="Pot Neck" />
-                      <option value="Keyhole" />
-                      <option value="Closed Back" />
-                    </datalist>
-                    <datalist id="regional-style-options">
-                      <option value="Traditional Fit" />
-                      <option value="Tamil Bridal" />
-                      <option value="Tamil Nadu Standard" />
-                      <option value="Designer / Boutique" />
-                    </datalist>
-                  </div>
-                )}
+              {/* Select Dress Type (Phase 1: Category Selection & Quantity Management) */}
+              <div className="space-y-2.5">
+              <OrderIntakeGarmentSelector
+                cuttingOrderType={order.cuttingOrderType}
+                garmentQuantities={order.garmentQuantities}
+                onUpdateQuantity={updateGarmentQuantity}
+                onAddOrActivateGarment={(label, meta) => addCustomGarmentCategory(label, meta)}
+              />
               </div>
+
+              {/* Second Folder: Dynamic Garment-Wise Dress Specifications */}
+              <GarmentSpecificationPanel
+                garmentSpecs={order.garmentSpecs}
+                onUpdateSpec={updateGarmentSpec}
+                orderId={order.id}
+                customerId={order.customer?.customerId}
+                branchId={order.branchId}
+              />
 
             </div>
           ) : (
-            <div className="bg-[#F0EFEB]/60 border-2 border-dashed border-amber-300 rounded-[10px] p-8 text-center">
+            <div className="bg-[#FFFDF7]/60 border-2 border-dashed border-amber-300 rounded-[10px] p-8 text-center">
               <User className="w-10 h-10 text-amber-500 mx-auto mb-2" />
-              <p className="text-base font-black text-[#3B2B25]">No Customer Selected</p>
-              <p className="text-sm text-[#706862] mt-1">Search above to select a registered customer, or register one in Customer Details.</p>
+              <p className="text-base font-black text-[#1A1710]">No Customer Selected</p>
+              <p className="text-sm text-[#4A3E2D] mt-1">Search above to select a registered customer, or register one in Customer Details.</p>
             </div>
           )}
         </div>
 
         {/* Right Column: Due Date Calendar (5 Cols on desktop) */}
-        <div className="lg:col-span-5 bg-white rounded-[10px] border border-[#D7D1C9] shadow-xs p-4 sm:p-5 flex flex-col gap-3.5">
+        <div className="lg:col-span-5 bg-white rounded-[10px] border border-[#EFE8D8] shadow-xs p-4 sm:p-5 flex flex-col gap-3.5">
           <CustomDueDateCalendar
             value={order.billing.dueDate}
             onChange={(dueDate) => updateBillingMeta({ dueDate })}
@@ -1327,25 +1045,19 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
 
       </div>
 
-      {/* DESIGN / GARMENT REFERENCE IMAGE (Optional, Hostinger Media Vault Storage) */}
-      <OrderReferenceImageSection
-        order={order}
-        onImagesChange={(updater) => updateOrderReferenceImages(order.id, updater)}
-      />
-
       {/* Inline Quick Register Customer Modal (keeps current order draft intact) */}
       {showQuickRegisterModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-[12px] max-w-md w-full border border-[#D7D1C9] shadow-2xl overflow-hidden">
-            <div className="bg-[#2B211E] text-white px-5 py-4 flex items-center justify-between">
+          <div className="bg-white rounded-[12px] max-w-md w-full border border-[#EFE8D8] shadow-2xl overflow-hidden">
+            <div className="bg-[#111111] text-white px-5 py-4 flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold">Quick Register Customer</h3>
-                <p className="text-xs text-slate-300 mt-0.5">Preserves your active Front Desk order draft</p>
+                <p className="text-xs text-[#F5EBD0] mt-0.5">Preserves your active Front Desk order draft</p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowQuickRegisterModal(false)}
-                className="p-1 text-slate-300 hover:text-white cursor-pointer"
+                className="p-1 text-[#F5EBD0] hover:text-white cursor-pointer"
                 aria-label="Close quick register modal"
               >
                 <X className="w-4 h-4" />
@@ -1363,7 +1075,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
                         selectRegisteredCustomerForOrder(quickRegDuplicate);
                         setShowQuickRegisterModal(false);
                       }}
-                      className="px-2.5 py-1 rounded bg-[#2B211E] text-white font-bold text-xs cursor-pointer"
+                      className="px-2.5 py-1 rounded bg-[#111111] text-white font-bold text-xs cursor-pointer"
                     >
                       Select Existing: {quickRegDuplicate.customerName} ({quickRegDuplicate.customerId})
                     </button>
@@ -1372,75 +1084,75 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
               )}
 
               <div>
-                <label className="block text-xs font-bold text-[#2B211E] mb-1">Customer Full Name *</label>
+                <label className="block text-xs font-bold text-[#111111] mb-1">Customer Full Name *</label>
                 <input
                   type="text"
                   value={quickRegName}
                   onChange={(e) => setQuickRegName(e.target.value)}
                   placeholder="e.g. Kavitha Devi"
                   required
-                  className="w-full h-10 px-3 rounded-[8px] border border-[#D7D1C9] text-sm font-medium focus:outline-none focus:border-[#B84F35]"
+                  className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] text-sm font-medium focus:outline-none focus:border-[#B89545]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#2B211E] mb-1">Primary Mobile Number *</label>
+                <label className="block text-xs font-bold text-[#111111] mb-1">Primary Mobile Number *</label>
                 <input
                   type="tel"
                   value={quickRegPhone}
                   onChange={(e) => setQuickRegPhone(e.target.value)}
                   placeholder="e.g. 9876543210"
                   required
-                  className="w-full h-10 px-3 rounded-[8px] border border-[#D7D1C9] text-sm font-medium focus:outline-none focus:border-[#B84F35]"
+                  className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] text-sm font-medium focus:outline-none focus:border-[#B89545]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#2B211E] mb-1">City / Area (Optional)</label>
+                <label className="block text-xs font-bold text-[#111111] mb-1">City / Area (Optional)</label>
                 <input
                   type="text"
                   value={quickRegCity}
                   onChange={(e) => setQuickRegCity(e.target.value)}
                   placeholder="e.g. Anna Nagar, Chennai"
-                  className="w-full h-10 px-3 rounded-[8px] border border-[#D7D1C9] text-sm font-medium focus:outline-none focus:border-[#B84F35]"
+                  className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] text-sm font-medium focus:outline-none focus:border-[#B89545]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#2B211E] mb-1">Full Address (Optional)</label>
+                <label className="block text-xs font-bold text-[#111111] mb-1">Full Address (Optional)</label>
                 <textarea
                   rows={2}
                   value={quickRegAddress}
                   onChange={(e) => setQuickRegAddress(e.target.value)}
                   placeholder="Door No, Street, Area, PIN..."
-                  className="w-full px-3 py-2 rounded-[8px] border border-[#D7D1C9] text-sm font-medium focus:outline-none focus:border-[#B84F35]"
+                  className="w-full px-3 py-2 rounded-[8px] border border-[#EFE8D8] text-sm font-medium focus:outline-none focus:border-[#B89545]"
                 />
               </div>
 
-              <label className="flex items-start gap-2.5 p-2.5 rounded-[8px] border border-[#D7D1C9] bg-[#F0EFEB] cursor-pointer">
+              <label className="flex items-start gap-2.5 p-2.5 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={quickRegWaConsent}
                   onChange={(e) => setQuickRegWaConsent(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-[#B84F35]"
+                  className="mt-0.5 h-4 w-4 accent-[#B89545]"
                 />
-                <span className="text-xs text-[#334155]">
+                <span className="text-xs text-[#4A3E2D]">
                   <strong>Optional WhatsApp Updates Consent:</strong> Customer agreed to receive order confirmation, payment receipts, and pickup alerts on WhatsApp.
                 </span>
               </label>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#D7D1C9]">
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EFE8D8]">
                 <button
                   type="button"
                   onClick={() => setShowQuickRegisterModal(false)}
-                  className="h-9 px-3.5 rounded-[8px] border border-[#D7D1C9] text-xs font-semibold text-[#2B211E] cursor-pointer"
+                  className="h-9 px-3.5 rounded-[8px] border border-[#EFE8D8] text-xs font-semibold text-[#111111] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={isQuickRegistering}
-                  className="h-9 px-4 rounded-[8px] bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                  className="h-9 px-4 rounded-[8px] bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-bold cursor-pointer disabled:opacity-60"
                 >
                   {isQuickRegistering ? 'Saving...' : 'Register & Select Customer'}
                 </button>

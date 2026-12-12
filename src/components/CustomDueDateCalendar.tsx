@@ -80,17 +80,17 @@ export const CustomDueDateCalendar: React.FC<CustomDueDateCalendarProps> = ({ va
   };
 
   return (
-    <div className="bg-white rounded-[8px] border-2 border-[#D7D1C9] p-4 sm:p-5 space-y-4">
+    <div className="bg-white rounded-[8px] border-2 border-[#EFE8D8] p-4 sm:p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-[#3B2B25]/10 text-[#3B2B25] flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-[#1A1710]/10 text-[#1A1710] flex items-center justify-center">
             <CalendarIcon className="w-4 h-4" />
           </div>
           <div>
-            <span className="text-xs font-black uppercase tracking-wider text-slate-400 block">
+            <span className="text-xs font-black uppercase tracking-wider text-[#4A3E2D] block">
               Delivery Due Date
             </span>
-            <span className="text-base font-black text-[#3B2B25]">
+            <span className="text-base font-black text-[#1A1710]">
               {value || 'Select a due date'}
             </span>
           </div>
@@ -99,7 +99,7 @@ export const CustomDueDateCalendar: React.FC<CustomDueDateCalendarProps> = ({ va
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#E6E3DD] hover:bg-slate-200 text-[#2B211E] cursor-pointer transition-colors"
+          className="text-xs font-bold px-3 py-1.5 rounded-lg bg-[#F5EBD0] hover:bg-[#F5EBD0] text-[#111111] cursor-pointer transition-colors"
         >
           {isOpen ? 'Hide Calendar' : 'Change Date'}
         </button>
@@ -124,8 +124,8 @@ export const CustomDueDateCalendar: React.FC<CustomDueDateCalendarProps> = ({ va
               onClick={() => applyOffsetDays(preset.days)}
               className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
                 isSelected
-                  ? 'bg-[#3B2B25] text-white'
-                  : 'bg-[#E6E3DD] hover:bg-slate-200 text-[#2B211E]'
+                  ? 'bg-[#1A1710] text-white'
+                  : 'bg-[#F5EBD0] hover:bg-[#F5EBD0] text-[#111111]'
               }`}
             >
               {preset.label}
@@ -136,23 +136,23 @@ export const CustomDueDateCalendar: React.FC<CustomDueDateCalendarProps> = ({ va
 
       {/* Custom Interactive Calendar Grid */}
       {isOpen && (
-        <div className="border border-[#D7D1C9] rounded-[8px] p-3 bg-[#F0EFEB]/70">
+        <div className="border border-[#EFE8D8] rounded-[8px] p-3 bg-[#FFFDF7]/70">
           <div className="flex items-center justify-between mb-3">
             <button
               type="button"
               onClick={handlePrevMonth}
-              className="w-8 h-8 rounded-lg bg-white border border-[#D7D1C9] hover:bg-[#E6E3DD] flex items-center justify-center text-[#2B211E] cursor-pointer"
+              className="w-8 h-8 rounded-lg bg-white border border-[#EFE8D8] hover:bg-[#F5EBD0] flex items-center justify-center text-[#111111] cursor-pointer"
               title="Previous month"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
-            <span className="text-sm font-black text-[#3B2B25]">
+            <span className="text-sm font-black text-[#1A1710]">
               {MONTH_NAMES[viewMonth]} {viewYear}
             </span>
             <button
               type="button"
               onClick={handleNextMonth}
-              className="w-8 h-8 rounded-lg bg-white border border-[#D7D1C9] hover:bg-[#E6E3DD] flex items-center justify-center text-[#2B211E] cursor-pointer"
+              className="w-8 h-8 rounded-lg bg-white border border-[#EFE8D8] hover:bg-[#F5EBD0] flex items-center justify-center text-[#111111] cursor-pointer"
               title="Next month"
             >
               <ChevronRight className="w-4 h-4" />
@@ -161,7 +161,7 @@ export const CustomDueDateCalendar: React.FC<CustomDueDateCalendarProps> = ({ va
 
           <div className="grid grid-cols-7 gap-1 text-center mb-1">
             {WEEK_DAYS.map((wd) => (
-              <span key={wd} className="text-[11px] font-black uppercase text-slate-400 py-1">
+              <span key={wd} className="text-[11px] font-black uppercase text-[#4A3E2D] py-1">
                 {wd}
               </span>
             ))}
@@ -183,12 +183,12 @@ export const CustomDueDateCalendar: React.FC<CustomDueDateCalendarProps> = ({ va
                   onClick={() => onChange(cell.ymd)}
                   className={`h-8 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center justify-center ${
                     isSelected
-                      ? 'bg-[#3B2B25] text-white shadow-sm ring-2 ring-[#3B2B25]/40'
+                      ? 'bg-[#1A1710] text-white shadow-sm ring-2 ring-[#1A1710]/40'
                       : isToday
-                      ? 'bg-[#3B2B25]/15 text-[#3B2B25] border border-[#3B2B25]/40 hover:bg-[#3B2B25]/25'
+                      ? 'bg-[#1A1710]/15 text-[#1A1710] border border-[#1A1710]/40 hover:bg-[#1A1710]/25'
                       : isPast
-                      ? 'text-slate-400 hover:bg-slate-200/70'
-                      : 'bg-white text-[#2B211E] hover:bg-[#D3E4FE] border border-[#D7D1C9]/60'
+                      ? 'text-[#4A3E2D] hover:bg-[#F5EBD0]/70'
+                      : 'bg-white text-[#111111] hover:bg-[#D3E4FE] border border-[#EFE8D8]/60'
                   }`}
                 >
                   {cell.day}

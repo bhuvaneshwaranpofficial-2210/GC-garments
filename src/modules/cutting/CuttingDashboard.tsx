@@ -8,6 +8,11 @@ import { OrderTypeBadge } from '../../components/OrderTypeBadge';
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
 import { computeSlaAging } from '../../utils/pipelineStage';
 import {
+  isCuttingArchived,
+  sortWorkQueueFCFS,
+  getPriorityBadgeMeta,
+} from '../../utils/workQueueEngine';
+import {
   Scissors,
   Search,
   Filter,
@@ -43,7 +48,7 @@ type FilterTab =
   | 'ON_HOLD';
 
 type DateRangeFilter = 'ALL_DATES' | 'TODAY' | 'YESTERDAY' | 'THIS_WEEK' | 'THIS_MONTH' | 'CUSTOM';
-type SortField = 'dueDate' | 'priority' | 'orderDate';
+type SortField = 'fcfs' | 'dueDate' | 'priority' | 'orderDate';
 
 export const CuttingDashboard: React.FC = () => {
   const {
@@ -75,7 +80,7 @@ export const CuttingDashboard: React.FC = () => {
   const [dateRangeFilter, setDateRangeFilter] = useState<DateRangeFilter>('ALL_DATES');
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
-  const [sortField, setSortField] = useState<SortField>('dueDate');
+  const [sortField, setSortField] = useState<SortField>('fcfs');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
 
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -236,66 +241,70 @@ export const CuttingDashboard: React.FC = () => {
     };
   }, [savedOrders, todayStr]);
 
-  // Filter and sort orders
+  // Filter and sort orders (Default: FCFS + Priority Override; Completed cutting auto-archived)
   const filteredOrders = useMemo(() => {
-    return dateFilteredOrders
-      .filter((order) => {
-        if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase();
-          const matchId = order.id.toLowerCase().includes(q);
-          const matchSerial = order.serialNumber.toLowerCase().includes(q);
-          const matchName = order.customer.customerName.toLowerCase().includes(q);
-          const matchPhone = order.customer.primaryPhone.toLowerCase().includes(q);
-          const matchCustId = (order.customer.customerId || '').toLowerCase().includes(q);
-          const matchType = (order.cuttingOrderType || 'unclassified').toLowerCase().includes(q);
-          if (!matchId && !matchSerial && !matchName && !matchPhone && !matchCustId && !matchType) {
-            return false;
-          }
+    const matched = dateFilteredOrders.filter((order) => {
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const matchId = order.id.toLowerCase().includes(q);
+        const matchSerial = order.serialNumber.toLowerCase().includes(q);
+        const matchName = order.customer.customerName.toLowerCase().includes(q);
+        const matchPhone = order.customer.primaryPhone.toLowerCase().includes(q);
+        const matchCustId = (order.customer.customerId || '').toLowerCase().includes(q);
+        const matchType = (order.cuttingOrderType || 'unclassified').toLowerCase().includes(q);
+        if (!matchId && !matchSerial && !matchName && !matchPhone && !matchCustId && !matchType) {
+          return false;
         }
+      }
 
-        const status = getOrderCuttingStatus(order);
-        const ordDate = getOrderDateStr(order);
-        const completed = isCompletedNextStage(order);
-        const noted = isOrderNoted(order);
+      const status = getOrderCuttingStatus(order);
+      const ordDate = getOrderDateStr(order);
+      const archivedInCutting = isCuttingArchived(order);
+      const noted = isOrderNoted(order);
 
-        if (typeFilter === 'BLOUSE' && order.cuttingOrderType !== 'BLOUSE') return false;
-        if (typeFilter === 'KURTHI' && order.cuttingOrderType !== 'KURTHI') return false;
-        if (typeFilter === 'UNCLASSIFIED' && order.cuttingOrderType) return false;
+      if (typeFilter === 'BLOUSE' && order.cuttingOrderType !== 'BLOUSE') return false;
+      if (typeFilter === 'KURTHI' && order.cuttingOrderType !== 'KURTHI') return false;
+      if (typeFilter === 'UNCLASSIFIED' && order.cuttingOrderType) return false;
 
-        if (activeFilter === 'ALL') return true;
-        if (activeFilter === 'TODAY_ORDERS') return ordDate === todayStr;
-        if (activeFilter === 'PREVIOUS_PENDING') return ordDate < todayStr && !completed;
-        if (activeFilter === 'UNNOTED') return !completed && !noted;
-        if (activeFilter === 'NOTED') return noted;
-        if (activeFilter === 'COMPLETED_NEXT_STAGE') return completed;
-        if (activeFilter === 'TOTAL_PENDING') return !completed;
-        if (activeFilter === 'IMMEDIATE_ATTENTION') return needsImmediateAttention(order);
-        if (activeFilter === 'NEW') return status === 'NEW';
-        if (activeFilter === 'READY_FOR_CUTTING') return status === 'READY_FOR_CUTTING';
-        if (activeFilter === 'IN_CUTTING') return status === 'IN_CUTTING';
-        if (activeFilter === 'CUTTING_COMPLETED') return status === 'CUTTING_COMPLETED';
-        if (activeFilter === 'ON_HOLD') return status === 'ON_HOLD';
-        return true;
-      })
-      .sort((a, b) => {
-        let diff = 0;
-        if (sortField === 'dueDate') {
-          const dateA = a.billing.dueDate || '9999-99-99';
-          const dateB = b.billing.dueDate || '9999-99-99';
-          diff = dateA.localeCompare(dateB);
-        } else if (sortField === 'orderDate') {
-          const dateA = getOrderDateStr(a);
-          const dateB = getOrderDateStr(b);
-          diff = dateB.localeCompare(dateA);
-        } else if (sortField === 'priority') {
-          const priorityWeight: Record<string, number> = { Express: 3, Urgent: 2, Normal: 1 };
-          const pA = priorityWeight[a.billing.priority] || 1;
-          const pB = priorityWeight[b.billing.priority] || 1;
-          diff = pB - pA;
-        }
+      // Cutting Archive tabs
+      if (activeFilter === 'COMPLETED_NEXT_STAGE' || activeFilter === 'CUTTING_COMPLETED') {
+        return archivedInCutting;
+      }
 
-        return sortDirection === 'asc' ? diff : -diff;
-      });
+      // All active cutting tabs exclude archived/completed cutting work automatically
+      if (archivedInCutting) return false;
+
+      if (activeFilter === 'ALL' || activeFilter === 'TOTAL_PENDING') return true;
+      if (activeFilter === 'TODAY_ORDERS') return ordDate === todayStr;
+      if (activeFilter === 'PREVIOUS_PENDING') return ordDate < todayStr;
+      if (activeFilter === 'UNNOTED') return !noted;
+      if (activeFilter === 'NOTED') return noted;
+      if (activeFilter === 'IMMEDIATE_ATTENTION') return needsImmediateAttention(order);
+      if (activeFilter === 'NEW') return status === 'NEW';
+      if (activeFilter === 'READY_FOR_CUTTING') return status === 'READY_FOR_CUTTING';
+      if (activeFilter === 'IN_CUTTING') return status === 'IN_CUTTING';
+      if (activeFilter === 'ON_HOLD') return status === 'ON_HOLD';
+      return true;
+    });
+
+    if (sortField === 'fcfs' || sortField === 'priority') {
+      const sorted = sortWorkQueueFCFS(matched);
+      return sortDirection === 'asc' ? sorted : [...sorted].reverse();
+    }
+
+    return [...matched].sort((a, b) => {
+      let diff = 0;
+      if (sortField === 'dueDate') {
+        const dateA = a.billing.dueDate || '9999-99-99';
+        const dateB = b.billing.dueDate || '9999-99-99';
+        diff = dateA.localeCompare(dateB);
+      } else if (sortField === 'orderDate') {
+        const dateA = getOrderDateStr(a);
+        const dateB = getOrderDateStr(b);
+        diff = dateA.localeCompare(dateB);
+      }
+      return sortDirection === 'asc' ? diff : -diff;
+    });
   }, [dateFilteredOrders, searchQuery, activeFilter, typeFilter, sortField, sortDirection, todayStr]);
 
   const handleSortChange = (field: SortField) => {
@@ -311,8 +320,8 @@ export const CuttingDashboard: React.FC = () => {
     const check = order.cuttingDetails?.materialsCheck;
     if (!check) {
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#E6E3DD] text-[#2B211E] text-xs font-bold">
-          <CheckCircle2 className="w-3.5 h-3.5 text-[#706862]" />
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#F5EBD0] text-[#111111] text-xs font-bold">
+          <CheckCircle2 className="w-3.5 h-3.5 text-[#4A3E2D]" />
           <span>Received</span>
         </span>
       );
@@ -321,7 +330,7 @@ export const CuttingDashboard: React.FC = () => {
     if (hasPending) {
       return (
         <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-xs font-black animate-pulse">
-          <AlertTriangle className="w-3.5 h-3.5 text-[#3B2B25]" />
+          <AlertTriangle className="w-3.5 h-3.5 text-[#1A1710]" />
           <span>Pending Material</span>
         </span>
       );
@@ -375,23 +384,23 @@ export const CuttingDashboard: React.FC = () => {
   }
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6 text-[#2B211E]">
+    <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 py-3.5 sm:py-4 space-y-4 text-[#111111]">
       {/* Unified Header Card */}
-      <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white border border-[#EFE8D8] rounded-[10px] p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-11 h-11 rounded-[8px] bg-[#2B211E] text-white flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-[8px] bg-[#111111] text-white flex items-center justify-center shrink-0">
             <Scissors className="w-5 h-5" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#2B211E]">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#111111]">
                 Cutting / Admin Panel
               </h1>
-              <span className="bg-[#F0EFEB] border border-[#D7D1C9] text-[#2B211E] text-[11px] font-semibold px-2.5 py-0.5 rounded-[6px] uppercase tracking-wider">
+              <span className="bg-[#FFFDF7] border border-[#EFE8D8] text-[#111111] text-[11px] font-semibold px-2.5 py-0.5 rounded-[6px] uppercase tracking-wider">
                 Unified Workspace
               </span>
             </div>
-            <p className="text-sm text-[#706862] mt-0.5 truncate">
+            <p className="text-sm text-[#4A3E2D] mt-0.5 truncate">
               Order Monitoring, Unnoted Queue, Manual Conversion Entry &amp; All 3 Cutting Printouts
             </p>
           </div>
@@ -404,7 +413,7 @@ export const CuttingDashboard: React.FC = () => {
             refreshOrders(false);
           }}
           disabled={isSyncing}
-          className="h-10 px-4 bg-[#B84F35] hover:bg-[#9E3F28] text-white rounded-[8px] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer shadow-2xs disabled:opacity-60 shrink-0"
+          className="h-10 px-4 bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] rounded-[8px] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer shadow-2xs disabled:opacity-60 shrink-0"
           title="Refresh queue from MariaDB"
         >
           <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
@@ -414,9 +423,9 @@ export const CuttingDashboard: React.FC = () => {
 
       <div className="space-y-6">
         {/* DATE RANGE FILTER BAR (Today, Yesterday, This Week, This Month, Custom Date Range) */}
-        <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-black text-[#3B2B25] uppercase tracking-wider flex items-center gap-1.5 mr-1">
+            <span className="text-xs font-black text-[#1A1710] uppercase tracking-wider flex items-center gap-1.5 mr-1">
               <Calendar className="w-4 h-4" />
               <span>Date Filter:</span>
             </span>
@@ -436,8 +445,8 @@ export const CuttingDashboard: React.FC = () => {
                 onClick={() => setDateRangeFilter(dTab.id)}
                 className={`px-3.5 py-1.5 rounded-[8px] text-xs font-bold transition-all cursor-pointer ${
                   dateRangeFilter === dTab.id
-                    ? 'bg-[#3B2B25] text-white shadow-xs'
-                    : 'bg-[#F0EFEB] hover:bg-[#D7D1C9]/50 text-[#2B211E] border border-[#D7D1C9]'
+                    ? 'bg-[#1A1710] text-white shadow-xs'
+                    : 'bg-[#FFFDF7] hover:bg-[#EFE8D8]/50 text-[#111111] border border-[#EFE8D8]'
                 }`}
               >
                 {dTab.label}
@@ -451,15 +460,15 @@ export const CuttingDashboard: React.FC = () => {
                 type="date"
                 value={customStartDate}
                 onChange={(e) => setCustomStartDate(e.target.value)}
-                className="h-9 px-3 rounded-lg border border-[#D7D1C9] bg-[#F0EFEB] text-xs font-bold text-[#2B211E]"
+                className="h-9 px-3 rounded-lg border border-[#EFE8D8] bg-[#FFFDF7] text-xs font-bold text-[#111111]"
                 aria-label="Custom Start Date"
               />
-              <span className="text-xs font-bold text-[#706862]">to</span>
+              <span className="text-xs font-bold text-[#4A3E2D]">to</span>
               <input
                 type="date"
                 value={customEndDate}
                 onChange={(e) => setCustomEndDate(e.target.value)}
-                className="h-9 px-3 rounded-lg border border-[#D7D1C9] bg-[#F0EFEB] text-xs font-bold text-[#2B211E]"
+                className="h-9 px-3 rounded-lg border border-[#EFE8D8] bg-[#FFFDF7] text-xs font-bold text-[#111111]"
                 aria-label="Custom End Date"
               />
             </div>
@@ -474,21 +483,21 @@ export const CuttingDashboard: React.FC = () => {
             onClick={() => setActiveFilter(activeFilter === 'TODAY_ORDERS' ? 'ALL' : 'TODAY_ORDERS')}
             className={`p-4 rounded-[8px] border text-left transition-all shadow-xs cursor-pointer ${
               activeFilter === 'TODAY_ORDERS'
-                ? 'bg-[#3B2B25] text-white border-[#2B211E] ring-2 ring-[#3B2B25]/30'
-                : 'bg-white border-[#D7D1C9] hover:border-[#3B2B25]'
+                ? 'bg-[#1A1710] text-white border-[#111111] ring-2 ring-[#1A1710]/30'
+                : 'bg-white border-[#EFE8D8] hover:border-[#1A1710]'
             }`}
           >
             <div className="flex items-center justify-between mb-2">
               <span
                 className={`text-xs font-black uppercase tracking-wider ${
-                  activeFilter === 'TODAY_ORDERS' ? 'text-[#E8DDEC]' : 'text-[#706862]'
+                  activeFilter === 'TODAY_ORDERS' ? 'text-[#E8DDEC]' : 'text-[#4A3E2D]'
                 }`}
               >
                 1. Today&apos;s Orders
               </span>
               <div
                 className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold ${
-                  activeFilter === 'TODAY_ORDERS' ? 'bg-white/15 text-white' : 'bg-[#3B2B25]/10 text-[#3B2B25]'
+                  activeFilter === 'TODAY_ORDERS' ? 'bg-white/15 text-white' : 'bg-[#1A1710]/10 text-[#1A1710]'
                 }`}
               >
                 <Calendar className="w-4 h-4" />
@@ -496,14 +505,14 @@ export const CuttingDashboard: React.FC = () => {
             </div>
             <div
               className={`text-3xl font-black ${
-                activeFilter === 'TODAY_ORDERS' ? 'text-white' : 'text-[#3B2B25]'
+                activeFilter === 'TODAY_ORDERS' ? 'text-white' : 'text-[#1A1710]'
               }`}
             >
               {dashboardMetrics.todaysOrdersCount}
             </div>
             <div
               className={`text-[11px] font-semibold mt-1 ${
-                activeFilter === 'TODAY_ORDERS' ? 'text-[#E8DDEC]' : 'text-[#706862]'
+                activeFilter === 'TODAY_ORDERS' ? 'text-[#E8DDEC]' : 'text-[#4A3E2D]'
               }`}
             >
               Orders received today
@@ -516,14 +525,14 @@ export const CuttingDashboard: React.FC = () => {
             onClick={() => setActiveFilter(activeFilter === 'PREVIOUS_PENDING' ? 'ALL' : 'PREVIOUS_PENDING')}
             className={`p-4 rounded-[8px] border text-left transition-all shadow-xs cursor-pointer ${
               activeFilter === 'PREVIOUS_PENDING'
-                ? 'bg-[#3B2B25] text-white border-[#2B211E] ring-2 ring-[#3B2B25]/30'
-                : 'bg-white border-[#D7D1C9] hover:border-[#706862]'
+                ? 'bg-[#1A1710] text-white border-[#111111] ring-2 ring-[#1A1710]/30'
+                : 'bg-white border-[#EFE8D8] hover:border-[#4A3E2D]'
             }`}
           >
             <div className="flex items-center justify-between mb-2">
               <span
                 className={`text-xs font-black uppercase tracking-wider ${
-                  activeFilter === 'PREVIOUS_PENDING' ? 'text-[#E8DDEC]' : 'text-[#706862]'
+                  activeFilter === 'PREVIOUS_PENDING' ? 'text-[#E8DDEC]' : 'text-[#4A3E2D]'
                 }`}
               >
                 2. Previous Pending
@@ -545,7 +554,7 @@ export const CuttingDashboard: React.FC = () => {
             </div>
             <div
               className={`text-[11px] font-semibold mt-1 ${
-                activeFilter === 'PREVIOUS_PENDING' ? 'text-[#E8DDEC]' : 'text-[#706862]'
+                activeFilter === 'PREVIOUS_PENDING' ? 'text-[#E8DDEC]' : 'text-[#4A3E2D]'
               }`}
             >
               Earlier orders still pending
@@ -558,14 +567,14 @@ export const CuttingDashboard: React.FC = () => {
             onClick={() => setActiveFilter(activeFilter === 'UNNOTED' ? 'ALL' : 'UNNOTED')}
             className={`p-4 rounded-[8px] border text-left transition-all shadow-xs cursor-pointer ${
               activeFilter === 'UNNOTED'
-                ? 'bg-[#3B2B25] text-white border-[#2B211E] ring-2 ring-[#3B2B25]/30'
-                : 'bg-white border-[#D7D1C9] hover:border-red-400'
+                ? 'bg-[#1A1710] text-white border-[#111111] ring-2 ring-[#1A1710]/30'
+                : 'bg-white border-[#EFE8D8] hover:border-red-400'
             }`}
           >
             <div className="flex items-center justify-between mb-2">
               <span
                 className={`text-xs font-black uppercase tracking-wider ${
-                  activeFilter === 'UNNOTED' ? 'text-[#E8DDEC]' : 'text-[#706862]'
+                  activeFilter === 'UNNOTED' ? 'text-[#E8DDEC]' : 'text-[#4A3E2D]'
                 }`}
               >
                 3. Unnoted Orders
@@ -587,7 +596,7 @@ export const CuttingDashboard: React.FC = () => {
             </div>
             <div
               className={`text-[11px] font-semibold mt-1 ${
-                activeFilter === 'UNNOTED' ? 'text-[#E8DDEC]' : 'text-[#706862]'
+                activeFilter === 'UNNOTED' ? 'text-[#E8DDEC]' : 'text-[#4A3E2D]'
               }`}
             >
               Not yet noted in cutting
@@ -601,13 +610,13 @@ export const CuttingDashboard: React.FC = () => {
             className={`p-4 rounded-[8px] border text-left transition-all shadow-xs cursor-pointer ${
               activeFilter === 'COMPLETED_NEXT_STAGE'
                 ? 'bg-[#16834A] text-white border-[#126C3C] ring-2 ring-[#16834A]/30'
-                : 'bg-white border-[#D7D1C9] hover:border-emerald-400'
+                : 'bg-white border-[#EFE8D8] hover:border-emerald-400'
             }`}
           >
             <div className="flex items-center justify-between mb-2">
               <span
                 className={`text-xs font-black uppercase tracking-wider ${
-                  activeFilter === 'COMPLETED_NEXT_STAGE' ? 'text-emerald-100' : 'text-[#706862]'
+                  activeFilter === 'COMPLETED_NEXT_STAGE' ? 'text-emerald-100' : 'text-[#4A3E2D]'
                 }`}
               >
                 4. Completed Next-Stage
@@ -629,7 +638,7 @@ export const CuttingDashboard: React.FC = () => {
             </div>
             <div
               className={`text-[11px] font-semibold mt-1 ${
-                activeFilter === 'COMPLETED_NEXT_STAGE' ? 'text-emerald-100' : 'text-[#706862]'
+                activeFilter === 'COMPLETED_NEXT_STAGE' ? 'text-emerald-100' : 'text-[#4A3E2D]'
               }`}
             >
               Moved to next production stage
@@ -642,21 +651,21 @@ export const CuttingDashboard: React.FC = () => {
             onClick={() => setActiveFilter(activeFilter === 'TOTAL_PENDING' ? 'ALL' : 'TOTAL_PENDING')}
             className={`p-4 rounded-[8px] border text-left transition-all shadow-xs cursor-pointer ${
               activeFilter === 'TOTAL_PENDING'
-                ? 'bg-[#3B2B25] text-white border-[#2B211E] ring-2 ring-[#3B2B25]/30'
-                : 'bg-white border-[#D7D1C9] hover:border-[#3B2B25]'
+                ? 'bg-[#1A1710] text-white border-[#111111] ring-2 ring-[#1A1710]/30'
+                : 'bg-white border-[#EFE8D8] hover:border-[#1A1710]'
             }`}
           >
             <div className="flex items-center justify-between mb-2">
               <span
                 className={`text-xs font-black uppercase tracking-wider ${
-                  activeFilter === 'TOTAL_PENDING' ? 'text-[#E8DDEC]' : 'text-[#706862]'
+                  activeFilter === 'TOTAL_PENDING' ? 'text-[#E8DDEC]' : 'text-[#4A3E2D]'
                 }`}
               >
                 5. Total Pending
               </span>
               <div
                 className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold ${
-                  activeFilter === 'TOTAL_PENDING' ? 'bg-white/15 text-white' : 'bg-[#F0EFEB] text-[#3B2B25]'
+                  activeFilter === 'TOTAL_PENDING' ? 'bg-white/15 text-white' : 'bg-[#FFFDF7] text-[#1A1710]'
                 }`}
               >
                 <Layers className="w-4 h-4" />
@@ -664,14 +673,14 @@ export const CuttingDashboard: React.FC = () => {
             </div>
             <div
               className={`text-3xl font-black ${
-                activeFilter === 'TOTAL_PENDING' ? 'text-white' : 'text-[#2B211E]'
+                activeFilter === 'TOTAL_PENDING' ? 'text-white' : 'text-[#111111]'
               }`}
             >
               {dashboardMetrics.totalPendingCount}
             </div>
             <div
               className={`text-[11px] font-semibold mt-1 ${
-                activeFilter === 'TOTAL_PENDING' ? 'text-[#E8DDEC]' : 'text-[#706862]'
+                activeFilter === 'TOTAL_PENDING' ? 'text-[#E8DDEC]' : 'text-[#4A3E2D]'
               }`}
             >
               All orders awaiting processing
@@ -682,23 +691,23 @@ export const CuttingDashboard: React.FC = () => {
         <ProductionJobsPanel department="CUTTING" title="Cutting / Admin Panel — Active Garment Jobs" />
 
         {/* SECTION 2: SEARCH, FILTERS & SORT CONTROLS */}
-        <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-4 sm:p-5 shadow-xs space-y-4">
+        <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-4 sm:p-5 shadow-xs space-y-4">
           <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
             {/* Search Input */}
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#706862] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-[#4A3E2D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search by Bill No (e.g. GG-2025-0842), Customer Name, R.NO, or Phone..."
-                className="w-full h-10 !pl-10 pr-16 bg-[#F0EFEB] hover:bg-white focus:bg-white border border-[#D7D1C9] focus:border-[#B84F35] rounded-[8px] text-sm font-medium text-[#2B211E] focus:outline-none transition-all placeholder:text-[#706862]"
+                className="w-full h-10 !pl-10 pr-16 bg-[#FFFDF7] hover:bg-white focus:bg-white border border-[#EFE8D8] focus:border-[#B89545] rounded-[8px] text-sm font-medium text-[#111111] focus:outline-none transition-all placeholder:text-[#4A3E2D]"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-bold text-[#706862] hover:text-[#2B211E]"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-bold text-[#4A3E2D] hover:text-[#111111]"
                 >
                   Clear
                 </button>
@@ -707,13 +716,13 @@ export const CuttingDashboard: React.FC = () => {
 
             {/* Quick Sort Dropdown */}
             <div className="flex items-center gap-2 flex-shrink-0">
-              <span className="text-sm font-bold text-[#706862] hidden sm:inline">Sort:</span>
-              <div className="flex items-center gap-1 bg-[#E6E3DD] p-1 rounded-[8px] border border-[#D7D1C9]">
+              <span className="text-sm font-bold text-[#4A3E2D] hidden sm:inline">Sort:</span>
+              <div className="flex items-center gap-1 bg-[#F5EBD0] p-1 rounded-[8px] border border-[#EFE8D8]">
                 <button
                   type="button"
                   onClick={() => handleSortChange('dueDate')}
                   className={`px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                    sortField === 'dueDate' ? 'bg-[#3B2B25] text-white shadow' : 'text-[#2B211E] hover:bg-slate-200'
+                    sortField === 'dueDate' ? 'bg-[#1A1710] text-white shadow' : 'text-[#111111] hover:bg-[#F5EBD0]'
                   }`}
                 >
                   <span>Due Date</span>
@@ -724,7 +733,7 @@ export const CuttingDashboard: React.FC = () => {
                   type="button"
                   onClick={() => handleSortChange('priority')}
                   className={`px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                    sortField === 'priority' ? 'bg-[#3B2B25] text-white shadow' : 'text-[#2B211E] hover:bg-slate-200'
+                    sortField === 'priority' ? 'bg-[#1A1710] text-white shadow' : 'text-[#111111] hover:bg-[#F5EBD0]'
                   }`}
                 >
                   <span>Priority</span>
@@ -735,7 +744,7 @@ export const CuttingDashboard: React.FC = () => {
                   type="button"
                   onClick={() => handleSortChange('orderDate')}
                   className={`px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                    sortField === 'orderDate' ? 'bg-[#3B2B25] text-white shadow' : 'text-[#2B211E] hover:bg-slate-200'
+                    sortField === 'orderDate' ? 'bg-[#1A1710] text-white shadow' : 'text-[#111111] hover:bg-[#F5EBD0]'
                   }`}
                 >
                   <span>Order Date</span>
@@ -746,8 +755,8 @@ export const CuttingDashboard: React.FC = () => {
           </div>
 
           {/* Filter Pills Bar */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#D7D1C9]">
-            <span className="text-xs font-bold text-[#706862] uppercase tracking-wider mr-1 flex items-center gap-1 flex-shrink-0">
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#EFE8D8]">
+            <span className="text-xs font-bold text-[#4A3E2D] uppercase tracking-wider mr-1 flex items-center gap-1 flex-shrink-0">
               <Filter className="w-3.5 h-3.5" /> Status:
             </span>
 
@@ -767,8 +776,8 @@ export const CuttingDashboard: React.FC = () => {
                 onClick={() => setActiveFilter(tab.id as FilterTab)}
                 className={`px-3.5 py-1.5 rounded-[8px] text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                   activeFilter === tab.id
-                    ? 'bg-[#3B2B25] text-white shadow-xs'
-                    : 'bg-[#F0EFEB] hover:bg-[#D7D1C9]/60 text-[#2B211E] border border-[#D7D1C9]'
+                    ? 'bg-[#1A1710] text-white shadow-xs'
+                    : 'bg-[#FFFDF7] hover:bg-[#EFE8D8]/60 text-[#111111] border border-[#EFE8D8]'
                 }`}
               >
                 {tab.label}
@@ -777,8 +786,8 @@ export const CuttingDashboard: React.FC = () => {
           </div>
 
           {/* Workspace Order Type Quick Filter Bar */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#D7D1C9]">
-            <span className="text-xs font-bold text-[#706862] uppercase tracking-wider mr-1 flex-shrink-0">
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#EFE8D8]">
+            <span className="text-xs font-bold text-[#4A3E2D] uppercase tracking-wider mr-1 flex-shrink-0">
               Workspace Type:
             </span>
             {(
@@ -795,8 +804,8 @@ export const CuttingDashboard: React.FC = () => {
                 onClick={() => setTypeFilter(tf.id)}
                 className={`px-3 py-1 rounded-[7px] text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
                   typeFilter === tf.id
-                    ? 'bg-[#B84F35] text-white shadow-2xs'
-                    : 'bg-[#F0EFEB] hover:bg-[#D7D1C9]/60 text-[#2B211E] border border-[#D7D1C9]'
+                    ? 'bg-[#D6B66B] text-[#080808] shadow-2xs'
+                    : 'bg-[#FFFDF7] hover:bg-[#EFE8D8]/60 text-[#111111] border border-[#EFE8D8]'
                 }`}
               >
                 {tf.label}
@@ -806,29 +815,29 @@ export const CuttingDashboard: React.FC = () => {
         </div>
 
         {/* SECTION 3: CUTTING / ADMIN WORK QUEUE TABLE */}
-        <div className="bg-white rounded-[10px] border border-[#D7D1C9] shadow-2xs overflow-visible">
-          <div className="px-5 py-4 border-b border-[#D7D1C9] flex items-center justify-between flex-wrap gap-2">
+        <div className="bg-white rounded-[10px] border border-[#EFE8D8] shadow-2xs overflow-visible">
+          <div className="px-5 py-4 border-b border-[#EFE8D8] flex items-center justify-between flex-wrap gap-2">
             <div>
-              <h2 className="text-xl font-black text-[#3B2B25] tracking-tight">
+              <h2 className="text-xl font-black text-[#1A1710] tracking-tight">
                 Cutting &amp; Admin Work Queue ({filteredOrders.length} Orders)
               </h2>
-              <p className="text-xs text-[#706862] font-semibold mt-0.5">
+              <p className="text-xs text-[#4A3E2D] font-semibold mt-0.5">
                 Open any order to access Printout 1 (Customer Details), Printout 2 (Measurements), Manual Conversion Entry &amp; Printout 3 (Conversion).
               </p>
             </div>
 
-            <div className="text-xs text-[#706862] font-semibold hidden sm:block">
-              Sorted by: <span className="uppercase text-[#2B211E]">{sortField} ({sortDirection})</span>
+            <div className="text-xs text-[#4A3E2D] font-semibold hidden sm:block">
+              Sorted by: <span className="uppercase text-[#111111]">{sortField} ({sortDirection})</span>
             </div>
           </div>
 
           {filteredOrders.length === 0 ? (
             <div className="text-center py-16 px-4 space-y-3">
-              <div className="w-16 h-16 rounded-[8px] bg-[#F0EFEB] text-[#3B2B25] mx-auto flex items-center justify-center border border-[#D7D1C9]">
+              <div className="w-16 h-16 rounded-[8px] bg-[#FFFDF7] text-[#1A1710] mx-auto flex items-center justify-center border border-[#EFE8D8]">
                 <Scissors className="w-8 h-8" />
               </div>
-              <h3 className="text-xl font-bold text-[#2B211E]">No Orders in this View</h3>
-              <p className="text-sm text-[#706862] max-w-md mx-auto">
+              <h3 className="text-xl font-bold text-[#111111]">No Orders in this View</h3>
+              <p className="text-sm text-[#4A3E2D] max-w-md mx-auto">
                 No orders found matching your search query, date filter, or status filter tab.
               </p>
               <button
@@ -837,7 +846,7 @@ export const CuttingDashboard: React.FC = () => {
                   setActiveFilter('ALL');
                   setDateRangeFilter('ALL_DATES');
                 }}
-                className="mt-2 px-4 py-2 bg-[#3B2B25] text-white text-xs font-bold rounded-[8px] cursor-pointer"
+                className="mt-2 px-4 py-2 bg-[#1A1710] text-white text-xs font-bold rounded-[8px] cursor-pointer"
               >
                 Reset All Filters
               </button>
@@ -847,7 +856,7 @@ export const CuttingDashboard: React.FC = () => {
               <div className="hidden md:block overflow-x-auto w-full">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="bg-[#F0EFEB] border-b border-[#D7D1C9] text-[11px] font-bold text-[#706862] uppercase tracking-wider">
+                    <tr className="bg-[#FFFDF7] border-b border-[#EFE8D8] text-[11px] font-bold text-[#4A3E2D] uppercase tracking-wider">
                       <th className="py-3 px-2.5 whitespace-nowrap">Order &amp; R.NO</th>
                       <th className="py-3 px-2.5">Customer</th>
                       <th className="py-3 px-2.5">Garments</th>
@@ -857,7 +866,7 @@ export const CuttingDashboard: React.FC = () => {
                       <th className="py-3 px-2.5 text-right whitespace-nowrap">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#D7D1C9]">
+                  <tbody className="divide-y divide-[#EFE8D8]">
                     {filteredOrders.map((order) => {
                       const cuttingStatus = getOrderCuttingStatus(order);
                       const totalItems = getTotalPieces(order);
@@ -866,38 +875,38 @@ export const CuttingDashboard: React.FC = () => {
                       const urgent = needsImmediateAttention(order);
                       const sla = computeSlaAging(order.billing?.dueDate, order.createdAt || getOrderDateStr(order), isCompletedNextStage(order));
                       return (
-                        <tr key={order.id} className="hover:bg-[#F0EFEB]/80 transition-colors group">
+                        <tr key={order.id} className="hover:bg-[#FFFDF7]/80 transition-colors group">
                           <td className="py-3 px-2.5 font-mono whitespace-nowrap">
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="text-xs sm:text-sm font-bold text-[#2B211E]">{order.id}</span>
+                              <span className="text-xs sm:text-sm font-bold text-[#111111]">{order.id}</span>
                               <OrderTypeBadge type={order.cuttingOrderType} showUnclassified size="sm" />
                             </div>
-                            <span className="text-[11px] font-medium text-[#706862] block mt-0.5">
+                            <span className="text-[11px] font-medium text-[#4A3E2D] block mt-0.5">
                               R.NO: {order.customer.customerId || '—'}
                             </span>
                           </td>
                           <td className="py-3 px-2.5">
-                            <div className="font-bold text-xs sm:text-sm text-[#2B211E] max-w-[130px] truncate">
+                            <div className="font-bold text-xs sm:text-sm text-[#111111] max-w-[130px] truncate">
                               {order.customer.customerName}
                             </div>
-                            <div className="text-[11px] text-[#706862] font-medium flex items-center gap-1 mt-0.5">
-                              <Phone className="w-3 h-3 text-slate-400 flex-shrink-0" />
+                            <div className="text-[11px] text-[#4A3E2D] font-medium flex items-center gap-1 mt-0.5">
+                              <Phone className="w-3 h-3 text-[#4A3E2D] flex-shrink-0" />
                               <span>{order.customer.primaryPhone}</span>
                             </div>
                           </td>
                           <td className="py-3 px-2.5">
                             <div
-                              className="font-semibold text-[#2B211E] text-xs max-w-[135px] truncate"
+                              className="font-semibold text-[#111111] text-xs max-w-[135px] truncate"
                               title={garmentSummary}
                             >
                               {garmentSummary}
                             </div>
-                            <div className="text-[11px] text-[#706862] mt-0.5">
+                            <div className="text-[11px] text-[#4A3E2D] mt-0.5">
                               <strong>{totalItems} pcs</strong>
                             </div>
                           </td>
                           <td className="py-3 px-2.5 whitespace-nowrap">
-                            <div className="text-[11px] text-[#706862] font-medium">{formatDateDDMMYYYY(getOrderDateStr(order))}</div>
+                            <div className="text-[11px] text-[#4A3E2D] font-medium">{formatDateDDMMYYYY(getOrderDateStr(order))}</div>
                             <div className="text-xs font-bold text-red-700 flex items-center gap-1 mt-0.5">
                               <Calendar className="w-3 h-3 text-red-600 flex-shrink-0" />
                               <span>{formatDateDDMMYYYY(order.billing.dueDate)}</span>
@@ -910,7 +919,7 @@ export const CuttingDashboard: React.FC = () => {
                                     ? 'bg-amber-100 text-amber-800'
                                     : sla.severity === 'DELIVERED'
                                       ? 'bg-emerald-100 text-emerald-800'
-                                      : 'bg-[#E6E3DD] text-slate-700'
+                                      : 'bg-[#F5EBD0] text-[#080808]'
                               }`}
                               title={sla.ageLabel}
                             >
@@ -942,10 +951,10 @@ export const CuttingDashboard: React.FC = () => {
                                   isCompletedNextStage(order)
                                     ? 'bg-[#16A34A] text-white'
                                     : cuttingStatus === 'IN_CUTTING'
-                                    ? 'bg-[#B84F35] text-white'
+                                    ? 'bg-[#D6B66B] text-[#080808]'
                                     : cuttingStatus === 'ON_HOLD'
                                     ? 'bg-red-600 text-white'
-                                    : 'bg-[#F0EFEB] border border-[#D7D1C9] text-[#2B211E]'
+                                    : 'bg-[#FFFDF7] border border-[#EFE8D8] text-[#111111]'
                                 }`}
                               >
                                 <span>{order.status.replace(/_/g, ' ')}</span>
@@ -976,7 +985,7 @@ export const CuttingDashboard: React.FC = () => {
                               <button
                                 type="button"
                                 onClick={() => handleOpenOrderDetail(order)}
-                                className="h-9 px-3 rounded-[8px] bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-semibold inline-flex items-center gap-1 shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
+                                className="h-9 px-3 rounded-[8px] bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-semibold inline-flex items-center gap-1 shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
                               >
                                 <span>Open Order</span>
                                 <ChevronRight className="w-3.5 h-3.5" />
@@ -991,7 +1000,7 @@ export const CuttingDashboard: React.FC = () => {
               </div>
 
               {/* Mobile Responsive Cards */}
-              <div className="md:hidden divide-y divide-[#D7D1C9]">
+              <div className="md:hidden divide-y divide-[#EFE8D8]">
                 {filteredOrders.map((order) => {
                   const cuttingStatus = getOrderCuttingStatus(order);
                   const totalItems = getTotalPieces(order);
@@ -1002,18 +1011,18 @@ export const CuttingDashboard: React.FC = () => {
                     <div key={order.id} className="p-4 space-y-3 bg-white">
                       <div className="flex items-start justify-between">
                         <div>
-                          <span className="text-xs font-mono font-bold text-slate-400">
+                          <span className="text-xs font-mono font-bold text-[#4A3E2D]">
                             R.NO: {order.customer.customerId}
                           </span>
                           <div className="flex items-center gap-2 flex-wrap mt-0.5">
-                            <h3 className="text-lg font-black text-[#3B2B25]">{order.id}</h3>
+                            <h3 className="text-lg font-black text-[#1A1710]">{order.id}</h3>
                             <OrderTypeBadge type={order.cuttingOrderType} showUnclassified size="sm" />
                           </div>
-                          <div className="text-base font-extrabold text-[#2B211E] mt-0.5">
+                          <div className="text-base font-extrabold text-[#111111] mt-0.5">
                             {order.customer.customerName}
                           </div>
-                          <div className="text-xs text-[#706862] font-semibold flex items-center gap-1 mt-0.5">
-                            <Phone className="w-3 h-3 text-slate-400" />
+                          <div className="text-xs text-[#4A3E2D] font-semibold flex items-center gap-1 mt-0.5">
+                            <Phone className="w-3 h-3 text-[#4A3E2D]" />
                             <span>{order.customer.primaryPhone}</span>
                           </div>
                         </div>
@@ -1032,13 +1041,13 @@ export const CuttingDashboard: React.FC = () => {
                         </div>
                       </div>
 
-                      <div className="bg-[#F0EFEB] p-2.5 rounded-[10px] border border-[#D7D1C9] text-xs space-y-1">
-                        <div className="font-bold text-[#2B211E] truncate">
+                      <div className="bg-[#FFFDF7] p-2.5 rounded-[10px] border border-[#EFE8D8] text-xs space-y-1">
+                        <div className="font-bold text-[#111111] truncate">
                           Garments: {garmentSummary} ({totalItems} pcs)
                         </div>
-                        <div className="flex items-center justify-between pt-1 border-t border-[#D7D1C9]">
+                        <div className="flex items-center justify-between pt-1 border-t border-[#EFE8D8]">
                           <div>{getMaterialStatusBadge(order)}</div>
-                          <span className="text-[11px] font-black uppercase px-2 py-0.5 rounded-[8px] bg-white border border-[#D7D1C9] text-[#3B2B25]">
+                          <span className="text-[11px] font-black uppercase px-2 py-0.5 rounded-[8px] bg-white border border-[#EFE8D8] text-[#1A1710]">
                             {cuttingStatus.replace(/_/g, ' ')}
                           </span>
                         </div>
@@ -1058,7 +1067,7 @@ export const CuttingDashboard: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleOpenOrderDetail(order)}
-                          className="flex-2 min-h-[40px] rounded-[8px] bg-[#3B2B25] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow"
+                          className="flex-2 min-h-[40px] rounded-[8px] bg-[#1A1710] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow"
                         >
                           <Scissors className="w-4 h-4" />
                           <span>Open Order &amp; Printouts</span>
@@ -1083,20 +1092,20 @@ export const CuttingDashboard: React.FC = () => {
       {/* Centered Delete Order Confirmation Modal */}
       {deleteConfirmOrder && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-[12px] max-w-md w-full p-6 shadow-2xl border border-[#D7D1C9] space-y-4">
+          <div className="bg-white rounded-[12px] max-w-md w-full p-6 shadow-2xl border border-[#EFE8D8] space-y-4">
             <div className="flex items-center gap-3 text-red-700">
               <div className="w-11 h-11 rounded-[8px] bg-red-50 border border-red-200 flex items-center justify-center flex-shrink-0">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-lg font-black text-[#2B211E]">Delete Order #{deleteConfirmOrder.id}?</h3>
-                <p className="text-xs text-[#706862] font-semibold">
-                  Customer: <strong className="text-[#2B211E]">{deleteConfirmOrder.customer.customerName}</strong> ({deleteConfirmOrder.customer.customerId})
+                <h3 className="text-lg font-black text-[#111111]">Delete Order #{deleteConfirmOrder.id}?</h3>
+                <p className="text-xs text-[#4A3E2D] font-semibold">
+                  Customer: <strong className="text-[#111111]">{deleteConfirmOrder.customer.customerName}</strong> ({deleteConfirmOrder.customer.customerId})
                 </p>
               </div>
             </div>
 
-            <p className="text-sm text-[#706862] bg-[#F0EFEB] p-3 rounded-[10px] border border-[#D7D1C9]">
+            <p className="text-sm text-[#4A3E2D] bg-[#FFFDF7] p-3 rounded-[10px] border border-[#EFE8D8]">
               This will permanently remove order <strong>#{deleteConfirmOrder.id}</strong>. The customer&apos;s profile and measurements will be preserved.
             </p>
 
@@ -1104,7 +1113,7 @@ export const CuttingDashboard: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setDeleteConfirmOrder(null)}
-                className="h-10 px-4 rounded-[8px] bg-[#E6E3DD] hover:bg-slate-200 text-[#2B211E] text-sm font-bold cursor-pointer transition-colors"
+                className="h-10 px-4 rounded-[8px] bg-[#F5EBD0] hover:bg-[#F5EBD0] text-[#111111] text-sm font-bold cursor-pointer transition-colors"
               >
                 Cancel
               </button>

@@ -49,7 +49,7 @@ export const CollectionDetailPage: React.FC<CollectionDetailPageProps> = ({
 
   if (loading) {
     return (
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center text-sm text-[#706862]">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center text-sm text-[#4A3E2D]">
         Loading curated collection...
       </div>
     );
@@ -58,12 +58,12 @@ export const CollectionDetailPage: React.FC<CollectionDetailPageProps> = ({
   if (notFound || !collection) {
     return (
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center space-y-4">
-        <h1 className="font-luxury-serif text-3xl text-[#282321]">Collection Unavailable</h1>
-        <p className="text-sm text-[#706862]">This collection is currently unpublished or archived.</p>
+        <h1 className="font-luxury-serif text-3xl text-[#080808]">Collection Unavailable</h1>
+        <p className="text-sm text-[#4A3E2D]">This collection is currently unpublished or archived.</p>
         <button
           type="button"
           onClick={onBackToCollections}
-          className="px-6 py-2.5 rounded-[8px] bg-[#2B211E] hover:bg-[#2B211E] text-white text-xs font-semibold uppercase tracking-widest cursor-pointer transition-colors"
+          className="px-6 py-2.5 rounded-[8px] bg-[#111111] hover:bg-[#111111] text-white text-xs font-semibold uppercase tracking-widest cursor-pointer transition-colors"
         >
           Explore All Pieces
         </button>
@@ -83,7 +83,7 @@ export const CollectionDetailPage: React.FC<CollectionDetailPageProps> = ({
   return (
     <div className="bg-[#FFFFFF] min-h-screen">
       {/* Collection Hero */}
-      <section className="relative bg-[#2B211E] text-white overflow-hidden">
+      <section className="relative bg-[#111111] text-white overflow-hidden">
         {(collection.bannerImage || collection.coverImage) && (
           <img
             src={collection.bannerImage || collection.coverImage}
@@ -95,7 +95,7 @@ export const CollectionDetailPage: React.FC<CollectionDetailPageProps> = ({
           <button
             type="button"
             onClick={onBackToCollections}
-            className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.18em] text-[#C69B45] hover:text-white cursor-pointer"
+            className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.18em] text-[#D6B66B] hover:text-white cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Shop</span>
@@ -108,7 +108,7 @@ export const CollectionDetailPage: React.FC<CollectionDetailPageProps> = ({
               {collection.description}
             </p>
           )}
-          <p className="text-xs uppercase tracking-[0.2em] text-[#C69B45] pt-0.5">
+          <p className="text-xs uppercase tracking-[0.2em] text-[#D6B66B] pt-0.5">
             {collection.productCount ?? filtered.length} Curated Pieces
           </p>
         </div>
@@ -116,16 +116,16 @@ export const CollectionDetailPage: React.FC<CollectionDetailPageProps> = ({
 
       {/* Filters & Product Grid */}
       <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#D7D1C9]">
-          <div className="flex items-center gap-2 text-xs text-[#706862]">
-            <SlidersHorizontal className="w-4 h-4 text-[#2B211E]" />
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#EFE8D8]">
+          <div className="flex items-center gap-2 text-xs text-[#4A3E2D]">
+            <SlidersHorizontal className="w-4 h-4 text-[#111111]" />
             <span>Showing {filtered.length} of {rawProducts.length} pieces</span>
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <select
               value={availability}
               onChange={(e) => setAvailability(e.target.value as any)}
-              className="px-3.5 py-2 text-xs rounded-[6px] border border-[#D7D1C9] bg-white text-[#282321] focus:outline-none focus:border-[#C69B45]"
+              className="px-3.5 py-2 text-xs rounded-[6px] border border-[#EFE8D8] bg-white text-[#080808] focus:outline-none focus:border-[#D6B66B]"
             >
               <option value="ALL">All Availability</option>
               <option value="IN_STOCK">Ready to Ship</option>
@@ -134,7 +134,7 @@ export const CollectionDetailPage: React.FC<CollectionDetailPageProps> = ({
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="px-3.5 py-2 text-xs rounded-[6px] border border-[#D7D1C9] bg-white text-[#282321] focus:outline-none focus:border-[#C69B45]"
+              className="px-3.5 py-2 text-xs rounded-[6px] border border-[#EFE8D8] bg-white text-[#080808] focus:outline-none focus:border-[#D6B66B]"
             >
               <option value="featured">Featured Order</option>
               <option value="price_asc">Price: Low to High</option>
@@ -144,7 +144,7 @@ export const CollectionDetailPage: React.FC<CollectionDetailPageProps> = ({
         </div>
 
         {filtered.length === 0 ? (
-          <div className="py-16 text-center text-sm text-[#706862]">
+          <div className="py-16 text-center text-sm text-[#4A3E2D]">
             No published pieces match the selected filter.
           </div>
         ) : (

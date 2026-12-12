@@ -35,9 +35,9 @@ export function DataTable<T>({
   if (rows.length === 0) return <EmptyState title={emptyTitle} description={emptyDescription} />;
 
   return (
-    <div className="bg-white border border-[#E2E8F0] rounded-[10px] overflow-x-auto shadow-2xs">
+    <div className="bg-white border border-[#EFE8D8] rounded-[10px] overflow-x-auto shadow-2xs">
       <table className="w-full text-left text-xs">
-        <thead className="bg-[#F8FAFC] border-b border-[#E2E8F0] text-[#64748B] uppercase tracking-wider text-[11px]">
+        <thead className="bg-[#FFFDF7] border-b border-[#EFE8D8] text-[#4A3E2D] uppercase tracking-wider text-[11px]">
           <tr>
             {columns.map((col) => (
               <th key={col.key} className={`px-4 py-3 font-semibold ${col.className || ''}`}>
@@ -51,8 +51,8 @@ export function DataTable<T>({
             <tr
               key={rowKey(row)}
               onClick={onRowClick ? () => onRowClick(row) : undefined}
-              className={`border-b border-[#E2E8F0] last:border-b-0 ${
-                onRowClick ? 'hover:bg-[#F8FAFC] cursor-pointer' : ''
+              className={`border-b border-[#EFE8D8] last:border-b-0 ${
+                onRowClick ? 'hover:bg-[#FFFDF7] cursor-pointer' : ''
               }`}
             >
               {columns.map((col) => (
@@ -75,7 +75,7 @@ export const Pagination: React.FC<{
 }> = ({ page, totalPages, onPageChange }) => {
   if (totalPages <= 1) return null;
   return (
-    <div className="flex items-center justify-between pt-3 text-xs text-[#64748B]">
+    <div className="flex items-center justify-between pt-3 text-xs text-[#4A3E2D]">
       <span>
         Page <strong>{page}</strong> of <strong>{totalPages}</strong>
       </span>
@@ -85,7 +85,7 @@ export const Pagination: React.FC<{
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
           aria-label="Previous page"
-          className="h-8 px-2.5 rounded-[8px] border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] disabled:opacity-40 cursor-pointer inline-flex items-center"
+          className="h-8 px-2.5 rounded-[8px] border border-[#EFE8D8] bg-white hover:bg-[#FFFDF7] disabled:opacity-40 cursor-pointer inline-flex items-center"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -94,7 +94,7 @@ export const Pagination: React.FC<{
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
           aria-label="Next page"
-          className="h-8 px-2.5 rounded-[8px] border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] disabled:opacity-40 cursor-pointer inline-flex items-center"
+          className="h-8 px-2.5 rounded-[8px] border border-[#EFE8D8] bg-white hover:bg-[#FFFDF7] disabled:opacity-40 cursor-pointer inline-flex items-center"
         >
           <ChevronRight className="w-4 h-4" />
         </button>

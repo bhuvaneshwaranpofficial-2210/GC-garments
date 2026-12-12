@@ -31,8 +31,11 @@ import {
   RotateCcw,
   ExternalLink,
   RefreshCw,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import { MediaPickerModal, MediaLibraryAsset } from './MediaPickerModal';
+import { HomepageHero } from '../../public-site/HomepageHero';
 
 type WebsiteSectionTab =
   | 'OVERVIEW'
@@ -77,6 +80,16 @@ export const WebsiteManagementView: React.FC = () => {
   // CMS Content State
   const [heroSlides, setHeroSlides] = useState<any[]>([]);
   const [heroPreviewMode, setHeroPreviewMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
+  const [heroPreviewIndex, setHeroPreviewIndex] = useState(0);
+  const [heroPreviewPaused, setHeroPreviewPaused] = useState(false);
+
+  useEffect(() => {
+    if (heroSlides.length <= 1 || heroPreviewPaused) return;
+    const timer = window.setInterval(() => {
+      setHeroPreviewIndex((prev) => (prev + 1) % heroSlides.length);
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [heroSlides.length, heroPreviewPaused]);
   const [sections, setSections] = useState<any[]>([]);
   const [promotions, setPromotions] = useState<any[]>([]);
   const [editorials, setEditorials] = useState<any[]>([]);
@@ -256,7 +269,7 @@ export const WebsiteManagementView: React.FC = () => {
     setToast(null);
     setDeletingMediaId(fileId);
     try {
-      const res = await fetch(`/api/admin/media/${encodeURIComponent(fileId)}`, {
+      const res = await fetch(`/api/admin/media/${encodeURIComponent(fileId)}?force=true`, {
         method: 'DELETE',
         credentials: 'include',
         headers: getAuthHeaders(),
@@ -298,20 +311,21 @@ export const WebsiteManagementView: React.FC = () => {
     return copy;
   };
 
-  const previewSlide = heroSlides[0];
+  const safeHeroPreviewIndex = heroSlides.length > 0 ? heroPreviewIndex % heroSlides.length : 0;
+  const previewSlide = heroSlides[safeHeroPreviewIndex] || heroSlides[0];
 
   return (
     <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6">
       {/* Header */}
-      <div className="bg-white text-[#2B211E] rounded-[10px] p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4 border border-[#D7D1C9]">
+      <div className="bg-white text-[#111111] rounded-[10px] p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4 border border-[#EFE8D8]">
         <div>
-          <p className="text-[11px] uppercase tracking-wider text-[#706862] font-bold">
+          <p className="text-[11px] uppercase tracking-wider text-[#4A3E2D] font-bold">
             Giriraj City Garments — Content Studio
           </p>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#2B211E] mt-0.5">
+          <h1 className="text-xl sm:text-2xl font-bold text-[#111111] mt-0.5">
             Website Management &amp; Central Media Studio
           </h1>
-          <p className="text-xs sm:text-sm text-[#706862] mt-0.5">
+          <p className="text-xs sm:text-sm text-[#4A3E2D] mt-0.5">
             Visually manage homepage hero slides, categories, collections, promotions, navigation, SEO, and persistent media assets.
           </p>
         </div>
@@ -320,15 +334,15 @@ export const WebsiteManagementView: React.FC = () => {
             href="/"
             target="_blank"
             rel="noreferrer"
-            className="h-10 inline-flex items-center gap-1.5 px-4 border border-[#D7D1C9] bg-white text-[#2B211E] hover:bg-[#F0EFEB] text-xs font-semibold rounded-[8px]"
+            className="h-10 inline-flex items-center gap-1.5 px-4 border border-[#EFE8D8] bg-white text-[#111111] hover:bg-[#FFFDF7] text-xs font-semibold rounded-[8px]"
           >
-            <ExternalLink className="w-3.5 h-3.5 text-[#706862]" />
+            <ExternalLink className="w-3.5 h-3.5 text-[#4A3E2D]" />
             <span>Preview Website</span>
           </a>
           <button
             type="button"
             onClick={loadAll}
-            className="h-10 inline-flex items-center gap-1.5 px-4 bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-semibold rounded-[8px] cursor-pointer shadow-2xs"
+            className="h-10 inline-flex items-center gap-1.5 px-4 bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-semibold rounded-[8px] cursor-pointer shadow-2xs"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -351,7 +365,7 @@ export const WebsiteManagementView: React.FC = () => {
 
       {/* 12-Section Studio Navigation + Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <aside className="lg:col-span-3 bg-white border border-[#D7D1C9] rounded-[10px] p-2 space-y-1 shadow-2xs">
+        <aside className="lg:col-span-3 bg-white border border-[#EFE8D8] rounded-[10px] p-2 space-y-1 shadow-2xs">
           {TABS.map((t) => {
             const Icon = t.icon;
             const active = activeTab === t.id;
@@ -362,11 +376,11 @@ export const WebsiteManagementView: React.FC = () => {
                 onClick={() => setActiveTab(t.id)}
                 className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#B84F35] text-white'
-                    : 'text-[#2B211E] hover:bg-[#F0EFEB]'
+                    ? 'bg-[#D6B66B] text-[#080808]'
+                    : 'text-[#111111] hover:bg-[#FFFDF7]'
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#C69B45]' : 'text-[#706862]'}`} />
+                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#D6B66B]' : 'text-[#4A3E2D]'}`} />
                 <span className="truncate">{t.label}</span>
               </button>
             );
@@ -388,51 +402,51 @@ export const WebsiteManagementView: React.FC = () => {
                   { label: 'Draft Content', val: overviewStats.draftContent ?? 0 },
                   { label: 'Scheduled Content', val: overviewStats.scheduledContent ?? 0 },
                 ].map((stat) => (
-                  <div key={stat.label} className="bg-white border border-[#D7D1C9] rounded-[8px] p-4">
-                    <p className="text-[11px] uppercase tracking-wider text-[#706862] font-semibold">{stat.label}</p>
-                    <p className="font-luxury-serif text-2xl text-[#B84F35] mt-1">{stat.val}</p>
+                  <div key={stat.label} className="bg-white border border-[#EFE8D8] rounded-[8px] p-4">
+                    <p className="text-[11px] uppercase tracking-wider text-[#4A3E2D] font-semibold">{stat.label}</p>
+                    <p className="font-luxury-serif text-2xl text-[#8F702E] mt-1">{stat.val}</p>
                   </div>
                 ))}
               </div>
 
-              <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-5 space-y-3">
-                <h2 className="font-luxury-serif text-lg text-[#282321]">Quick Studio Actions</h2>
+              <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-5 space-y-3">
+                <h2 className="font-luxury-serif text-lg text-[#080808]">Quick Studio Actions</h2>
                 <div className="flex flex-wrap gap-2.5">
-                  <button type="button" onClick={() => setActiveTab('HERO')} className="px-4 py-2 bg-[#B84F35] text-white text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer">Change Homepage Hero</button>
-                  <button type="button" onClick={() => setActiveTab('CATEGORIES')} className="px-4 py-2 bg-[#F0EFEB] border border-[#D7D1C9] text-[#282321] text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer">Add / Edit Category</button>
-                  <button type="button" onClick={() => setActiveTab('MEDIA_LIBRARY')} className="px-4 py-2 bg-[#F0EFEB] border border-[#D7D1C9] text-[#282321] text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer">Upload Image</button>
-                  <button type="button" onClick={() => setActiveTab('COLLECTIONS')} className="px-4 py-2 bg-[#F0EFEB] border border-[#D7D1C9] text-[#282321] text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer">Create Collection</button>
-                  <button type="button" onClick={() => setActiveTab('PROMOTIONS')} className="px-4 py-2 bg-[#F0EFEB] border border-[#D7D1C9] text-[#282321] text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer">Create Promotion</button>
-                  <button type="button" onClick={() => setActiveTab('HOMEPAGE')} className="px-4 py-2 bg-[#F0EFEB] border border-[#D7D1C9] text-[#282321] text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer">Edit Homepage</button>
+                  <button type="button" onClick={() => setActiveTab('HERO')} className="px-4 py-2 bg-[#D6B66B] text-[#080808] text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer">Change Homepage Hero</button>
+                  <button type="button" onClick={() => setActiveTab('CATEGORIES')} className="px-4 py-2 bg-[#FFFDF7] border border-[#EFE8D8] text-[#080808] text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer">Add / Edit Category</button>
+                  <button type="button" onClick={() => setActiveTab('MEDIA_LIBRARY')} className="px-4 py-2 bg-[#FFFDF7] border border-[#EFE8D8] text-[#080808] text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer">Upload Image</button>
+                  <button type="button" onClick={() => setActiveTab('COLLECTIONS')} className="px-4 py-2 bg-[#FFFDF7] border border-[#EFE8D8] text-[#080808] text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer">Create Collection</button>
+                  <button type="button" onClick={() => setActiveTab('PROMOTIONS')} className="px-4 py-2 bg-[#FFFDF7] border border-[#EFE8D8] text-[#080808] text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer">Create Promotion</button>
+                  <button type="button" onClick={() => setActiveTab('HOMEPAGE')} className="px-4 py-2 bg-[#FFFDF7] border border-[#EFE8D8] text-[#080808] text-xs font-bold uppercase tracking-wider rounded-lg cursor-pointer">Edit Homepage</button>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-5 space-y-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#B84F35]">Recently Updated CMS Sections</h3>
+                <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-5 space-y-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#8F702E]">Recently Updated CMS Sections</h3>
                   {recentSections.length === 0 ? (
-                    <p className="text-xs text-[#706862]">No custom CMS overrides published yet — using verified defaults.</p>
+                    <p className="text-xs text-[#4A3E2D]">No custom CMS overrides published yet — using verified defaults.</p>
                   ) : (
                     <ul className="space-y-2 text-xs">
                       {recentSections.map((s) => (
-                        <li key={s.key} className="flex items-center justify-between border-b border-[#F0EFEB] pb-1.5">
-                          <span className="font-semibold text-[#282321]">{s.title || s.key}</span>
-                          <span className="text-[#706862]">{s.isPublished ? 'Published' : 'Draft'} · {s.updatedBy}</span>
+                        <li key={s.key} className="flex items-center justify-between border-b border-[#FFFDF7] pb-1.5">
+                          <span className="font-semibold text-[#080808]">{s.title || s.key}</span>
+                          <span className="text-[#4A3E2D]">{s.isPublished ? 'Published' : 'Draft'} · {s.updatedBy}</span>
                         </li>
                       ))}
                     </ul>
                   )}
                 </div>
-                <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-5 space-y-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#B84F35]">Recent Publishing Activity</h3>
+                <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-5 space-y-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#8F702E]">Recent Publishing Activity</h3>
                   {recentActivity.length === 0 ? (
-                    <p className="text-xs text-[#706862]">No recent Website Management actions logged.</p>
+                    <p className="text-xs text-[#4A3E2D]">No recent Website Management actions logged.</p>
                   ) : (
                     <ul className="space-y-2 text-xs">
                       {recentActivity.slice(0, 8).map((a: any) => (
-                        <li key={a.id} className="flex items-center justify-between border-b border-[#F0EFEB] pb-1.5">
-                          <span className="font-medium text-[#282321]">{a.action} ({a.entityId})</span>
-                          <span className="text-[#706862]">{a.actorName || a.performedBy || 'ADMIN'}</span>
+                        <li key={a.id} className="flex items-center justify-between border-b border-[#FFFDF7] pb-1.5">
+                          <span className="font-medium text-[#080808]">{a.action} ({a.entityId})</span>
+                          <span className="text-[#4A3E2D]">{a.actorName || a.performedBy || 'ADMIN'}</span>
                         </li>
                       ))}
                     </ul>
@@ -444,18 +458,18 @@ export const WebsiteManagementView: React.FC = () => {
 
           {/* 2. HOMEPAGE SECTION EDITOR */}
           {activeTab === 'HOMEPAGE' && (
-            <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D7D1C9] pb-3">
+            <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] pb-3">
                 <div>
-                  <h2 className="font-luxury-serif text-xl text-[#282321]">Homepage Visual Section Editor</h2>
-                  <p className="text-xs text-[#706862]">Enable/disable sections, reorder sequence, and save draft or publish live.</p>
+                  <h2 className="font-luxury-serif text-xl text-[#080808]">Homepage Visual Section Editor</h2>
+                  <p className="text-xs text-[#4A3E2D]">Enable/disable sections, reorder sequence, and save draft or publish live.</p>
                 </div>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     disabled={saving}
                     onClick={() => saveContentKey('CMS_HOMEPAGE_SECTIONS', 'HOMEPAGE', 'Homepage Sections', sections, 'SAVE_DRAFT')}
-                    className="px-4 py-2 border border-[#D7D1C9] text-xs font-bold uppercase rounded-lg cursor-pointer"
+                    className="px-4 py-2 border border-[#EFE8D8] text-xs font-bold uppercase rounded-lg cursor-pointer"
                   >
                     Save Draft
                   </button>
@@ -463,7 +477,7 @@ export const WebsiteManagementView: React.FC = () => {
                     type="button"
                     disabled={saving}
                     onClick={() => saveContentKey('CMS_HOMEPAGE_SECTIONS', 'HOMEPAGE', 'Homepage Sections', sections, 'PUBLISH')}
-                    className="px-4 py-2 bg-[#B84F35] text-white text-xs font-bold uppercase rounded-lg cursor-pointer"
+                    className="px-4 py-2 bg-[#D6B66B] text-[#080808] text-xs font-bold uppercase rounded-lg cursor-pointer"
                   >
                     Publish Homepage
                   </button>
@@ -471,7 +485,7 @@ export const WebsiteManagementView: React.FC = () => {
               </div>
               <div className="space-y-3">
                 {sections.map((sec, idx) => (
-                  <div key={sec.id || idx} className="p-4 bg-[#F0EFEB]/60 border border-[#D7D1C9] rounded-lg space-y-2.5">
+                  <div key={sec.id || idx} className="p-4 bg-[#FFFDF7]/60 border border-[#EFE8D8] rounded-lg space-y-2.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
                         <input
@@ -483,7 +497,7 @@ export const WebsiteManagementView: React.FC = () => {
                             setSections(next);
                           }}
                         />
-                        <span className="text-xs font-bold uppercase tracking-wider text-[#B84F35]">{sec.type}</span>
+                        <span className="text-xs font-bold uppercase tracking-wider text-[#8F702E]">{sec.type}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <select
@@ -493,14 +507,14 @@ export const WebsiteManagementView: React.FC = () => {
                             next[idx] = { ...next[idx], status: e.target.value };
                             setSections(next);
                           }}
-                          className="px-2 py-1 text-xs border border-[#D7D1C9] bg-white rounded"
+                          className="px-2 py-1 text-xs border border-[#EFE8D8] bg-white rounded"
                         >
                           <option value="PUBLISHED">Published</option>
                           <option value="DRAFT">Draft</option>
                           <option value="ARCHIVED">Archived</option>
                         </select>
-                        <button type="button" onClick={() => setSections(moveItem(sections, idx, -1).map((s, i) => ({ ...s, displayOrder: i })))} className="p-1 bg-white border border-[#D7D1C9] rounded cursor-pointer"><ArrowUp className="w-3.5 h-3.5" /></button>
-                        <button type="button" onClick={() => setSections(moveItem(sections, idx, 1).map((s, i) => ({ ...s, displayOrder: i })))} className="p-1 bg-white border border-[#D7D1C9] rounded cursor-pointer"><ArrowDown className="w-3.5 h-3.5" /></button>
+                        <button type="button" onClick={() => setSections(moveItem(sections, idx, -1).map((s, i) => ({ ...s, displayOrder: i })))} className="p-1 bg-white border border-[#EFE8D8] rounded cursor-pointer"><ArrowUp className="w-3.5 h-3.5" /></button>
+                        <button type="button" onClick={() => setSections(moveItem(sections, idx, 1).map((s, i) => ({ ...s, displayOrder: i })))} className="p-1 bg-white border border-[#EFE8D8] rounded cursor-pointer"><ArrowDown className="w-3.5 h-3.5" /></button>
                       </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -513,7 +527,7 @@ export const WebsiteManagementView: React.FC = () => {
                           setSections(next);
                         }}
                         placeholder="Section Title"
-                        className="px-3 py-1.5 text-xs bg-white border border-[#D7D1C9] rounded"
+                        className="px-3 py-1.5 text-xs bg-white border border-[#EFE8D8] rounded"
                       />
                       <input
                         type="text"
@@ -524,7 +538,7 @@ export const WebsiteManagementView: React.FC = () => {
                           setSections(next);
                         }}
                         placeholder="Subtitle"
-                        className="px-3 py-1.5 text-xs bg-white border border-[#D7D1C9] rounded"
+                        className="px-3 py-1.5 text-xs bg-white border border-[#EFE8D8] rounded"
                       />
                       <input
                         type="text"
@@ -535,7 +549,7 @@ export const WebsiteManagementView: React.FC = () => {
                           setSections(next);
                         }}
                         placeholder="CTA Button Text"
-                        className="px-3 py-1.5 text-xs bg-white border border-[#D7D1C9] rounded"
+                        className="px-3 py-1.5 text-xs bg-white border border-[#EFE8D8] rounded"
                       />
                     </div>
                   </div>
@@ -547,10 +561,10 @@ export const WebsiteManagementView: React.FC = () => {
           {/* 3. HERO BANNER MANAGER */}
           {activeTab === 'HERO' && (
             <div className="space-y-6">
-              <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-5 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-luxury-serif text-xl text-[#282321]">Homepage Hero Banner Manager</h2>
-                  <p className="text-xs text-[#706862]">Add slides, change images via Media Library, adjust focal point, preview Desktop/Tablet/Mobile, and publish.</p>
+                  <h2 className="font-luxury-serif text-xl text-[#080808]">Homepage Hero Banner Manager</h2>
+                  <p className="text-xs text-[#4A3E2D]">Add slides, change images via Media Library, adjust focal point, preview Desktop/Tablet/Mobile, and publish.</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -584,7 +598,7 @@ export const WebsiteManagementView: React.FC = () => {
                         },
                       ])
                     }
-                    className="inline-flex items-center gap-1 px-3 py-2 bg-[#F0EFEB] border border-[#D7D1C9] text-xs font-bold uppercase rounded-lg cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] text-xs font-bold uppercase rounded-lg cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add Slide</span>
@@ -593,7 +607,7 @@ export const WebsiteManagementView: React.FC = () => {
                     type="button"
                     disabled={saving}
                     onClick={() => saveContentKey('CMS_HERO_SLIDES', 'HERO', 'Hero Banner Slides', heroSlides, 'SAVE_DRAFT')}
-                    className="px-4 py-2 border border-[#D7D1C9] text-xs font-bold uppercase rounded-lg cursor-pointer"
+                    className="px-4 py-2 border border-[#EFE8D8] text-xs font-bold uppercase rounded-lg cursor-pointer"
                   >
                     Save Draft
                   </button>
@@ -601,7 +615,7 @@ export const WebsiteManagementView: React.FC = () => {
                     type="button"
                     disabled={saving}
                     onClick={() => saveContentKey('CMS_HERO_SLIDES', 'HERO', 'Hero Banner Slides', heroSlides, 'PUBLISH')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#B84F35] text-white text-xs font-bold uppercase rounded-lg cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#D6B66B] text-[#080808] text-xs font-bold uppercase rounded-lg cursor-pointer"
                   >
                     <Save className="w-3.5 h-3.5" />
                     <span>Publish Hero</span>
@@ -611,54 +625,75 @@ export const WebsiteManagementView: React.FC = () => {
 
               {/* Responsive Live Preview */}
               {previewSlide && (
-                <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-5 space-y-3">
+                <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-5 space-y-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#B84F35] flex items-center gap-1.5">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#8F702E] flex items-center gap-1.5">
                       <Eye className="w-4 h-4" />
-                      <span>Live Hero Preview ({previewSlide.name})</span>
+                      <span>
+                        Live Hero Preview ({previewSlide.name}
+                        {heroSlides.length > 1 ? ` · ${safeHeroPreviewIndex + 1}/${heroSlides.length} · Auto 5s` : ''})
+                      </span>
                     </span>
                     <div className="flex gap-1.5">
-                      <button type="button" onClick={() => setHeroPreviewMode('desktop')} className={`p-1.5 rounded border cursor-pointer ${heroPreviewMode === 'desktop' ? 'bg-[#B84F35] text-white border-[#B84F35]' : 'border-[#D7D1C9]'}`}><Monitor className="w-4 h-4" /></button>
-                      <button type="button" onClick={() => setHeroPreviewMode('tablet')} className={`p-1.5 rounded border cursor-pointer ${heroPreviewMode === 'tablet' ? 'bg-[#B84F35] text-white border-[#B84F35]' : 'border-[#D7D1C9]'}`}><Tablet className="w-4 h-4" /></button>
-                      <button type="button" onClick={() => setHeroPreviewMode('mobile')} className={`p-1.5 rounded border cursor-pointer ${heroPreviewMode === 'mobile' ? 'bg-[#B84F35] text-white border-[#B84F35]' : 'border-[#D7D1C9]'}`}><Smartphone className="w-4 h-4" /></button>
+                      <button type="button" onClick={() => setHeroPreviewMode('desktop')} className={`p-1.5 rounded border cursor-pointer ${heroPreviewMode === 'desktop' ? 'bg-[#D6B66B] text-[#080808] border-[#B89545]' : 'border-[#EFE8D8]'}`}><Monitor className="w-4 h-4" /></button>
+                      <button type="button" onClick={() => setHeroPreviewMode('tablet')} className={`p-1.5 rounded border cursor-pointer ${heroPreviewMode === 'tablet' ? 'bg-[#D6B66B] text-[#080808] border-[#B89545]' : 'border-[#EFE8D8]'}`}><Tablet className="w-4 h-4" /></button>
+                      <button type="button" onClick={() => setHeroPreviewMode('mobile')} className={`p-1.5 rounded border cursor-pointer ${heroPreviewMode === 'mobile' ? 'bg-[#D6B66B] text-[#080808] border-[#B89545]' : 'border-[#EFE8D8]'}`}><Smartphone className="w-4 h-4" /></button>
                     </div>
                   </div>
                   <div
-                    className={`mx-auto relative overflow-hidden bg-[#9E3F28] border border-[#D7D1C9] rounded-lg ${
+                    className={`mx-auto rounded-xl border border-[#EFE8D8] bg-[#FFFDF7] overflow-hidden luxury-root ${
                       heroPreviewMode === 'mobile'
-                        ? 'max-w-[340px] aspect-[3/4]'
+                        ? 'max-w-[390px]'
                         : heroPreviewMode === 'tablet'
-                          ? 'max-w-[680px] aspect-[16/10]'
-                          : 'w-full aspect-[16/7]'
+                          ? 'max-w-[820px]'
+                          : 'w-full'
                     }`}
                   >
-                    <img
-                      src={heroPreviewMode === 'mobile' ? (previewSlide.mobileImage || previewSlide.desktopImage) : previewSlide.desktopImage}
-                      alt={previewSlide.heading}
-                      className="w-full h-full object-cover"
-                      style={{ objectPosition: `${previewSlide.focalX ?? 50}% ${previewSlide.focalY ?? 20}%` }}
+                    <HomepageHero
+                      heroData={{
+                        eyebrow: previewSlide.eyebrow || 'Giriraj City Garments',
+                        titleLine1: previewSlide.heading || 'Crafted for Your',
+                        titleAccent: previewSlide.titleAccent || 'Elegance.',
+                        subtitle: previewSlide.subtitle || 'Discover exquisite ethnic wear, thoughtfully designed for every occasion, with craftsmanship in every stitch.',
+                        imageUrl: previewSlide.desktopImage,
+                        mobileImageUrl: previewSlide.mobileImage || previewSlide.desktopImage,
+                        primaryCtaLabel: previewSlide.buttonText || 'Shop the Collection',
+                        primaryCtaLink: previewSlide.buttonLink || '/collections',
+                        headingColor: previewSlide.headingColor || '#080808',
+                        accentColor: previewSlide.accentColor || '#8F702E',
+                        subtitleColor: previewSlide.subtitleColor || '#4A3E2D',
+                        focalX: previewSlide.focalX ?? 68,
+                        focalY: previewSlide.focalY ?? 12,
+                      }}
+                      slides={heroSlides.map((s: any) => ({
+                        eyebrow: s.eyebrow || 'Giriraj City Garments',
+                        titleLine1: s.heading || 'Crafted for Your',
+                        titleAccent: s.titleAccent || 'Elegance.',
+                        subtitle: s.subtitle || 'Discover exquisite ethnic wear, thoughtfully designed for every occasion, with craftsmanship in every stitch.',
+                        imageUrl: s.desktopImage,
+                        mobileImageUrl: s.mobileImage || s.desktopImage,
+                        primaryCtaLabel: s.buttonText || 'Shop the Collection',
+                        primaryCtaLink: s.buttonLink || '/collections',
+                        headingColor: s.headingColor || '#080808',
+                        accentColor: s.accentColor || '#8F702E',
+                        subtitleColor: s.subtitleColor || '#4A3E2D',
+                        focalX: s.focalX ?? 68,
+                        focalY: s.focalY ?? 12,
+                      }))}
+                      slideCount={heroSlides.length}
+                      heroIndex={safeHeroPreviewIndex}
+                      onSelectSlide={setHeroPreviewIndex}
+                      onNavigate={() => {}}
+                      previewMode={heroPreviewMode}
                     />
-                    <div
-                      className="absolute inset-0"
-                      style={{ background: `linear-gradient(to top, rgba(0,0,0,${(previewSlide.overlayOpacity ?? 55) / 100}) 15%, transparent 80%)` }}
-                    />
-                    <div className={`absolute inset-x-0 bottom-0 p-6 ${previewSlide.textAlign === 'center' ? 'text-center' : previewSlide.textAlign === 'right' ? 'text-right' : 'text-left'}`}>
-                      <p className="text-[10px] uppercase tracking-[0.24em] text-[#C69B45] font-bold">{previewSlide.eyebrow}</p>
-                      <h3 className="font-luxury-serif text-2xl sm:text-4xl text-white">
-                        {previewSlide.heading} <span className="text-[#C69B45]">{previewSlide.titleAccent}</span>
-                      </h3>
-                      <div className="mt-3 inline-flex gap-2">
-                        <span className="px-4 py-1.5 bg-[#C69B45] text-[#282321] text-[11px] font-bold uppercase">{previewSlide.buttonText}</span>
-                      </div>
-                    </div>
                   </div>
                 </div>
               )}
 
               {/* Slide Cards */}
               {heroSlides.map((slide, idx) => (
-                <div key={slide.id || idx} className="bg-white border border-[#D7D1C9] rounded-[8px] p-5 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D7D1C9] pb-2">
+                <div key={slide.id || idx} className="bg-white border border-[#EFE8D8] rounded-[8px] p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFE8D8] pb-2">
                     <input
                       type="text"
                       value={slide.name || ''}
@@ -667,7 +702,7 @@ export const WebsiteManagementView: React.FC = () => {
                         next[idx] = { ...next[idx], name: e.target.value };
                         setHeroSlides(next);
                       }}
-                      className="font-bold text-sm text-[#B84F35] border border-transparent hover:border-[#D7D1C9] px-2 py-1 rounded"
+                      className="font-bold text-sm text-[#8F702E] border border-transparent hover:border-[#EFE8D8] px-2 py-1 rounded"
                     />
                     <div className="flex items-center gap-2">
                       <select
@@ -677,15 +712,15 @@ export const WebsiteManagementView: React.FC = () => {
                           next[idx] = { ...next[idx], status: e.target.value };
                           setHeroSlides(next);
                         }}
-                        className="px-2.5 py-1 text-xs border border-[#D7D1C9] rounded"
+                        className="px-2.5 py-1 text-xs border border-[#EFE8D8] rounded"
                       >
                         <option value="PUBLISHED">Published</option>
                         <option value="DRAFT">Draft</option>
                         <option value="SCHEDULED">Scheduled</option>
                         <option value="ARCHIVED">Archived</option>
                       </select>
-                      <button type="button" onClick={() => setHeroSlides(moveItem(heroSlides, idx, -1).map((s, i) => ({ ...s, sortOrder: i })))} className="p-1.5 border border-[#D7D1C9] rounded cursor-pointer"><ArrowUp className="w-3.5 h-3.5" /></button>
-                      <button type="button" onClick={() => setHeroSlides(moveItem(heroSlides, idx, 1).map((s, i) => ({ ...s, sortOrder: i })))} className="p-1.5 border border-[#D7D1C9] rounded cursor-pointer"><ArrowDown className="w-3.5 h-3.5" /></button>
+                      <button type="button" onClick={() => setHeroSlides(moveItem(heroSlides, idx, -1).map((s, i) => ({ ...s, sortOrder: i })))} className="p-1.5 border border-[#EFE8D8] rounded cursor-pointer"><ArrowUp className="w-3.5 h-3.5" /></button>
+                      <button type="button" onClick={() => setHeroSlides(moveItem(heroSlides, idx, 1).map((s, i) => ({ ...s, sortOrder: i })))} className="p-1.5 border border-[#EFE8D8] rounded cursor-pointer"><ArrowDown className="w-3.5 h-3.5" /></button>
                       {heroSlides.length > 1 && (
                         <button type="button" onClick={() => setHeroSlides(heroSlides.filter((_, i) => i !== idx))} className="p-1.5 border border-red-200 text-red-600 rounded cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
                       )}
@@ -694,7 +729,7 @@ export const WebsiteManagementView: React.FC = () => {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <label className="block text-[11px] font-bold uppercase text-[#706862]">Desktop Banner Image</label>
+                      <label className="block text-[11px] font-bold uppercase text-[#4A3E2D]">Desktop Banner Image</label>
                       <div className="flex gap-2">
                         <input
                           type="text"
@@ -704,7 +739,7 @@ export const WebsiteManagementView: React.FC = () => {
                             next[idx] = { ...next[idx], desktopImage: e.target.value };
                             setHeroSlides(next);
                           }}
-                          className="flex-1 px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg"
+                          className="flex-1 px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
                         />
                         <button
                           type="button"
@@ -715,7 +750,7 @@ export const WebsiteManagementView: React.FC = () => {
                               setHeroSlides(next);
                             })
                           }
-                          className="px-3 py-2 bg-[#B84F35] text-white text-xs font-bold rounded-lg cursor-pointer shrink-0"
+                          className="px-3 py-2 bg-[#D6B66B] text-[#080808] text-xs font-bold rounded-lg cursor-pointer shrink-0"
                         >
                           Change Image
                         </button>
@@ -723,7 +758,7 @@ export const WebsiteManagementView: React.FC = () => {
                     </div>
 
                     <div className="space-y-2">
-                      <label className="block text-[11px] font-bold uppercase text-[#706862]">Mobile Banner Image</label>
+                      <label className="block text-[11px] font-bold uppercase text-[#4A3E2D]">Mobile Banner Image</label>
                       <div className="flex gap-2">
                         <input
                           type="text"
@@ -733,7 +768,7 @@ export const WebsiteManagementView: React.FC = () => {
                             next[idx] = { ...next[idx], mobileImage: e.target.value };
                             setHeroSlides(next);
                           }}
-                          className="flex-1 px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg"
+                          className="flex-1 px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
                         />
                         <button
                           type="button"
@@ -744,27 +779,166 @@ export const WebsiteManagementView: React.FC = () => {
                               setHeroSlides(next);
                             })
                           }
-                          className="px-3 py-2 bg-[#F0EFEB] border border-[#D7D1C9] text-[#282321] text-xs font-bold rounded-lg cursor-pointer shrink-0"
+                          className="px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] text-[#080808] text-xs font-bold rounded-lg cursor-pointer shrink-0"
                         >
                           Change Image
                         </button>
                       </div>
                     </div>
 
-                    <input type="text" value={slide.heading || ''} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], heading: e.target.value }; setHeroSlides(next); }} placeholder="Main Heading" className="px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg" />
-                    <input type="text" value={slide.titleAccent || ''} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], titleAccent: e.target.value }; setHeroSlides(next); }} placeholder="Gold Accent Text" className="px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg" />
-                    <input type="text" value={slide.buttonText || ''} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], buttonText: e.target.value }; setHeroSlides(next); }} placeholder="Button Text" className="px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg" />
-                    <input type="text" value={slide.buttonLink || ''} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], buttonLink: e.target.value }; setHeroSlides(next); }} placeholder="Button Link (/shop)" className="px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg" />
+                    <input type="text" value={slide.heading || ''} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], heading: e.target.value }; setHeroSlides(next); }} placeholder="Main Heading" className="px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg" />
+                    <input type="text" value={slide.titleAccent || ''} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], titleAccent: e.target.value }; setHeroSlides(next); }} placeholder="Gold Accent Text" className="px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg" />
+
+                    <div className="md:col-span-2 space-y-1">
+                      <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">Subtitle</label>
+                      <input
+                        type="text"
+                        value={slide.subtitle || ''}
+                        onChange={(e) => {
+                          const next = [...heroSlides];
+                          next[idx] = { ...next[idx], subtitle: e.target.value };
+                          setHeroSlides(next);
+                        }}
+                        placeholder="Discover exquisite ethnic wear, thoughtfully designed for every occasion..."
+                        className="w-full px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
+                      />
+                    </div>
+
+                    {/* Single Hero Button Label & Dynamic Destination (Pages + Categories + Collections) */}
+                    <div className="space-y-1">
+                      <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">Button Text</label>
+                      <input
+                        type="text"
+                        value={slide.buttonText || ''}
+                        onChange={(e) => {
+                          const next = [...heroSlides];
+                          next[idx] = { ...next[idx], buttonText: e.target.value };
+                          setHeroSlides(next);
+                        }}
+                        placeholder="e.g. Shop the Collection"
+                        className="w-full px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">Button Destination</label>
+                      <select
+                        value={slide.buttonLink || '/collections'}
+                        onChange={(e) => {
+                          const next = [...heroSlides];
+                          next[idx] = { ...next[idx], buttonLink: e.target.value };
+                          setHeroSlides(next);
+                        }}
+                        className="w-full px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg bg-white"
+                      >
+                        <optgroup label="Storefront Pages">
+                          <option value="/collections">All Collections (/collections)</option>
+                          <option value="/shop">Shop All Products (/shop)</option>
+                          <option value="/custom-tailoring">Custom Tailoring (/custom-tailoring)</option>
+                          <option value="/about">Our Story (/about)</option>
+                          <option value="/contact">Contact (/contact)</option>
+                          <option value="/faq">FAQ (/faq)</option>
+                        </optgroup>
+                        {categories.length > 0 && (
+                          <optgroup label="Website Categories (Dynamic)">
+                            {categories.map((cat: any) => {
+                              const catName = cat.name || cat.title || '';
+                              if (!catName) return null;
+                              return (
+                                <option key={cat.categoryId || cat.id || catName} value={`category:${catName}`}>
+                                  Category: {catName}
+                                </option>
+                              );
+                            })}
+                          </optgroup>
+                        )}
+                        {collections.length > 0 && (
+                          <optgroup label="Collections (Dynamic)">
+                            {collections.map((col: any) => {
+                              const slug = col.slug || col.id || '';
+                              const label = col.title || col.name || slug;
+                              if (!slug) return null;
+                              return (
+                                <option key={col.collectionId || slug} value={`collection:${slug}`}>
+                                  Collection: {label}
+                                </option>
+                              );
+                            })}
+                          </optgroup>
+                        )}
+                      </select>
+                    </div>
+
+                    {/* Font Color Pickers (Heading, Accent, Subtitle) */}
+                    <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8]">
+                      {(
+                        [
+                          { field: 'headingColor', label: 'Heading Colour', fallback: '#080808' },
+                          { field: 'accentColor', label: 'Accent / Eyebrow Colour', fallback: '#8F702E' },
+                          { field: 'subtitleColor', label: 'Subtitle Colour', fallback: '#4A3E2D' },
+                        ] as const
+                      ).map((item) => {
+                        const currentVal = slide[item.field] || item.fallback;
+                        return (
+                          <div key={item.field} className="space-y-1.5">
+                            <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">
+                              {item.label}
+                            </label>
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="color"
+                                value={currentVal}
+                                onChange={(e) => {
+                                  const next = [...heroSlides];
+                                  next[idx] = { ...next[idx], [item.field]: e.target.value };
+                                  setHeroSlides(next);
+                                }}
+                                className="w-8 h-8 p-0.5 rounded border border-[#D6B66B] bg-white cursor-pointer shrink-0"
+                              />
+                              <input
+                                type="text"
+                                value={currentVal}
+                                onChange={(e) => {
+                                  const next = [...heroSlides];
+                                  next[idx] = { ...next[idx], [item.field]: e.target.value };
+                                  setHeroSlides(next);
+                                }}
+                                className="w-20 px-2 py-1 text-[11px] font-mono border border-[#EFE8D8] rounded bg-white"
+                              />
+                              <div className="flex items-center gap-1">
+                                {['#080808', '#8F702E', '#B89545', '#B42335', '#105C3B'].map((swatch) => (
+                                  <button
+                                    key={swatch}
+                                    type="button"
+                                    title={swatch}
+                                    onClick={() => {
+                                      const next = [...heroSlides];
+                                      next[idx] = { ...next[idx], [item.field]: swatch };
+                                      setHeroSlides(next);
+                                    }}
+                                    style={{ backgroundColor: swatch }}
+                                    className={`w-4 h-4 rounded-full border cursor-pointer ${
+                                      currentVal.toLowerCase() === swatch.toLowerCase()
+                                        ? 'ring-2 ring-[#D6B66B] border-white'
+                                        : 'border-[#D6B66B]/60'
+                                    }`}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
 
                     <div className="flex items-center gap-3 text-xs">
-                      <label className="font-semibold text-[#706862]">Focal X ({slide.focalX ?? 50}%)</label>
+                      <label className="font-semibold text-[#4A3E2D]">Focal X ({slide.focalX ?? 50}%)</label>
                       <input type="range" min={0} max={100} value={slide.focalX ?? 50} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], focalX: Number(e.target.value) }; setHeroSlides(next); }} className="flex-1" />
-                      <label className="font-semibold text-[#706862]">Focal Y ({slide.focalY ?? 20}%)</label>
+                      <label className="font-semibold text-[#4A3E2D]">Focal Y ({slide.focalY ?? 20}%)</label>
                       <input type="range" min={0} max={100} value={slide.focalY ?? 20} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], focalY: Number(e.target.value) }; setHeroSlides(next); }} className="flex-1" />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
-                      <input type="date" value={slide.startDate || ''} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], startDate: e.target.value }; setHeroSlides(next); }} className="px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg" />
-                      <input type="date" value={slide.endDate || ''} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], endDate: e.target.value }; setHeroSlides(next); }} className="px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg" />
+                      <input type="date" value={slide.startDate || ''} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], startDate: e.target.value }; setHeroSlides(next); }} className="px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg" />
+                      <input type="date" value={slide.endDate || ''} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], endDate: e.target.value }; setHeroSlides(next); }} className="px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg" />
                     </div>
                   </div>
                 </div>
@@ -775,11 +949,11 @@ export const WebsiteManagementView: React.FC = () => {
           {/* 4. CATEGORY MANAGER */}
           {activeTab === 'CATEGORIES' && (
             <div className="space-y-6">
-              <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-5 space-y-3">
-                <h2 className="font-luxury-serif text-xl text-[#282321]">Add New Website Category</h2>
+              <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-5 space-y-3">
+                <h2 className="font-luxury-serif text-xl text-[#080808]">Add New Website Category</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <input type="text" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} placeholder="Category Name (e.g. Bridal Lehenga)" className="px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg" />
-                  <input type="text" value={newCatSub} onChange={(e) => setNewCatSub(e.target.value)} placeholder="Short Subtitle" className="px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg" />
+                  <input type="text" value={newCatName} onChange={(e) => setNewCatName(e.target.value)} placeholder="Category Name (e.g. Bridal Lehenga)" className="px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg" />
+                  <input type="text" value={newCatSub} onChange={(e) => setNewCatSub(e.target.value)} placeholder="Short Subtitle" className="px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg" />
                   <button
                     type="button"
                     onClick={async () => {
@@ -796,7 +970,7 @@ export const WebsiteManagementView: React.FC = () => {
                       setToast({ type: 'ok', text: `Category "${data.category.name}" created.` });
                       await loadAll();
                     }}
-                    className="px-4 py-2 bg-[#B84F35] text-white text-xs font-bold uppercase rounded-lg cursor-pointer"
+                    className="px-4 py-2 bg-[#D6B66B] text-[#080808] text-xs font-bold uppercase rounded-lg cursor-pointer"
                   >
                     + Add Category
                   </button>
@@ -805,18 +979,18 @@ export const WebsiteManagementView: React.FC = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {categories.map((cat, idx) => (
-                  <div key={cat.id} className="bg-white border border-[#D7D1C9] rounded-[8px] p-4 flex gap-4 items-start">
-                    <div className="w-20 aspect-[3/4] bg-[#E6E3DD] border border-[#D7D1C9] rounded overflow-hidden shrink-0">
+                  <div key={cat.id} className="bg-white border border-[#EFE8D8] rounded-[8px] p-4 flex gap-4 items-start">
+                    <div className="w-20 aspect-[3/4] bg-[#F5EBD0] border border-[#EFE8D8] rounded overflow-hidden shrink-0">
                       {cat.image && <img src={cat.image} alt={cat.name} className="w-full h-full object-cover object-top" />}
                     </div>
                     <div className="flex-1 min-w-0 space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <p className="font-bold text-sm text-[#282321] truncate">{cat.name}</p>
-                        <span className={`px-2 py-0.5 text-[10px] font-bold uppercase rounded ${cat.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700'}`}>
+                        <p className="font-bold text-sm text-[#080808] truncate">{cat.name}</p>
+                        <span className={`px-2 py-0.5 text-[10px] font-bold uppercase rounded ${cat.isActive ? 'bg-emerald-100 text-emerald-800' : 'bg-[#F5EBD0] text-[#080808]'}`}>
                           {cat.isActive ? 'Active' : 'Archived'}
                         </span>
                       </div>
-                      <p className="text-xs text-[#706862] truncate">{cat.subtitle || 'No subtitle'} · {cat.productCount || 0} products</p>
+                      <p className="text-xs text-[#4A3E2D] truncate">{cat.subtitle || 'No subtitle'} · {cat.productCount || 0} products</p>
                       <div className="flex flex-wrap gap-1.5 pt-1">
                         <button
                           type="button"
@@ -834,7 +1008,7 @@ export const WebsiteManagementView: React.FC = () => {
                               }
                             })
                           }
-                          className="px-2.5 py-1 bg-[#B84F35] text-white text-[11px] font-semibold rounded cursor-pointer"
+                          className="px-2.5 py-1 bg-[#D6B66B] text-[#080808] text-[11px] font-semibold rounded cursor-pointer"
                         >
                           Change Image
                         </button>
@@ -849,7 +1023,7 @@ export const WebsiteManagementView: React.FC = () => {
                             });
                             await loadAll();
                           }}
-                          className="px-2.5 py-1 border border-[#D7D1C9] text-[11px] font-semibold rounded cursor-pointer inline-flex items-center gap-1"
+                          className="px-2.5 py-1 border border-[#EFE8D8] text-[11px] font-semibold rounded cursor-pointer inline-flex items-center gap-1"
                         >
                           {cat.isActive ? <Archive className="w-3 h-3" /> : <RotateCcw className="w-3 h-3" />}
                           <span>{cat.isActive ? 'Archive' : 'Restore'}</span>
@@ -866,7 +1040,7 @@ export const WebsiteManagementView: React.FC = () => {
                             });
                             await loadAll();
                           }}
-                          className="p-1 border border-[#D7D1C9] rounded cursor-pointer"
+                          className="p-1 border border-[#EFE8D8] rounded cursor-pointer"
                         >
                           <ArrowUp className="w-3.5 h-3.5" />
                         </button>
@@ -881,11 +1055,11 @@ export const WebsiteManagementView: React.FC = () => {
           {/* 5. COLLECTION MANAGER */}
           {activeTab === 'COLLECTIONS' && (
             <div className="space-y-6">
-              <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-5 space-y-3">
-                <h2 className="font-luxury-serif text-xl text-[#282321]">Create Collection</h2>
+              <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-5 space-y-3">
+                <h2 className="font-luxury-serif text-xl text-[#080808]">Create Collection</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <input type="text" value={newColName} onChange={(e) => setNewColName(e.target.value)} placeholder="Collection Name (e.g. Festive Bridal)" className="px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg" />
-                  <input type="text" value={newColDesc} onChange={(e) => setNewColDesc(e.target.value)} placeholder="Description" className="px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg" />
+                  <input type="text" value={newColName} onChange={(e) => setNewColName(e.target.value)} placeholder="Collection Name (e.g. Festive Bridal)" className="px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg" />
+                  <input type="text" value={newColDesc} onChange={(e) => setNewColDesc(e.target.value)} placeholder="Description" className="px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg" />
                   <button
                     type="button"
                     onClick={async () => {
@@ -902,7 +1076,7 @@ export const WebsiteManagementView: React.FC = () => {
                       setToast({ type: 'ok', text: `Collection "${data.collection.name}" created.` });
                       await loadAll();
                     }}
-                    className="px-4 py-2 bg-[#B84F35] text-white text-xs font-bold uppercase rounded-lg cursor-pointer"
+                    className="px-4 py-2 bg-[#D6B66B] text-[#080808] text-xs font-bold uppercase rounded-lg cursor-pointer"
                   >
                     + Create Collection
                   </button>
@@ -911,14 +1085,14 @@ export const WebsiteManagementView: React.FC = () => {
 
               <div className="space-y-4">
                 {collections.map((col) => (
-                  <div key={col.id} className="bg-white border border-[#D7D1C9] rounded-[8px] p-5 flex flex-wrap gap-4 items-center justify-between">
+                  <div key={col.id} className="bg-white border border-[#EFE8D8] rounded-[8px] p-5 flex flex-wrap gap-4 items-center justify-between">
                     <div className="flex items-center gap-4">
-                      <div className="w-16 h-20 bg-[#E6E3DD] border border-[#D7D1C9] rounded overflow-hidden">
+                      <div className="w-16 h-20 bg-[#F5EBD0] border border-[#EFE8D8] rounded overflow-hidden">
                         {col.coverImage && <img src={col.coverImage} alt={col.name} className="w-full h-full object-cover" />}
                       </div>
                       <div>
-                        <p className="font-bold text-sm text-[#282321]">{col.name}</p>
-                        <p className="text-xs text-[#706862]">/{col.slug} · {(col.products || []).length} linked products</p>
+                        <p className="font-bold text-sm text-[#080808]">{col.name}</p>
+                        <p className="text-xs text-[#4A3E2D]">/{col.slug} · {(col.products || []).length} linked products</p>
                       </div>
                     </div>
                     <div className="flex gap-2">
@@ -939,7 +1113,7 @@ export const WebsiteManagementView: React.FC = () => {
                             await loadAll();
                           })
                         }
-                        className="px-3 py-1.5 bg-[#B84F35] text-white text-xs font-bold rounded-lg cursor-pointer"
+                        className="px-3 py-1.5 bg-[#D6B66B] text-[#080808] text-xs font-bold rounded-lg cursor-pointer"
                       >
                         Change Cover
                       </button>
@@ -959,7 +1133,7 @@ export const WebsiteManagementView: React.FC = () => {
                               await loadAll();
                             }
                           }}
-                          className="px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
+                          className="px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
                         >
                           <option value="">+ Link Product...</option>
                           {allProducts.slice(0, 30).map((p: any) => (
@@ -976,9 +1150,9 @@ export const WebsiteManagementView: React.FC = () => {
 
           {/* 6. PROMOTIONAL BANNER MANAGER */}
           {activeTab === 'PROMOTIONS' && (
-            <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D7D1C9] pb-3">
-                <h2 className="font-luxury-serif text-xl text-[#282321]">Promotional Banner Manager</h2>
+            <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFE8D8] pb-3">
+                <h2 className="font-luxury-serif text-xl text-[#080808]">Promotional Banner Manager</h2>
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -988,34 +1162,34 @@ export const WebsiteManagementView: React.FC = () => {
                         { id: `promo-${Date.now()}`, title: 'Festive Collection Launch', subtitle: 'Flat complimentary custom blouse fitting', image: '', ctaText: 'Shop Now', ctaLink: '/shop', location: 'homepage', startDate: '', endDate: '', displayOrder: promotions.length, status: 'PUBLISHED' },
                       ])
                     }
-                    className="px-3 py-2 bg-[#F0EFEB] border border-[#D7D1C9] text-xs font-bold uppercase rounded-lg cursor-pointer"
+                    className="px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] text-xs font-bold uppercase rounded-lg cursor-pointer"
                   >
                     + Add Promotion
                   </button>
                   <button
                     type="button"
                     onClick={() => saveContentKey('CMS_PROMO_BANNERS', 'PROMOTIONS', 'Promotional Banners', promotions, 'PUBLISH')}
-                    className="px-4 py-2 bg-[#B84F35] text-white text-xs font-bold uppercase rounded-lg cursor-pointer"
+                    className="px-4 py-2 bg-[#D6B66B] text-[#080808] text-xs font-bold uppercase rounded-lg cursor-pointer"
                   >
                     Publish Promotions
                   </button>
                 </div>
               </div>
               {promotions.length === 0 ? (
-                <p className="text-xs text-[#706862]">No promotional banners configured. Click "+ Add Promotion" to create one.</p>
+                <p className="text-xs text-[#4A3E2D]">No promotional banners configured. Click "+ Add Promotion" to create one.</p>
               ) : (
                 promotions.map((pr, idx) => (
-                  <div key={pr.id} className="p-4 border border-[#D7D1C9] bg-[#F0EFEB]/50 rounded-lg grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <input type="text" value={pr.title || ''} onChange={(e) => { const n = [...promotions]; n[idx] = { ...n[idx], title: e.target.value }; setPromotions(n); }} placeholder="Heading" className="px-3 py-1.5 text-xs bg-white border border-[#D7D1C9] rounded" />
-                    <input type="text" value={pr.subtitle || ''} onChange={(e) => { const n = [...promotions]; n[idx] = { ...n[idx], subtitle: e.target.value }; setPromotions(n); }} placeholder="Subtitle" className="px-3 py-1.5 text-xs bg-white border border-[#D7D1C9] rounded" />
+                  <div key={pr.id} className="p-4 border border-[#EFE8D8] bg-[#FFFDF7]/50 rounded-lg grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input type="text" value={pr.title || ''} onChange={(e) => { const n = [...promotions]; n[idx] = { ...n[idx], title: e.target.value }; setPromotions(n); }} placeholder="Heading" className="px-3 py-1.5 text-xs bg-white border border-[#EFE8D8] rounded" />
+                    <input type="text" value={pr.subtitle || ''} onChange={(e) => { const n = [...promotions]; n[idx] = { ...n[idx], subtitle: e.target.value }; setPromotions(n); }} placeholder="Subtitle" className="px-3 py-1.5 text-xs bg-white border border-[#EFE8D8] rounded" />
                     <div className="flex gap-2">
-                      <select value={pr.location || 'homepage'} onChange={(e) => { const n = [...promotions]; n[idx] = { ...n[idx], location: e.target.value }; setPromotions(n); }} className="px-2 py-1.5 text-xs bg-white border border-[#D7D1C9] rounded">
+                      <select value={pr.location || 'homepage'} onChange={(e) => { const n = [...promotions]; n[idx] = { ...n[idx], location: e.target.value }; setPromotions(n); }} className="px-2 py-1.5 text-xs bg-white border border-[#EFE8D8] rounded">
                         <option value="homepage">Homepage</option>
                         <option value="category">Category Pages</option>
                         <option value="collection">Collection Pages</option>
                         <option value="product">Product Sections</option>
                       </select>
-                      <button type="button" onClick={() => openPicker('PROMO_BANNER', 'Select Promo Image', (a) => { const n = [...promotions]; n[idx] = { ...n[idx], image: a.url }; setPromotions(n); })} className="px-2.5 py-1.5 bg-[#B84F35] text-white text-xs rounded cursor-pointer">Image</button>
+                      <button type="button" onClick={() => openPicker('PROMO_BANNER', 'Select Promo Image', (a) => { const n = [...promotions]; n[idx] = { ...n[idx], image: a.url }; setPromotions(n); })} className="px-2.5 py-1.5 bg-[#D6B66B] text-[#080808] text-xs rounded cursor-pointer">Image</button>
                     </div>
                   </div>
                 ))
@@ -1025,9 +1199,9 @@ export const WebsiteManagementView: React.FC = () => {
 
           {/* 7. EDITORIAL MANAGER */}
           {activeTab === 'EDITORIALS' && (
-            <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#D7D1C9] pb-3">
-                <h2 className="font-luxury-serif text-xl text-[#282321]">Editorial &amp; Brand Story Manager</h2>
+            <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFE8D8] pb-3">
+                <h2 className="font-luxury-serif text-xl text-[#080808]">Editorial &amp; Brand Story Manager</h2>
                 <div className="flex gap-2">
                   <button
                     type="button"
@@ -1037,28 +1211,28 @@ export const WebsiteManagementView: React.FC = () => {
                         { id: `ed-${Date.now()}`, title: 'Heritage Bridal Silk Craft', subtitle: 'Inside our stitching atelier', description: '', mainImage: '', ctaLink: '/about', displayOrder: editorials.length, status: 'PUBLISHED' },
                       ])
                     }
-                    className="px-3 py-2 bg-[#F0EFEB] border border-[#D7D1C9] text-xs font-bold uppercase rounded-lg cursor-pointer"
+                    className="px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] text-xs font-bold uppercase rounded-lg cursor-pointer"
                   >
                     + Add Editorial
                   </button>
                   <button
                     type="button"
                     onClick={() => saveContentKey('CMS_EDITORIALS', 'EDITORIAL', 'Editorial Stories', editorials, 'PUBLISH')}
-                    className="px-4 py-2 bg-[#B84F35] text-white text-xs font-bold uppercase rounded-lg cursor-pointer"
+                    className="px-4 py-2 bg-[#D6B66B] text-[#080808] text-xs font-bold uppercase rounded-lg cursor-pointer"
                   >
                     Publish Editorials
                   </button>
                 </div>
               </div>
               {editorials.map((ed, idx) => (
-                <div key={ed.id} className="p-4 border border-[#D7D1C9] bg-[#F0EFEB]/50 rounded-lg space-y-2.5">
+                <div key={ed.id} className="p-4 border border-[#EFE8D8] bg-[#FFFDF7]/50 rounded-lg space-y-2.5">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <input type="text" value={ed.title || ''} onChange={(e) => { const n = [...editorials]; n[idx] = { ...n[idx], title: e.target.value }; setEditorials(n); }} placeholder="Editorial Title" className="px-3 py-1.5 text-xs bg-white border border-[#D7D1C9] rounded" />
-                    <input type="text" value={ed.subtitle || ''} onChange={(e) => { const n = [...editorials]; n[idx] = { ...n[idx], subtitle: e.target.value }; setEditorials(n); }} placeholder="Subtitle" className="px-3 py-1.5 text-xs bg-white border border-[#D7D1C9] rounded" />
+                    <input type="text" value={ed.title || ''} onChange={(e) => { const n = [...editorials]; n[idx] = { ...n[idx], title: e.target.value }; setEditorials(n); }} placeholder="Editorial Title" className="px-3 py-1.5 text-xs bg-white border border-[#EFE8D8] rounded" />
+                    <input type="text" value={ed.subtitle || ''} onChange={(e) => { const n = [...editorials]; n[idx] = { ...n[idx], subtitle: e.target.value }; setEditorials(n); }} placeholder="Subtitle" className="px-3 py-1.5 text-xs bg-white border border-[#EFE8D8] rounded" />
                   </div>
                   <div className="flex gap-2">
-                    <input type="text" value={ed.mainImage || ''} onChange={(e) => { const n = [...editorials]; n[idx] = { ...n[idx], mainImage: e.target.value }; setEditorials(n); }} placeholder="Main Image URL" className="flex-1 px-3 py-1.5 text-xs bg-white border border-[#D7D1C9] rounded" />
-                    <button type="button" onClick={() => openPicker('EDITORIAL', 'Select Editorial Image', (a) => { const n = [...editorials]; n[idx] = { ...n[idx], mainImage: a.url }; setEditorials(n); })} className="px-3 py-1.5 bg-[#B84F35] text-white text-xs rounded cursor-pointer">Change Image</button>
+                    <input type="text" value={ed.mainImage || ''} onChange={(e) => { const n = [...editorials]; n[idx] = { ...n[idx], mainImage: e.target.value }; setEditorials(n); }} placeholder="Main Image URL" className="flex-1 px-3 py-1.5 text-xs bg-white border border-[#EFE8D8] rounded" />
+                    <button type="button" onClick={() => openPicker('EDITORIAL', 'Select Editorial Image', (a) => { const n = [...editorials]; n[idx] = { ...n[idx], mainImage: a.url }; setEditorials(n); })} className="px-3 py-1.5 bg-[#D6B66B] text-[#080808] text-xs rounded cursor-pointer">Change Image</button>
                   </div>
                 </div>
               ))}
@@ -1067,21 +1241,21 @@ export const WebsiteManagementView: React.FC = () => {
 
           {/* 8. ANNOUNCEMENT MANAGER */}
           {activeTab === 'ANNOUNCEMENTS' && (
-            <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-6 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-3">
-                <h2 className="font-luxury-serif text-xl text-[#282321]">Announcement Bar Manager</h2>
+            <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-3">
+                <h2 className="font-luxury-serif text-xl text-[#080808]">Announcement Bar Manager</h2>
                 <button
                   type="button"
                   onClick={() => saveContentKey('CMS_ANNOUNCEMENTS', 'ANNOUNCEMENTS', 'Announcements', announcements, 'PUBLISH')}
-                  className="px-4 py-2 bg-[#B84F35] text-white text-xs font-bold uppercase rounded-lg cursor-pointer"
+                  className="px-4 py-2 bg-[#D6B66B] text-[#080808] text-xs font-bold uppercase rounded-lg cursor-pointer"
                 >
                   Publish Announcements
                 </button>
               </div>
               {announcements.map((ann, idx) => (
-                <div key={ann.id} className="p-4 border border-[#D7D1C9] bg-[#F0EFEB]/50 rounded-lg grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  <input type="text" value={ann.text || ''} onChange={(e) => { const n = [...announcements]; n[idx] = { ...n[idx], text: e.target.value }; setAnnouncements(n); }} className="sm:col-span-2 px-3 py-2 text-xs bg-white border border-[#D7D1C9] rounded" />
-                  <input type="text" value={ann.link || ''} onChange={(e) => { const n = [...announcements]; n[idx] = { ...n[idx], link: e.target.value }; setAnnouncements(n); }} placeholder="Destination Link (/shop)" className="px-3 py-2 text-xs bg-white border border-[#D7D1C9] rounded" />
+                <div key={ann.id} className="p-4 border border-[#EFE8D8] bg-[#FFFDF7]/50 rounded-lg grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <input type="text" value={ann.text || ''} onChange={(e) => { const n = [...announcements]; n[idx] = { ...n[idx], text: e.target.value }; setAnnouncements(n); }} className="sm:col-span-2 px-3 py-2 text-xs bg-white border border-[#EFE8D8] rounded" />
+                  <input type="text" value={ann.link || ''} onChange={(e) => { const n = [...announcements]; n[idx] = { ...n[idx], link: e.target.value }; setAnnouncements(n); }} placeholder="Destination Link (/shop)" className="px-3 py-2 text-xs bg-white border border-[#EFE8D8] rounded" />
                 </div>
               ))}
             </div>
@@ -1089,24 +1263,24 @@ export const WebsiteManagementView: React.FC = () => {
 
           {/* 9. NAVIGATION MANAGER */}
           {activeTab === 'NAVIGATION' && (
-            <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-6 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-3">
-                <h2 className="font-luxury-serif text-xl text-[#282321]">Navigation Manager</h2>
+            <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-3">
+                <h2 className="font-luxury-serif text-xl text-[#080808]">Navigation Manager</h2>
                 <button
                   type="button"
                   onClick={() => saveContentKey('CMS_NAVIGATION', 'NAVIGATION', 'Primary Navigation', navigation, 'PUBLISH')}
-                  className="px-4 py-2 bg-[#B84F35] text-white text-xs font-bold uppercase rounded-lg cursor-pointer"
+                  className="px-4 py-2 bg-[#D6B66B] text-[#080808] text-xs font-bold uppercase rounded-lg cursor-pointer"
                 >
                   Publish Navigation
                 </button>
               </div>
               {navigation.map((nav, idx) => (
-                <div key={nav.id} className="p-3 border border-[#D7D1C9] bg-[#F0EFEB]/50 rounded-lg flex flex-wrap items-center gap-2.5">
+                <div key={nav.id} className="p-3 border border-[#EFE8D8] bg-[#FFFDF7]/50 rounded-lg flex flex-wrap items-center gap-2.5">
                   <input type="checkbox" checked={nav.enabled !== false} onChange={(e) => { const n = [...navigation]; n[idx] = { ...n[idx], enabled: e.target.checked }; setNavigation(n); }} />
-                  <input type="text" value={nav.label || ''} onChange={(e) => { const n = [...navigation]; n[idx] = { ...n[idx], label: e.target.value }; setNavigation(n); }} className="px-2.5 py-1.5 text-xs bg-white border border-[#D7D1C9] rounded" />
-                  <input type="text" value={nav.href || ''} onChange={(e) => { const n = [...navigation]; n[idx] = { ...n[idx], href: e.target.value }; setNavigation(n); }} className="flex-1 px-2.5 py-1.5 text-xs bg-white border border-[#D7D1C9] rounded" />
-                  <button type="button" onClick={() => setNavigation(moveItem(navigation, idx, -1).map((x, i) => ({ ...x, sortOrder: i })))} className="p-1 border border-[#D7D1C9] bg-white rounded cursor-pointer"><ArrowUp className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={() => setNavigation(moveItem(navigation, idx, 1).map((x, i) => ({ ...x, sortOrder: i })))} className="p-1 border border-[#D7D1C9] bg-white rounded cursor-pointer"><ArrowDown className="w-3.5 h-3.5" /></button>
+                  <input type="text" value={nav.label || ''} onChange={(e) => { const n = [...navigation]; n[idx] = { ...n[idx], label: e.target.value }; setNavigation(n); }} className="px-2.5 py-1.5 text-xs bg-white border border-[#EFE8D8] rounded" />
+                  <input type="text" value={nav.href || ''} onChange={(e) => { const n = [...navigation]; n[idx] = { ...n[idx], href: e.target.value }; setNavigation(n); }} className="flex-1 px-2.5 py-1.5 text-xs bg-white border border-[#EFE8D8] rounded" />
+                  <button type="button" onClick={() => setNavigation(moveItem(navigation, idx, -1).map((x, i) => ({ ...x, sortOrder: i })))} className="p-1 border border-[#EFE8D8] bg-white rounded cursor-pointer"><ArrowUp className="w-3.5 h-3.5" /></button>
+                  <button type="button" onClick={() => setNavigation(moveItem(navigation, idx, 1).map((x, i) => ({ ...x, sortOrder: i })))} className="p-1 border border-[#EFE8D8] bg-white rounded cursor-pointer"><ArrowDown className="w-3.5 h-3.5" /></button>
                 </div>
               ))}
             </div>
@@ -1114,13 +1288,13 @@ export const WebsiteManagementView: React.FC = () => {
 
           {/* 10. CENTRAL MEDIA LIBRARY */}
           {activeTab === 'MEDIA_LIBRARY' && (
-            <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-6 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#D7D1C9] pb-3">
+            <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-6 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] pb-3">
                 <div>
-                  <h2 className="font-luxury-serif text-xl text-[#282321]">Central Media Library ({filteredMedia.length})</h2>
-                  <p className="text-xs text-[#706862]">Shows migrated MariaDB assets, product images, and discovered static storefront assets with SHA-256 deduplication.</p>
+                  <h2 className="font-luxury-serif text-xl text-[#080808]">Central Media Library ({filteredMedia.length})</h2>
+                  <p className="text-xs text-[#4A3E2D]">Shows migrated MariaDB assets, product images, and discovered static storefront assets with SHA-256 deduplication.</p>
                 </div>
-                <label className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#B84F35] text-white text-xs font-bold uppercase rounded-lg cursor-pointer">
+                <label className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#D6B66B] text-[#080808] text-xs font-bold uppercase rounded-lg cursor-pointer">
                   <Upload className="w-3.5 h-3.5" />
                   <span>Upload New Image</span>
                   <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => handleDirectMediaUpload(e.target.files?.[0], mediaCategoryFilter !== 'ALL' ? mediaCategoryFilter : 'HERO_BANNER')} className="hidden" />
@@ -1133,9 +1307,9 @@ export const WebsiteManagementView: React.FC = () => {
                   value={mediaSearch}
                   onChange={(e) => setMediaSearch(e.target.value)}
                   placeholder="Search images by title, alt text, or ID..."
-                  className="flex-1 min-w-[200px] px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg"
+                  className="flex-1 min-w-[200px] px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
                 />
-                <select value={mediaCategoryFilter} onChange={(e) => setMediaCategoryFilter(e.target.value)} className="px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg">
+                <select value={mediaCategoryFilter} onChange={(e) => setMediaCategoryFilter(e.target.value)} className="px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg">
                   <option value="ALL">All Categories</option>
                   <option value="HERO_BANNER">Hero Banners</option>
                   <option value="CATEGORY_BANNER">Category Banners</option>
@@ -1144,22 +1318,22 @@ export const WebsiteManagementView: React.FC = () => {
                   <option value="ORDER_REFERENCE">Order References</option>
                   <option value="BRAND_ASSET">Brand Assets</option>
                 </select>
-                <button type="button" onClick={() => setMediaViewMode(mediaViewMode === 'grid' ? 'list' : 'grid')} className="px-3 py-2 border border-[#D7D1C9] text-xs font-semibold rounded-lg cursor-pointer">
+                <button type="button" onClick={() => setMediaViewMode(mediaViewMode === 'grid' ? 'list' : 'grid')} className="px-3 py-2 border border-[#EFE8D8] text-xs font-semibold rounded-lg cursor-pointer">
                   {mediaViewMode === 'grid' ? 'List View' : 'Grid View'}
                 </button>
               </div>
 
               <div className={mediaViewMode === 'grid' ? 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4' : 'space-y-2'}>
                 {filteredMedia.map((m) => (
-                  <div key={m.fileId} className={`border border-[#D7D1C9] rounded-lg overflow-hidden bg-[#F0EFEB] ${mediaViewMode === 'list' ? 'flex items-center gap-4 p-2.5' : ''}`}>
-                    <div className={`${mediaViewMode === 'list' ? 'w-16 h-16 shrink-0 rounded' : 'aspect-[4/3]'} bg-[#E6E3DD] overflow-hidden`}>
+                  <div key={m.fileId} className={`border border-[#EFE8D8] rounded-lg overflow-hidden bg-[#FFFDF7] ${mediaViewMode === 'list' ? 'flex items-center gap-4 p-2.5' : ''}`}>
+                    <div className={`${mediaViewMode === 'list' ? 'w-16 h-16 shrink-0 rounded' : 'aspect-[4/3]'} bg-[#F5EBD0] overflow-hidden`}>
                       <img src={m.url} alt={m.altText || m.title} className="w-full h-full object-cover" />
                     </div>
                     <div className="p-2.5 flex-1 min-w-0 space-y-1">
-                      <p className="text-xs font-bold text-[#282321] truncate">{m.title || m.originalFilename}</p>
-                      <p className="text-[10px] text-[#706862] uppercase truncate">{m.category} · {(m.fileSize / 1024).toFixed(0)} KB · {m.visibility}</p>
+                      <p className="text-xs font-bold text-[#080808] truncate">{m.title || m.originalFilename}</p>
+                      <p className="text-[10px] text-[#4A3E2D] uppercase truncate">{m.category} · {(m.fileSize / 1024).toFixed(0)} KB · {m.visibility}</p>
                       {Array.isArray(m.usageRefs) && m.usageRefs.length > 0 && (
-                        <p className="text-[10px] text-[#B84F35] truncate">Used in: {m.usageRefs.map((u) => u.label).join(', ')}</p>
+                        <p className="text-[10px] text-[#8F702E] truncate">Used in: {m.usageRefs.map((u) => u.label).join(', ')}</p>
                       )}
                       <div className="flex gap-1.5 pt-1">
                         <button
@@ -1168,23 +1342,21 @@ export const WebsiteManagementView: React.FC = () => {
                             navigator.clipboard?.writeText(m.url);
                             setToast({ type: 'ok', text: `Copied ${m.url}` });
                           }}
-                          className="p-1 border border-[#D7D1C9] bg-white rounded text-[10px] cursor-pointer"
+                          className="p-1 border border-[#EFE8D8] bg-white rounded text-[10px] cursor-pointer"
                           title="Copy media URL"
                         >
                           <Copy className="w-3 h-3" />
                         </button>
-                        {!m.fileId.startsWith('STATIC-') && (
-                          <button
-                            type="button"
-                            disabled={deletingMediaId === m.fileId}
-                            onClick={() => handleDeleteMedia(m.fileId, m.title || m.originalFilename)}
-                            className="inline-flex items-center gap-1 px-2 py-1 border border-red-200 bg-white hover:bg-red-50 text-red-600 rounded text-[11px] font-semibold cursor-pointer disabled:opacity-50"
-                            title="Delete photo from Media Library"
-                          >
-                            <Trash2 className="w-3 h-3" />
-                            <span>{deletingMediaId === m.fileId ? 'Deleting...' : 'Delete'}</span>
-                          </button>
-                        )}
+                        <button
+                          type="button"
+                          disabled={deletingMediaId === m.fileId}
+                          onClick={() => handleDeleteMedia(m.fileId, m.title || m.originalFilename)}
+                          className="inline-flex items-center gap-1 px-2 py-1 border border-red-200 bg-white hover:bg-red-50 text-red-600 rounded text-[11px] font-semibold cursor-pointer disabled:opacity-50"
+                          title="Delete photo from Media Library"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>{deletingMediaId === m.fileId ? 'Deleting...' : 'Delete'}</span>
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -1195,13 +1367,13 @@ export const WebsiteManagementView: React.FC = () => {
 
           {/* 11. SEO MANAGER */}
           {activeTab === 'SEO' && (
-            <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-6 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-3">
-                <h2 className="font-luxury-serif text-xl text-[#282321]">Page-Level SEO Manager</h2>
+            <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-3">
+                <h2 className="font-luxury-serif text-xl text-[#080808]">Page-Level SEO Manager</h2>
                 <button
                   type="button"
                   onClick={() => saveContentKey('CMS_SEO_PAGES', 'SEO', 'Page SEO Overrides', seoPages, 'PUBLISH')}
-                  className="px-4 py-2 bg-[#B84F35] text-white text-xs font-bold uppercase rounded-lg cursor-pointer"
+                  className="px-4 py-2 bg-[#D6B66B] text-[#080808] text-xs font-bold uppercase rounded-lg cursor-pointer"
                 >
                   Publish SEO
                 </button>
@@ -1212,14 +1384,14 @@ export const WebsiteManagementView: React.FC = () => {
                   value={seoPages.homeTitle || ''}
                   onChange={(e) => setSeoPages({ ...seoPages, homeTitle: e.target.value })}
                   placeholder="Homepage Meta Title"
-                  className="px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg"
+                  className="px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
                 />
                 <input
                   type="text"
                   value={seoPages.homeDescription || ''}
                   onChange={(e) => setSeoPages({ ...seoPages, homeDescription: e.target.value })}
                   placeholder="Homepage Meta Description"
-                  className="px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg"
+                  className="px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
                 />
               </div>
             </div>
@@ -1227,22 +1399,22 @@ export const WebsiteManagementView: React.FC = () => {
 
           {/* 12. WEBSITE SETTINGS */}
           {activeTab === 'SETTINGS' && (
-            <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-6 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-3">
-                <h2 className="font-luxury-serif text-xl text-[#282321]">Website Settings</h2>
+            <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-3">
+                <h2 className="font-luxury-serif text-xl text-[#080808]">Website Settings</h2>
                 <button
                   type="button"
                   onClick={() => saveContentKey('CMS_WEBSITE_SETTINGS', 'SETTINGS', 'Website Settings', settings, 'PUBLISH')}
-                  className="px-4 py-2 bg-[#B84F35] text-white text-xs font-bold uppercase rounded-lg cursor-pointer"
+                  className="px-4 py-2 bg-[#D6B66B] text-[#080808] text-xs font-bold uppercase rounded-lg cursor-pointer"
                 >
                   Save Settings
                 </button>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <input type="text" value={settings.siteName || ''} onChange={(e) => setSettings({ ...settings, siteName: e.target.value })} placeholder="Storefront Name" className="px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg" />
-                <input type="text" value={settings.tagline || ''} onChange={(e) => setSettings({ ...settings, tagline: e.target.value })} placeholder="Brand Tagline" className="px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg" />
-                <input type="text" value={settings.supportPhone || ''} onChange={(e) => setSettings({ ...settings, supportPhone: e.target.value })} placeholder="Support Phone" className="px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg" />
-                <input type="text" value={settings.supportEmail || ''} onChange={(e) => setSettings({ ...settings, supportEmail: e.target.value })} placeholder="Support Email" className="px-3 py-2 text-xs border border-[#D7D1C9] rounded-lg" />
+                <input type="text" value={settings.siteName || ''} onChange={(e) => setSettings({ ...settings, siteName: e.target.value })} placeholder="Storefront Name" className="px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg" />
+                <input type="text" value={settings.tagline || ''} onChange={(e) => setSettings({ ...settings, tagline: e.target.value })} placeholder="Brand Tagline" className="px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg" />
+                <input type="text" value={settings.supportPhone || ''} onChange={(e) => setSettings({ ...settings, supportPhone: e.target.value })} placeholder="Support Phone" className="px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg" />
+                <input type="text" value={settings.supportEmail || ''} onChange={(e) => setSettings({ ...settings, supportEmail: e.target.value })} placeholder="Support Email" className="px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg" />
               </div>
             </div>
           )}

@@ -1,5 +1,6 @@
 import { buildCustomerOrderDetailsHTML } from './CustomerOrderDetailsPrint';
 import { buildGarmentConversionHTML } from './GarmentConversionPrint';
+import { printHtmlDocument } from '../../utils/printHtmlDocument';
 
 export function printAllThreeDocuments(
   order: any,
@@ -25,11 +26,8 @@ export function printAllThreeDocuments(
 </body>
 </html>`;
 
-  const win = window.open('', '_blank', 'width=900,height=700');
-  if (!win) return;
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
-  win.focus();
-  setTimeout(() => win.print(), 250);
+  printHtmlDocument(html, {
+    frameId: 'giriraj-packet-print-frame',
+    windowFeatures: 'width=900,height=700',
+  });
 }

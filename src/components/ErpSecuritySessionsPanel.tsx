@@ -91,15 +91,15 @@ export const ErpSecuritySessionsPanel: React.FC = () => {
   };
 
   return (
-    <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-6 shadow-sm space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#D7D1C9]">
+    <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-6 shadow-sm space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#EFE8D8]">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-[8px] bg-[#2B211E] text-white flex items-center justify-center">
+          <div className="w-9 h-9 rounded-[8px] bg-[#111111] text-white flex items-center justify-center">
             <Shield className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg font-black text-[#2B211E]">Security, Persistent Sessions &amp; Trusted Counter IPs</h2>
-            <p className="text-xs text-[#706862]">
+            <h2 className="text-lg font-black text-[#111111]">Security, Persistent Sessions &amp; Trusted Counter IPs</h2>
+            <p className="text-xs text-[#4A3E2D]">
               {policy
                 ? `Access: ${policy.accessMinutes}m · Customers: ${policy.customerDays}d · Shop Counter: ${policy.trustedCounterDays}d · Remote Staff: ${policy.remoteStaffDays}d`
                 : 'Manage active logins across Customers, ERP Staff, and Commerce Admins'}
@@ -109,7 +109,7 @@ export const ErpSecuritySessionsPanel: React.FC = () => {
         <button
           type="button"
           onClick={loadAll}
-          className="h-9 px-3.5 rounded-[8px] bg-[#F0EFEB] hover:bg-[#D7D1C9] border border-[#D7D1C9] text-xs font-bold text-[#2B211E] flex items-center gap-1.5 cursor-pointer"
+          className="h-9 px-3.5 rounded-[8px] bg-[#FFFDF7] hover:bg-[#EFE8D8] border border-[#EFE8D8] text-xs font-bold text-[#111111] flex items-center gap-1.5 cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Refresh</span>
@@ -124,9 +124,9 @@ export const ErpSecuritySessionsPanel: React.FC = () => {
       )}
 
       {/* Trusted Counter IP Configuration */}
-      <form onSubmit={handleSaveTrustedIps} className="bg-[#F0EFEB] border border-[#D7D1C9] rounded-[10px] p-4 space-y-2.5">
-        <div className="flex items-center gap-2 text-xs font-black uppercase text-[#2B211E]">
-          <Wifi className="w-4 h-4 text-[#3B2B25]" />
+      <form onSubmit={handleSaveTrustedIps} className="bg-[#FFFDF7] border border-[#EFE8D8] rounded-[10px] p-4 space-y-2.5">
+        <div className="flex items-center gap-2 text-xs font-black uppercase text-[#111111]">
+          <Wifi className="w-4 h-4 text-[#1A1710]" />
           <span>Trusted Shop Counter IP / Prefixes (Comma-separated; supports prefix like 192.168.1.*)</span>
         </div>
         <div className="flex flex-col sm:flex-row gap-2.5">
@@ -135,12 +135,12 @@ export const ErpSecuritySessionsPanel: React.FC = () => {
             value={trustedIpsText}
             onChange={(e) => setTrustedIpsText(e.target.value)}
             placeholder="e.g. 127.0.0.1, ::1, 192.168.1.*"
-            className="flex-1 h-10 px-3 rounded-[8px] border border-[#D7D1C9] bg-white text-xs font-semibold text-[#2B211E]"
+            className="flex-1 h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-white text-xs font-semibold text-[#111111]"
           />
           <button
             type="submit"
             disabled={savingIps}
-            className="h-10 px-4 rounded-[8px] bg-[#2B211E] hover:bg-[#3B2B25] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+            className="h-10 px-4 rounded-[8px] bg-[#111111] hover:bg-[#1A1710] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
           >
             {savingIps ? 'Saving...' : 'Save Counter IPs'}
           </button>
@@ -156,7 +156,7 @@ export const ErpSecuritySessionsPanel: React.FC = () => {
               type="button"
               onClick={() => setActorFilter(t)}
               className={`h-8 px-3 rounded-[8px] text-xs font-bold cursor-pointer ${
-                actorFilter === t ? 'bg-[#2B211E] text-white' : 'bg-[#F0EFEB] border border-[#D7D1C9] text-[#2B211E]'
+                actorFilter === t ? 'bg-[#111111] text-white' : 'bg-[#FFFDF7] border border-[#EFE8D8] text-[#111111]'
               }`}
             >
               {t === 'ALL' ? 'All Domains' : t.replace('_', ' ')}
@@ -168,14 +168,14 @@ export const ErpSecuritySessionsPanel: React.FC = () => {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search actor ID, device, IP..."
-          className="h-9 px-3 rounded-[8px] border border-[#D7D1C9] text-xs w-full sm:w-64"
+          className="h-9 px-3 rounded-[8px] border border-[#EFE8D8] text-xs w-full sm:w-64"
         />
       </div>
 
       {/* Sessions Table */}
-      <div className="overflow-x-auto border border-[#D7D1C9] rounded-[10px]">
+      <div className="overflow-x-auto border border-[#EFE8D8] rounded-[10px]">
         <table className="w-full text-xs text-left">
-          <thead className="bg-[#F0EFEB] text-[#706862] uppercase border-b border-[#D7D1C9]">
+          <thead className="bg-[#FFFDF7] text-[#4A3E2D] uppercase border-b border-[#EFE8D8]">
             <tr>
               <th className="py-2.5 px-3">Domain / Actor</th>
               <th className="py-2.5 px-3">Device &amp; Browser</th>
@@ -184,19 +184,19 @@ export const ErpSecuritySessionsPanel: React.FC = () => {
               <th className="py-2.5 px-3 text-right">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#D7D1C9]">
+          <tbody className="divide-y divide-[#EFE8D8]">
             {sessions.length === 0 ? (
               <tr>
-                <td colSpan={5} className="py-6 text-center text-[#706862]">No active persistent sessions found.</td>
+                <td colSpan={5} className="py-6 text-center text-[#4A3E2D]">No active persistent sessions found.</td>
               </tr>
             ) : (
               sessions.map((s) => (
-                <tr key={s.sessionId} className="hover:bg-[#F0EFEB]/70">
+                <tr key={s.sessionId} className="hover:bg-[#FFFDF7]/70">
                   <td className="py-2.5 px-3">
-                    <span className="inline-block px-2 py-0.5 rounded-[6px] bg-[#E6E3DD] text-[#2B211E] font-bold text-[10px] mr-1.5">
+                    <span className="inline-block px-2 py-0.5 rounded-[6px] bg-[#F5EBD0] text-[#111111] font-bold text-[10px] mr-1.5">
                       {s.actorType}
                     </span>
-                    <strong className="text-[#2B211E]">{s.actorId}</strong>
+                    <strong className="text-[#111111]">{s.actorId}</strong>
                     {s.isCurrent && (
                       <span className="ml-1.5 inline-block px-1.5 py-0.5 rounded-[6px] bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[10px]">
                         Current
@@ -204,19 +204,19 @@ export const ErpSecuritySessionsPanel: React.FC = () => {
                     )}
                   </td>
                   <td className="py-2.5 px-3">
-                    <div className="flex items-center gap-1.5 font-semibold text-[#2B211E]">
-                      <Monitor className="w-3.5 h-3.5 text-[#706862]" />
+                    <div className="flex items-center gap-1.5 font-semibold text-[#111111]">
+                      <Monitor className="w-3.5 h-3.5 text-[#4A3E2D]" />
                       <span>{s.deviceLabel}</span>
                     </div>
                     {s.isTrustedCounter && (
                       <span className="text-[10px] font-bold text-emerald-700">Trusted Shop Counter</span>
                     )}
                   </td>
-                  <td className="py-2.5 px-3 text-[#706862] tabular-nums">
+                  <td className="py-2.5 px-3 text-[#4A3E2D] tabular-nums">
                     <div>Last: {s.lastIp || '—'}</div>
                     <div className="text-[10px]">First: {s.firstIp || '—'}</div>
                   </td>
-                  <td className="py-2.5 px-3 text-[#706862] tabular-nums">
+                  <td className="py-2.5 px-3 text-[#4A3E2D] tabular-nums">
                     <div>Active: {new Date(s.lastActiveAt).toLocaleString('en-IN')}</div>
                     <div className="text-[10px]">Expires: {new Date(s.expiresAt).toLocaleDateString('en-IN')}</div>
                   </td>
@@ -232,7 +232,7 @@ export const ErpSecuritySessionsPanel: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleRevokeActorAll(s.actorType, s.actorId)}
-                      className="px-2.5 py-1 rounded-[8px] border border-[#D7D1C9] bg-white hover:bg-[#F0EFEB] text-[#2B211E] font-bold cursor-pointer"
+                      className="px-2.5 py-1 rounded-[8px] border border-[#EFE8D8] bg-white hover:bg-[#FFFDF7] text-[#111111] font-bold cursor-pointer"
                     >
                       Revoke All
                     </button>
@@ -246,19 +246,19 @@ export const ErpSecuritySessionsPanel: React.FC = () => {
 
       {/* Security Event Feed */}
       {events.length > 0 && (
-        <div className="space-y-2 pt-2 border-t border-[#D7D1C9]">
-          <h3 className="text-xs font-black uppercase text-[#706862] flex items-center gap-1.5">
+        <div className="space-y-2 pt-2 border-t border-[#EFE8D8]">
+          <h3 className="text-xs font-black uppercase text-[#4A3E2D] flex items-center gap-1.5">
             <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
             <span>Recent Security Events ({events.length})</span>
           </h3>
-          <div className="max-h-48 overflow-y-auto divide-y divide-[#D7D1C9] border border-[#D7D1C9] rounded-[10px]">
+          <div className="max-h-48 overflow-y-auto divide-y divide-[#EFE8D8] border border-[#EFE8D8] rounded-[10px]">
             {events.slice(0, 15).map((ev) => (
               <div key={String(ev.id)} className="px-3 py-2 text-xs flex items-center justify-between gap-2 bg-white">
                 <div>
-                  <span className="font-bold text-[#2B211E] mr-2">{ev.action}</span>
-                  <span className="text-[#706862]">{ev.actorName} ({ev.actorRole})</span>
+                  <span className="font-bold text-[#111111] mr-2">{ev.action}</span>
+                  <span className="text-[#4A3E2D]">{ev.actorName} ({ev.actorRole})</span>
                 </div>
-                <span className="text-[11px] text-[#706862] tabular-nums">
+                <span className="text-[11px] text-[#4A3E2D] tabular-nums">
                   {new Date(ev.createdAt).toLocaleString('en-IN')}
                 </span>
               </div>

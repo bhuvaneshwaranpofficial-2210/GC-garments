@@ -1,29 +1,55 @@
-/* GIRIRAJ CITY GARMENTS — SINGLE AUTHORITATIVE CACAO × EMBER × SAFFRON MORPHISM DESIGN SYSTEM */
+/* ============================================================================
+   GIRIRAJ CITY GARMENTS — AUTHORITATIVE BLACK × WHITE × LUXURY GOLD SYSTEM
+   Primary Identity: Obsidian Black (#080808) × Rich Black (#111111) ×
+                     Pure White (#FFFFFF) × Warm Ivory (#FFFDF7) ×
+                     Champagne Gold (#D6B66B) × Metallic Gold (#B89545) ×
+                     Deep Gold (#8F702E) × Soft Gold (#F5EBD0)
+   Strict No-Grey Policy: Zero grey/slate/ash/stone shades anywhere.
+   ============================================================================ */
 
 :root {
-  /* 1. Core GCG Brand Art Direction — Cacao × Ember × Saffron */
-  --gcg-cacao: #2B211E;
-  --gcg-cocoa: #3B2B25;
-  --gcg-ember: #B84F35;
-  --gcg-ember-hover: #9E3F28;
-  --gcg-terracotta: #CC7755;
-  --gcg-saffron: #C69B45;
-  --gcg-ash: #F0EFEB;
-  --gcg-stone: #E6E3DD;
+  /* 1. Core GCG Luxury Brand Palette — Controlled Balance: 65–70% White, 20–25% Black, 5–10% Gold */
+  --gcg-obsidian: #080808;
+  --gcg-rich-black: #111111;
   --gcg-white: #FFFFFF;
-  --gcg-text: #282321;
-  --gcg-text-secondary: #706862;
-  --gcg-border: #D7D1C9;
-  --gcg-border-strong: #C5BEB4;
+  --gcg-warm-ivory: #FFFDF7;
+  --gcg-champagne-gold: #D6B66B;
+  --gcg-metallic-gold: #B89545;
+  --gcg-deep-gold: #8F702E;
+  --gcg-soft-gold: #F5EBD0;
+  --gcg-gold-border: #D6B66B;
+  --gcg-gold-border-subtle: #EFE8D8;
+  --gcg-gold-muted-text: #4A3E2D;
 
-  /* Backwards-compatible token aliases mapped to Cacao × Ember × Saffron */
-  --gcg-black: var(--gcg-cacao);
-  --gcg-deep-black: #211917;
-  --gcg-ivory: var(--gcg-ash);
-  --gcg-cream: var(--gcg-stone);
-  --gcg-champagne: var(--gcg-saffron);
+  /* Supporting Semantic Accent Colors (used selectively) */
+  --gcg-emerald: #168451;
+  --gcg-deep-green: #105C3B;
+  --gcg-ruby: #B42335;
+  --gcg-amber: #D58A24;
+  --gcg-royal-blue: #2458A6;
 
-  /* 2. Global Typography — Cormorant Garamond (Display) + Manrope (UI & Body) */
+  /* Unified Semantic Brand Aliases */
+  --gcg-black: var(--gcg-obsidian);
+  --gcg-deep-black: var(--gcg-obsidian);
+  --gcg-ivory: var(--gcg-warm-ivory);
+  --gcg-cream: var(--gcg-soft-gold);
+  --gcg-champagne: var(--gcg-champagne-gold);
+  --gcg-text: var(--gcg-obsidian);
+  --gcg-text-secondary: var(--gcg-gold-muted-text);
+  --gcg-border: var(--gcg-gold-border-subtle);
+  --gcg-border-strong: var(--gcg-champagne-gold);
+
+  /* Backwards-compatible legacy variable aliases mapped to Black × White × Gold */
+  --gcg-cacao: var(--gcg-rich-black);
+  --gcg-cocoa: var(--gcg-obsidian);
+  --gcg-ember: var(--gcg-metallic-gold);
+  --gcg-ember-hover: var(--gcg-deep-gold);
+  --gcg-terracotta: var(--gcg-amber);
+  --gcg-saffron: var(--gcg-champagne-gold);
+  --gcg-ash: var(--gcg-warm-ivory);
+  --gcg-stone: var(--gcg-soft-gold);
+
+  /* 2. Global Typography — Cormorant Garamond (Headings) + Manrope (UI & Body) */
   --font-primary: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-heading: "Cormorant Garamond", Georgia, serif;
   --font-body: var(--font-primary);
@@ -31,110 +57,113 @@
   --gcg-font-serif: var(--font-display);
   --gcg-font-sans: var(--font-primary);
   --gcg-max-width: 1480px;
-  --gcg-transition: 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  --gcg-transition: 200ms cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* 3. Internal ERP — Tactile Cacao & Mineral Ash Workspace */
-  --erp-sidebar: #2B211E;
-  --erp-brand: #3B2B25;
-  --erp-secondary-plum: #706862;
-  --erp-accent: #C69B45;
-  --erp-bg: #F0EFEB;
-  --erp-selected-bg: #E6E3DD;
-  --erp-light-lilac: #D7D1C9;
+  /* 3. Internal ERP — Obsidian Navigation × Pure White Workspace × Champagne Gold */
+  --erp-sidebar: #080808;
+  --erp-brand: #111111;
+  --erp-secondary-plum: #7A5E2A;
+  --erp-accent: #D6B66B;
+  --erp-bg: #FFFDF7;
+  --erp-selected-bg: #F5EBD0;
+  --erp-light-lilac: #E5D4A6;
   --erp-surface: #FFFFFF;
-  --erp-text: #282321;
-  --erp-text-muted: #706862;
-  --erp-border: #D7D1C9;
+  --erp-text: #080808;
+  --erp-text-muted: #7A5E2A;
+  --erp-border: #E5D4A6;
+  --erp-border-strong: #D6B66B;
   --erp-card: #FFFFFF;
-  --erp-primary: #B84F35;
-  --erp-primary-hover: #9E3F28;
-  --erp-accent-hover: #2B211E;
-  --erp-success: #2F6F4E;
-  --erp-warning: #B7832B;
-  --erp-danger: #B23A2B;
-  --erp-info: #6B5B53;
+  --erp-primary: #D6B66B;
+  --erp-primary-text: #080808;
+  --erp-primary-hover: #B89545;
+  --erp-accent-hover: #8F702E;
+  --erp-success: #168451;
+  --erp-warning: #D58A24;
+  --erp-danger: #B42335;
+  --erp-info: #2458A6;
 
   /* ERP Semantic Status Indicators */
-  --erp-status-completed: #2F6F4E;
-  --erp-status-completed-bg: #E6F0EA;
-  --erp-status-pending: #B7832B;
-  --erp-status-pending-bg: #F6EFE0;
-  --erp-status-progress: #B84F35;
-  --erp-status-progress-bg: #F6E9E4;
-  --erp-status-delayed: #CC7755;
-  --erp-status-delayed-bg: #F7ECE6;
-  --erp-status-failed: #B23A2B;
-  --erp-status-failed-bg: #F8E6E4;
-  --erp-status-info: #6B5B53;
-  --erp-status-info-bg: #EAE6E1;
+  --erp-status-completed: #105C3B;
+  --erp-status-completed-bg: #E7F6EE;
+  --erp-status-pending: #8F702E;
+  --erp-status-pending-bg: #F5EBD0;
+  --erp-status-progress: #B89545;
+  --erp-status-progress-bg: #FFFDF7;
+  --erp-status-delayed: #D58A24;
+  --erp-status-delayed-bg: #FDF3E2;
+  --erp-status-failed: #B42335;
+  --erp-status-failed-bg: #FCE8EB;
+  --erp-status-info: #2458A6;
+  --erp-status-info-bg: #EBF2FC;
 
-  /* E-Commerce Admin Workspace Tokens (Roasted Cocoa & Muted Saffron) */
-  --commerce-bg: #2B211E;
-  --commerce-sidebar: #231B18;
-  --commerce-subnav: #322520;
-  --commerce-surface: #3B2B25;
-  --commerce-card: #362822;
-  --commerce-elevated: #46352E;
-  --commerce-card-hover: #523F37;
-  --commerce-input: #251C19;
-  --commerce-border: #55423A;
-  --commerce-text: #F0EFEB;
-  --commerce-secondary: #D7D1C9;
-  --commerce-muted: #B0A69E;
-  --commerce-accent: #C69B45;
-  --commerce-accent-hover: #D8B15E;
+  /* E-Commerce Admin Workspace Tokens (Obsidian Black & Champagne Gold) */
+  --commerce-bg: #080808;
+  --commerce-sidebar: #080808;
+  --commerce-subnav: #111111;
+  --commerce-surface: #111111;
+  --commerce-card: #141414;
+  --commerce-elevated: #1B1810;
+  --commerce-card-hover: #241F14;
+  --commerce-input: #0D0D0D;
+  --commerce-border: rgba(214, 182, 107, 0.34);
+  --commerce-text: #FFFFFF;
+  --commerce-secondary: #F5EBD0;
+  --commerce-muted: #D6B66B;
+  --commerce-accent: #D6B66B;
+  --commerce-accent-hover: #B89545;
 
-  --accent-purple: #C69B45;
-  --accent-purple-bg: rgba(198, 155, 69, 0.14);
-  --accent-blue: #CC7755;
-  --accent-blue-bg: rgba(204, 119, 85, 0.14);
-  --accent-green: #4E9A72;
-  --accent-green-bg: rgba(78, 154, 114, 0.14);
-  --accent-red: #D66253;
-  --accent-red-bg: rgba(214, 98, 83, 0.14);
-  --accent-orange: #CC7755;
-  --accent-orange-bg: rgba(204, 119, 85, 0.14);
-  --accent-yellow: #C69B45;
-  --accent-yellow-bg: rgba(198, 155, 69, 0.14);
-  --accent-cyan: #8E7F74;
-  --accent-cyan-bg: rgba(142, 127, 116, 0.14);
-  --accent-gold: #C69B45;
+  --accent-purple: #D6B66B;
+  --accent-purple-bg: rgba(214, 182, 107, 0.14);
+  --accent-blue: #2458A6;
+  --accent-blue-bg: rgba(36, 88, 166, 0.14);
+  --accent-green: #168451;
+  --accent-green-bg: rgba(22, 132, 81, 0.14);
+  --accent-red: #B42335;
+  --accent-red-bg: rgba(180, 35, 53, 0.14);
+  --accent-orange: #D58A24;
+  --accent-orange-bg: rgba(213, 138, 36, 0.14);
+  --accent-yellow: #D6B66B;
+  --accent-yellow-bg: rgba(214, 182, 107, 0.16);
+  --accent-cyan: #B89545;
+  --accent-cyan-bg: rgba(184, 149, 69, 0.14);
+  --accent-gold: #D6B66B;
 
-  /* 4. Unified Compact Morphism Geometry & Tactile Depth Scale */
-  --button-radius: 8px;
-  --button-height: 36px;
-  --button-height-compact: 32px;
-  --button-padding-x: 14px;
-  --button-padding-y: 7px;
+  /* 4. Unified Compact Geometry & Luxury Elevation Scale */
+  --button-radius: 7px;
+  --button-height: 34px;
+  --button-height-compact: 28px;
+  --button-padding-x: 12px;
+  --button-padding-y: 6px;
 
-  --input-radius: 8px;
-  --input-height: 36px;
-  --input-height-compact: 32px;
+  --input-radius: 7px;
+  --input-height: 34px;
+  --input-height-compact: 30px;
   --input-padding-x: 10px;
-  --input-border: #D7D1C9;
+  --input-border: #D6B66B;
 
-  --card-radius: 12px;
-  --card-padding: 16px;
-  --card-border: 1px solid #D7D1C9;
+  --card-radius: 10px;
+  --card-padding: 14px;
+  --card-border: 1px solid #E5D4A6;
 
-  --panel-radius: 14px;
-  --modal-radius: 16px;
-  --badge-radius: 6px;
-  --icon-btn-radius: 8px;
+  --panel-radius: 12px;
+  --modal-radius: 12px;
+  --badge-radius: 5px;
+  --icon-btn-radius: 7px;
 
-  /* 4b. Internal ERP Compact Morphism Geometry Scale */
-  --erp-button-radius: 8px;
-  --erp-input-radius: 8px;
-  --erp-card-radius: 12px;
-  --erp-panel-radius: 14px;
-  --erp-modal-radius: 16px;
-  --erp-badge-radius: 6px;
+  /* 4b. Internal ERP Compact Geometry Scale */
+  --erp-button-radius: 7px;
+  --erp-input-radius: 7px;
+  --erp-card-radius: 10px;
+  --erp-panel-radius: 12px;
+  --erp-modal-radius: 12px;
+  --erp-badge-radius: 5px;
 
-  /* 5. Tactile Dual-Layer Shadows */
-  --shadow-tactile-card: 0 8px 20px -12px rgba(43, 33, 30, 0.14), 0 2px 5px -2px rgba(43, 33, 30, 0.07), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --shadow-tactile-panel: 0 14px 32px -16px rgba(43, 33, 30, 0.16), 0 4px 8px -4px rgba(43, 33, 30, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --shadow-tactile-btn: 0 4px 10px -5px rgba(43, 33, 30, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  --shadow-inset-input: inset 0 1px 2px rgba(43, 33, 30, 0.06), 0 1px 0 rgba(255, 255, 255, 0.8);
+  /* 5. Soft Black & Restrained Gold Shadows (Zero Grey Shadows) */
+  --shadow-tactile-card: 0 6px 18px -10px rgba(8, 8, 8, 0.12), 0 1px 4px -1px rgba(8, 8, 8, 0.06);
+  --shadow-tactile-panel: 0 14px 30px -14px rgba(8, 8, 8, 0.18), 0 4px 10px -4px rgba(8, 8, 8, 0.08);
+  --shadow-tactile-btn: 0 4px 12px -6px rgba(8, 8, 8, 0.28);
+  --shadow-gold-glow: 0 0 0 2.5px rgba(214, 182, 107, 0.32);
+  --shadow-inset-input: inset 0 1px 2px rgba(8, 8, 8, 0.04);
 
   /* 6. Unified Compact Spacing Scale */
   --space-1: 4px;
@@ -148,9 +177,9 @@
   --space-9: 40px;
 
   /* 7. Unified Compact Typography Tokens */
-  --text-page-title: clamp(1.375rem, 1.8vw, 1.875rem);
-  --text-section-title: clamp(1.125rem, 1.4vw, 1.4375rem);
-  --text-card-title: 1rem;
+  --text-page-title: clamp(1.3125rem, 1.75vw, 1.75rem);
+  --text-section-title: clamp(1.0625rem, 1.35vw, 1.375rem);
+  --text-card-title: 0.95rem;
   --text-body: 0.875rem;
   --text-nav: 0.8125rem;
   --text-btn: 0.8125rem;
@@ -161,8 +190,8 @@
 }
 
 body {
-  background-color: var(--gcg-ash);
-  color: var(--gcg-text);
+  background-color: var(--gcg-warm-ivory);
+  color: var(--gcg-obsidian);
   font-family: var(--font-primary);
   font-size: 13.5px;
   line-height: 1.45;

@@ -293,8 +293,7 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
         return false;
       }
     })();
-    const path = typeof window !== 'undefined' ? window.location.pathname : '/';
-    if (!hasHint && !path.startsWith('/account') && !path.startsWith('/checkout')) return;
+    if (!hasHint) return;
     fetch('/api/customer/profile', { credentials: 'include', cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -475,7 +474,7 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
   };
 
   return (
-    <div className="luxury-root min-h-screen flex flex-col bg-[#F0EFEB] text-[#282321]">
+    <div className="luxury-root min-h-screen flex flex-col bg-[#FFFDF7] text-[#080808]">
       <PublicHeader
         activePage={activePage}
         onNavigate={setActivePage}
@@ -496,7 +495,7 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
       <main className="flex-1">
         <Suspense
           fallback={
-            <div className="min-h-[60vh] flex items-center justify-center bg-[#F0EFEB] text-sm font-luxury-serif tracking-wider text-[#282321]">
+            <div className="min-h-[60vh] flex items-center justify-center bg-[#FFFDF7] text-sm font-luxury-serif tracking-wider text-[#080808]">
               Loading Giriraj City Garments...
             </div>
           }

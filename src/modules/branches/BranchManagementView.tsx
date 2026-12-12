@@ -156,15 +156,15 @@ export const BranchManagementView: React.FC = () => {
   const inactiveCount = branches.filter((b) => b.status !== 'ACTIVE').length;
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6 text-[#2B211E]">
-      <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 py-3.5 sm:py-4 space-y-4 text-[#111111]">
+      <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-[8px] bg-[#2B211E] text-white flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-[8px] bg-[#111111] text-white flex items-center justify-center shrink-0">
             <Building2 className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-[#2B211E]">Branch Management</h1>
-            <p className="text-sm text-[#706862] mt-0.5">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#111111]">Branch Management</h1>
+            <p className="text-sm text-[#4A3E2D] mt-0.5">
               Create, edit, assign managers, and control active/inactive status across Walk-in ERP branches
             </p>
           </div>
@@ -173,7 +173,7 @@ export const BranchManagementView: React.FC = () => {
           <button
             type="button"
             onClick={loadBranches}
-            className="h-10 w-10 rounded-[8px] border border-[#D7D1C9] bg-white hover:bg-[#F0EFEB] text-[#2B211E] flex items-center justify-center cursor-pointer"
+            className="h-10 w-10 rounded-[8px] border border-[#EFE8D8] bg-white hover:bg-[#FFFDF7] text-[#111111] flex items-center justify-center cursor-pointer"
             title="Refresh Branches"
           >
             <RefreshCw className="w-4 h-4" />
@@ -181,7 +181,7 @@ export const BranchManagementView: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowAdd(true)}
-            className="h-10 px-4 rounded-[8px] bg-[#B84F35] hover:bg-[#9E3F28] text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer shadow-2xs"
+            className="h-10 px-4 rounded-[8px] bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer shadow-2xs"
           >
             <Plus className="w-4 h-4" />
             <span>Add Branch</span>
@@ -192,22 +192,22 @@ export const BranchManagementView: React.FC = () => {
       {/* Summary & Filter Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div className="bg-white rounded-[10px] border border-[#CDD2D8] p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#334155]">Total Branches</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#4A3E2D]">Total Branches</p>
           <p className="text-2xl font-bold text-[#111827] mt-1">{branches.length}</p>
         </div>
         <div className="bg-white rounded-[10px] border border-[#CDD2D8] p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#334155]">Active Branches</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#4A3E2D]">Active Branches</p>
           <p className="text-2xl font-bold text-emerald-700 mt-1">{activeCount}</p>
         </div>
         <div className="bg-white rounded-[10px] border border-[#CDD2D8] p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#334155]">Inactive / Planned</p>
-          <p className="text-2xl font-bold text-[#334155] mt-1">{inactiveCount}</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#4A3E2D]">Inactive / Planned</p>
+          <p className="text-2xl font-bold text-[#4A3E2D] mt-1">{inactiveCount}</p>
         </div>
       </div>
 
       <div className="bg-white rounded-[10px] border border-[#CDD2D8] p-4 flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px]">
-          <Search className="w-4 h-4 text-[#334155] absolute left-3 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-[#4A3E2D] absolute left-3 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
@@ -247,11 +247,11 @@ export const BranchManagementView: React.FC = () => {
       )}
 
       {loading ? (
-        <div className="bg-white rounded-[10px] border border-[#CDD2D8] p-10 text-center text-sm text-[#334155]">
+        <div className="bg-white rounded-[10px] border border-[#CDD2D8] p-10 text-center text-sm text-[#4A3E2D]">
           Loading branches...
         </div>
       ) : filtered.length === 0 ? (
-        <div className="bg-white rounded-[10px] border border-[#CDD2D8] p-10 text-center text-sm text-[#334155]">
+        <div className="bg-white rounded-[10px] border border-[#CDD2D8] p-10 text-center text-sm text-[#4A3E2D]">
           No branches match your search or filter.
         </div>
       ) : (
@@ -268,7 +268,7 @@ export const BranchManagementView: React.FC = () => {
                 ? 'bg-emerald-100 text-emerald-900'
                 : b.status === 'PLANNED'
                   ? 'bg-amber-100 text-amber-900'
-                  : 'bg-slate-200 text-[#111827]';
+                  : 'bg-[#F5EBD0] text-[#111827]';
 
             return (
               <div key={b.branchId} className="bg-white rounded-[10px] border border-[#CDD2D8] p-6 space-y-4">
@@ -284,19 +284,19 @@ export const BranchManagementView: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="text-sm text-[#334155] space-y-1.5">
+                <div className="text-sm text-[#4A3E2D] space-y-1.5">
                   <p className="flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-[#334155] shrink-0" />
+                    <MapPin className="w-4 h-4 text-[#4A3E2D] shrink-0" />
                     <span>{b.address?.trim() || 'Address not set'}</span>
                   </p>
                   {b.phone && (
                     <p className="flex items-center gap-2">
-                      <Phone className="w-4 h-4 text-[#334155] shrink-0" />
+                      <Phone className="w-4 h-4 text-[#4A3E2D] shrink-0" />
                       <span>{b.phone}</span>
                     </p>
                   )}
                   <p className="flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-[#334155] shrink-0" />
+                    <Building2 className="w-4 h-4 text-[#4A3E2D] shrink-0" />
                     <span>
                       Manager: <strong className="text-[#111827]">{b.managerName || 'Unassigned'}</strong>
                     </span>
@@ -304,7 +304,7 @@ export const BranchManagementView: React.FC = () => {
                 </div>
 
                 <div className="pt-3 border-t border-[#E9EBEE] flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex items-center gap-5 text-xs font-semibold text-[#334155]">
+                  <div className="flex items-center gap-5 text-xs font-semibold text-[#4A3E2D]">
                     <span className="flex items-center gap-1.5">
                       <BookOpen className="w-4 h-4 text-[#111827]" /> {branchOrdersCount} Orders
                     </span>
@@ -381,7 +381,7 @@ export const BranchManagementView: React.FC = () => {
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2 rounded-[8px] bg-[#706862] hover:bg-[#56667D] text-white text-sm font-bold cursor-pointer disabled:opacity-50"
+                className="px-5 py-2 rounded-[8px] bg-[#168451] hover:bg-[#105C3B] text-white text-sm font-bold cursor-pointer disabled:opacity-50 transition-colors"
               >
                 {saving ? 'Saving...' : 'Save Branch'}
               </button>
@@ -395,7 +395,7 @@ export const BranchManagementView: React.FC = () => {
           <form onSubmit={handleUpdateBranch} className="bg-white rounded-[10px] max-w-md w-full p-6 space-y-4 border border-[#CDD2D8]">
             <h2 className="text-lg font-bold text-[#111827]">Edit Branch ({editingBranch.branchId})</h2>
             <div>
-              <label className="block text-xs font-bold uppercase text-[#334155] mb-1">Branch Name *</label>
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Branch Name *</label>
               <input
                 required
                 type="text"
@@ -405,7 +405,7 @@ export const BranchManagementView: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase text-[#334155] mb-1">Address</label>
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Address</label>
               <input
                 type="text"
                 value={editingBranch.address || ''}
@@ -414,7 +414,7 @@ export const BranchManagementView: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase text-[#334155] mb-1">Phone</label>
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Phone</label>
               <input
                 type="text"
                 value={editingBranch.phone || ''}
@@ -423,7 +423,7 @@ export const BranchManagementView: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase text-[#334155] mb-1">Branch Manager</label>
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Branch Manager</label>
               <input
                 type="text"
                 value={editingBranch.managerName || ''}
@@ -432,7 +432,7 @@ export const BranchManagementView: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase text-[#334155] mb-1">Status</label>
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Status</label>
               <select
                 value={editingBranch.status}
                 onChange={(e) => setEditingBranch({ ...editingBranch, status: e.target.value as any })}
@@ -454,7 +454,7 @@ export const BranchManagementView: React.FC = () => {
               <button
                 type="submit"
                 disabled={saving}
-                className="px-5 py-2 rounded-[8px] bg-[#706862] hover:bg-[#56667D] text-white text-sm font-bold cursor-pointer disabled:opacity-50"
+                className="px-5 py-2 rounded-[8px] bg-[#168451] hover:bg-[#105C3B] text-white text-sm font-bold cursor-pointer disabled:opacity-50 transition-colors"
               >
                 {saving ? 'Updating...' : 'Save Changes'}
               </button>

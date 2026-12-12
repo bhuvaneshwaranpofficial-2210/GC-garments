@@ -20,14 +20,14 @@ export const BOTTOM_WEAR_TYPES = [
 export const IDENTIFICATION_COLOURS = [
   { name: 'Pink', hex: '#EC4899' },
   { name: 'Yellow', hex: '#EAB308' },
-  { name: 'Blue', hex: '#B84F35' },
+  { name: 'Blue', hex: '#B89545' },
   { name: 'Green', hex: '#22C55E' },
   { name: 'Orange', hex: '#F97316' },
   { name: 'Purple', hex: '#A855F7' },
   { name: 'Red', hex: '#EF4444' },
   { name: 'Teal', hex: '#14B8A6' },
   { name: 'Brown', hex: '#92400E' },
-  { name: 'Grey', hex: '#706862' },
+  { name: 'Grey', hex: '#4A3E2D' },
 ] as const;
 
 export interface BottomWearRecord {
@@ -149,23 +149,23 @@ export const BottomWearSelector: React.FC<BottomWearSelectorProps> = ({ records,
   };
 
   return (
-    <div className="bg-white border border-[#D7D1C9] rounded-[8px] p-4 shadow-xs space-y-3">
+    <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-4 shadow-xs space-y-3">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-bold text-[#2B211E] uppercase tracking-wide">
+          <h3 className="text-sm font-bold text-[#111111] uppercase tracking-wide">
             BOTTOM WEAR DETAILS
           </h3>
-          <p className="text-xs text-[#706862]">
+          <p className="text-xs text-[#4A3E2D]">
             Select up to 5 bottom-wear types with quantity and identification colour tag for each piece.
           </p>
         </div>
-        <span className="text-xs font-semibold px-2.5 py-1 rounded bg-[#E6E3DD] text-[#2B211E]">
+        <span className="text-xs font-semibold px-2.5 py-1 rounded bg-[#F5EBD0] text-[#111111]">
           {records.length} / 5 Selected
         </span>
       </div>
 
       {maxReached && (
-        <div className="flex items-center gap-2 p-2.5 bg-[#F0EFEB] border border-[#706862] rounded-lg text-xs text-amber-800">
+        <div className="flex items-center gap-2 p-2.5 bg-[#FFFDF7] border border-[#4A3E2D] rounded-lg text-xs text-amber-800">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>Maximum limit of 5 bottom-wear types reached for this parent bill.</span>
         </div>
@@ -179,12 +179,12 @@ export const BottomWearSelector: React.FC<BottomWearSelectorProps> = ({ records,
 
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-end">
         <div>
-          <label className="block text-xs font-semibold text-[#2B211E] mb-1">Bottom Wear Type</label>
+          <label className="block text-xs font-semibold text-[#111111] mb-1">Bottom Wear Type</label>
           <select
             value={selectedType}
             onChange={(e) => setSelectedType(e.target.value)}
             disabled={maxReached}
-            className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg bg-white"
+            className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg bg-white"
           >
             {BOTTOM_WEAR_TYPES.map((t) => (
               <option key={t} value={t} disabled={records.some((r) => r.type === t)}>
@@ -195,19 +195,19 @@ export const BottomWearSelector: React.FC<BottomWearSelectorProps> = ({ records,
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[#2B211E] mb-1">Quantity</label>
+          <label className="block text-xs font-semibold text-[#111111] mb-1">Quantity</label>
           <input
             type="number"
             min={1}
             value={quantity}
             onChange={(e) => handleQuantityInputChange(Number(e.target.value))}
             disabled={maxReached}
-            className="w-full px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg"
+            className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
           />
         </div>
 
         <div className="relative sm:col-span-2">
-          <label className="block text-xs font-semibold text-[#2B211E] mb-1">
+          <label className="block text-xs font-semibold text-[#111111] mb-1">
             Identification Colour{quantity > 1 ? `s (${quantity} pieces)` : ''}
           </label>
           <div className="flex flex-wrap gap-1.5 items-center">
@@ -220,14 +220,14 @@ export const BottomWearSelector: React.FC<BottomWearSelectorProps> = ({ records,
                     setEditingPicker(null);
                     setActiveAddSlot(activeAddSlot === slotIdx ? null : slotIdx);
                   }}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[#D7D1C9] rounded-lg bg-white hover:bg-[#F0EFEB]"
+                  className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg bg-white hover:bg-[#FFFDF7]"
                 >
-                  {quantity > 1 && <span className="text-[10px] font-bold text-[#706862]">#{slotIdx + 1}</span>}
+                  {quantity > 1 && <span className="text-[10px] font-bold text-[#4A3E2D]">#{slotIdx + 1}</span>}
                   <span
-                    className="w-4 h-4 rounded-full border border-[#D7D1C9] shrink-0"
+                    className="w-4 h-4 rounded-full border border-[#EFE8D8] shrink-0"
                     style={{ backgroundColor: slotHex }}
                   />
-                  <span className="font-mono text-[#2B211E]">{slotHex}</span>
+                  <span className="font-mono text-[#111111]">{slotHex}</span>
                 </button>
                 {activeAddSlot === slotIdx && !maxReached && (
                   <div className="absolute z-50 mt-1 left-0">
@@ -246,7 +246,7 @@ export const BottomWearSelector: React.FC<BottomWearSelectorProps> = ({ records,
               type="button"
               disabled={maxReached}
               onClick={handleAdd}
-              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#3B2B25] hover:bg-[#1a2d47] disabled:opacity-50 rounded-lg ml-auto"
+              className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-[#1A1710] hover:bg-[#1a2d47] disabled:opacity-50 rounded-lg ml-auto"
             >
               <Plus className="w-3.5 h-3.5" /> Add Bottom Wear
             </button>
@@ -255,9 +255,9 @@ export const BottomWearSelector: React.FC<BottomWearSelectorProps> = ({ records,
       </div>
 
       {records.length > 0 && (
-        <div className="overflow-visible border border-[#D7D1C9] rounded-lg">
+        <div className="overflow-visible border border-[#EFE8D8] rounded-lg">
           <table className="w-full text-xs text-left">
-            <thead className="bg-[#F0EFEB] text-[#706862] uppercase text-[11px] border-b border-[#D7D1C9]">
+            <thead className="bg-[#FFFDF7] text-[#4A3E2D] uppercase text-[11px] border-b border-[#EFE8D8]">
               <tr>
                 <th className="py-2 px-3">Type</th>
                 <th className="py-2 px-3">Quantity</th>
@@ -265,11 +265,11 @@ export const BottomWearSelector: React.FC<BottomWearSelectorProps> = ({ records,
                 <th className="py-2 px-3 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-200">
+            <tbody className="divide-y divide-[#EFE8D8]">
               {records.map((rec, idx) => {
                 const swatchHex =
                   IDENTIFICATION_COLOURS.find((c) => c.name === rec.identificationColor)?.hex ||
-                  '#706862';
+                  '#4A3E2D';
                 const rowColors = normalizeColorsForQty(
                   rec.quantity,
                   rec.identificationColors,
@@ -278,14 +278,14 @@ export const BottomWearSelector: React.FC<BottomWearSelectorProps> = ({ records,
                 );
                 return (
                   <tr key={rec.type} className="bg-white">
-                    <td className="py-2 px-3 font-semibold text-[#2B211E]">{rec.type}</td>
+                    <td className="py-2 px-3 font-semibold text-[#111111]">{rec.type}</td>
                     <td className="py-2 px-3">
                       <input
                         type="number"
                         min={1}
                         value={rec.quantity}
                         onChange={(e) => handleRowQuantityChange(idx, Number(e.target.value))}
-                        className="w-16 px-2 py-1 text-xs border border-[#D7D1C9] rounded"
+                        className="w-16 px-2 py-1 text-xs border border-[#EFE8D8] rounded"
                       />
                     </td>
                     <td className="py-2 px-3">
@@ -300,16 +300,16 @@ export const BottomWearSelector: React.FC<BottomWearSelectorProps> = ({ records,
                                   setActiveAddSlot(null);
                                   setEditingPicker(isOpen ? null : { row: idx, slot: slotIdx });
                                 }}
-                                className="inline-flex items-center gap-1.5 px-2 py-1 text-xs border border-[#D7D1C9] rounded bg-white hover:bg-[#F0EFEB]"
+                                className="inline-flex items-center gap-1.5 px-2 py-1 text-xs border border-[#EFE8D8] rounded bg-white hover:bg-[#FFFDF7]"
                               >
                                 {rec.quantity > 1 && (
-                                  <span className="text-[10px] font-bold text-[#706862]">#{slotIdx + 1}</span>
+                                  <span className="text-[10px] font-bold text-[#4A3E2D]">#{slotIdx + 1}</span>
                                 )}
                                 <span
-                                  className="w-3.5 h-3.5 rounded-full border border-[#D7D1C9] shrink-0"
+                                  className="w-3.5 h-3.5 rounded-full border border-[#EFE8D8] shrink-0"
                                   style={{ backgroundColor: slotHex }}
                                 />
-                                <span className="font-mono text-[#2B211E]">{slotHex}</span>
+                                <span className="font-mono text-[#111111]">{slotHex}</span>
                               </button>
                               {isOpen && (
                                 <div className="absolute z-30 mt-1 left-0">

@@ -3244,5 +3244,96 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     }
   );
 
+  // ── CUSTOM GARMENT TYPES (Order Intake Phase 1) ──────────────────────────
+  const CUSTOM_GARMENT_TYPES_KEY = 'ERP_CUSTOM_GARMENT_TYPES';
+
+  router.get('/erp/custom-garment-types', requireAuth, requireStaff, async (_req: AuthenticatedRequest, res: Response) => {
+    if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
+    try {
+      const row = await prisma.siteContent.findUnique({ where: { key: CUSTOM_GARMENT_TYPES_KEY } });
+      const items = Array.isArray(row?.dataJson) ? (row.dataJson as any[]) : [];
+      return res.json({ ok: true, items });
+    } catch (err: any) {
+      return res.status(500).json({ error: err?.message || 'Failed to load custom garment types' });
+    }
+  });
+
+  router.post(
+    '/erp/custom-garment-types',
+    requireAuth,
+    requireStaff,
+    requirePermission('create'),
+    async (req: AuthenticatedRequest, res: Response) => {
+    if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
+    try {
+      const { validateCustomGarmentName } = await import('../../src/data/orderIntakeGarments');
+      const rawName = String(req.body?.name || '');
+      const rawSection = String(req.body?.section || 'TOP_WEAR').toUpperCase();
+      const section = (rawSection === 'BOTTOM_WEAR' || rawSection === 'BLOUSE' ? rawSection : 'TOP_WEAR') as
+        | 'BLOUSE'
+        | 'TOP_WEAR'
+        | 'BOTTOM_WEAR';
+
+      const row = await prisma.siteContent.findUnique({ where: { key: CUSTOM_GARMENT_TYPES_KEY } });
+      const existing: any[] = Array.isArray(row?.dataJson) ? (row.dataJson as any[]) : [];
+
+      const check = validateCustomGarmentName(rawName, section, existing);
+      if (!check.valid || !check.normalizedName) {
+        const isDuplicate = (check.error || '').toLowerCase().includes('already');
+        return res.status(isDuplicate ? 409 : 400).json({ error: check.error || 'Invalid custom garment type' });
+      }
+
+      const rawSubGroup = String(req.body?.subGroup || '').toUpperCase();
+      const subGroup: 'BLOUSE' | 'TOP' | 'SKIRT' | 'OTHER_BOTTOM' =
+        section === 'BLOUSE'
+          ? 'BLOUSE'
+          : section === 'BOTTOM_WEAR'
+          ? rawSubGroup === 'SKIRT'
+            ? 'SKIRT'
+            : 'OTHER_BOTTOM'
+          : 'TOP';
+
+      const rawTemplate = String(req.body?.measurementTemplate || '').toUpperCase();
+      const allowedTemplates = new Set(['BLOUSE', 'TOP_WEAR', 'BOTTOM_WEAR', 'SKIRT', 'NEEDS_CONFIG']);
+      const defaultTemplate =
+        section === 'BLOUSE'
+          ? 'BLOUSE'
+          : section === 'TOP_WEAR'
+          ? 'TOP_WEAR'
+          : subGroup === 'SKIRT'
+          ? 'SKIRT'
+          : 'BOTTOM_WEAR';
+      const measurementTemplate = allowedTemplates.has(rawTemplate) ? rawTemplate : defaultTemplate;
+
+      const newItem = {
+        id: `custom_${section.toLowerCase()}_${Date.now()}_${crypto.randomBytes(2).toString('hex')}`,
+        name: check.normalizedName,
+        section,
+        subGroup,
+        measurementTemplate,
+        createdAt: new Date().toISOString(),
+        createdBy: req.user?.fullName || req.user?.username || 'Staff',
+      };
+      const updated = [...existing, newItem];
+
+      await prisma.siteContent.upsert({
+        where: { key: CUSTOM_GARMENT_TYPES_KEY },
+        update: { dataJson: updated as any, updatedBy: req.user?.username || 'STAFF' },
+        create: {
+          key: CUSTOM_GARMENT_TYPES_KEY,
+          section: 'ERP_ORDER_INTAKE',
+          title: 'Custom Garment Types Registry',
+          dataJson: updated as any,
+          updatedBy: req.user?.username || 'STAFF',
+          isPublished: false,
+        },
+      });
+
+      return res.status(201).json({ ok: true, item: newItem, items: updated });
+    } catch (err: any) {
+      return res.status(500).json({ error: err?.message || 'Failed to save custom garment type' });
+    }
+  });
+
   return router;
 }

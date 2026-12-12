@@ -58,13 +58,13 @@ export const TailoringAppointmentPage: React.FC<TailoringAppointmentPageProps> =
   if (submittedAppt) {
     return (
       <div className="max-w-xl mx-auto px-4 py-14">
-        <div className="panel-luxury rounded-[14px] border border-[#D7D1C9] p-8 text-center space-y-4">
-          <CheckCircle2 className="w-11 h-11 text-[#2B211E] mx-auto" />
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#2B211E] font-semibold">
+        <div className="panel-luxury rounded-[14px] border border-[#EFE8D8] p-8 text-center space-y-4">
+          <CheckCircle2 className="w-11 h-11 text-[#111111] mx-auto" />
+          <p className="text-[11px] uppercase tracking-[0.2em] text-[#111111] font-semibold">
             Status: {submittedAppt.status}
           </p>
-          <h1 className="font-luxury-serif text-3xl text-[#282321]">Appointment Request Submitted</h1>
-          <p className="text-sm text-[#706862]">
+          <h1 className="font-luxury-serif text-3xl text-[#080808]">Appointment Request Submitted</h1>
+          <p className="text-sm text-[#4A3E2D]">
             Reference <strong>{submittedAppt.appointmentId}</strong> — Our atelier team will review your preferred date ({submittedAppt.preferredDate}, {submittedAppt.preferredTimeRange}) and confirm your in-store measurement slot.
           </p>
           <button type="button" onClick={onBack} className="btn-luxury-primary cursor-pointer">
@@ -80,26 +80,26 @@ export const TailoringAppointmentPage: React.FC<TailoringAppointmentPageProps> =
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#2B211E] mb-4 cursor-pointer"
+        className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#111111] mb-4 cursor-pointer"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         <span>Back to Custom Tailoring</span>
       </button>
 
-      <form onSubmit={handleSubmit} className="panel-luxury rounded-[14px] border border-[#D7D1C9] p-5 sm:p-6 space-y-4">
+      <form onSubmit={handleSubmit} className="panel-luxury rounded-[14px] border border-[#EFE8D8] p-5 sm:p-6 space-y-4">
         <div className="space-y-1">
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#2B211E] font-semibold flex items-center gap-1.5">
-            <Calendar className="w-3.5 h-3.5 text-[#C69B45]" />
+          <p className="text-[11px] uppercase tracking-[0.2em] text-[#111111] font-semibold flex items-center gap-1.5">
+            <Calendar className="w-3.5 h-3.5 text-[#D6B66B]" />
             <span>In-Store Measurement Request</span>
           </p>
-          <h1 className="font-luxury-serif text-3xl text-[#282321]">Request Measurement Appointment</h1>
-          <p className="text-xs text-[#706862]">
+          <h1 className="font-luxury-serif text-3xl text-[#080808]">Request Measurement Appointment</h1>
+          <p className="text-xs text-[#4A3E2D]">
             Submit your preferred date and time range. GCG staff will confirm your appointment directly.
           </p>
         </div>
 
         {error && (
-          <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#2B211E] text-red-800 text-xs flex items-center gap-2">
+          <div className="p-3 rounded-[8px] bg-[#FFFDF7] border border-[#111111] text-red-800 text-xs flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" />
             <span>{error}</span>
           </div>
@@ -107,32 +107,32 @@ export const TailoringAppointmentPage: React.FC<TailoringAppointmentPageProps> =
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Full Name *</label>
+            <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Full Name *</label>
             <input
               required
               type="text"
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm focus:outline-none focus:border-[#C69B45]"
+              className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
             />
           </div>
           <div>
-            <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Mobile Number *</label>
+            <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Mobile Number *</label>
             <input
               required
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="10-digit mobile"
-              className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm focus:outline-none focus:border-[#C69B45]"
+              className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
             />
           </div>
           <div>
-            <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Garment Type *</label>
+            <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Garment Type *</label>
             <select
               value={garmentType}
               onChange={(e) => setGarmentType(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm bg-white focus:outline-none focus:border-[#C69B45]"
+              className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm bg-white focus:outline-none focus:border-[#D6B66B]"
             >
               {['Blouse', 'Long Dress', 'Kurthi / Tops', 'Anarkali / Frock', 'Bottom / Salwar', 'Saree Falls & Pico'].map((g) => (
                 <option key={g} value={g}>{g}</option>
@@ -140,21 +140,21 @@ export const TailoringAppointmentPage: React.FC<TailoringAppointmentPageProps> =
             </select>
           </div>
           <div>
-            <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Preferred Date *</label>
+            <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Preferred Date *</label>
             <input
               required
               type="date"
               value={preferredDate}
               onChange={(e) => setPreferredDate(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#D7D1C9] text-sm focus:outline-none focus:border-[#C69B45]"
+              className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Preferred Time Window</label>
+            <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Preferred Time Window</label>
             <select
               value={preferredTimeRange}
               onChange={(e) => setPreferredTimeRange(e.target.value)}
-              className="w-full px-3.5 py-2.5 border border-[#D7D1C9] text-sm bg-white"
+              className="w-full px-3.5 py-2.5 border border-[#EFE8D8] text-sm bg-white"
             >
               <option value="Morning (10 AM - 1 PM)">Morning (10 AM - 1 PM)</option>
               <option value="Afternoon (1 PM - 4 PM)">Afternoon (1 PM - 4 PM)</option>
@@ -162,13 +162,13 @@ export const TailoringAppointmentPage: React.FC<TailoringAppointmentPageProps> =
             </select>
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold uppercase text-[#706862] mb-1">Additional Instructions (Optional)</label>
+            <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Additional Instructions (Optional)</label>
             <textarea
               rows={2}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Bringing own fabric, bridal fitting, etc."
-              className="w-full px-3.5 py-2.5 border border-[#D7D1C9] text-sm"
+              className="w-full px-3.5 py-2.5 border border-[#EFE8D8] text-sm"
             />
           </div>
         </div>

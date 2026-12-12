@@ -4,7 +4,7 @@ import { AlertCircle, ChevronLeft, ChevronRight, Inbox } from 'lucide-react';
 export const ErpLoadingSkeleton: React.FC<{ rows?: number }> = ({ rows = 4 }) => (
   <div className="space-y-2.5 animate-pulse" aria-busy="true" aria-label="Loading">
     {Array.from({ length: rows }).map((_, i) => (
-      <div key={i} className="h-11 rounded-[6px] bg-[#F0E8F2] border border-[#D7D1C9]" />
+      <div key={i} className="h-11 rounded-[6px] bg-[#F0E8F2] border border-[#EFE8D8]" />
     ))}
   </div>
 );
@@ -37,10 +37,10 @@ export const ErpEmptyState: React.FC<{ title: string; subtitle?: string }> = ({
   title,
   subtitle,
 }) => (
-  <div className="p-8 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9] text-center space-y-1.5">
-    <Inbox className="w-7 h-7 text-[#706862] mx-auto" />
-    <p className="text-sm font-bold text-[#2B211E]">{title}</p>
-    {subtitle && <p className="text-xs text-[#706862]">{subtitle}</p>}
+  <div className="p-8 rounded-[8px] bg-[#FFFDF7] border border-[#EFE8D8] text-center space-y-1.5">
+    <Inbox className="w-7 h-7 text-[#4A3E2D] mx-auto" />
+    <p className="text-sm font-bold text-[#111111]">{title}</p>
+    {subtitle && <p className="text-xs text-[#4A3E2D]">{subtitle}</p>}
   </div>
 );
 
@@ -51,17 +51,17 @@ export const ErpPagination: React.FC<{
 }> = ({ page, totalPages, onPageChange }) => {
   if (totalPages <= 1) return null;
   return (
-    <div className="flex items-center justify-between pt-3 border-t border-[#D7D1C9] text-xs text-[#706862]">
+    <div className="flex items-center justify-between pt-3 border-t border-[#EFE8D8] text-xs text-[#4A3E2D]">
       <span>
-        Page <strong className="text-[#2B211E]">{page}</strong> of{' '}
-        <strong className="text-[#2B211E]">{totalPages}</strong>
+        Page <strong className="text-[#111111]">{page}</strong> of{' '}
+        <strong className="text-[#111111]">{totalPages}</strong>
       </span>
       <div className="flex items-center gap-1.5">
         <button
           type="button"
           disabled={page <= 1}
           onClick={() => onPageChange(page - 1)}
-          className="px-2.5 py-1.5 rounded-lg border border-[#D7D1C9] bg-white text-[#2B211E] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1"
+          className="px-2.5 py-1.5 rounded-lg border border-[#EFE8D8] bg-white text-[#111111] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1"
         >
           <ChevronLeft className="w-3.5 h-3.5" /> Prev
         </button>
@@ -69,7 +69,7 @@ export const ErpPagination: React.FC<{
           type="button"
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
-          className="px-2.5 py-1.5 rounded-lg border border-[#D7D1C9] bg-white text-[#2B211E] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1"
+          className="px-2.5 py-1.5 rounded-lg border border-[#EFE8D8] bg-white text-[#111111] disabled:opacity-40 cursor-pointer inline-flex items-center gap-1"
         >
           Next <ChevronRight className="w-3.5 h-3.5" />
         </button>
@@ -89,15 +89,15 @@ export const ErpTimeline: React.FC<{ items: TimelineEntry[] }> = ({ items }) => 
   <div className="space-y-3 border-l-2 border-[#E8DDEC] pl-4 ml-2">
     {items.map((item, idx) => (
       <div key={idx} className="relative">
-        <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-[#3B2B25] ring-2 ring-white" />
-        <p className="text-xs font-bold text-[#2B211E]">{item.title}</p>
+        <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-[#1A1710] ring-2 ring-white" />
+        <p className="text-xs font-bold text-[#111111]">{item.title}</p>
         {(item.actor || item.timestamp) && (
-          <p className="text-[11px] text-[#706862]">
+          <p className="text-[11px] text-[#4A3E2D]">
             {item.actor ? `${item.actor} • ` : ''}
             {item.timestamp ? new Date(item.timestamp).toLocaleString('en-IN') : ''}
           </p>
         )}
-        {item.note && <p className="text-xs text-[#2B211E] mt-0.5">{item.note}</p>}
+        {item.note && <p className="text-xs text-[#111111] mt-0.5">{item.note}</p>}
       </div>
     ))}
   </div>

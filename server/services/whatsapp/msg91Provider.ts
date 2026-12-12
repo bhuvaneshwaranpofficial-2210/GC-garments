@@ -88,8 +88,16 @@ function classifyHttpFailure(httpStatus: number, message: string): {
   return { category: 'SERVER_ERROR', retryable: false, unknownOutcome: true };
 }
 
+/**
+ * @deprecated MSG91 is retained ONLY for SMS OTP (`server/services/otpService.ts`)
+ * and historical WhatsApp campaign/webhook audit records.
+ * Active WhatsApp delivery uses WAAPI (`waapiProvider.ts`) via `WHATSAPP_PROVIDER=waapi`.
+ */
+export const MSG91_WHATSAPP_DEPRECATED = true;
+
 export class Msg91WhatsAppProvider implements WhatsAppProvider {
   readonly id = 'msg91' as const;
+  readonly deprecated = true as const;
 
   isConfigured(): boolean {
     return Boolean(getAuthKey() && getIntegrationNumber());

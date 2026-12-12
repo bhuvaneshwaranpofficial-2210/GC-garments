@@ -1,4 +1,5 @@
 import { DRESS_CONVERSION_RULES } from '../../data/dressConversionRules';
+import { printHtmlDocument } from '../../utils/printHtmlDocument';
 import {
   MAIN_BODY_MEASUREMENTS,
   TOP_TYPE_REFERENCES,
@@ -138,11 +139,8 @@ export function printDedicatedDressSheet(
 </body>
 </html>`;
 
-  const win = window.open('', '_blank', 'width=900,height=700');
-  if (!win) return;
-  win.document.open();
-  win.document.write(html);
-  win.document.close();
-  win.focus();
-  setTimeout(() => win.print(), 250);
+  printHtmlDocument(html, {
+    frameId: 'giriraj-dedicated-dress-print-frame',
+    windowFeatures: 'width=900,height=700',
+  });
 }

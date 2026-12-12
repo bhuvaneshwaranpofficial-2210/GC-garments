@@ -105,7 +105,7 @@
 .commerce-dark .bg-\[\#A78BFA\],
 .commerce-dark .bg-\[\#1E293B\],
 .commerce-dark .bg-\[\#571B2A\] {
-  color: #2B211E !important;
+  color: #080808 !important;
 }
 
 .commerce-dark .text-\[\#6E6A66\],
@@ -125,13 +125,13 @@
 
 .commerce-dark .bg-\[\#1E293B\],
 .commerce-dark .bg-\[\#571B2A\] {
-  background-color: var(--gcg-saffron, #C69B45) !important;
-  color: #2B211E !important;
+  background-color: var(--gcg-champagne-gold, #D6B66B) !important;
+  color: #080808 !important;
 }
 
 .commerce-dark .text-\[\#1E293B\],
 .commerce-dark .text-\[\#571B2A\] {
-  color: var(--gcg-saffron, #C69B45) !important;
+  color: var(--gcg-champagne-gold, #D6B66B) !important;
 }
 
 .commerce-dark input:not([type="checkbox"]):not([type="radio"]),
@@ -140,25 +140,25 @@
   background-color: var(--commerce-input) !important;
   color: var(--commerce-text) !important;
   border-color: var(--commerce-border) !important;
-  border-radius: 10px;
+  border-radius: 8px;
 }
 
 .commerce-dark input:not([type="checkbox"]):not([type="radio"]):focus,
 .commerce-dark select:focus,
 .commerce-dark textarea:focus {
-  border-color: var(--gcg-saffron, #C69B45) !important;
-  box-shadow: 0 0 0 2px rgba(198, 155, 69, 0.24) !important;
+  border-color: var(--gcg-champagne-gold, #D6B66B) !important;
+  box-shadow: 0 0 0 2px rgba(214, 182, 107, 0.28) !important;
 }
 
-/* Walk-in ERP Light Theme: Cacao × Ember × Saffron Mineral Ash hierarchy */
+/* Walk-in ERP Light Theme: Obsidian Black × Pure White × Champagne Gold (Zero Grey) */
 .erp-light {
-  color: #282321;
+  color: #080808;
 }
 
 .erp-light .text-\[\#292625\],
 .erp-light .text-\[\#4A4642\],
 .erp-light .text-\[\#343A40\] {
-  color: #282321 !important;
+  color: #080808 !important;
 }
 
 .erp-light .text-\[\#6E6A66\],
@@ -166,20 +166,20 @@
 .erp-light .text-\[\#686070\],
 .erp-light .text-\[\#8E8984\],
 .erp-light .text-\[\#69727D\] {
-  color: #706862 !important;
+  color: #7A5E2A !important;
 }
 
 .erp-light .text-slate-400,
 .erp-light .text-gray-400,
 .erp-light .text-\[\#94A3B8\] {
-  color: #706862;
+  color: #7A5E2A;
 }
 
 .erp-light aside .text-slate-400,
 .erp-light aside .text-gray-400,
-.erp-light [class*="bg-[#2B211E]"] .text-slate-400,
-.erp-light [class*="bg-[#3B2B25]"] .text-slate-400 {
-  color: #D7D1C9 !important;
+.erp-light [class*="bg-[#080808]"] .text-slate-400,
+.erp-light [class*="bg-[#111111]"] .text-slate-400 {
+  color: #F5EBD0 !important;
 }
 
 .erp-light .opacity-60,
@@ -210,8 +210,8 @@
     margin: 0;
     padding: 0;
     font-family: var(--font-primary);
-    background-color: #F0EFEB;
-    color: #282321;
+    background-color: #FFFDF7;
+    color: #080808;
     font-size: 1rem;
     line-height: 1.45;
     overflow-x: hidden;
@@ -226,13 +226,13 @@
   select,
   textarea {
     font-size: 0.925rem;
-    min-height: var(--input-height, 36px);
+    min-height: var(--input-height, 34px);
     padding-left: var(--input-padding-x, 10px);
     padding-right: var(--input-padding-x, 10px);
     background-color: #FFFFFF;
-    border: 1px solid var(--input-border, #DADDE2);
-    color: #242424;
-    border-radius: var(--input-radius, 8px);
+    border: 1px solid var(--input-border, #D6B66B);
+    color: #080808;
+    border-radius: var(--input-radius, 7px);
     transition: border-color 150ms ease, box-shadow 150ms ease;
   }
 
@@ -245,14 +245,14 @@
   select:focus,
   textarea:focus {
     outline: none;
-    border-color: #1E293B;
-    box-shadow: 0 0 0 2px rgba(30, 41, 59, 0.14);
+    border-color: #D6B66B;
+    box-shadow: 0 0 0 2.5px rgba(214, 182, 107, 0.28);
   }
 
   a:focus-visible,
   button:focus-visible,
   [role="button"]:focus-visible {
-    outline: 2px solid var(--gcg-champagne);
+    outline: 2px solid var(--gcg-champagne-gold);
     outline-offset: 2px;
   }
 }
@@ -295,85 +295,54 @@
     display: none !important;
   }
 
-  /* Screen-only Cormorant Garamond & Manrope legibility floor (compensates for Garamond's smaller x-height
-     across ERP, Commerce & Storefront without affecting @media print A4 slips & invoices) */
+  /* Gentle minimum legibility floor only for micro 8px/9px utility labels (never inflates 10px–14px UI controls) */
   .text-\[8px\],
-  .text-\[9px\],
-  .text-\[10px\] {
-    font-size: 14.5px !important;
-    line-height: 1.4 !important;
-  }
-
-  .text-\[11px\] {
-    font-size: 15px !important;
-    line-height: 1.45 !important;
-  }
-
-  .text-\[12px\] {
-    font-size: 15.5px !important;
-    line-height: 1.45 !important;
-  }
-
-  .text-\[13px\] {
-    font-size: 16px !important;
-    line-height: 1.5 !important;
-  }
-
-  .text-\[14px\] {
-    font-size: 16.5px !important;
-    line-height: 1.5 !important;
-  }
-
-  /* Keep print preview containers exact if shown on screen */
-  .print-slip-container .text-\[8px\],
-  .print-slip-container .text-\[9px\],
-  .print-slip-container .text-\[10px\],
-  .print-slip-container .text-\[11px\],
-  .print-slip-container .text-\[12px\],
-  .print-slip-container .text-\[13px\],
-  .print-slip-container .text-\[14px\] {
-    font-size: revert !important;
-    line-height: revert !important;
+  .text-\[9px\] {
+    font-size: 10.5px;
+    line-height: 1.3;
   }
 }
 
-/* Custom subtle scrollbars */
+/* Custom subtle gold scrollbars (Zero Grey) */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #FFFDF7;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #D6B66B;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #B89545;
 }
 
-/* GCG Enterprise SaaS ERP Design Tokens */
+/* GCG Enterprise Luxury ERP Shell */
 .management-shell {
   font-family: var(--font-primary);
-  background-color: #F8FAFC;
-  color: #0F172A;
-  line-height: 1.5;
+  background-color: #FFFDF7;
+  color: #080808;
+  line-height: 1.45;
 }
 
-/* Zero-specificity default table th styling so dark headers with text-white never lose contrast */
+/* Zero-specificity default table th styling — Black Header × White Text */
 :where(.management-shell table th) {
-  font-size: 14.5px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #334155;
-  padding: 12px 14px;
+  color: #FFFFFF;
+  background-color: #111111;
+  padding: 7px 10px;
 }
 
 /* Explicit high-contrast safeguard for dark table headers across all ERP modules */
 .management-shell thead.text-white th,
 .management-shell tr.text-white th,
+.management-shell tr[class*="bg-[#080808]"] th,
+.management-shell tr[class*="bg-[#111111]"] th,
 .management-shell tr[class*="bg-[#0F172A]"] th,
 .management-shell tr[class*="bg-[#1E293B]"] th,
 .management-shell tr[class*="bg-[#1e3a5f]"] th,
@@ -382,12 +351,12 @@
 }
 
 :where(.management-shell table td) {
-  font-size: 16.5px;
-  padding: 12px 14px;
+  font-size: 12.5px;
+  padding: 6px 10px;
 }
 
 .management-shell table tbody tr:hover {
-  background-color: rgba(241, 245, 249, 0.75);
+  background-color: #F5EBD0;
 }
 
 /* Giriraj City Garments Animated Brand Logo Loader */
@@ -461,6 +430,15 @@
 
 .gcg-loader-bar-fill {
   animation: gcgShimmerSlide 1.5s ease-in-out infinite;
+}
+
+@media (max-width: 640px) {
+  button.uppercase,
+  a.uppercase {
+    font-size: clamp(0.6875rem, 2.9vw, 0.78rem);
+    letter-spacing: clamp(0.04em, 0.28vw, 0.09em);
+    line-height: 1.25;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,11 +1,24 @@
 export type RelationshipType = 'D/O' | 'W/O';
 
+export type GarmentSection = 'BLOUSE' | 'TOP_WEAR' | 'BOTTOM_WEAR';
+export type GarmentSubGroup = 'BLOUSE' | 'TOP' | 'SKIRT' | 'OTHER_BOTTOM';
+export type CustomGarmentMeasurementTemplate =
+  | 'BLOUSE'
+  | 'TOP_WEAR'
+  | 'BOTTOM_WEAR'
+  | 'SKIRT'
+  | 'NEEDS_CONFIG';
+
 export interface GarmentQuantityItem {
   id: string;
   category: string;
   label: string;
   quantity: number;
   isCustom?: boolean;
+  section?: GarmentSection;
+  subGroup?: GarmentSubGroup;
+  requiresFullHeight?: boolean;
+  measurementTemplate?: CustomGarmentMeasurementTemplate;
 }
 
 export interface CustomerDetails {
@@ -98,8 +111,8 @@ export interface MeasurementRecord {
   frontLength: number | '';
   backLength: number | '';
   // Neck
-  frontNeckDepth: number | ''; // FNN
-  backNeckDepth: number | ''; // BN
+  frontNeckDepth: number | string; // FNN (supports plain number e.g. 7 or range/slash e.g. 3-7, 3/7)
+  backNeckDepth: number | string; // BN (supports plain number e.g. 8 or range/slash e.g. 3-7, 3/7)
   frontNeckWidth: number | '';
   backNeckWidth: number | '';
   // Lower Body
@@ -163,6 +176,9 @@ export interface GarmentSpecification {
   customerInstructions: string;
   tailorInstructions: string;
   specialDesignNotes: string;
+
+  // Dynamic garment-wise specifications (V2)
+  dynamicSpecs?: import('../data/garmentSpecifications').DynamicGarmentSpecData;
 
   // Cutting Department tracking
   cuttingStatus?: 'Pending' | 'In Progress' | 'Completed' | 'On Hold';

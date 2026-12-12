@@ -2,6 +2,17 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { getPrisma } from '../prisma';
+import {
+  isB2Enabled,
+  getB2Config,
+  buildB2ObjectKey,
+  b2PutObject,
+  b2HeadObject,
+  b2GetObject,
+  b2DeleteObject,
+  createB2PresignedGetUrl,
+} from './backblazeB2Client';
+import { recordB2Operation } from './b2StorageMonitorService';
 
 export const MAX_MEDIA_FILE_SIZE_BYTES = 15 * 1024 * 1024; // 15 MB max
 
@@ -257,6 +268,17 @@ export function writeMediaBinaryAtomic(fileKey: string, buffer: Buffer, expected
   }
 }
 
+export async function findExistingAssetByChecksum(checksum: string, storageType?: string) {
+  const prisma = getPrisma();
+  return prisma.mediaAsset.findFirst({
+    where: {
+      checksum,
+      isDeleted: false,
+      ...(storageType ? { storageType } : {}),
+    },
+  });
+}
+
 export async function saveBinaryImageToStorage(input: SaveMediaInput): Promise<MediaMetadataDTO> {
   if (!input.buffer || input.buffer.length === 0) {
     throw new Error('Uploaded image file is empty');
@@ -279,9 +301,38 @@ export async function saveBinaryImageToStorage(input: SaveMediaInput): Promise<M
   const category: MediaCategoryType = input.category || 'ORDER_REFERENCE';
   const visibility = PUBLIC_MEDIA_CATEGORIES.has(category) ? 'PUBLIC' : 'PRIVATE';
   const uploadedAt = input.uploadedAtOverride || new Date();
-  const fileKey = buildMediaFileKey(category, fileId, detectedMime, uploadedAt);
+  const useB2 = isB2Enabled();
 
-  const destPath = writeMediaBinaryAtomic(fileKey, input.buffer, checksum);
+  let fileKey = buildMediaFileKey(category, fileId, detectedMime, uploadedAt);
+  let storageType = 'FILESYSTEM';
+  let destPath: string | null = null;
+
+  if (useB2) {
+    const ext = mimeToExtension(detectedMime);
+    fileKey = buildB2ObjectKey({
+      category,
+      fileId,
+      ext,
+      orderId: input.orderId,
+      garmentItemId: input.garmentItemId,
+      customerId: input.customerId,
+    });
+    await b2PutObject(fileKey, input.buffer, detectedMime, {
+      fileid: fileId,
+      category,
+    });
+    recordB2Operation('upload', input.buffer.length);
+
+    const head = await b2HeadObject(fileKey);
+    recordB2Operation('head');
+    if (!head.exists || head.contentLength !== input.buffer.length) {
+      await b2DeleteObject(fileKey).catch(() => {});
+      throw new Error('Backblaze B2 post-upload object verification failed.');
+    }
+    storageType = 'BACKBLAZE_B2';
+  } else {
+    destPath = writeMediaBinaryAtomic(fileKey, input.buffer, checksum);
+  }
 
   try {
     const prisma = getPrisma();
@@ -293,7 +344,7 @@ export async function saveBinaryImageToStorage(input: SaveMediaInput): Promise<M
         mimeType: detectedMime,
         fileSize: input.buffer.length,
         checksum,
-        storageType: 'FILESYSTEM',
+        storageType,
         width: input.width ?? null,
         height: input.height ?? null,
         category,
@@ -316,10 +367,15 @@ export async function saveBinaryImageToStorage(input: SaveMediaInput): Promise<M
     return toMediaDTO(created);
   } catch (dbErr) {
     // Clean up orphaned binary if DB insert fails
-    try {
-      if (fs.existsSync(destPath)) fs.unlinkSync(destPath);
-    } catch {
-      // ignore
+    if (useB2) {
+      await b2DeleteObject(fileKey).catch(() => {});
+      recordB2Operation('delete');
+    } else if (destPath) {
+      try {
+        if (fs.existsSync(destPath)) fs.unlinkSync(destPath);
+      } catch {
+        // ignore
+      }
     }
     throw dbErr;
   }
@@ -335,12 +391,75 @@ export async function getMediaBinaryFromStorage(fileId: string): Promise<{
   });
   if (!doc) return null;
 
-  const fullPath = resolveSafeMediaPath(doc.fileKey);
-  if (!fs.existsSync(fullPath)) {
+  const cfg = getB2Config();
+  if (doc.storageType === 'BACKBLAZE_B2' && isB2Enabled()) {
+    const b2Obj = await b2GetObject(doc.fileKey);
+    if (b2Obj) {
+      recordB2Operation('download', b2Obj.buffer.length);
+      return { meta: toMediaDTO(doc), buffer: b2Obj.buffer };
+    }
+    if (!cfg.legacyFallbackEnabled) {
+      return null;
+    }
+  }
+
+  try {
+    const fullPath = resolveSafeMediaPath(doc.fileKey);
+    if (!fs.existsSync(fullPath)) {
+      return null;
+    }
+    const buffer = fs.readFileSync(fullPath);
+    return { meta: toMediaDTO(doc), buffer };
+  } catch {
     return null;
   }
-  const buffer = fs.readFileSync(fullPath);
-  return { meta: toMediaDTO(doc), buffer };
+}
+
+export async function getAuthorizedMediaAccessUrl(fileId: string): Promise<{
+  url: string;
+  visibility: 'PUBLIC' | 'PRIVATE';
+  storageProvider: string;
+  expiresAt: string | null;
+  meta: MediaMetadataDTO;
+} | null> {
+  const prisma = getPrisma();
+  const doc = await prisma.mediaAsset.findFirst({
+    where: { fileId, isDeleted: false },
+  });
+  if (!doc) return null;
+
+  const meta = toMediaDTO(doc);
+  const visibility: 'PUBLIC' | 'PRIVATE' = PUBLIC_MEDIA_CATEGORIES.has(doc.category) ? 'PUBLIC' : 'PRIVATE';
+  const cfg = getB2Config();
+
+  if (doc.storageType === 'BACKBLAZE_B2' && isB2Enabled()) {
+    if (visibility === 'PUBLIC' && cfg.publicBaseUrl) {
+      return {
+        url: `${cfg.publicBaseUrl}/${doc.fileKey}`,
+        visibility,
+        storageProvider: 'BACKBLAZE_B2',
+        expiresAt: null,
+        meta,
+      };
+    }
+    const signedUrl = createB2PresignedGetUrl(doc.fileKey, cfg.signedUrlTtlSeconds);
+    recordB2Operation('signedUrl');
+    return {
+      url: signedUrl,
+      visibility,
+      storageProvider: 'BACKBLAZE_B2',
+      expiresAt: new Date(Date.now() + cfg.signedUrlTtlSeconds * 1000).toISOString(),
+      meta,
+    };
+  }
+
+  return {
+    url: meta.url,
+    visibility,
+    storageProvider: doc.storageType || 'FILESYSTEM',
+    expiresAt: null,
+    meta,
+  };
 }
 
 export async function checkMediaReferences(fileId: string): Promise<string[]> {
@@ -373,12 +492,17 @@ export async function deleteMediaFromStorage(fileId: string): Promise<{ deleted:
   }
 
   try {
-    const fullPath = resolveSafeMediaPath(doc.fileKey);
-    if (fs.existsSync(fullPath)) {
-      fs.unlinkSync(fullPath);
+    if (doc.storageType === 'BACKBLAZE_B2' && isB2Enabled()) {
+      await b2DeleteObject(doc.fileKey);
+      recordB2Operation('delete');
+    } else {
+      const fullPath = resolveSafeMediaPath(doc.fileKey);
+      if (fs.existsSync(fullPath)) {
+        fs.unlinkSync(fullPath);
+      }
     }
   } catch (err) {
-    console.warn('Filesystem media cleanup warning:', err);
+    console.warn('Media binary cleanup warning:', err);
   }
 
   await prisma.mediaAsset.delete({ where: { fileId } });
@@ -644,14 +768,36 @@ export async function replaceMediaBinaryInPlace(
   const yyyy = String(dt.getUTCFullYear());
   const mm = String(dt.getUTCMonth() + 1).padStart(2, '0');
   const ext = mimeToExtension(detectedMime);
-  const newFileKey = `${folder}/${yyyy}/${mm}/${fileId}_v${nextVersion}.${ext}`;
+  const useB2 = isB2Enabled();
+  const newFileKey = useB2
+    ? buildB2ObjectKey({
+        category,
+        fileId: `${fileId}_v${nextVersion}`,
+        ext,
+        orderId: existing.legacyOrderId || undefined,
+        customerId: existing.legacyCustomerId || undefined,
+      })
+    : `${folder}/${yyyy}/${mm}/${fileId}_v${nextVersion}.${ext}`;
+  const storageType = useB2 ? 'BACKBLAZE_B2' : 'FILESYSTEM';
 
-  writeMediaBinaryAtomic(newFileKey, buffer, checksum);
+  if (useB2) {
+    await b2PutObject(newFileKey, buffer, detectedMime, { fileid: fileId, version: String(nextVersion) });
+    recordB2Operation('upload', buffer.length);
+    const head = await b2HeadObject(newFileKey);
+    recordB2Operation('head');
+    if (!head.exists || head.contentLength !== buffer.length) {
+      await b2DeleteObject(newFileKey).catch(() => {});
+      throw new Error('Backblaze B2 replacement object verification failed.');
+    }
+  } else {
+    writeMediaBinaryAtomic(newFileKey, buffer, checksum);
+  }
 
   const updated = await prisma.mediaAsset.update({
     where: { fileId },
     data: {
       fileKey: newFileKey,
+      storageType,
       originalFilename: String(originalFilename || existing.originalFilename || `${fileId}.${ext}`).slice(0, 160),
       mimeType: detectedMime,
       fileSize: buffer.length,
@@ -663,9 +809,14 @@ export async function replaceMediaBinaryInPlace(
 
   if (existing.fileKey && existing.fileKey !== newFileKey) {
     try {
-      const oldPath = resolveSafeMediaPath(existing.fileKey);
-      if (fs.existsSync(oldPath)) {
-        fs.unlinkSync(oldPath);
+      if (existing.storageType === 'BACKBLAZE_B2' && useB2) {
+        await b2DeleteObject(existing.fileKey);
+        recordB2Operation('delete');
+      } else {
+        const oldPath = resolveSafeMediaPath(existing.fileKey);
+        if (fs.existsSync(oldPath)) {
+          fs.unlinkSync(oldPath);
+        }
       }
     } catch (cleanupErr) {
       console.warn('Old replaced media file cleanup warning:', cleanupErr);

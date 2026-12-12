@@ -13,6 +13,10 @@ import {
   resolveSavedMeasurementValue,
 } from '../../data/longDressMeasurements';
 import {
+  buildDynamicMeasurementPlan,
+  getGarmentSpecificMeasurementChips,
+} from '../../data/dynamicMeasurementEngine';
+import {
   DRESS_CONVERSION_RULES,
   resolveMeasurementByCode,
 } from '../../data/dressConversionRules';
@@ -29,6 +33,7 @@ import {
 import {
   buildGarmentConversionHTML,
   printGarmentConversionSheet,
+  printKurthiConversionOnlyA4,
   printStitchingConversionSlip4x6,
 } from '../../components/print/GarmentConversionPrint';
 import {
@@ -36,8 +41,13 @@ import {
   printCustomerBookingForm,
   printBlankBookingForm,
 } from '../../components/CustomerBookingFormPrint';
+import {
+  buildCustomerOrderIntakeA4HTML,
+  printCustomerOrderIntakeA4,
+} from '../../components/print/CustomerOrderIntakePrint';
 import { StatusChangeConfirmationModal } from '../../components/StatusChangeConfirmationModal';
 import { OrderReferenceImageSection } from '../../components/OrderReferenceImageSection';
+import { getGarmentSpecBadges } from '../../data/garmentSpecifications';
 import {
   ArrowLeft,
   Scissors,
@@ -70,6 +80,8 @@ interface CuttingOrderDetailPageProps {
 export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ order, onBack }) => {
   const { 
     customers,
+    savedOrders,
+    fetchCustomerById,
     updateCuttingStatus, 
     updateGarmentCuttingStatus, 
     updateMaterialCheck,
@@ -103,15 +115,62 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
   const [reclassifyReason, setReclassifyReason] = useState('');
   const [reclassifyConfirmed, setReclassifyConfirmed] = useState(false);
 
-  // Printout Preview Modals (Printout 1, Printout 2, Printout 3)
-  const [previewPrintoutType, setPreviewPrintoutType] = useState<'PRINTOUT_1' | 'PRINTOUT_3' | null>(null);
+  // Printout Preview Modals (Printout 1 Intake A4, Printout 1 Original 3-Fold, Printout 2, Printout 3)
+  const [previewPrintoutType, setPreviewPrintoutType] = useState<'PRINTOUT_1_INTAKE' | 'PRINTOUT_1' | 'PRINTOUT_3' | null>(null);
   const [isMeasurementPreviewOpen, setIsMeasurementPreviewOpen] = useState(false);
   const conversionSectionTab: 'BLOUSE' | 'KURTHI' = resolvedOrderType || 'BLOUSE';
   const [includeRefInPrint, setIncludeRefInPrint] = useState(false);
 
   const linkedCustomer =
     customers.find((c) => c.customerId === order.customer.customerId) || null;
-  const customerDict = linkedCustomer?.longDressMeasurements || {};
+
+  // Always hydrate live permanent measurements from Customer DB (`customer_measurements`)
+  // for ANY customer ID (works across all 4,236+ customers, not just top 50)
+  React.useEffect(() => {
+    const cid = String(order.customer.customerId || '').trim();
+    if (cid) {
+      void fetchCustomerById(cid);
+    }
+  }, [order.customer.customerId, fetchCustomerById]);
+  const customerDict: Record<string, string> = React.useMemo(() => {
+    const merged: Record<string, string> = {};
+    const cid = String(order.customer.customerId || '').trim();
+    if (cid && Array.isArray(savedOrders)) {
+      const siblingOrders = savedOrders
+        .filter((o) => o.id !== order.id && String(o.customer?.customerId || '').trim() === cid)
+        .sort((a, b) => new Date(a.updatedAt || a.createdAt || 0).getTime() - new Date(b.updatedAt || b.createdAt || 0).getTime());
+      for (const sib of siblingOrders) {
+        const sm = sib.measurements;
+        if (!sm) continue;
+        for (const def of MAIN_BODY_MEASUREMENTS) {
+          const val = (sm as any)[def.orderField];
+          if (val !== undefined && val !== null && String(val).trim() !== '') {
+            merged[def.key] = String(val).trim();
+          }
+        }
+        if (Array.isArray(sm.customFields)) {
+          for (const cf of sm.customFields) {
+            const k = String(cf.id || cf.code || '').trim();
+            if (!k || /^cf-\d+$/i.test(k)) continue;
+            const v =
+              cf.note !== undefined && String(cf.note).trim() !== ''
+                ? String(cf.note).trim()
+                : cf.value !== undefined && String(cf.value).trim() !== ''
+                  ? String(cf.value).trim()
+                  : '';
+            if (v) merged[k] = v;
+          }
+        }
+      }
+    }
+    const master = linkedCustomer?.longDressMeasurements || {};
+    for (const [k, v] of Object.entries(master)) {
+      if (v !== undefined && v !== null && String(v).trim() !== '') {
+        merged[k] = String(v).trim();
+      }
+    }
+    return merged;
+  }, [order.id, order.customer.customerId, savedOrders, linkedCustomer?.longDressMeasurements]);
   // Manual worksheet boxes must start blank for every order (never inherited from a previous order's conversionWorksheet)
   const savedCustomerWorksheet: Record<string, string> = {};
   const unit = order.measurements.unit || 'in';
@@ -160,7 +219,26 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
     }
   };
 
+  const getOrderCustomFieldVal = (keys: string[]): string => {
+    const cfs = order.measurements?.customFields;
+    if (!Array.isArray(cfs) || cfs.length === 0) return '';
+    for (const key of keys) {
+      const found = cfs.find((f) => f.code === key || f.id === key);
+      if (found) {
+        const val =
+          found.note !== undefined && found.note !== ''
+            ? String(found.note)
+            : found.value !== '' && found.value !== undefined
+              ? String(found.value)
+              : '';
+        if (val) return val;
+      }
+    }
+    return '';
+  };
+
   const getSavedSleeve = (sKey: string, legacy: string): string =>
+    getOrderCustomFieldVal([sKey, legacy]) ||
     resolveSavedMeasurementValue(order.measurements as any, sKey, [legacy]) ||
     resolveSavedMeasurementValue(customerDict, sKey, [legacy]);
 
@@ -220,17 +298,33 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
     bh_sub3: getSavedSleeve('S3', 'SL3'),
     bh_sub4: getSavedSleeve('S4', 'SL4'),
     bh_sub5: getSavedSleeve('S5', 'SL5'),
-    kurthi_top_gt: resolveSavedMeasurementValue(customerDict, 'T1', ['11', '09', '9', '08', '8']),
-    kurthi_top_st: resolveSavedMeasurementValue(customerDict, 'T2', ['12', '10', '09', '9']),
-    kurthi_top_jt: resolveSavedMeasurementValue(customerDict, 'T3', ['13', '11', '10']),
-    kurthi_top_kt: resolveSavedMeasurementValue(customerDict, 'T4', ['14', '12', '11']),
-    kurthi_top_sht: resolveSavedMeasurementValue(customerDict, 'T5', ['15', '13', '12']),
-    kurthi_top_lt: resolveSavedMeasurementValue(customerDict, 'T6', ['16', '14', '13']),
-    kurthi_top_af: resolveSavedMeasurementValue(customerDict, 'T7', ['17', '15', '14']),
+    kurthi_top_gt:
+      getOrderCustomFieldVal(['garment_height:top_gagra_top', 'T1']) ||
+      resolveSavedMeasurementValue(customerDict, 'garment_height:top_gagra_top', ['T1', '11', '09', '9', '08', '8']),
+    kurthi_top_st:
+      getOrderCustomFieldVal(['garment_height:top_skirt_top', 'T2']) ||
+      resolveSavedMeasurementValue(customerDict, 'garment_height:top_skirt_top', ['T2', '12', '10', '09', '9']),
+    kurthi_top_jt:
+      getOrderCustomFieldVal(['garment_height:top_jean_top', 'T3']) ||
+      resolveSavedMeasurementValue(customerDict, 'garment_height:top_jean_top', ['T3', '13', '11', '10']),
+    kurthi_top_kt:
+      getOrderCustomFieldVal(['garment_height:top_kurti', 'T4']) ||
+      resolveSavedMeasurementValue(customerDict, 'garment_height:top_kurti', ['T4', '14', '12', '11']),
+    kurthi_top_sht:
+      getOrderCustomFieldVal(['garment_height:top_short_top', 'T5']) ||
+      resolveSavedMeasurementValue(customerDict, 'garment_height:top_short_top', ['T5', '15', '13', '12']),
+    kurthi_top_lt:
+      getOrderCustomFieldVal(['garment_height:top_long_top', 'T6']) ||
+      resolveSavedMeasurementValue(customerDict, 'garment_height:top_long_top', ['T6', '16', '14', '13']),
+    kurthi_top_af:
+      getOrderCustomFieldVal(['garment_height:top_anarkali', 'garment_height:top_frock', 'T7']) ||
+      resolveSavedMeasurementValue(customerDict, 'garment_height:top_anarkali', ['garment_height:top_frock', 'T7', '17', '15', '14']),
     kurthi_top_fh:
+      getOrderCustomFieldVal(['garment_height:top_nighty', 'bodyHeight']) ||
       (order.measurements.topLength !== undefined && order.measurements.topLength !== ''
         ? String(order.measurements.topLength)
-        : '') || resolveSavedMeasurementValue(customerDict, 'bodyHeight', ['length', 'topLength', '18', '16']),
+        : '') ||
+      resolveSavedMeasurementValue(customerDict, 'garment_height:top_nighty', ['bodyHeight', 'length', 'topLength', '18', '16']),
     kurthi_top_s1: getSavedSleeve('S1', 'SL1'),
     kurthi_top_s2: getSavedSleeve('S2', 'SL2'),
     kurthi_top_s3: getSavedSleeve('S3', 'SL3'),
@@ -350,15 +444,26 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
       });
 
       // Sleeves (S1..S5): numerator = +2 converted measurement, denominator = top-left vertical box (mid_box1..mid_box5)
+      // Bottom-left 3+2 sleeves (bh_sub1..bh_sub5): numerator = raw sleeve measurement, denominator = top-left vertical box (mid_box1..mid_box5)
       (['s1', 's2', 's3', 's4', 's5'] as const).forEach((suffix, i) => {
-        const src = kurthiAutoMap[`kurthi_top_${suffix}`];
+        const src = String(kurthiAutoMap[`kurthi_top_${suffix}`] || '').trim();
+        const rawNum = src.includes('/') ? src.split('/', 2)[0].trim() : src;
         const convertedNum = addTwoToNumericValue(src);
         const topLeftDen = String(ws[`mid_box${i + 1}`] || '').trim();
+
         const combined = convertedNum && topLeftDen
           ? `${convertedNum}/${topLeftDen}`
           : (convertedNum || topLeftDen);
         const convKey = `kurthi_conv_${suffix}`;
         kurthiAutoMap[convKey] = overrides[convKey] ? (ws[convKey] ?? '') : (combined || ws[convKey] || '');
+
+        const bottomLeftSleeve = rawNum && topLeftDen
+          ? `${rawNum}/${topLeftDen}`
+          : (rawNum || topLeftDen);
+        const subKey = `bh_sub${i + 1}`;
+        kurthiAutoMap[subKey] = overrides[subKey]
+          ? (ws[subKey] ?? '')
+          : (bottomLeftSleeve || ws[subKey] || '');
       });
     }
 
@@ -374,11 +479,11 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
       main_bh: mainBh,
       ah_work_box: ahWorkBox,
       neck_entry_box: neckEntry,
-      bh_sub1: s1.subVal,
-      bh_sub2: s2.subVal,
-      bh_sub3: s3.subVal,
-      bh_sub4: s4.subVal,
-      bh_sub5: s5.subVal,
+      bh_sub1: kurthiMode ? (kurthiAutoMap.bh_sub1 ?? '') : s1.subVal,
+      bh_sub2: kurthiMode ? (kurthiAutoMap.bh_sub2 ?? '') : s2.subVal,
+      bh_sub3: kurthiMode ? (kurthiAutoMap.bh_sub3 ?? '') : s3.subVal,
+      bh_sub4: kurthiMode ? (kurthiAutoMap.bh_sub4 ?? '') : s4.subVal,
+      bh_sub5: kurthiMode ? (kurthiAutoMap.bh_sub5 ?? '') : s5.subVal,
       mid_box1: s1.midVal,
       mid_box2: s2.midVal,
       mid_box3: s3.midVal,
@@ -392,6 +497,19 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
     };
   };
 
+  const stripEmptyWorksheetEntries = (
+    raw?: Record<string, string> | null
+  ): Record<string, string> => {
+    if (!raw || typeof raw !== 'object') return {};
+    const out: Record<string, string> = {};
+    for (const [k, v] of Object.entries(raw)) {
+      if (v !== undefined && v !== null && String(v).trim() !== '') {
+        out[k] = String(v);
+      }
+    }
+    return out;
+  };
+
   // Manual Conversion Records State (Loaded from order per tab: __WORKSHEET__ for Blouse, __WORKSHEET_KURTHI__ for Kurthi)
   const [conversionRecords, setConversionRecords] = useState<Record<string, Record<string, string>>>(() => {
     const existing = order.conversionRecords || {};
@@ -399,7 +517,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
       {
         ...customerExistingDefaults,
         ...savedCustomerWorksheet,
-        ...(existing.__WORKSHEET__ || {}),
+        ...stripEmptyWorksheetEntries(existing.__WORKSHEET__),
       },
       {},
       false
@@ -408,7 +526,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
       {
         ...customerExistingDefaults,
         ...savedCustomerWorksheet,
-        ...(existing.__WORKSHEET_KURTHI__ || {}),
+        ...stripEmptyWorksheetEntries(existing.__WORKSHEET_KURTHI__),
       },
       {},
       true
@@ -421,6 +539,8 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
   });
   const [isSavingConversion, setIsSavingConversion] = useState(false);
 
+  const customerDefaultsFingerprint = JSON.stringify(customerExistingDefaults);
+
   // Reset worksheet state whenever switching to a different order or resolved order type,
   // and hydrate strictly from the matching Blouse or Kurthi DB collection (never mix records).
   useEffect(() => {
@@ -432,9 +552,13 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
     setShowReclassifyModal(false);
     setConversionRecords({
       ...existing,
-      __WORKSHEET__: computeAutoMainFields({ ...customerExistingDefaults, ...(existing.__WORKSHEET__ || {}) }, {}, false),
+      __WORKSHEET__: computeAutoMainFields(
+        { ...customerExistingDefaults, ...stripEmptyWorksheetEntries(existing.__WORKSHEET__) },
+        {},
+        false
+      ),
       __WORKSHEET_KURTHI__: computeAutoMainFields(
-        { ...customerExistingDefaults, ...(existing.__WORKSHEET_KURTHI__ || {}) },
+        { ...customerExistingDefaults, ...stripEmptyWorksheetEntries(existing.__WORKSHEET_KURTHI__) },
         {},
         true
       ),
@@ -447,7 +571,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
           setConversionRecords((prev) => ({
             ...prev,
             __WORKSHEET__: computeAutoMainFields(
-              { ...customerExistingDefaults, ...sareeRec.worksheet },
+              { ...customerExistingDefaults, ...stripEmptyWorksheetEntries(sareeRec.worksheet) },
               {},
               false
             ),
@@ -461,7 +585,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
           setConversionRecords((prev) => ({
             ...prev,
             __WORKSHEET_KURTHI__: computeAutoMainFields(
-              { ...customerExistingDefaults, ...kurthiRec.worksheet },
+              { ...customerExistingDefaults, ...stripEmptyWorksheetEntries(kurthiRec.worksheet) },
               {},
               true
             ),
@@ -473,13 +597,13 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
     return () => {
       cancelled = true;
     };
-  }, [order.id, resolvedOrderType]);
+  }, [order.id, resolvedOrderType, customerDefaultsFingerprint]);
 
   const worksheetBoxValues: Record<string, string> = computeAutoMainFields(
     {
       ...customerExistingDefaults,
       ...savedCustomerWorksheet,
-      ...(conversionRecords[activeWorksheetKey] || {}),
+      ...stripEmptyWorksheetEntries(conversionRecords[activeWorksheetKey]),
     },
     manualOverrides,
     isKurthiMode
@@ -527,6 +651,10 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
     if (midBoxMatch) {
       const idx = midBoxMatch[1];
       delete nextOverrides[`main_s${idx}`];
+      delete nextOverrides[`kurthi_conv_s${idx}`];
+      if (isKurthiMode) {
+        delete nextOverrides[`bh_sub${idx}`];
+      }
     }
     setManualOverridesByTab((prev) => ({
       ...prev,
@@ -739,10 +867,10 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
   };
 
   return (
-    <div className="min-h-screen bg-[#F0EFEB] text-[#2B211E] pb-20">
+    <div className="min-h-screen bg-[#FFFDF7] text-[#111111] pb-20">
       
       {/* Top Sticky Bar: Back Navigation, Identification & Grouped Actions */}
-      <div className="bg-[#2B211E] text-white border-b border-[#3B2B25] shadow-sm py-4 px-4 sm:px-6 lg:px-8">
+      <div className="bg-[#111111] text-white border-b border-[#1A1710] shadow-sm py-4 px-4 sm:px-6 lg:px-8">
         <div className="max-w-[1600px] mx-auto flex flex-col xl:flex-row xl:items-center justify-between gap-4">
           
           {/* Back button and Order Identity */}
@@ -751,7 +879,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
               type="button"
               onClick={onBack}
               aria-label="Back to Queue"
-              className="h-10 w-10 rounded-[8px] bg-[#3B2B25] hover:bg-slate-700 text-white flex items-center justify-center transition-colors cursor-pointer border border-slate-700 shrink-0"
+              className="h-10 w-10 rounded-[8px] bg-[#1A1710] hover:bg-[#111111] text-white flex items-center justify-center transition-colors cursor-pointer border border-[#D6B66B] shrink-0"
               title="Return to Cutting Work Queue"
             >
               <ArrowLeft className="w-5 h-5" />
@@ -762,19 +890,19 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                 <h1 className="text-lg sm:text-xl font-bold tracking-tight text-white truncate">
                   {order.customer.customerName}
                 </h1>
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-200 bg-[#3B2B25] px-2.5 py-0.5 rounded-[6px] border border-slate-700 tabular-nums">
-                  <Phone className="w-3 h-3 text-slate-400" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F5EBD0] bg-[#1A1710] px-2.5 py-0.5 rounded-[6px] border border-[#D6B66B] tabular-nums">
+                  <Phone className="w-3 h-3 text-[#4A3E2D]" />
                   {order.customer.primaryPhone}
                 </span>
               </div>
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-bold tracking-tight text-slate-200 font-mono">
+                <span className="text-sm font-bold tracking-tight text-[#F5EBD0] font-mono">
                   #{order.id}
                 </span>
                 <OrderTypeBadge type={resolvedOrderType} showUnclassified variant="dark" size="sm" />
                 <span className={`text-xs font-bold px-2.5 py-0.5 rounded-[6px] uppercase tracking-wider ${
                   currentStatus === 'CUTTING_COMPLETED' ? 'bg-emerald-600 text-white' :
-                  currentStatus === 'IN_CUTTING' ? 'bg-[#B84F35] text-white' :
+                  currentStatus === 'IN_CUTTING' ? 'bg-[#D6B66B] text-[#080808]' :
                   currentStatus === 'ON_HOLD' ? 'bg-red-600 text-white' :
                   'bg-amber-600 text-white'
                 }`}>
@@ -789,22 +917,22 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
 
       {/* Live Toast Banner for confirmation and notifications */}
       {toastNotification && (
-        <div className="bg-[#B84F35] text-white px-4 py-3 text-center text-sm font-semibold shadow-sm flex items-center justify-center gap-2">
+        <div className="bg-[#D6B66B] text-[#080808] px-4 py-3 text-center text-sm font-semibold shadow-sm flex items-center justify-center gap-2">
           <CheckCircle2 className="w-5 h-5 flex-shrink-0" />
           <span>{toastNotification}</span>
         </div>
       )}
 
       {/* Main Page Container */}
-      <div className="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 mt-5 space-y-6">
+      <div className="max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 mt-4 space-y-4">
         <OrderSummaryStrip order={order} />
 
         {/* Sticky Section Quick-Jump Bar */}
         <nav
           aria-label="Cutting Workspace Section Jump"
-          className="sticky top-16 z-20 bg-white/95 backdrop-blur-xs border border-[#D7D1C9] rounded-[10px] px-3 py-2 shadow-xs flex items-center gap-2 overflow-x-auto no-print"
+          className="sticky top-16 z-20 bg-white/95 backdrop-blur-xs border border-[#EFE8D8] rounded-[10px] px-3 py-2 shadow-xs flex items-center gap-2 overflow-x-auto no-print"
         >
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#706862] shrink-0 px-1">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#4A3E2D] shrink-0 px-1">
             Jump to:
           </span>
           {[
@@ -820,7 +948,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                 const target = document.getElementById(sec.href.slice(1));
                 if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
               }}
-              className="px-3 py-1.5 rounded-[7px] bg-[#F0EFEB] hover:bg-[#2B211E] hover:text-white border border-[#D7D1C9] text-xs font-semibold text-[#2B211E] whitespace-nowrap transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-[7px] bg-[#FFFDF7] hover:bg-[#111111] hover:text-white border border-[#EFE8D8] text-xs font-semibold text-[#111111] whitespace-nowrap transition-colors cursor-pointer"
             >
               {sec.label}
             </button>
@@ -842,7 +970,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
             <button
               type="button"
               onClick={handleResume}
-              className="h-9 px-4 bg-[#B84F35] hover:bg-[#9E3F28] text-white font-semibold text-xs sm:text-sm rounded-[8px] cursor-pointer shrink-0"
+              className="h-9 px-4 bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] font-semibold text-xs sm:text-sm rounded-[8px] cursor-pointer shrink-0"
             >
               Resume Cutting
             </button>
@@ -864,7 +992,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
             <button
               type="button"
               onClick={() => setShowHoldDialog(true)}
-              className="h-9 px-4 bg-[#2B211E] hover:bg-[#3B2B25] text-white font-semibold text-xs rounded-[8px] uppercase tracking-wider cursor-pointer shrink-0"
+              className="h-9 px-4 bg-[#111111] hover:bg-[#1A1710] text-white font-semibold text-xs rounded-[8px] uppercase tracking-wider cursor-pointer shrink-0"
             >
               Hold Order
             </button>
@@ -881,13 +1009,13 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                 </div>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
-                    <h2 className="text-lg sm:text-xl font-black text-[#2B211E]">
+                    <h2 className="text-lg sm:text-xl font-black text-[#111111]">
                       Order Workspace Classification Required
                     </h2>
                     <OrderTypeBadge type={null} showUnclassified size="sm" />
                   </div>
-                  <p className="text-sm text-[#706862] mt-1">
-                    This historical order was created without a saved <strong className="text-[#2B211E]">BLOUSE</strong> or <strong className="text-[#2B211E]">KURTHI</strong> cutting classification. To protect measurement integrity, unknown orders are never automatically defaulted. Select the correct workspace below to continue.
+                  <p className="text-sm text-[#4A3E2D] mt-1">
+                    This historical order was created without a saved <strong className="text-[#111111]">BLOUSE</strong> or <strong className="text-[#111111]">KURTHI</strong> cutting classification. To protect measurement integrity, unknown orders are never automatically defaulted. Select the correct workspace below to continue.
                   </p>
                 </div>
               </div>
@@ -907,8 +1035,8 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                     value: 'KURTHI' as CuttingOrderType,
                     title: 'KURTHI',
                     desc: 'Opens the dedicated Kurthi & Other Dresses workspace (Tops +2, Sleeves +2, Kurthi A4 & Blue A6 slip).',
-                    activeClass: 'border-[#B84F35] bg-[#F6E9E4]/70 ring-2 ring-[#B84F35]/20',
-                    dotClass: 'bg-[#B84F35]',
+                    activeClass: 'border-[#B89545] bg-[#F5EBD0]/70 ring-2 ring-[#B89545]/20',
+                    dotClass: 'bg-[#B89545]',
                   },
                 ] as const
               ).map((opt) => {
@@ -923,19 +1051,19 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                     className={`text-left p-4 rounded-[10px] border transition-all cursor-pointer flex items-start justify-between gap-3 ${
                       chosen
                         ? opt.activeClass
-                        : 'border-[#D7D1C9] bg-[#F0EFEB] hover:bg-white hover:border-slate-300'
+                        : 'border-[#EFE8D8] bg-[#FFFDF7] hover:bg-white hover:border-[#EFE8D8]'
                     }`}
                   >
                     <div>
                       <div className="flex items-center gap-2">
                         <span className={`erp-dot w-2.5 h-2.5 rounded-full ${opt.dotClass}`} />
-                        <span className="text-base font-black text-[#2B211E]">{opt.title}</span>
+                        <span className="text-base font-black text-[#111111]">{opt.title}</span>
                       </div>
-                      <p className="text-xs text-[#706862] mt-1 leading-relaxed">{opt.desc}</p>
+                      <p className="text-xs text-[#4A3E2D] mt-1 leading-relaxed">{opt.desc}</p>
                     </div>
                     <span
                       className={`w-6 h-6 rounded-[6px] border flex items-center justify-center shrink-0 mt-0.5 ${
-                        chosen ? 'bg-[#2B211E] border-[#2B211E] text-white' : 'bg-white border-slate-300 text-transparent'
+                        chosen ? 'bg-[#111111] border-[#111111] text-white' : 'bg-white border-[#EFE8D8] text-transparent'
                       }`}
                     >
                       <Check className="w-3.5 h-3.5" />
@@ -947,7 +1075,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
 
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pt-1">
               <div className="flex-1">
-                <label className="text-xs font-bold text-[#706862] uppercase tracking-wider block mb-1">
+                <label className="text-xs font-bold text-[#4A3E2D] uppercase tracking-wider block mb-1">
                   Classification Note (Optional)
                 </label>
                 <input
@@ -955,14 +1083,14 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                   value={historicalReason}
                   onChange={(e) => setHistoricalReason(e.target.value)}
                   placeholder="e.g. Verified physical booking slip — Blouse order"
-                  className="w-full h-10 px-3 rounded-[8px] border border-[#D7D1C9] text-sm text-[#2B211E] bg-white"
+                  className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] text-sm text-[#111111] bg-white"
                 />
               </div>
               <button
                 type="button"
                 disabled={!historicalChoice || isClassifyingOrder}
                 onClick={handleHistoricalClassifyConfirm}
-                className="h-10 px-5 rounded-[8px] bg-[#2B211E] hover:bg-[#3B2B25] disabled:opacity-45 disabled:cursor-not-allowed text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
+                className="h-10 px-5 rounded-[8px] bg-[#111111] hover:bg-[#1A1710] disabled:opacity-45 disabled:cursor-not-allowed text-white font-bold text-sm inline-flex items-center justify-center gap-2 cursor-pointer shrink-0"
               >
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>{isClassifyingOrder ? 'Saving...' : 'Confirm & Open Workspace'}</span>
@@ -972,16 +1100,16 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
         ) : (
           <>
             {/* DEDICATED ORDER WORKSPACE HEADER BAR (AUTO-ROUTED — NO MANUAL TOGGLE) */}
-            <div className="bg-white border border-[#D7D1C9] rounded-[10px] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+            <div className="bg-white border border-[#EFE8D8] rounded-[10px] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
               <div className="flex items-center gap-3 flex-wrap min-w-0">
                 <OrderTypeBadge type={resolvedOrderType} size="md" />
                 <div className="min-w-0">
-                  <div className="text-sm font-black text-[#2B211E]">
+                  <div className="text-sm font-black text-[#111111]">
                     {isKurthiMode
                       ? 'Dedicated Kurthi & Other Dresses Workspace'
                       : 'Dedicated Blouse Cutting Workspace'}
                   </div>
-                  <p className="text-xs text-[#706862]">
+                  <p className="text-xs text-[#4A3E2D]">
                     Automatically routed from Front Desk Order Intake (#{order.id})
                   </p>
                 </div>
@@ -993,7 +1121,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                   setSelectedPrintGarmentIndex('ALL');
                   setIsPrintOpen(true);
                 }}
-                className="h-10 px-4 bg-[#2B211E] hover:bg-[#3B2B25] text-white rounded-[8px] font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
+                className="h-10 px-4 bg-[#111111] hover:bg-[#1A1710] text-white rounded-[8px] font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
                 title="Print Cutting Worksheets (1 Page Per Dress)"
               >
                 <Printer className="w-4 h-4 shrink-0" />
@@ -1004,31 +1132,31 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
             {/* CUTTING PRINTOUT MANAGEMENT — ALL 3 EQUAL-HEIGHT CARDS WITH UNIFORM CONTROLS */}
         <div
           id="section-printouts"
-          className={`scroll-mt-28 bg-white rounded-[10px] border border-[#D7D1C9] border-t-4 p-5 shadow-2xs space-y-4 transition-colors ${
-            isKurthiMode ? 'border-t-[#B84F35]' : 'border-t-[#2B211E]'
+          className={`scroll-mt-28 bg-white rounded-[10px] border border-[#EFE8D8] border-t-4 p-5 shadow-2xs space-y-4 transition-colors ${
+            isKurthiMode ? 'border-t-[#B89545]' : 'border-t-[#111111]'
           }`}
         >
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[#D7D1C9] pb-4">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-b border-[#EFE8D8] pb-4">
             <div className="min-w-0">
               <span
                 className={`text-[11px] font-bold uppercase tracking-wider block ${
-                  isKurthiMode ? 'text-[#B84F35]' : 'text-[#706862]'
+                  isKurthiMode ? 'text-[#8F702E]' : 'text-[#4A3E2D]'
                 }`}
               >
                 Cutting / Admin Printout Center · {isKurthiMode ? 'Kurthi & Other Dresses Mode' : 'Blouse Mode'}
               </span>
-              <h2 className="text-lg sm:text-xl font-bold text-[#2B211E] tracking-tight mt-0.5">
+              <h2 className="text-lg sm:text-xl font-bold text-[#111111] tracking-tight mt-0.5">
                 All 3 Required Order Printouts (Preview &amp; Print A4)
               </h2>
             </div>
 
             <div className="flex items-center gap-2.5 flex-wrap shrink-0">
-              <label className="inline-flex items-center gap-2 h-9 px-3 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9] text-xs font-semibold text-[#2B211E] cursor-pointer select-none">
+              <label className="inline-flex items-center gap-2 h-9 px-3 rounded-[8px] bg-[#FFFDF7] border border-[#EFE8D8] text-xs font-semibold text-[#111111] cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={includeRefInPrint}
                   onChange={(e) => setIncludeRefInPrint(e.target.checked)}
-                  className="accent-[#B84F35] w-3.5 h-3.5 cursor-pointer"
+                  className="accent-[#B89545] w-3.5 h-3.5 cursor-pointer"
                 />
                 <span>Include Customer Reference Image</span>
               </label>
@@ -1052,7 +1180,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
               <button
                 type="button"
                 onClick={() => printBlankBookingForm()}
-                className="h-9 px-3.5 rounded-[8px] bg-white hover:bg-[#F0EFEB] text-[#2B211E] border border-[#D7D1C9] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                className="h-9 px-3.5 rounded-[8px] bg-white hover:bg-[#FFFDF7] text-[#111111] border border-[#EFE8D8] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 title="Print Blank 3-Fold A4 Customer Booking Form"
               >
                 <Printer className="w-3.5 h-3.5 shrink-0" />
@@ -1062,30 +1190,50 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
-            {/* Printout 1 – Approved 3-Fold A4 Customer Booking Form */}
-            <div className="p-4 rounded-[10px] bg-[#F0EFEB] border border-[#D7D1C9] flex flex-col justify-between gap-4 h-full">
+            {/* Printout 1 – Redesigned Customer Order Intake A4 + Preserved Original 3-Fold A4 */}
+            <div className="p-4 rounded-[10px] bg-[#FFFDF7] border border-[#EFE8D8] flex flex-col justify-between gap-4 h-full">
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-[6px] bg-[#2B211E] text-white">
+                  <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-[6px] bg-[#111111] text-white">
                     Printout 1
                   </span>
-                  <FileText className="w-4 h-4 text-[#706862]" />
+                  <FileText className="w-4 h-4 text-[#4A3E2D]" />
                 </div>
-                <h4 className="text-sm font-bold text-[#2B211E] mt-2.5">
-                  Customer &amp; Order Details (3-Fold A4)
+                <h4 className="text-sm font-bold text-[#111111] mt-2.5">
+                  Customer Order Intake (A4)
                 </h4>
-                <p className="text-xs text-[#706862] mt-1 leading-relaxed">
-                  Approved 3-Fold A4 Booking Form with Customer R.NO, mobile numbers, address, dress quantities &amp; bottom wear swatches.
+                <p className="text-xs text-[#4A3E2D] mt-1 leading-relaxed">
+                  Redesigned Page 1 A4 Order Intake summary (customer, category, garments, quantities &amp; notes). Original 3-Fold &amp; Blank A4 preserved independently.
                 </p>
               </div>
-              <div className="space-y-2 pt-3 border-t border-[#D7D1C9]">
+              <div className="space-y-2 pt-3 border-t border-[#EFE8D8]">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewPrintoutType('PRINTOUT_1_INTAKE')}
+                    className="h-9 px-3 rounded-[8px] bg-white hover:bg-[#F5EBD0] text-[#111111] border border-[#EFE8D8] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5 shrink-0" />
+                    <span>Preview Intake</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => printCustomerOrderIntakeA4(order)}
+                    className={`h-9 px-3 rounded-[8px] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs ${
+                      isKurthiMode ? 'bg-[#168451] hover:bg-[#105C3B]' : 'bg-[#111111] hover:bg-[#080808]'
+                    }`}
+                  >
+                    <Printer className="w-3.5 h-3.5 shrink-0" />
+                    <span>Print Intake A4</span>
+                  </button>
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setPreviewPrintoutType('PRINTOUT_1')}
-                    className="h-9 px-3 rounded-[8px] bg-white hover:bg-[#E6E3DD] text-[#2B211E] border border-[#D7D1C9] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="h-8 px-2.5 rounded-[8px] bg-white border border-[#EFE8D8] hover:border-[#111111] text-[#111111] text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
                   >
-                    <Eye className="w-3.5 h-3.5 shrink-0" />
+                    <Eye className="w-3 h-3 shrink-0" />
                     <span>Preview 3-Fold</span>
                   </button>
                   <button
@@ -1097,70 +1245,37 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                         { hideBottomFold: !isKurthiMode, includeReferenceImages: includeRefInPrint, mode: conversionSectionTab }
                       )
                     }
-                    className={`h-9 px-3 rounded-[8px] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs ${
-                      isKurthiMode ? 'bg-[#B84F35] hover:bg-[#9E3F28]' : 'bg-[#2B211E] hover:bg-[#3B2B25]'
-                    }`}
+                    className="h-8 px-2.5 rounded-[8px] bg-white border border-[#EFE8D8] hover:border-[#111111] text-[#111111] text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
                   >
-                    <Printer className="w-3.5 h-3.5 shrink-0" />
-                    <span>Print A4</span>
+                    <Printer className="w-3 h-3 shrink-0" />
+                    <span>Original 3-Fold</span>
                   </button>
                 </div>
-                {!isKurthiMode ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      printCustomerBookingForm(
-                        orderWithCurrentConversions,
-                        buildMeasurementPrintPayload().values,
-                        { hideBottomFold: true, includeReferenceImages: includeRefInPrint, mode: 'BLOUSE' }
-                      )
-                    }
-                    className="w-full h-8 px-2.5 rounded-[8px] bg-white border border-[#D7D1C9] hover:border-[#2B211E] text-[#2B211E] text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
-                  >
-                    <Printer className="w-3 h-3 shrink-0" />
-                    <span>Blouse / Saree Form</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      printCustomerBookingForm(
-                        orderWithCurrentConversions,
-                        buildMeasurementPrintPayload().values,
-                        { hideBottomFold: false, includeReferenceImages: includeRefInPrint, mode: 'KURTHI' }
-                      )
-                    }
-                    className="w-full h-8 px-2.5 rounded-[8px] bg-white border border-[#D7D1C9] hover:border-[#2B211E] text-[#2B211E] text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
-                  >
-                    <Printer className="w-3 h-3 shrink-0" />
-                    <span>With Bottom Wear Form</span>
-                  </button>
-                )}
               </div>
             </div>
 
             {/* Printout 2 – Measurement Printout */}
-            <div className="p-4 rounded-[10px] bg-[#F0EFEB] border border-[#D7D1C9] flex flex-col justify-between gap-4 h-full">
+            <div className="p-4 rounded-[10px] bg-[#FFFDF7] border border-[#EFE8D8] flex flex-col justify-between gap-4 h-full">
               <div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-[6px] bg-[#2B211E] text-white">
+                  <span className="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-[6px] bg-[#111111] text-white">
                     Printout 2
                   </span>
-                  <FileText className="w-4 h-4 text-[#706862]" />
+                  <FileText className="w-4 h-4 text-[#4A3E2D]" />
                 </div>
-                <h4 className="text-sm font-bold text-[#2B211E] mt-2.5">
+                <h4 className="text-sm font-bold text-[#111111] mt-2.5">
                   Measurement Printout
                 </h4>
-                <p className="text-xs text-[#706862] mt-1 leading-relaxed">
+                <p className="text-xs text-[#4A3E2D] mt-1 leading-relaxed">
                   Customer master measurement chart (01–19 &amp; SL1–SL5) with approved body diagram.
                 </p>
               </div>
-              <div className="space-y-2 pt-3 border-t border-[#D7D1C9]">
+              <div className="space-y-2 pt-3 border-t border-[#EFE8D8]">
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setIsMeasurementPreviewOpen(true)}
-                    className="h-9 px-3 rounded-[8px] bg-white hover:bg-[#E6E3DD] text-[#2B211E] border border-[#D7D1C9] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="h-9 px-3 rounded-[8px] bg-white hover:bg-[#F5EBD0] text-[#111111] border border-[#EFE8D8] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5 shrink-0" />
                     <span>Preview</span>
@@ -1168,7 +1283,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                   <button
                     type="button"
                     onClick={() => printCustomerMeasurementChart(buildMeasurementPrintPayload())}
-                    className="h-9 px-3 rounded-[8px] bg-[#2B211E] hover:bg-[#3B2B25] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
+                    className="h-9 px-3 rounded-[8px] bg-[#111111] hover:bg-[#1A1710] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs"
                   >
                     <Printer className="w-3.5 h-3.5 shrink-0" />
                     <span>Print A4</span>
@@ -1177,7 +1292,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                 <button
                   type="button"
                   onClick={() => printBlankMeasurementForm()}
-                  className="w-full h-8 px-3 rounded-[8px] bg-white hover:bg-[#E6E3DD] text-[#2B211E] border border-[#D7D1C9] text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full h-8 px-3 rounded-[8px] bg-white hover:bg-[#F5EBD0] text-[#111111] border border-[#EFE8D8] text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   title="Print Blank Measurement Form"
                 >
                   <Printer className="w-3 h-3 shrink-0" />
@@ -1189,35 +1304,35 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
             {/* Printout 3 – Conversion Printout */}
             <div
               className={`p-4 rounded-[10px] border flex flex-col justify-between gap-4 h-full ${
-                isKurthiMode ? 'bg-[#F6E9E4]/60 border-[#CC7755]/40' : 'bg-[#F0EFEB] border-[#D7D1C9]'
+                isKurthiMode ? 'bg-[#F5EBD0]/60 border-[#D58A24]/40' : 'bg-[#FFFDF7] border-[#EFE8D8]'
               }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2">
                   <span
                     className={`text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-[6px] text-white ${
-                      isKurthiMode ? 'bg-[#B84F35]' : 'bg-red-600'
+                      isKurthiMode ? 'bg-[#B89545]' : 'bg-red-600'
                     }`}
                   >
                     Printout 3 · {isKurthiMode ? 'Kurthi' : 'Blouse'}
                   </span>
-                  <Scissors className={`w-4 h-4 ${isKurthiMode ? 'text-[#B84F35]' : 'text-red-600'}`} />
+                  <Scissors className={`w-4 h-4 ${isKurthiMode ? 'text-[#8F702E]' : 'text-red-600'}`} />
                 </div>
-                <h4 className="text-sm font-bold text-[#2B211E] mt-2.5">
+                <h4 className="text-sm font-bold text-[#111111] mt-2.5">
                   {isKurthiMode ? 'Kurthi & Other Dresses Conversion' : 'Blouse Conversion Printout'}
                 </h4>
-                <p className="text-xs text-[#706862] mt-1 leading-relaxed">
+                <p className="text-xs text-[#4A3E2D] mt-1 leading-relaxed">
                   {isKurthiMode
                     ? 'Dedicated Kurthi A4 conversion layout (Tops +2, Sleeves Num +2, BH & manual boxes) + Blue A6 Slip.'
                     : 'Dedicated Blouse A4 conversion layout (FC–BH, SH/AH, S1–S5) + Red A6 Slip.'}
                 </p>
               </div>
-              <div className="space-y-2 pt-3 border-t border-[#D7D1C9]">
+              <div className="space-y-2 pt-3 border-t border-[#EFE8D8]">
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setPreviewPrintoutType('PRINTOUT_3')}
-                    className="h-9 px-3 rounded-[8px] bg-white hover:bg-[#E6E3DD] text-[#2B211E] border border-[#D7D1C9] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    className="h-9 px-3 rounded-[8px] bg-white hover:bg-[#F5EBD0] text-[#111111] border border-[#EFE8D8] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Eye className="w-3.5 h-3.5 shrink-0" />
                     <span>Preview</span>
@@ -1232,31 +1347,60 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                       )
                     }
                     className={`h-9 px-3 rounded-[8px] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs ${
-                      isKurthiMode ? 'bg-[#B84F35] hover:bg-[#9E3F28]' : 'bg-red-600 hover:bg-red-700'
+                      isKurthiMode ? 'bg-[#168451] hover:bg-[#105C3B]' : 'bg-[#B42335] hover:bg-[#911B29]'
                     }`}
                   >
                     <Printer className="w-3.5 h-3.5 shrink-0" />
                     <span>Print A4</span>
                   </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    printStitchingConversionSlip4x6(
-                      orderWithCurrentConversions,
-                      buildMeasurementPrintPayload().values,
-                      { theme: conversionSectionTab }
-                    )
-                  }
-                  className={`w-full h-8 px-3 rounded-[8px] border text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer bg-white ${
-                    isKurthiMode
-                      ? 'border-[#B84F35] text-[#B84F35] hover:bg-[#F6E9E4]'
-                      : 'border-red-600 text-red-700 hover:bg-red-50'
-                  }`}
-                >
-                  <Printer className="w-3 h-3 shrink-0" />
-                  <span>Print {isKurthiMode ? 'Kurthi (Blue)' : 'Blouse (Red)'} A6 Slip</span>
-                </button>
+                {isKurthiMode ? (
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        printKurthiConversionOnlyA4(
+                          orderWithCurrentConversions,
+                          buildMeasurementPrintPayload().values
+                        )
+                      }
+                      className="w-full h-9 px-3 rounded-[8px] border border-[#1B365D] text-[#1B365D] hover:bg-blue-50 text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer bg-white"
+                      title="Print standalone Kurthi Conversion Sheet (A4)"
+                    >
+                      <Printer className="w-3.5 h-3.5 shrink-0" />
+                      <span>Conversion Only A4</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        printStitchingConversionSlip4x6(
+                          orderWithCurrentConversions,
+                          buildMeasurementPrintPayload().values,
+                          { theme: conversionSectionTab }
+                        )
+                      }
+                      className="w-full h-9 px-3 rounded-[8px] border border-[#B89545] text-[#8F702E] hover:bg-[#F5EBD0] text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer bg-white"
+                    >
+                      <Printer className="w-3.5 h-3.5 shrink-0" />
+                      <span>Print Kurthi (Blue) A6 Slip</span>
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      printStitchingConversionSlip4x6(
+                        orderWithCurrentConversions,
+                        buildMeasurementPrintPayload().values,
+                        { theme: conversionSectionTab }
+                      )
+                    }
+                    className="w-full h-8 px-3 rounded-[8px] border text-[11px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer bg-white border-red-600 text-red-700 hover:bg-red-50"
+                  >
+                    <Printer className="w-3 h-3 shrink-0" />
+                    <span>Print Blouse (Red) A6 Slip</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -1278,33 +1422,33 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
         {resolvedOrderType && (
         <div
           id="section-conversion"
-          className={`scroll-mt-28 rounded-[10px] border border-[#D7D1C9] border-t-4 p-5 shadow-2xs space-y-5 transition-colors ${
+          className={`scroll-mt-28 rounded-[10px] border border-[#EFE8D8] border-t-4 p-5 shadow-2xs space-y-5 transition-colors ${
             isKurthiMode
-              ? 'bg-[#F6E9E4]/30 border-t-[#B84F35]'
+              ? 'bg-[#F5EBD0]/30 border-t-[#B89545]'
               : 'bg-white border-t-red-600'
           }`}
         >
           <div
             className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3 ${
-              isKurthiMode ? 'border-[#CC7755]/40' : 'border-[#D7D1C9]'
+              isKurthiMode ? 'border-[#D58A24]/40' : 'border-[#EFE8D8]'
             }`}
           >
             <div>
               <span
                 className={`text-[11px] font-black uppercase tracking-wider block ${
-                  isKurthiMode ? 'text-[#9E3F28]' : 'text-red-700'
+                  isKurthiMode ? 'text-[#8F702E]' : 'text-red-700'
                 }`}
               >
                 {isKurthiMode
                   ? 'Section 6 · Kurthi & Other Dresses Conversion (Manual Input Only)'
                   : 'Section 6 · Blouse Conversion Management (Manual Input Only)'}
               </span>
-              <h3 className="text-base sm:text-lg font-black text-[#2B211E]">
+              <h3 className="text-base sm:text-lg font-black text-[#111111]">
                 {isKurthiMode
-                  ? `Kurthi & Other Dresses Conversion Entry (${unit.toUpperCase()})`
-                  : `Manual Cutting Conversion Entry (${unit.toUpperCase()})`}
+                  ? `Kurthi & Other Dresses Conversion Entry (${unit === 'cm' ? 'CM' : '"'})`
+                  : `Manual Cutting Conversion Entry (${unit === 'cm' ? 'CM' : '"'})`}
               </h3>
-              <p className="text-xs text-[#706862]">
+              <p className="text-xs text-[#4A3E2D]">
                 Left side shows existing customer measurements. Right side boxes accept manual working inputs (e.g. 15/2, 45, 20.5, 20+1) and final converted numbers (FC, FH, SH, AH, BH, S1–S5).
               </p>
             </div>
@@ -1321,23 +1465,6 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
               <button
                 type="button"
                 onClick={() =>
-                  printGarmentConversionSheet(
-                    orderWithCurrentConversions,
-                    buildMeasurementPrintPayload().values
-                  )
-                }
-                className={`h-9 px-3.5 rounded-[6px] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
-                  isKurthiMode
-                    ? 'bg-blue-700 hover:bg-blue-800'
-                    : 'bg-[#3B2B25] hover:bg-[#2B211E]'
-                }`}
-              >
-                <Printer className="w-3.5 h-3.5 shrink-0" />
-                <span>Print Conversion</span>
-              </button>
-              <button
-                type="button"
-                onClick={() =>
                   printStitchingConversionSlip4x6(
                     orderWithCurrentConversions,
                     buildMeasurementPrintPayload().values,
@@ -1347,7 +1474,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                 className={`h-9 px-3.5 rounded-[6px] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
                   isKurthiMode
                     ? 'bg-blue-900 hover:bg-blue-950'
-                    : 'bg-[#B84F35] hover:bg-[#3F121D]'
+                    : 'bg-[#B89545] hover:bg-[#3F121D]'
                 }`}
                 title="Print A6 2-Fold Stitching Slip (2 Columns: FC–BH & S1–S5)"
               >
@@ -1360,11 +1487,21 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
           {/* TWO-COLUMN APPROVED CONVERSION WORKSHEET */}
           {(() => {
             const payloadVals = buildMeasurementPrintPayload().values || {};
-            const unitLabel = unit.toUpperCase();
+            const dynamicPlan = buildDynamicMeasurementPlan(resolvedOrderType, order.garmentQuantities || []);
+            const unitLabel = unit === 'cm' ? 'CM' : '"';
             const getExistingVal = (code: string, key: string, orderField?: string, legacyKeys?: string[]) => {
               if (payloadVals[key]) return payloadVals[key];
               if (orderField && (order.measurements as any)[orderField] !== undefined && (order.measurements as any)[orderField] !== '') {
                 return String((order.measurements as any)[orderField]);
+              }
+              if (Array.isArray(order.measurements?.customFields)) {
+                const cf = order.measurements.customFields.find(
+                  (f) => f.code === key || f.id === key || f.code === code
+                );
+                if (cf) {
+                  const cfVal = cf.note !== undefined && cf.note !== '' ? String(cf.note) : cf.value !== '' && cf.value !== undefined ? String(cf.value) : '';
+                  if (cfVal) return cfVal;
+                }
               }
               const fromOrderMeas = resolveSavedMeasurementValue(order.measurements as any, key, [...(legacyKeys || []), code]);
               if (fromOrderMeas) return fromOrderMeas;
@@ -1383,10 +1520,10 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
               return (
                 <div
                   key={boxKey}
-                  className={`${sizeClass} border-2 border-[#2B211E] bg-white flex flex-col items-center justify-center relative focus-within:ring-2 focus-within:ring-[#3B2B25]`}
+                  className={`${sizeClass} border-2 border-[#111111] bg-white flex flex-col items-center justify-center relative focus-within:ring-2 focus-within:ring-[#1A1710]`}
                 >
                   {insideLabel && (
-                    <span className="text-[11px] font-black text-[#2B211E] leading-none pt-1 select-none">
+                    <span className="text-[11px] font-black text-[#111111] leading-none pt-1 select-none">
                       {insideLabel}
                     </span>
                   )}
@@ -1397,7 +1534,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                     value={val}
                     onChange={(e) => handleWorksheetBoxChange(boxKey, e.target.value, decimalOnly)}
                     placeholder={insideLabel && !val ? '' : ''}
-                    className="w-full flex-1 px-1 text-center font-black text-sm text-[#2B211E] bg-transparent focus:outline-none"
+                    className="w-full flex-1 px-1 text-center font-black text-sm text-[#111111] bg-transparent focus:outline-none"
                   />
                 </div>
               );
@@ -1412,10 +1549,10 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
               return (
                 <div
                   key={boxKey}
-                  className={`${sizeClass} border-2 border-[#2B211E] rounded-[8px] bg-white flex flex-col items-center justify-center px-2 py-1 focus-within:ring-2 focus-within:ring-[#3B2B25]`}
+                  className={`${sizeClass} border-2 border-[#111111] rounded-[8px] bg-white flex flex-col items-center justify-center px-2 py-1 focus-within:ring-2 focus-within:ring-[#1A1710]`}
                 >
                   {insideLabel && (
-                    <span className="text-xs font-black text-[#2B211E] leading-none pt-0.5 select-none">
+                    <span className="text-xs font-black text-[#111111] leading-none pt-0.5 select-none">
                       {insideLabel}
                     </span>
                   )}
@@ -1424,13 +1561,26 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                     aria-label={insideLabel ? `${insideLabel} (${boxKey})` : boxKey}
                     value={val}
                     onChange={(e) => handleWorksheetBoxChange(boxKey, e.target.value, false)}
-                    className="w-full flex-1 text-center font-black text-sm text-[#2B211E] bg-transparent focus:outline-none"
+                    className="w-full flex-1 text-center font-black text-sm text-[#111111] bg-transparent focus:outline-none"
                   />
                 </div>
               );
             };
 
+            const hasAnyExistingMeas =
+              dynamicPlan.bodyMeasurements.some((d) => Boolean(getExistingVal(d.code, d.key, d.orderField, d.legacyKeys))) ||
+              dynamicPlan.sleeveMeasurements.some((s) => Boolean(getExistingVal(s.code, s.key, undefined, s.legacyKeys)));
+
             return (
+              <div className="space-y-3">
+                {!hasAnyExistingMeas && (
+                  <div className="px-3.5 py-2.5 rounded-[8px] border border-amber-300 bg-amber-50 text-amber-950 text-xs font-semibold flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
+                    <span>
+                      No measurements are saved for <strong>{order.customer.customerName || 'this order'}</strong> yet. Enter measurements in <strong>Page 2 (Measurements)</strong> or <strong>Edit Order</strong> to auto-fill the left table and Blouse/Sleeve auto-conversions (BH, Armhole, Neck N, SL1–SL5).
+                    </span>
+                  </div>
+                )}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* LEFT COLUMN: EXISTING MEASUREMENTS TABLE (01-08, 09-18, 19 & SL1-SL5) */}
                 <div className={`lg:col-span-4 border-2 bg-white overflow-hidden ${isKurthiMode ? 'border-blue-700' : 'border-[#1e3a5f]'}`}>
@@ -1446,114 +1596,114 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                       </tr>
                     </thead>
                     <tbody>
-                      {MAIN_BODY_MEASUREMENTS.filter((d) =>
-                        ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10'].includes(d.code)
-                      ).map((d) => {
+                      {dynamicPlan.bodyMeasurements.map((d) => {
                         const v = getExistingVal(d.code, d.key, d.orderField, d.legacyKeys);
                         return (
-                          <tr key={d.code} className="border-b border-slate-400">
-                            <td className="py-2.5 px-2 w-10 text-center font-bold text-[#3B2B25] border-r border-slate-400">
+                          <tr key={d.code} className="border-b border-[#D6B66B]">
+                            <td className="py-2.5 px-2 w-10 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
                               {d.code}
                             </td>
-                            <td className="py-2.5 px-2.5 font-semibold text-[#2B211E] border-r border-slate-400">
+                            <td className="py-2.5 px-2.5 font-semibold text-[#111111] border-r border-[#D6B66B]">
                               {d.label}
                             </td>
-                            <td className="py-2.5 px-2 w-24 text-center font-black text-[#3B2B25]">
+                            <td className="py-2.5 px-2 w-24 text-center font-black text-[#1A1710]">
                               {v ? `${v} ${unitLabel}` : ''}
                             </td>
                           </tr>
                         );
                       })}
 
-                      <tr className="bg-[#1e3a5f] text-white">
-                        <td
-                          colSpan={3}
-                          className="py-2.5 px-3 text-xs font-black uppercase tracking-wider"
-                        >
-                          TOP TYPES (11–17)
-                        </td>
-                      </tr>
-
-                      {TOP_TYPE_REFERENCES.map((t) => {
-                        const v = getExistingVal(t.code, t.key, undefined, t.legacyKeys);
-                        return (
-                          <tr key={t.code} className="border-b border-slate-400">
-                            <td className="py-2.5 px-2 w-10 text-center font-bold text-[#3B2B25] border-r border-slate-400">
-                              {t.code}
-                            </td>
-                            <td className="py-2.5 px-2.5 font-semibold text-[#2B211E] border-r border-slate-400">
-                              {t.label}
-                            </td>
-                            <td className="py-2.5 px-2 w-24 text-center font-black text-[#3B2B25]">
-                              {v ? `${v} ${unitLabel}` : ''}
+                      {dynamicPlan.garmentHeightFields.length > 0 && (
+                        <>
+                          <tr className="bg-[#1e3a5f] text-white">
+                            <td
+                              colSpan={3}
+                              className="py-2.5 px-3 text-xs font-black uppercase tracking-wider"
+                            >
+                              GARMENT-SPECIFIC HEIGHT
                             </td>
                           </tr>
-                        );
-                      })}
+                          {dynamicPlan.garmentHeightFields.map((hf) => {
+                            const v = getExistingVal(
+                              hf.isFullHeight ? 'FH' : 'HT',
+                              hf.key,
+                              undefined,
+                              hf.fallbackRefKey ? [hf.fallbackRefKey] : undefined
+                            );
+                            return (
+                              <tr key={hf.key} className="border-b border-[#D6B66B]">
+                                <td className="py-2.5 px-2 w-10 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
+                                  {hf.isFullHeight ? 'FH' : 'HT'}
+                                </td>
+                                <td className="py-2.5 px-2.5 font-semibold text-[#111111] border-r border-[#D6B66B]">
+                                  {hf.label}
+                                </td>
+                                <td className="py-2.5 px-2 w-24 text-center font-black text-[#1A1710]">
+                                  {v ? `${v} ${unitLabel}` : ''}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </>
+                      )}
 
-                      {MAIN_BODY_MEASUREMENTS.filter((d) =>
-                        ['18', '19', '20'].includes(d.code)
-                      ).map((d) => {
-                        const v = getExistingVal(d.code, d.key, d.orderField, d.legacyKeys);
-                        return (
-                          <tr key={d.code} className="border-b border-slate-400">
-                            <td className="py-2.5 px-2 w-10 text-center font-bold text-[#3B2B25] border-r border-slate-400">
-                              {d.code}
-                            </td>
-                            <td className="py-2.5 px-2.5 font-semibold text-[#2B211E] border-r border-slate-400">
-                              {d.label}
-                            </td>
-                            <td className="py-2.5 px-2 w-24 text-center font-black text-[#3B2B25]">
-                              {v ? `${v} ${unitLabel}` : ''}
+                      {dynamicPlan.skirtLengthFields.length > 0 && (
+                        <>
+                          <tr className="bg-[#1e3a5f] text-white">
+                            <td
+                              colSpan={3}
+                              className="py-2.5 px-3 text-xs font-black uppercase tracking-wider"
+                            >
+                              SKIRT LENGTH (CUSTOMER SPECIFIED)
                             </td>
                           </tr>
-                        );
-                      })}
+                          {dynamicPlan.skirtLengthFields.map((sf) => {
+                            const v = getExistingVal('SK', sf.key);
+                            return (
+                              <tr key={sf.key} className="border-b border-[#D6B66B]">
+                                <td className="py-2.5 px-2 w-10 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
+                                  SK
+                                </td>
+                                <td className="py-2.5 px-2.5 font-semibold text-[#111111] border-r border-[#D6B66B]">
+                                  {sf.label}
+                                </td>
+                                <td className="py-2.5 px-2 w-24 text-center font-black text-[#1A1710]">
+                                  {v ? `${v} ${unitLabel}` : ''}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </>
+                      )}
 
-                      <tr className="bg-[#1e3a5f] text-white">
-                        <td
-                          colSpan={3}
-                          className="py-2.5 px-3 text-xs font-black uppercase tracking-wider"
-                        >
-                          SLEEVE CATEGORIES (SL1–SL5)
-                        </td>
-                      </tr>
-
-                      {SLEEVE_CATEGORY_REFERENCES.map((s) => {
-                        const v = getExistingVal(s.code, s.key, undefined, s.legacyKeys);
-                        return (
-                          <tr key={s.code} className="border-b border-slate-400">
-                            <td className="py-2.5 px-2 w-10 text-center font-bold text-[#3B2B25] border-r border-slate-400">
-                              {s.code}
-                            </td>
-                            <td className="py-2.5 px-2.5 font-semibold text-[#2B211E] border-r border-slate-400">
-                              {s.label}
-                            </td>
-                            <td className="py-2.5 px-2 w-24 text-center font-black text-[#3B2B25]">
-                              {v ? `${v} ${unitLabel}` : ''}
+                      {dynamicPlan.includeSleeves && (
+                        <>
+                          <tr className="bg-[#1e3a5f] text-white">
+                            <td
+                              colSpan={3}
+                              className="py-2.5 px-3 text-xs font-black uppercase tracking-wider"
+                            >
+                              SLEEVE CATEGORIES (SL1–SL5)
                             </td>
                           </tr>
-                        );
-                      })}
-
-                      {MAIN_BODY_MEASUREMENTS.filter((d) =>
-                        ['22', '23'].includes(d.code)
-                      ).map((d) => {
-                        const v = getExistingVal(d.code, d.key, d.orderField, d.legacyKeys);
-                        return (
-                          <tr key={d.code} className="border-b border-slate-400 last:border-b-0">
-                            <td className="py-2.5 px-2 w-10 text-center font-bold text-[#3B2B25] border-r border-slate-400">
-                              {d.code}
-                            </td>
-                            <td className="py-2.5 px-2.5 font-semibold text-[#2B211E] border-r border-slate-400">
-                              {d.label}
-                            </td>
-                            <td className="py-2.5 px-2 w-24 text-center font-black text-[#3B2B25]">
-                              {v ? `${v} ${unitLabel}` : ''}
-                            </td>
-                          </tr>
-                        );
-                      })}
+                          {dynamicPlan.sleeveMeasurements.map((s) => {
+                            const v = getExistingVal(s.code, s.key, undefined, s.legacyKeys);
+                            return (
+                              <tr key={s.code} className="border-b border-[#D6B66B] last:border-b-0">
+                                <td className="py-2.5 px-2 w-10 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
+                                  {s.code}
+                                </td>
+                                <td className="py-2.5 px-2.5 font-semibold text-[#111111] border-r border-[#D6B66B]">
+                                  {s.label}
+                                </td>
+                                <td className="py-2.5 px-2 w-24 text-center font-black text-[#1A1710]">
+                                  {v ? `${v} ${unitLabel}` : ''}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </>
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -1562,8 +1712,8 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                 <div
                   className={`lg:col-span-8 rounded-[8px] border p-6 flex flex-col items-center gap-6 ${
                     isKurthiMode
-                      ? 'bg-[#F6E9E4]/70 border-blue-300'
-                      : 'bg-[#F0EFEB]/50 border-[#D7D1C9]'
+                      ? 'bg-[#F5EBD0]/70 border-blue-300'
+                      : 'bg-[#FFFDF7]/50 border-[#EFE8D8]'
                   }`}
                 >
                   {/* Top Section: Left Cluster (3x2 + 5 vertical boxes) & Right Cluster (Top box, BH box, 4 joined boxes, rounded box) */}
@@ -1600,10 +1750,10 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                         <>
                           {renderSquareInput('bh_top_box', undefined, false, 'w-36 h-13')}
                           <div className="flex flex-col items-center gap-1">
-                            <span className="text-xs font-black uppercase text-[#2B211E] leading-none">
+                            <span className="text-xs font-black uppercase text-[#111111] leading-none">
                               BH
                             </span>
-                            <div className="w-36 min-h-[5.5rem] border-2 border-[#2B211E] bg-white flex flex-col items-center justify-center px-1.5 py-1 relative">
+                            <div className="w-36 min-h-[5.5rem] border-2 border-[#111111] bg-white flex flex-col items-center justify-center px-1.5 py-1 relative">
                               <textarea
                                 aria-label="bh_box"
                                 rows={3}
@@ -1613,14 +1763,14 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                   e.target.style.height = 'auto';
                                   e.target.style.height = `${e.target.scrollHeight}px`;
                                 }}
-                                className="w-full text-center font-black text-sm text-[#2B211E] bg-transparent focus:outline-none focus:bg-[#F0EFEB] resize-none overflow-hidden leading-snug"
+                                className="w-full text-center font-black text-sm text-[#111111] bg-transparent focus:outline-none focus:bg-[#FFFDF7] resize-none overflow-hidden leading-snug"
                               />
                             </div>
                           </div>
 
                           {/* Inverted Pyramid: 3 equal boxes in Row 1 (S1-S3) + 2 equal boxes centered in Row 2 (S4-S5), centered S1-S5 watermark disappears on entry */}
                           <div className="-ml-6 inline-flex flex-col items-center">
-                            <div className="inline-flex border-2 border-[#2B211E] bg-white">
+                            <div className="inline-flex border-2 border-[#111111] bg-white">
                               {(
                                 [
                                   { key: 'bh_sub1', mark: 'S1' },
@@ -1635,10 +1785,10 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                 return (
                                   <div
                                     key={cell.key}
-                                    className={`relative w-16 h-12 ${idx < 2 ? 'border-r-2 border-[#2B211E]' : ''}`}
+                                    className={`relative w-16 h-12 ${idx < 2 ? 'border-r-2 border-[#111111]' : ''}`}
                                   >
                                     {!val && (
-                                      <span className="absolute inset-0 flex items-center justify-center text-lg font-black text-[#2B211E]/20 pointer-events-none select-none">
+                                      <span className="absolute inset-0 flex items-center justify-center text-lg font-black text-[#111111]/20 pointer-events-none select-none">
                                         {cell.mark}
                                       </span>
                                     )}
@@ -1647,13 +1797,13 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                       aria-label={`${cell.mark} (${cell.key})`}
                                       value={val}
                                       onChange={(e) => handleWorksheetBoxChange(cell.key, e.target.value, false)}
-                                      className="relative z-10 w-full h-full text-center font-black text-sm text-[#2B211E] bg-transparent focus:outline-none focus:bg-[#F0EFEB]/60 px-1"
+                                      className="relative z-10 w-full h-full text-center font-black text-sm text-[#111111] bg-transparent focus:outline-none focus:bg-[#FFFDF7]/60 px-1"
                                     />
                                   </div>
                                 );
                               })}
                             </div>
-                            <div className="inline-flex border-x-2 border-b-2 border-[#2B211E] bg-white">
+                            <div className="inline-flex border-x-2 border-b-2 border-[#111111] bg-white">
                               {(
                                 [
                                   { key: 'bh_sub4', mark: 'S4' },
@@ -1667,10 +1817,10 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                 return (
                                   <div
                                     key={cell.key}
-                                    className={`relative w-16 h-12 ${idx === 0 ? 'border-r-2 border-[#2B211E]' : ''}`}
+                                    className={`relative w-16 h-12 ${idx === 0 ? 'border-r-2 border-[#111111]' : ''}`}
                                   >
                                     {!val && (
-                                      <span className="absolute inset-0 flex items-center justify-center text-lg font-black text-[#2B211E]/20 pointer-events-none select-none">
+                                      <span className="absolute inset-0 flex items-center justify-center text-lg font-black text-[#111111]/20 pointer-events-none select-none">
                                         {cell.mark}
                                       </span>
                                     )}
@@ -1679,7 +1829,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                       aria-label={`${cell.mark} (${cell.key})`}
                                       value={val}
                                       onChange={(e) => handleWorksheetBoxChange(cell.key, e.target.value, false)}
-                                      className="relative z-10 w-full h-full text-center font-black text-sm text-[#2B211E] bg-transparent focus:outline-none focus:bg-[#F0EFEB]/60 px-1"
+                                      className="relative z-10 w-full h-full text-center font-black text-sm text-[#111111] bg-transparent focus:outline-none focus:bg-[#FFFDF7]/60 px-1"
                                     />
                                   </div>
                                 );
@@ -1688,18 +1838,18 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                           </div>
 
                           {/* Split Rounded Box under 5 joined boxes: Left = manual, Right = N (Front/Back Neck) */}
-                          <div className="w-44 h-16 border-2 border-[#2B211E] rounded-[8px] bg-white flex overflow-hidden shadow-xs">
-                            <div className="w-1/2 border-r-2 border-[#2B211E] flex items-center justify-center px-1.5 py-1">
+                          <div className="w-44 h-16 border-2 border-[#111111] rounded-[8px] bg-white flex overflow-hidden shadow-xs">
+                            <div className="w-1/2 border-r-2 border-[#111111] flex items-center justify-center px-1.5 py-1">
                               <input
                                 type="text"
                                 aria-label="Manual note (right_note_box)"
                                 value={worksheetBoxValues['right_note_box'] || ''}
                                 onChange={(e) => handleWorksheetBoxChange('right_note_box', e.target.value, false)}
-                                className="w-full text-center text-sm font-black text-[#2B211E] bg-transparent focus:outline-none"
+                                className="w-full text-center text-sm font-black text-[#111111] bg-transparent focus:outline-none"
                               />
                             </div>
-                            <div className="w-1/2 flex flex-col items-center justify-center px-1.5 py-1 bg-[#F0EFEB]/50">
-                              <span className="text-[10px] font-black text-[#2B211E] leading-none mb-0.5">
+                            <div className="w-1/2 flex flex-col items-center justify-center px-1.5 py-1 bg-[#FFFDF7]/50">
+                              <span className="text-[10px] font-black text-[#111111] leading-none mb-0.5">
                                 N
                               </span>
                               <input
@@ -1713,7 +1863,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                   handleWorksheetBoxChange('neck_entry_box', val, false);
                                 }}
                                 placeholder="7/9"
-                                className="w-full text-center text-sm font-black text-[#3B2B25] bg-white border border-[#D7D1C9] focus:border-[#3B2B25] rounded-md py-0.5 focus:outline-none"
+                                className="w-full text-center text-sm font-black text-[#1A1710] bg-white border border-[#EFE8D8] focus:border-[#1A1710] rounded-md py-0.5 focus:outline-none"
                               />
                             </div>
                           </div>
@@ -1742,7 +1892,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
 
                           {/* 5 Sleeve Boxes from Measurements in 3 + 2 Inverted Pyramid */}
                           <div className="inline-flex flex-col items-center pt-1">
-                            <div className="inline-flex border-2 border-[#2B211E] bg-white">
+                            <div className="inline-flex border-2 border-[#111111] bg-white">
                               {(
                                 [
                                   { key: 'kurthi_top_s1', mark: 'S1' },
@@ -1754,10 +1904,10 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                 return (
                                   <div
                                     key={cell.key}
-                                    className={`relative w-16 h-12 ${idx < 2 ? 'border-r-2 border-[#2B211E]' : ''}`}
+                                    className={`relative w-16 h-12 ${idx < 2 ? 'border-r-2 border-[#111111]' : ''}`}
                                   >
                                     {!val && (
-                                      <span className="absolute inset-0 flex items-center justify-center text-lg font-black text-[#2B211E]/20 pointer-events-none select-none">
+                                      <span className="absolute inset-0 flex items-center justify-center text-lg font-black text-[#111111]/20 pointer-events-none select-none">
                                         {cell.mark}
                                       </span>
                                     )}
@@ -1766,13 +1916,13 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                       aria-label={`${cell.mark} (${cell.key})`}
                                       value={val}
                                       onChange={(e) => handleWorksheetBoxChange(cell.key, e.target.value, false)}
-                                      className="relative z-10 w-full h-full text-center font-black text-sm text-[#2B211E] bg-transparent focus:outline-none focus:bg-[#F6E9E4]/60 px-1"
+                                      className="relative z-10 w-full h-full text-center font-black text-sm text-[#111111] bg-transparent focus:outline-none focus:bg-[#F5EBD0]/60 px-1"
                                     />
                                   </div>
                                 );
                               })}
                             </div>
-                            <div className="inline-flex border-x-2 border-b-2 border-[#2B211E] bg-white">
+                            <div className="inline-flex border-x-2 border-b-2 border-[#111111] bg-white">
                               {(
                                 [
                                   { key: 'kurthi_top_s4', mark: 'S4' },
@@ -1783,10 +1933,10 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                 return (
                                   <div
                                     key={cell.key}
-                                    className={`relative w-16 h-12 ${idx === 0 ? 'border-r-2 border-[#2B211E]' : ''}`}
+                                    className={`relative w-16 h-12 ${idx === 0 ? 'border-r-2 border-[#111111]' : ''}`}
                                   >
                                     {!val && (
-                                      <span className="absolute inset-0 flex items-center justify-center text-lg font-black text-[#2B211E]/20 pointer-events-none select-none">
+                                      <span className="absolute inset-0 flex items-center justify-center text-lg font-black text-[#111111]/20 pointer-events-none select-none">
                                         {cell.mark}
                                       </span>
                                     )}
@@ -1795,7 +1945,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                       aria-label={`${cell.mark} (${cell.key})`}
                                       value={val}
                                       onChange={(e) => handleWorksheetBoxChange(cell.key, e.target.value, false)}
-                                      className="relative z-10 w-full h-full text-center font-black text-sm text-[#2B211E] bg-transparent focus:outline-none focus:bg-[#F6E9E4]/60 px-1"
+                                      className="relative z-10 w-full h-full text-center font-black text-sm text-[#111111] bg-transparent focus:outline-none focus:bg-[#F5EBD0]/60 px-1"
                                     />
                                   </div>
                                 );
@@ -1826,9 +1976,9 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                     <div className="w-full flex flex-wrap items-center justify-center gap-8 sm:gap-16 pt-2">
                       {renderRoundedInput('left_work_box', 'SH', 'w-48 h-16')}
                       {/* AH Box divided into 3 segments: first 2 combined (calculation/workings) + 3rd separate (AH measurement entry, no auto-calc) */}
-                      <div className="w-60 h-16 border-2 border-[#2B211E] rounded-[8px] bg-white flex overflow-hidden shadow-xs">
-                        <div className="w-2/3 border-r-2 border-[#2B211E] flex flex-col items-center justify-center px-2 py-1">
-                          <span className="text-[10px] font-black text-[#3B2B25] leading-none mb-0.5 uppercase tracking-wide">
+                      <div className="w-60 h-16 border-2 border-[#111111] rounded-[8px] bg-white flex overflow-hidden shadow-xs">
+                        <div className="w-2/3 border-r-2 border-[#111111] flex flex-col items-center justify-center px-2 py-1">
+                          <span className="text-[10px] font-black text-[#1A1710] leading-none mb-0.5 uppercase tracking-wide">
                             Calc (2/3)
                           </span>
                           <input
@@ -1837,11 +1987,11 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                             value={worksheetBoxValues['ah_work_box'] || ''}
                             onChange={(e) => handleWorksheetBoxChange('ah_work_box', e.target.value)}
                             placeholder=""
-                            className="w-full text-center text-sm font-black text-[#2B211E] bg-transparent border border-[#D7D1C9] focus:border-[#3B2B25] rounded-md py-0.5 focus:outline-none"
+                            className="w-full text-center text-sm font-black text-[#111111] bg-transparent border border-[#EFE8D8] focus:border-[#1A1710] rounded-md py-0.5 focus:outline-none"
                           />
                         </div>
-                        <div className="w-1/3 flex flex-col items-center justify-center px-1.5 py-1 bg-[#F0EFEB]/50">
-                          <span className="text-[10px] font-black text-[#2B211E] leading-none mb-0.5">
+                        <div className="w-1/3 flex flex-col items-center justify-center px-1.5 py-1 bg-[#FFFDF7]/50">
+                          <span className="text-[10px] font-black text-[#111111] leading-none mb-0.5">
                             AH
                           </span>
                           <input
@@ -1850,7 +2000,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                             value={worksheetBoxValues['ah_entry_box'] || ''}
                             onChange={(e) => handleWorksheetBoxChange('ah_entry_box', e.target.value, true)}
                             placeholder=""
-                            className="w-full text-center text-sm font-black text-[#3B2B25] bg-white border border-[#D7D1C9] focus:border-[#3B2B25] rounded-md py-0.5 focus:outline-none"
+                            className="w-full text-center text-sm font-black text-[#1A1710] bg-white border border-[#EFE8D8] focus:border-[#1A1710] rounded-md py-0.5 focus:outline-none"
                           />
                         </div>
                       </div>
@@ -1859,7 +2009,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                     <div className="w-full flex flex-col items-center gap-4 pt-2">
                       {/* Row 1: Tops (+2 Converted Heights) */}
                       <div className="w-full flex flex-col items-center gap-1.5">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-[#9E3F28]">
+                        <span className="text-[11px] font-black uppercase tracking-wider text-[#8F702E]">
                           Tops (+2 Converted Heights)
                         </span>
                         <div className="flex flex-wrap items-center justify-center gap-2.5">
@@ -1884,7 +2034,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
 
                       {/* Row 2: Sleeves (+2 Converted / Top-Left Box) */}
                       <div className="w-full flex flex-col items-center gap-1.5">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-[#9E3F28]">
+                        <span className="text-[11px] font-black uppercase tracking-wider text-[#8F702E]">
                           Sleeves (+2 Converted / Top-Left Box)
                         </span>
                         <div className="flex flex-wrap items-center justify-center gap-3">
@@ -1910,7 +2060,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                   {!isKurthiMode && (
                     <>
                       <div className="flex flex-col items-center gap-2.5 pt-2">
-                        <span className="text-[11px] font-black uppercase tracking-wider text-[#3B2B25] mb-1">
+                        <span className="text-[11px] font-black uppercase tracking-wider text-[#1A1710] mb-1">
                           Converted Main Measurements (Numeric / Decimal)
                         </span>
                         {(
@@ -1924,7 +2074,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                         ).map((item) => (
                           <div key={item.key} className="flex items-center gap-4">
                             <span
-                              className="w-10 text-right text-lg font-black text-[#2B211E]"
+                              className="w-10 text-right text-lg font-black text-[#111111]"
                               title={item.title}
                             >
                               {item.label}
@@ -1946,7 +2096,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                           ] as const
                         ).map((sl) => (
                           <div key={sl.key} className="flex flex-col items-center gap-1">
-                            <span className="text-xs font-black text-[#2B211E]">{sl.label}</span>
+                            <span className="text-xs font-black text-[#111111]">{sl.label}</span>
                             {renderSquareInput(sl.key, undefined, false, 'w-16 h-12')}
                           </div>
                         ))}
@@ -1956,14 +2106,14 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
 
                   {/* Bottom Block for Kurthi Mode: Left = BH Top, BH, Manual 3+2 Sleeves, BH Bottom | Right = 4 Boxes (FN/BN auto-fill + 2 manual hyphenated boxes) */}
                   {isKurthiMode && (
-                    <div className="w-full pt-4 mt-2 border-t border-[#CC7755]/40 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                    <div className="w-full pt-4 mt-2 border-t border-[#D58A24]/40 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
                       {/* Left Side: Top Box, Second Box (same size, no BH label), 3+2 Sleeves, Bottom Box */}
                       <div className="md:col-span-6 flex flex-col items-center gap-4">
                         {renderSquareInput('bh_top_box', undefined, false, 'w-36 h-13')}
                         {renderSquareInput('bh_box', undefined, false, 'w-36 h-13')}
 
                         <div className="inline-flex flex-col items-center">
-                          <div className="inline-flex border-2 border-[#2B211E] bg-white">
+                          <div className="inline-flex border-2 border-[#111111] bg-white">
                             {(
                               [
                                 { key: 'bh_sub1', mark: 'S1' },
@@ -1975,10 +2125,10 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                               return (
                                 <div
                                   key={cell.key}
-                                  className={`relative w-16 h-12 ${idx < 2 ? 'border-r-2 border-[#2B211E]' : ''}`}
+                                  className={`relative w-16 h-12 ${idx < 2 ? 'border-r-2 border-[#111111]' : ''}`}
                                 >
                                   {!val && (
-                                    <span className="absolute inset-0 flex items-center justify-center text-lg font-black text-[#2B211E]/20 pointer-events-none select-none">
+                                    <span className="absolute inset-0 flex items-center justify-center text-lg font-black text-[#111111]/20 pointer-events-none select-none">
                                       {cell.mark}
                                     </span>
                                   )}
@@ -1987,13 +2137,13 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                     aria-label={`${cell.mark} (${cell.key})`}
                                     value={val}
                                     onChange={(e) => handleWorksheetBoxChange(cell.key, e.target.value, false)}
-                                    className="relative z-10 w-full h-full text-center font-black text-sm text-[#2B211E] bg-transparent focus:outline-none focus:bg-[#F6E9E4]/60 px-1"
+                                    className="relative z-10 w-full h-full text-center font-black text-sm text-[#111111] bg-transparent focus:outline-none focus:bg-[#F5EBD0]/60 px-1"
                                   />
                                 </div>
                               );
                             })}
                           </div>
-                          <div className="inline-flex border-x-2 border-b-2 border-[#2B211E] bg-white">
+                          <div className="inline-flex border-x-2 border-b-2 border-[#111111] bg-white">
                             {(
                               [
                                 { key: 'bh_sub4', mark: 'S4' },
@@ -2004,10 +2154,10 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                               return (
                                 <div
                                   key={cell.key}
-                                  className={`relative w-16 h-12 ${idx === 0 ? 'border-r-2 border-[#2B211E]' : ''}`}
+                                  className={`relative w-16 h-12 ${idx === 0 ? 'border-r-2 border-[#111111]' : ''}`}
                                 >
                                   {!val && (
-                                    <span className="absolute inset-0 flex items-center justify-center text-lg font-black text-[#2B211E]/20 pointer-events-none select-none">
+                                    <span className="absolute inset-0 flex items-center justify-center text-lg font-black text-[#111111]/20 pointer-events-none select-none">
                                       {cell.mark}
                                     </span>
                                   )}
@@ -2016,7 +2166,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                     aria-label={`${cell.mark} (${cell.key})`}
                                     value={val}
                                     onChange={(e) => handleWorksheetBoxChange(cell.key, e.target.value, false)}
-                                    className="relative z-10 w-full h-full text-center font-black text-sm text-[#2B211E] bg-transparent focus:outline-none focus:bg-[#F6E9E4]/60 px-1"
+                                    className="relative z-10 w-full h-full text-center font-black text-sm text-[#111111] bg-transparent focus:outline-none focus:bg-[#F5EBD0]/60 px-1"
                                   />
                                 </div>
                               );
@@ -2043,7 +2193,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                             <span className="text-[11px] font-black uppercase text-transparent select-none leading-none">
                               M1
                             </span>
-                            <div className="w-20 h-14 border-2 border-[#2B211E] bg-white flex items-center justify-center">
+                            <div className="w-20 h-14 border-2 border-[#111111] bg-white flex items-center justify-center">
                               <input
                                 type="text"
                                 inputMode="text"
@@ -2055,7 +2205,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                   handleWorksheetBoxChange('kurthi_neck_right1', val, false);
                                 }}
                                 placeholder="3-5"
-                                className="w-full h-full text-center font-black text-sm text-[#2B211E] bg-transparent focus:outline-none focus:bg-[#F6E9E4]/60 px-1"
+                                className="w-full h-full text-center font-black text-sm text-[#111111] bg-transparent focus:outline-none focus:bg-[#F5EBD0]/60 px-1"
                               />
                             </div>
                           </div>
@@ -2073,7 +2223,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                             <span className="text-[11px] font-black uppercase text-transparent select-none leading-none">
                               M2
                             </span>
-                            <div className="w-20 h-14 border-2 border-[#2B211E] bg-white flex items-center justify-center">
+                            <div className="w-20 h-14 border-2 border-[#111111] bg-white flex items-center justify-center">
                               <input
                                 type="text"
                                 inputMode="text"
@@ -2085,7 +2235,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                   handleWorksheetBoxChange('kurthi_neck_right2', val, false);
                                 }}
                                 placeholder="8-2"
-                                className="w-full h-full text-center font-black text-sm text-[#2B211E] bg-transparent focus:outline-none focus:bg-[#F6E9E4]/60 px-1"
+                                className="w-full h-full text-center font-black text-sm text-[#111111] bg-transparent focus:outline-none focus:bg-[#F5EBD0]/60 px-1"
                               />
                             </div>
                           </div>
@@ -2097,18 +2247,18 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                   {/* Brief Box: A6 2-Fold Stitching Slip Print Button */}
                   <div
                     className={`w-full max-w-md mt-2 p-3 rounded-[8px] bg-white border-2 shadow-xs flex items-center justify-between gap-3 ${
-                      isKurthiMode ? 'border-blue-600/50' : 'border-[#B84F35]/40'
+                      isKurthiMode ? 'border-blue-600/50' : 'border-[#B89545]/40'
                     }`}
                   >
                     <div className="min-w-0">
                       <div
                         className={`text-xs font-black uppercase tracking-wider ${
-                          isKurthiMode ? 'text-blue-800' : 'text-[#B84F35]'
+                          isKurthiMode ? 'text-blue-800' : 'text-[#8F702E]'
                         }`}
                       >
                         A6 Stitching Slip (2-Fold)
                       </div>
-                      <div className="text-[11px] font-semibold text-[#706862]">
+                      <div className="text-[11px] font-semibold text-[#4A3E2D]">
                         Top &amp; Bottom Folds · Order, Name, R.NO, Due
                       </div>
                     </div>
@@ -2124,7 +2274,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                       className={`h-9 px-3.5 rounded-lg text-white text-xs font-black flex items-center gap-1.5 shrink-0 cursor-pointer shadow-xs ${
                         isKurthiMode
                           ? 'bg-blue-700 hover:bg-blue-800'
-                          : 'bg-[#B84F35] hover:bg-[#3F121D]'
+                          : 'bg-[#B89545] hover:bg-[#3F121D]'
                       }`}
                     >
                       <Printer className="w-3.5 h-3.5" />
@@ -2132,6 +2282,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                     </button>
                   </div>
                 </div>
+              </div>
               </div>
             );
           })()}
@@ -2142,16 +2293,16 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           
           {/* Customer & Target Due Date */}
-          <div className="md:col-span-2 bg-white rounded-[8px] border border-[#D7D1C9] p-5 shadow-sm space-y-3">
-            <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-2">
-              <span className="text-xs font-black text-slate-400 uppercase tracking-wider">
+          <div className="md:col-span-2 bg-white rounded-[8px] border border-[#EFE8D8] p-5 shadow-sm space-y-3">
+            <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-2">
+              <span className="text-xs font-black text-[#4A3E2D] uppercase tracking-wider">
                 Production Order Info
               </span>
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-[#706862]">Priority:</span>
+                <span className="text-xs font-bold text-[#4A3E2D]">Priority:</span>
                 <span className={`px-2.5 py-0.5 rounded text-xs font-black uppercase ${
                   order.billing.priority === 'Express' ? 'bg-red-600 text-white' :
-                  order.billing.priority === 'Urgent' ? 'bg-[#F0EFEB]0 text-white' :
+                  order.billing.priority === 'Urgent' ? 'bg-[#FFFDF7]0 text-white' :
                   'bg-blue-100 text-blue-900'
                 }`}>
                   {order.billing.priority}
@@ -2161,74 +2312,74 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <div className="text-xs font-bold text-slate-400 uppercase">Customer</div>
-                <div className="text-xl font-black text-[#3B2B25] flex items-center gap-1.5 mt-0.5">
-                  <User className="w-4 h-4 text-slate-400" />
+                <div className="text-xs font-bold text-[#4A3E2D] uppercase">Customer</div>
+                <div className="text-xl font-black text-[#1A1710] flex items-center gap-1.5 mt-0.5">
+                  <User className="w-4 h-4 text-[#4A3E2D]" />
                   <span>{order.customer.customerName}</span>
                 </div>
-                <div className="text-xs font-bold text-[#706862] mt-1 flex items-center gap-1">
-                  <Phone className="w-3.5 h-3.5 text-[#3B2B25]" />
+                <div className="text-xs font-bold text-[#4A3E2D] mt-1 flex items-center gap-1">
+                  <Phone className="w-3.5 h-3.5 text-[#1A1710]" />
                   <span>{order.customer.primaryPhone}</span>
                   {order.customer.secondaryPhone && <span>/ {order.customer.secondaryPhone}</span>}
                 </div>
               </div>
 
               <div>
-                <div className="text-xs font-bold text-slate-400 uppercase">Delivery Target</div>
+                <div className="text-xs font-bold text-[#4A3E2D] uppercase">Delivery Target</div>
                 <div className="text-xl font-black text-red-600 flex items-center gap-1.5 mt-0.5">
                   <Calendar className="w-4 h-4" />
                   <span>Due: {formatDateDDMMYYYY(order.billing.dueDate)}</span>
                 </div>
-                <div className="text-xs text-[#706862] font-semibold mt-1">
+                <div className="text-xs text-[#4A3E2D] font-semibold mt-1">
                   Order Date: {formatDateDDMMYYYY(order.billing.orderDate)}
                 </div>
               </div>
             </div>
 
             {order.billing.deliveryNotes && (
-              <div className="p-2.5 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9] text-xs text-[#2B211E]">
+              <div className="p-2.5 rounded-[8px] bg-[#FFFDF7] border border-[#EFE8D8] text-xs text-[#111111]">
                 <strong>Delivery Directive:</strong> {order.billing.deliveryNotes}
               </div>
             )}
           </div>
 
           {/* Progress & Cut Count */}
-          <div className="bg-white rounded-[8px] border border-[#D7D1C9] p-5 shadow-sm flex flex-col justify-between space-y-3">
+          <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-5 shadow-sm flex flex-col justify-between space-y-3">
             <div>
-              <span className="text-xs font-black text-slate-400 uppercase tracking-wider block mb-1">
+              <span className="text-xs font-black text-[#4A3E2D] uppercase tracking-wider block mb-1">
                 Cutting Progress
               </span>
-              <div className="text-3xl font-black text-[#3B2B25]">
-                {completedGarments} / {totalGarments} <span className="text-base font-bold text-[#706862]">Cut</span>
+              <div className="text-3xl font-black text-[#1A1710]">
+                {completedGarments} / {totalGarments} <span className="text-base font-bold text-[#4A3E2D]">Cut</span>
               </div>
-              <div className="w-full h-3 bg-[#E6E3DD] rounded-[6px] overflow-hidden border border-[#D7D1C9] mt-3">
+              <div className="w-full h-3 bg-[#F5EBD0] rounded-[6px] overflow-hidden border border-[#EFE8D8] mt-3">
                 <div 
                   className={`h-full transition-all duration-300 ${
-                    completedGarments === totalGarments ? 'bg-[#16834A]' : 'bg-[#3B2B25]'
+                    completedGarments === totalGarments ? 'bg-[#16834A]' : 'bg-[#1A1710]'
                   }`}
                   style={{ width: `${totalGarments > 0 ? (completedGarments / totalGarments) * 100 : 0}%` }}
                 />
               </div>
             </div>
 
-            <div className="text-xs text-[#706862] font-bold border-t border-[#D7D1C9] pt-2 flex items-center justify-between">
+            <div className="text-xs text-[#4A3E2D] font-bold border-t border-[#EFE8D8] pt-2 flex items-center justify-between">
               <span>Status:</span>
-              <strong className="text-[#2B211E] uppercase">{currentStatus.replace(/_/g, ' ')}</strong>
+              <strong className="text-[#111111] uppercase">{currentStatus.replace(/_/g, ' ')}</strong>
             </div>
           </div>
 
         </div>
 
         {/* IMPORTANT SECTION 2: MATERIAL INTAKE CHECKLIST */}
-        <div id="section-materials" className="scroll-mt-28 bg-white rounded-[8px] border border-[#D7D1C9] p-5 shadow-sm space-y-3">
-          <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-2">
+        <div id="section-materials" className="scroll-mt-28 bg-white rounded-[8px] border border-[#EFE8D8] p-5 shadow-sm space-y-3">
+          <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-2">
             <div className="flex items-center gap-2">
-              <Layers className="w-5 h-5 text-[#3B2B25]" />
-              <h3 className="text-base font-black text-[#3B2B25] uppercase tracking-wide">
+              <Layers className="w-5 h-5 text-[#1A1710]" />
+              <h3 className="text-base font-black text-[#1A1710] uppercase tracking-wide">
                 Material Checklist
               </h3>
             </div>
-            <span className="text-xs text-slate-400 font-semibold">
+            <span className="text-xs text-[#4A3E2D] font-semibold">
               Click to toggle: Received • Pending • Not Required
             </span>
           </div>
@@ -2247,12 +2398,12 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                   type="button"
                   onClick={() => handleMaterialToggle(item.key as any, val)}
                   className={`p-3 rounded-[8px] border text-left transition-all cursor-pointer ${
-                    val === 'Received' ? 'bg-[#F0EFEB] border-emerald-300 text-emerald-900' :
-                    val === 'Pending' ? 'bg-[#F0EFEB] border-amber-400 text-amber-900' :
-                    'bg-[#F0EFEB] border-[#D7D1C9] text-[#706862]'
+                    val === 'Received' ? 'bg-[#FFFDF7] border-emerald-300 text-emerald-900' :
+                    val === 'Pending' ? 'bg-[#FFFDF7] border-amber-400 text-amber-900' :
+                    'bg-[#FFFDF7] border-[#EFE8D8] text-[#4A3E2D]'
                   }`}
                 >
-                  <span className="text-[11px] font-bold uppercase block text-[#706862]">{item.label}</span>
+                  <span className="text-[11px] font-bold uppercase block text-[#4A3E2D]">{item.label}</span>
                   <div className="flex items-center justify-between mt-1">
                     <span className="text-sm font-black">{val}</span>
                     {val === 'Received' && <CheckCircle2 className="w-4 h-4 text-emerald-600" />}
@@ -2266,13 +2417,13 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
 
         {/* IMPORTANT SECTION 3: GARMENTS TO CUT (ONLY ESSENTIAL TAILORING DETAILS) */}
         <div id="section-garments" className="scroll-mt-28 space-y-4">
-          <div className="flex items-center justify-between border-b-2 border-slate-800 pb-2">
-            <h3 className="text-xl font-black text-[#3B2B25] uppercase tracking-wide flex items-center gap-2">
+          <div className="flex items-center justify-between border-b-2 border-[#D6B66B] pb-2">
+            <h3 className="text-xl font-black text-[#1A1710] uppercase tracking-wide flex items-center gap-2">
               <Scissors className="w-5 h-5" />
               <span>Garments for Cutting ({order.garmentSpecs.length} Pieces)</span>
             </h3>
-            <span className="text-xs font-bold text-[#706862]">
-              Units: <strong className="text-[#2B211E] uppercase">{order.measurements.unit}</strong>
+            <span className="text-xs font-bold text-[#4A3E2D]">
+              Units: <strong className="text-[#111111] uppercase">{order.measurements.unit}</strong>
             </span>
           </div>
 
@@ -2286,24 +2437,24 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                   key={spec.id || idx}
                   className={`bg-white rounded-[10px] border p-5 shadow-2xs space-y-4 transition-all ${
                     garmentStatus === 'Completed' ? 'border-emerald-300' :
-                    garmentStatus === 'In Progress' ? 'border-[#B84F35]' :
+                    garmentStatus === 'In Progress' ? 'border-[#B89545]' :
                     garmentStatus === 'On Hold' ? 'border-red-300' :
-                    'border-[#D7D1C9]'
+                    'border-[#EFE8D8]'
                   }`}
                 >
                   {/* Garment Header with Status Toggles */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#D7D1C9] pb-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EFE8D8] pb-3">
                     <div className="flex items-center gap-3">
                       <span className={`w-8 h-8 rounded-[6px] flex items-center justify-center font-black text-sm ${
                         garmentStatus === 'Completed' ? 'bg-[#16834A] text-white' :
-                        garmentStatus === 'In Progress' ? 'bg-[#3B2B25] text-white' :
-                        'bg-[#3B2B25] text-white'
+                        garmentStatus === 'In Progress' ? 'bg-[#1A1710] text-white' :
+                        'bg-[#1A1710] text-white'
                       }`}>
                         {idx + 1}
                       </span>
                       <div>
-                        <div className="text-xl font-black text-[#3B2B25]">{itemTitle}</div>
-                        <span className="text-xs font-bold text-[#706862]">{spec.category}</span>
+                        <div className="text-xl font-black text-[#1A1710]">{itemTitle}</div>
+                        <span className="text-xs font-bold text-[#4A3E2D]">{spec.category}</span>
                       </div>
                     </div>
 
@@ -2314,7 +2465,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                           setSelectedPrintGarmentIndex(idx);
                           setIsPrintOpen(true);
                         }}
-                        className="px-3 py-1.5 bg-[#3B2B25]/10 hover:bg-[#3B2B25] hover:text-white text-[#3B2B25] rounded-[8px] text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
+                        className="px-3 py-1.5 bg-[#1A1710]/10 hover:bg-[#1A1710] hover:text-white text-[#1A1710] rounded-[8px] text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
                         title={`Print 1-Page A4 Worksheet for ${itemTitle}`}
                       >
                         <Printer className="w-3.5 h-3.5" />
@@ -2322,7 +2473,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                       </button>
 
                       {/* Simple status buttons */}
-                      <div className="flex items-center gap-1.5 bg-[#E6E3DD] p-1 rounded-[8px] border border-[#D7D1C9]">
+                      <div className="flex items-center gap-1.5 bg-[#F5EBD0] p-1 rounded-[8px] border border-[#EFE8D8]">
                       {(['Pending', 'In Progress', 'Completed', 'On Hold'] as const).map(st => (
                         <button
                           key={st}
@@ -2345,10 +2496,10 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                           className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${
                             garmentStatus === st
                               ? st === 'Completed' ? 'bg-[#16834A] text-white shadow' :
-                                st === 'In Progress' ? 'bg-[#3B2B25] text-white shadow' :
+                                st === 'In Progress' ? 'bg-[#1A1710] text-white shadow' :
                                 st === 'On Hold' ? 'bg-red-600 text-white shadow' :
-                                'bg-[#3B2B25] text-white shadow'
-                              : 'text-[#706862] hover:bg-slate-200'
+                                'bg-[#1A1710] text-white shadow'
+                              : 'text-[#4A3E2D] hover:bg-[#F5EBD0]'
                           }`}
                         >
                           {st}
@@ -2358,96 +2509,55 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                   </div>
                 </div>
 
+                  {/* GARMENT-WISE DRESS SPECIFICATIONS (FROM ORDER INTAKE SECOND FOLDER) */}
+                  {(() => {
+                    const specBadges = getGarmentSpecBadges(spec);
+                    if (specBadges.length === 0) return null;
+                    return (
+                      <div>
+                        <span className="text-xs font-bold text-[#4A3E2D] uppercase tracking-wider block mb-2">
+                          Dress Specifications ({spec.title || spec.category})
+                        </span>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                          {specBadges.map((sb, sbIdx) => (
+                            <div key={sbIdx} className="bg-[#FFFDF7] border border-[#EFE8D8] rounded-[8px] px-3 py-2">
+                              <div className="text-[10px] uppercase font-bold text-[#8F702E] truncate">{sb.label}</div>
+                              <div className="text-xs font-black text-[#111111] mt-0.5 break-words">{sb.value}</div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
                   {/* ESSENTIAL MEASUREMENTS (HUGE NUMBERS FOR SCISSOR OPERATOR) */}
                   <div>
-                    <span className="text-xs font-bold text-[#706862] uppercase tracking-wider block mb-2">
+                    <span className="text-xs font-bold text-[#4A3E2D] uppercase tracking-wider block mb-2">
                       Master Measurements ({order.measurements.unit})
                     </span>
 
                     <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-8 gap-2.5 text-center">
-                      {(() => {
-                        const r = (code: string) => resolveSavedMeasurementValue(order.measurements as any, code);
-                        return [
-                          { label: 'Length', val: order.measurements.blouseLength || order.measurements.topLength || order.measurements.frontLength || r('16') || r('10') },
-                          { label: 'Shoulder', val: order.measurements.shoulder || r('01') },
-                          { label: 'Chest', val: order.measurements.chest || r('02') },
-                          { label: 'Bust', val: order.measurements.bust || r('03') },
-                          { label: 'Waist', val: order.measurements.waist || r('06') },
-                          { label: 'Hip', val: order.measurements.hip || r('07') },
-                          { label: 'Armhole', val: order.measurements.armhole || r('08') },
-                          { label: 'Sleeve L', val: order.measurements.sleeveLength || r('19') },
-                          { label: 'Sleeve R', val: order.measurements.sleeveRound || r('20') },
-                          { label: 'Front Neck', val: order.measurements.frontNeckDepth || r('22') },
-                          { label: 'Back Neck', val: order.measurements.backNeckDepth || r('23') },
-                          { label: 'Bottom L', val: order.measurements.bottomLength || r('17') },
-                        ];
-                      })()
-                        .filter(m => m.val !== undefined && m.val !== '')
+                      {getGarmentSpecificMeasurementChips(order, spec.category)
                         .map((m, mIdx) => (
-                          <div key={mIdx} className="bg-[#F0EFEB] border border-[#D7D1C9] rounded-[8px] p-2.5">
-                            <div className="text-[10px] uppercase font-bold text-[#706862] truncate">{m.label}</div>
-                            <div className="text-lg font-black text-[#3B2B25] mt-0.5">{m.val}</div>
+                          <div key={mIdx} className="bg-[#FFFDF7] border border-[#EFE8D8] rounded-[8px] p-2.5">
+                            <div className="text-[10px] uppercase font-bold text-[#4A3E2D] truncate">{m.label}</div>
+                            <div className="text-lg font-black text-[#1A1710] mt-0.5">{m.val}</div>
                           </div>
                         ))}
                     </div>
                   </div>
 
-                  {/* ESSENTIAL CUTTING STYLES */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                    <div className="bg-[#F0EFEB] p-2.5 rounded-[8px] border border-[#D7D1C9]">
-                      <span className="text-[#706862] font-bold uppercase text-[10px] block">Sleeve Pattern</span>
-                      <span className="font-extrabold text-[#2B211E] text-sm mt-0.5 block">{spec.sleeveType || 'Standard'}</span>
-                    </div>
-
-                    <div className="bg-[#F0EFEB] p-2.5 rounded-[8px] border border-[#D7D1C9]">
-                      <span className="text-[#706862] font-bold uppercase text-[10px] block">Front Neck</span>
-                      <span className="font-extrabold text-[#2B211E] text-sm mt-0.5 block">{spec.frontNeckDesign || spec.neckType || 'Round'}</span>
-                    </div>
-
-                    <div className="bg-[#F0EFEB] p-2.5 rounded-[8px] border border-[#D7D1C9]">
-                      <span className="text-[#706862] font-bold uppercase text-[10px] block">Back Neck</span>
-                      <span className="font-extrabold text-[#2B211E] text-sm mt-0.5 block">{spec.backNeckDesign || 'Round U'}</span>
-                    </div>
-
-                    <div className="bg-[#F0EFEB] p-2.5 rounded-[8px] border border-[#D7D1C9]">
-                      <span className="text-[#706862] font-bold uppercase text-[10px] block">Hook / Opening</span>
-                      <span className="font-extrabold text-[#2B211E] text-sm mt-0.5 block">{spec.frontHookOrBack || 'Front Hook'}</span>
-                    </div>
-
-                    <div className="bg-[#F0EFEB] p-2.5 rounded-[8px] border border-[#D7D1C9]">
-                      <span className="text-[#706862] font-bold uppercase text-[10px] block">Lining</span>
-                      <span className="font-extrabold text-[#2B211E] text-sm mt-0.5 block">{spec.lining || 'Full Lining'}</span>
-                    </div>
-
-                    <div className="bg-[#F0EFEB] p-2.5 rounded-[8px] border border-[#D7D1C9]">
-                      <span className="text-[#706862] font-bold uppercase text-[10px] block">Fitting Type</span>
-                      <span className="font-extrabold text-[#2B211E] text-sm mt-0.5 block">{spec.fitting || 'Comfort Fit'}</span>
-                    </div>
-
-                    <div className="bg-[#F0EFEB] p-2.5 rounded-[8px] border border-[#D7D1C9]">
-                      <span className="text-[#706862] font-bold uppercase text-[10px] block">Slit / Zip / Bottom</span>
-                      <span className="font-extrabold text-[#2B211E] text-sm mt-0.5 block">
-                        {spec.slit ? `Slit: ${spec.slit}` : spec.bottomStyle ? `Style: ${spec.bottomStyle}` : spec.zip ? `Zip: ${spec.zip}` : 'Standard'}
-                      </span>
-                    </div>
-
-                    <div className="bg-[#F0EFEB] p-2.5 rounded-[8px] border border-[#D7D1C9]">
-                      <span className="text-[#706862] font-bold uppercase text-[10px] block">Regional Style</span>
-                      <span className="font-extrabold text-[#2B211E] text-sm mt-0.5 block">{spec.regionalStyle || 'Tamil Nadu Standard'}</span>
-                    </div>
-                  </div>
-
                   {/* MASTER TAILOR DIRECTIVE IF ANY */}
                   {spec.tailorInstructions && (
-                    <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-[#706862] text-xs">
+                    <div className="p-3 rounded-[8px] bg-[#FFFDF7] border border-[#4A3E2D] text-xs">
                       <strong className="text-amber-900 uppercase font-black">Cutting Table Directive:</strong>{' '}
-                      <span className="text-[#2B211E] font-bold">{spec.tailorInstructions}</span>
+                      <span className="text-[#111111] font-bold">{spec.tailorInstructions}</span>
                     </div>
                   )}
 
                   {/* Customer Notes if any */}
                   {spec.customerInstructions && (
-                    <div className="p-2.5 rounded-[8px] bg-[#F0EFEB]/70 border border-[#CC7755]/40 text-xs text-[#2B211E]">
+                    <div className="p-2.5 rounded-[8px] bg-[#FFFDF7]/70 border border-[#D58A24]/40 text-xs text-[#111111]">
                       <strong>Customer Wish:</strong> {spec.customerInstructions}
                     </div>
                   )}
@@ -2456,7 +2566,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                   {spec.referenceImages && spec.referenceImages.length > 0 && (
                     <div className="flex items-center gap-3 overflow-x-auto pt-1">
                       {spec.referenceImages.map((img, imgIdx) => (
-                        <div key={img.id || imgIdx} className="w-20 h-20 rounded-[8px] border border-[#D7D1C9] overflow-hidden bg-[#E6E3DD] flex-shrink-0">
+                        <div key={img.id || imgIdx} className="w-20 h-20 rounded-[8px] border border-[#EFE8D8] overflow-hidden bg-[#F5EBD0] flex-shrink-0">
                           <img src={img.url} alt={img.title || 'Ref'} className="w-full h-full object-cover" />
                         </div>
                       ))}
@@ -2470,9 +2580,9 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
         </div>
 
         {/* IMPORTANT SECTION 4: MASTER REMARKS / LOG */}
-        <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 shadow-2xs space-y-3">
-          <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-2.5">
-            <h3 className="text-base font-bold text-[#2B211E] uppercase tracking-wide">
+        <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-5 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-2.5">
+            <h3 className="text-base font-bold text-[#111111] uppercase tracking-wide">
               Cutting Master Observations
             </h3>
             {remarksSaved && (
@@ -2485,14 +2595,14 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
             value={masterRemarks}
             onChange={(e) => setMasterRemarks(e.target.value)}
             placeholder="Record any bias adjustments, cloth flaws, border alignments, or notes for tailors..."
-            className="w-full p-3 rounded-[8px] border border-[#D7D1C9] text-sm bg-[#F0EFEB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B84F35]/20 focus:border-[#B84F35]"
+            className="w-full p-3 rounded-[8px] border border-[#EFE8D8] text-sm bg-[#FFFDF7] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#B89545]/20 focus:border-[#B89545]"
           />
 
           <div className="flex justify-end">
             <button
               type="button"
               onClick={handleSaveRemarks}
-              className="h-9 px-4 bg-[#2B211E] hover:bg-[#3B2B25] text-white rounded-[8px] text-xs font-semibold cursor-pointer shadow-2xs"
+              className="h-9 px-4 bg-[#111111] hover:bg-[#1A1710] text-white rounded-[8px] text-xs font-semibold cursor-pointer shadow-2xs"
             >
               Save Remarks
             </button>
@@ -2500,37 +2610,37 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
         </div>
 
         {/* ORDER STATUS HISTORY & STAGE TRANSITION LOG */}
-        <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-5 shadow-2xs space-y-3">
-          <div className="flex items-center justify-between border-b border-[#D7D1C9] pb-2.5">
+        <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-5 shadow-2xs space-y-3">
+          <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-2.5">
             <div className="flex items-center gap-2">
-              <Clock className="w-4 h-4 text-[#2B211E]" />
-              <h3 className="text-base font-bold text-[#2B211E] uppercase tracking-wide">
+              <Clock className="w-4 h-4 text-[#111111]" />
+              <h3 className="text-base font-bold text-[#111111] uppercase tracking-wide">
                 Order Workflow &amp; Stage Transition History
               </h3>
             </div>
-            <span className="text-xs font-medium text-[#706862]">
+            <span className="text-xs font-medium text-[#4A3E2D]">
               Explicit Stage Audit Trail
             </span>
           </div>
 
           {order.workflowHistory && order.workflowHistory.length > 0 ? (
-            <div className="divide-y divide-[#D7D1C9] text-xs">
+            <div className="divide-y divide-[#EFE8D8] text-xs">
               {order.workflowHistory.map((entry, idx) => (
                 <div key={idx} className="py-2.5 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded bg-[#3B2B25]/10 text-[#3B2B25] font-black uppercase">
+                    <span className="px-2 py-0.5 rounded bg-[#1A1710]/10 text-[#1A1710] font-black uppercase">
                       {entry.fromStatus} → {entry.toStatus}
                     </span>
-                    <span className="font-bold text-[#2B211E]">{entry.note || 'Stage updated'}</span>
+                    <span className="font-bold text-[#111111]">{entry.note || 'Stage updated'}</span>
                   </div>
-                  <div className="text-[#706862] font-semibold">
+                  <div className="text-[#4A3E2D] font-semibold">
                     {entry.changedBy} ({entry.role}) • {new Date(entry.timestamp).toLocaleString()}
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="text-xs text-[#706862] font-semibold">
+            <p className="text-xs text-[#4A3E2D] font-semibold">
               Created on {order.createdAt ? new Date(order.createdAt).toLocaleString() : order.customer.date} • Current Stage: {order.status}
             </p>
           )}
@@ -2541,20 +2651,20 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
       {/* Centered Delete Order Confirmation Modal */}
       {showDeleteDialog && (
         <div className="fixed inset-0 z-60 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-[12px] max-w-md w-full p-6 shadow-2xl border border-[#D7D1C9] space-y-4">
+          <div className="bg-white rounded-[12px] max-w-md w-full p-6 shadow-2xl border border-[#EFE8D8] space-y-4">
             <div className="flex items-center gap-3 text-red-700">
               <div className="w-11 h-11 rounded-[8px] bg-red-50 border border-red-200 flex items-center justify-center flex-shrink-0">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-[#2B211E]">Delete Order #{order.id}?</h3>
-                <p className="text-xs text-[#706862] font-medium">
-                  Customer: <strong className="text-[#2B211E]">{order.customer.customerName}</strong> ({order.customer.customerId})
+                <h3 className="text-lg font-bold text-[#111111]">Delete Order #{order.id}?</h3>
+                <p className="text-xs text-[#4A3E2D] font-medium">
+                  Customer: <strong className="text-[#111111]">{order.customer.customerName}</strong> ({order.customer.customerId})
                 </p>
               </div>
             </div>
 
-            <p className="text-sm text-[#706862] bg-[#F0EFEB] p-3.5 rounded-[8px] border border-[#D7D1C9]">
+            <p className="text-sm text-[#4A3E2D] bg-[#FFFDF7] p-3.5 rounded-[8px] border border-[#EFE8D8]">
               This will permanently remove order <strong>#{order.id}</strong>. The customer&apos;s profile and measurements will be preserved.
             </p>
 
@@ -2562,7 +2672,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
               <button
                 type="button"
                 onClick={() => setShowDeleteDialog(false)}
-                className="h-10 px-4 rounded-[8px] bg-white hover:bg-[#E6E3DD] border border-[#D7D1C9] text-[#2B211E] text-sm font-semibold cursor-pointer transition-colors"
+                className="h-10 px-4 rounded-[8px] bg-white hover:bg-[#F5EBD0] border border-[#EFE8D8] text-[#111111] text-sm font-semibold cursor-pointer transition-colors"
               >
                 Cancel
               </button>
@@ -2586,14 +2696,14 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
       {/* Hold Reason Dialog */}
       {showHoldDialog && (
         <div className="fixed inset-0 z-60 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-[12px] max-w-md w-full p-6 shadow-2xl border border-[#D7D1C9] space-y-4">
+          <div className="bg-white rounded-[12px] max-w-md w-full p-6 shadow-2xl border border-[#EFE8D8] space-y-4">
             <div className="flex items-center gap-3 text-red-700">
               <div className="w-10 h-10 rounded-[8px] bg-red-50 border border-red-200 flex items-center justify-center">
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-[#2B211E]">Put Cutting Order On Hold</h3>
-                <p className="text-xs text-[#706862] font-medium">Enter reason for front desk and stitching staff</p>
+                <h3 className="text-lg font-bold text-[#111111]">Put Cutting Order On Hold</h3>
+                <p className="text-xs text-[#4A3E2D] font-medium">Enter reason for front desk and stitching staff</p>
               </div>
             </div>
 
@@ -2602,14 +2712,14 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
               value={holdReasonInput}
               onChange={e => setHoldReasonInput(e.target.value)}
               placeholder="e.g. Saree border cloth is short by 0.5m. Awaiting customer confirmation."
-              className="w-full p-3 rounded-[8px] border border-[#D7D1C9] text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
+              className="w-full p-3 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:ring-2 focus:ring-red-500"
             />
 
             <div className="flex items-center justify-end gap-2.5 pt-2">
               <button
                 type="button"
                 onClick={() => setShowHoldDialog(false)}
-                className="h-10 px-4 rounded-[8px] bg-white border border-[#D7D1C9] text-[#2B211E] text-sm font-semibold cursor-pointer"
+                className="h-10 px-4 rounded-[8px] bg-white border border-[#EFE8D8] text-[#111111] text-sm font-semibold cursor-pointer"
               >
                 Cancel
               </button>
@@ -2628,23 +2738,27 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
       {/* Printout 1 & Printout 3 A4 Preview Modal */}
       {previewPrintoutType && (
         <div className="fixed inset-0 z-60 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-[12px] max-w-5xl w-full max-h-[94vh] flex flex-col shadow-2xl border border-[#D7D1C9] overflow-hidden">
-            <div className="px-5 py-3.5 bg-[#2B211E] text-white flex items-center justify-between">
+          <div className="bg-white rounded-[12px] max-w-5xl w-full max-h-[94vh] flex flex-col shadow-2xl border border-[#EFE8D8] overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#111111] text-white flex items-center justify-between">
               <div>
-                <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">
+                <span className="text-[10px] uppercase font-bold tracking-wider text-[#4A3E2D] block">
                   A4 Print Preview
                 </span>
                 <h3 className="text-base font-bold">
-                  {previewPrintoutType === 'PRINTOUT_1'
-                    ? `Printout 1 — Approved 3-Fold A4 Customer & Order Booking Form (#${order.id})`
-                    : `Printout 3 — Conversion Printout (#${order.id})`}
+                  {previewPrintoutType === 'PRINTOUT_1_INTAKE'
+                    ? `Printout 1 — Redesigned Customer Order Intake A4 (#${order.id})`
+                    : previewPrintoutType === 'PRINTOUT_1'
+                      ? `Printout 1 — Original 3-Fold A4 Customer & Order Booking Form (#${order.id})`
+                      : `Printout 3 — Conversion Printout (#${order.id})`}
                 </h3>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
-                    if (previewPrintoutType === 'PRINTOUT_1') {
+                    if (previewPrintoutType === 'PRINTOUT_1_INTAKE') {
+                      printCustomerOrderIntakeA4(order);
+                    } else if (previewPrintoutType === 'PRINTOUT_1') {
                       printCustomerBookingForm(
                         orderWithCurrentConversions,
                         buildMeasurementPrintPayload().values,
@@ -2658,7 +2772,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                       );
                     }
                   }}
-                  className="h-9 px-4 rounded-[8px] bg-white text-[#2B211E] hover:bg-[#E6E3DD] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="h-9 px-4 rounded-[8px] bg-white text-[#111111] hover:bg-[#F5EBD0] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>Print Now</span>
@@ -2673,8 +2787,14 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                 </button>
               </div>
             </div>
-            <div className="p-4 overflow-y-auto bg-slate-200 flex-1 flex justify-center">
-              {previewPrintoutType === 'PRINTOUT_1' ? (
+            <div className="p-4 overflow-y-auto bg-[#F5EBD0] flex-1 flex justify-center">
+              {previewPrintoutType === 'PRINTOUT_1_INTAKE' ? (
+                <iframe
+                  title="Customer Order Intake A4 Preview"
+                  srcDoc={buildCustomerOrderIntakeA4HTML(order)}
+                  className="w-[210mm] min-h-[297mm] bg-white shadow-lg border border-[#EFE8D8]"
+                />
+              ) : previewPrintoutType === 'PRINTOUT_1' ? (
                 <iframe
                   title="Approved 3-Fold A4 Customer Booking Form Preview"
                   srcDoc={buildBookingFormHTML(
@@ -2682,11 +2802,11 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                     buildMeasurementPrintPayload().values,
                     { hideBottomFold: !isKurthiMode, includeReferenceImages: includeRefInPrint, mode: conversionSectionTab }
                   )}
-                  className="w-[210mm] min-h-[297mm] bg-white shadow-lg border border-slate-300"
+                  className="w-[210mm] min-h-[297mm] bg-white shadow-lg border border-[#EFE8D8]"
                 />
               ) : (
                 <div
-                  className="bg-white p-6 rounded-[8px] border border-[#D7D1C9] shadow-xs mx-auto w-[210mm]"
+                  className="bg-white p-6 rounded-[8px] border border-[#EFE8D8] shadow-xs mx-auto w-[210mm]"
                   dangerouslySetInnerHTML={{
                     __html: buildGarmentConversionHTML(
                       orderWithCurrentConversions,
@@ -2733,13 +2853,13 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
       {/* Controlled Order Type Reclassification Modal */}
       {showReclassifyModal && resolvedOrderType && (
         <div className="fixed inset-0 z-60 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-[12px] max-w-lg w-full p-6 shadow-2xl border border-[#D7D1C9] space-y-4">
+          <div className="bg-white rounded-[12px] max-w-lg w-full p-6 shadow-2xl border border-[#EFE8D8] space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#706862]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#4A3E2D]">
                   Authorised Workspace Correction
                 </span>
-                <h3 className="text-lg font-bold text-[#2B211E] mt-0.5">
+                <h3 className="text-lg font-bold text-[#111111] mt-0.5">
                   Reclassify Order #{order.id}
                 </h3>
               </div>
@@ -2759,7 +2879,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
             )}
 
             <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-[#706862] block">
+              <label className="text-xs font-bold uppercase tracking-wider text-[#4A3E2D] block">
                 New Workspace Classification *
               </label>
               <div className="grid grid-cols-2 gap-2.5">
@@ -2771,12 +2891,12 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                     disabled={opt === resolvedOrderType}
                     className={`h-11 px-3 rounded-[8px] border text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-colors ${
                       opt === resolvedOrderType
-                        ? 'bg-[#E6E3DD] border-[#D7D1C9] text-slate-400 cursor-not-allowed'
+                        ? 'bg-[#F5EBD0] border-[#EFE8D8] text-[#4A3E2D] cursor-not-allowed'
                         : reclassifyTarget === opt
                         ? opt === 'BLOUSE'
                           ? 'bg-red-600 border-red-600 text-white cursor-pointer'
-                          : 'bg-[#B84F35] border-[#B84F35] text-white cursor-pointer'
-                        : 'bg-white border-[#D7D1C9] text-[#2B211E] hover:bg-[#F0EFEB] cursor-pointer'
+                          : 'bg-[#B89545] border-[#B89545] text-white cursor-pointer'
+                        : 'bg-white border-[#EFE8D8] text-[#111111] hover:bg-[#FFFDF7] cursor-pointer'
                     }`}
                   >
                     <span>{opt}</span>
@@ -2787,7 +2907,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
             </div>
 
             <div>
-              <label className="text-xs font-bold uppercase tracking-wider text-[#706862] block mb-1">
+              <label className="text-xs font-bold uppercase tracking-wider text-[#4A3E2D] block mb-1">
                 Mandatory Audit Reason *
               </label>
               <textarea
@@ -2795,27 +2915,27 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                 value={reclassifyReason}
                 onChange={(e) => setReclassifyReason(e.target.value)}
                 placeholder="Explain why the order type is being corrected (recorded in audit trail)..."
-                className="w-full p-2.5 rounded-[8px] border border-[#D7D1C9] text-sm text-[#2B211E]"
+                className="w-full p-2.5 rounded-[8px] border border-[#EFE8D8] text-sm text-[#111111]"
               />
             </div>
 
-            <label className="flex items-start gap-2.5 text-xs text-[#2B211E] cursor-pointer select-none">
+            <label className="flex items-start gap-2.5 text-xs text-[#111111] cursor-pointer select-none">
               <input
                 type="checkbox"
                 checked={reclassifyConfirmed}
                 onChange={(e) => setReclassifyConfirmed(e.target.checked)}
-                className="mt-0.5 w-4 h-4 accent-[#2B211E] cursor-pointer"
+                className="mt-0.5 w-4 h-4 accent-[#111111] cursor-pointer"
               />
               <span>
                 I confirm changing Order #{order.id} from <strong>{resolvedOrderType}</strong> to <strong>{reclassifyTarget}</strong> and understand existing measurements/conversion logs remain preserved.
               </span>
             </label>
 
-            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#D7D1C9]">
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#EFE8D8]">
               <button
                 type="button"
                 onClick={() => setShowReclassifyModal(false)}
-                className="h-9 px-4 rounded-[8px] bg-white border border-[#D7D1C9] text-[#2B211E] text-xs font-semibold cursor-pointer"
+                className="h-9 px-4 rounded-[8px] bg-white border border-[#EFE8D8] text-[#111111] text-xs font-semibold cursor-pointer"
               >
                 Cancel
               </button>
@@ -2828,7 +2948,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                   !reclassifyConfirmed
                 }
                 onClick={handleReclassifyConfirm}
-                className="h-9 px-4 rounded-[8px] bg-[#2B211E] hover:bg-[#3B2B25] disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer"
+                className="h-9 px-4 rounded-[8px] bg-[#111111] hover:bg-[#1A1710] disabled:opacity-45 disabled:cursor-not-allowed text-white text-xs font-semibold cursor-pointer"
               >
                 {isClassifyingOrder ? 'Updating...' : 'Confirm Reclassification'}
               </button>

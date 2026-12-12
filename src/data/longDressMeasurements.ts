@@ -241,3 +241,21 @@ export function isValidSlashMeasurementInput(val: string): boolean {
   if (val === '') return true;
   return /^\d*(?:\.\d*)?(?:\/\d*(?:\.\d*)?)?$/.test(val);
 }
+
+/**
+ * Keys whose measurement inputs support plain numbers as well as hyphen/slash ranges
+ * (e.g. "7", "6.5", "3-7", "3/7"): Front Neck Height (22) and Back Neck Height (23).
+ */
+export const NECK_RANGE_MEASUREMENT_KEYS = new Set([
+  'frontNeckHeight',
+  'backNeckHeight',
+]);
+
+/**
+ * Allows digits, optional decimal point, and at most one "-" or "/" separator
+ * (e.g. "7", "6.5", "3-7", "3/7", "3.5-7.5").
+ */
+export function isValidNeckMeasurementInput(val: string): boolean {
+  if (val === '') return true;
+  return /^\d*(?:\.\d*)?(?:[\/-]\d*(?:\.\d*)?)?$/.test(val);
+}

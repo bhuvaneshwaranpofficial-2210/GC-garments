@@ -308,18 +308,18 @@ export const CustomerCommunicationView: React.FC = () => {
   const autoLogs: any[] = dashboard?.automatedLogs || [];
 
   return (
-    <div className="max-w-[1580px] mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5 text-[#282321]">
+    <div className="max-w-[1580px] mx-auto px-3 sm:px-5 lg:px-6 py-3.5 sm:py-4 space-y-4 text-[#080808]">
       {/* Header */}
-      <div className="bg-white border border-[#D7D1C9] rounded-xl p-4 sm:p-5 shadow-2xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div className="bg-white border border-[#EFE8D8] rounded-xl p-4 sm:p-5 shadow-2xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#2B211E] text-[#C69B45] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-[#111111] text-[#D6B66B] flex items-center justify-center">
             <Megaphone className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-lg sm:text-xl font-bold text-[#2B211E]">
-              Customer Communication — MSG91 &amp; WhatsApp
+            <h2 className="text-lg sm:text-xl font-bold text-[#111111]">
+              Customer Communication — WAAPI &amp; WhatsApp
             </h2>
-            <p className="text-xs text-[#706862]">
+            <p className="text-xs text-[#4A3E2D]">
               Automated order lifecycle notifications &amp; manual bulk WhatsApp announcements with Meta policy &amp; consent enforcement.
             </p>
           </div>
@@ -328,7 +328,7 @@ export const CustomerCommunicationView: React.FC = () => {
           <button
             type="button"
             onClick={() => setSection('CREATE_CAMPAIGN')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white text-xs font-semibold cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-semibold cursor-pointer"
           >
             <PlusCircle className="w-3.5 h-3.5" />
             Create Bulk Campaign
@@ -337,7 +337,7 @@ export const CustomerCommunicationView: React.FC = () => {
             type="button"
             onClick={loadAll}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#2B211E] hover:bg-[#3B2B25] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#111111] hover:bg-[#1A1710] text-white text-xs font-semibold cursor-pointer disabled:opacity-60"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             Refresh
@@ -346,7 +346,7 @@ export const CustomerCommunicationView: React.FC = () => {
       </div>
 
       {/* 12-Section Navigation */}
-      <div className="bg-white border border-[#D7D1C9] rounded-xl p-1.5 shadow-2xs overflow-x-auto">
+      <div className="bg-white border border-[#EFE8D8] rounded-xl p-1.5 shadow-2xs overflow-x-auto">
         <div className="flex items-center gap-1 min-w-max">
           {SECTIONS.map((s) => {
             const Icon = s.icon;
@@ -357,7 +357,7 @@ export const CustomerCommunicationView: React.FC = () => {
                 type="button"
                 onClick={() => setSection(s.id)}
                 className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                  active ? 'bg-[#B84F35] text-white shadow-2xs' : 'text-[#2B211E] hover:bg-[#F0EFEB]'
+                  active ? 'bg-[#D6B66B] text-[#080808] shadow-2xs' : 'text-[#111111] hover:bg-[#FFFDF7]'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />
@@ -369,33 +369,38 @@ export const CustomerCommunicationView: React.FC = () => {
       </div>
 
       {/* 1. NOTIFICATION DASHBOARD */}
+      {section === 'DASHBOARD' && !dashboard && (
+        <div className="bg-white border border-[#EFE8D8] rounded-xl p-6 text-center text-sm text-[#4A3E2D] shadow-2xs">
+          {loading ? 'Loading WAAPI & WhatsApp communication metrics...' : 'No communication metrics available yet. Click Refresh to sync.'}
+        </div>
+      )}
       {section === 'DASHBOARD' && dashboard && (
         <div className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white border border-[#D7D1C9] rounded-xl p-4 shadow-2xs">
-              <div className="text-xs font-semibold text-[#706862]">Automated Order Notifications</div>
-              <div className="text-2xl font-bold text-[#2B211E] mt-1">{dashboard.automatedStats?.totalRecent || 0}</div>
+            <div className="bg-white border border-[#EFE8D8] rounded-xl p-4 shadow-2xs">
+              <div className="text-xs font-semibold text-[#4A3E2D]">Automated Order Notifications</div>
+              <div className="text-2xl font-bold text-[#111111] mt-1">{dashboard.automatedStats?.totalRecent || 0}</div>
               <div className="text-[11px] text-emerald-700 mt-1">
                 {dashboard.automatedStats?.sentOrDelivered || 0} Sent/Delivered · {dashboard.automatedStats?.failed || 0} Failed
               </div>
             </div>
-            <div className="bg-white border border-[#D7D1C9] rounded-xl p-4 shadow-2xs">
-              <div className="text-xs font-semibold text-[#706862]">Bulk WhatsApp Campaigns</div>
-              <div className="text-2xl font-bold text-[#2B211E] mt-1">{dashboard.bulkStats?.totalCampaigns || 0}</div>
-              <div className="text-[11px] text-[#706862] mt-1">
+            <div className="bg-white border border-[#EFE8D8] rounded-xl p-4 shadow-2xs">
+              <div className="text-xs font-semibold text-[#4A3E2D]">Bulk WhatsApp Campaigns</div>
+              <div className="text-2xl font-bold text-[#111111] mt-1">{dashboard.bulkStats?.totalCampaigns || 0}</div>
+              <div className="text-[11px] text-[#4A3E2D] mt-1">
                 {dashboard.bulkStats?.totalDelivered || 0} Delivered · {dashboard.bulkStats?.totalRead || 0} Read
               </div>
             </div>
-            <div className="bg-white border border-[#D7D1C9] rounded-xl p-4 shadow-2xs">
-              <div className="text-xs font-semibold text-[#706862]">Synced Templates</div>
-              <div className="text-2xl font-bold text-[#2B211E] mt-1">{templates.length}</div>
-              <div className="text-[11px] text-[#706862] mt-1">
+            <div className="bg-white border border-[#EFE8D8] rounded-xl p-4 shadow-2xs">
+              <div className="text-xs font-semibold text-[#4A3E2D]">Synced Templates</div>
+              <div className="text-2xl font-bold text-[#111111] mt-1">{templates.length}</div>
+              <div className="text-[11px] text-[#4A3E2D] mt-1">
                 {templates.filter((t) => t.approvalStatus === 'APPROVED').length} Meta-Approved
               </div>
             </div>
-            <div className="bg-white border border-[#D7D1C9] rounded-xl p-4 shadow-2xs">
-              <div className="text-xs font-semibold text-[#706862]">Estimated Campaign Spend</div>
-              <div className="text-2xl font-bold text-[#B84F35] mt-1">
+            <div className="bg-white border border-[#EFE8D8] rounded-xl p-4 shadow-2xs">
+              <div className="text-xs font-semibold text-[#4A3E2D]">Estimated Campaign Spend</div>
+              <div className="text-2xl font-bold text-[#8F702E] mt-1">
                 ₹{Number(costReport?.estimatedTotalInr || 0).toFixed(2)}
               </div>
               <div className="text-[10px] font-bold text-amber-800 mt-1">ESTIMATED COST — NOT FINAL INVOICE</div>
@@ -403,28 +408,28 @@ export const CustomerCommunicationView: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div className="bg-white border border-[#D7D1C9] rounded-xl p-4 shadow-2xs">
-              <h3 className="text-sm font-bold text-[#2B211E] mb-3">Workflow A — Automated Order Lifecycle Notifications</h3>
-              <p className="text-xs text-[#706862] mb-3">
+            <div className="bg-white border border-[#EFE8D8] rounded-xl p-4 shadow-2xs">
+              <h3 className="text-sm font-bold text-[#111111] mb-3">Workflow A — Automated Order Lifecycle Notifications</h3>
+              <p className="text-xs text-[#4A3E2D] mb-3">
                 Triggered automatically on Order Confirmed, Cutting Completed, Stitching Progress, Trial Ready, Ready for Delivery, and Payment Receipts.
               </p>
               <button
                 type="button"
                 onClick={() => setSection('AUTO_NOTIFICATIONS')}
-                className="px-3 py-1.5 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9] text-xs font-semibold cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8] text-xs font-semibold cursor-pointer"
               >
                 View Automated Logs ({autoLogs.length})
               </button>
             </div>
-            <div className="bg-white border border-[#D7D1C9] rounded-xl p-4 shadow-2xs">
-              <h3 className="text-sm font-bold text-[#2B211E] mb-3">Workflow B — Manual Bulk WhatsApp Announcements</h3>
-              <p className="text-xs text-[#706862] mb-3">
+            <div className="bg-white border border-[#EFE8D8] rounded-xl p-4 shadow-2xs">
+              <h3 className="text-sm font-bold text-[#111111] mb-3">Workflow B — Manual Bulk WhatsApp Announcements</h3>
+              <p className="text-xs text-[#4A3E2D] mb-3">
                 Send one announcement (new shop location, business hours, holiday notice, collection launch) to hundreds/thousands of consented customers via MSG91.
               </p>
               <button
                 type="button"
                 onClick={() => setSection('CREATE_CAMPAIGN')}
-                className="px-3 py-1.5 rounded-lg bg-[#B84F35] text-white text-xs font-semibold cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#D6B66B] text-[#080808] text-xs font-semibold cursor-pointer"
               >
                 Launch Campaign Wizard
               </button>
@@ -435,8 +440,8 @@ export const CustomerCommunicationView: React.FC = () => {
 
       {/* 2 & 7 & 10. AUTOMATIC ORDER NOTIFICATIONS / INVOICE DELIVERY / COMM HISTORY */}
       {(section === 'AUTO_NOTIFICATIONS' || section === 'INVOICE_DELIVERY' || section === 'COMM_HISTORY') && (
-        <div className="bg-white border border-[#D7D1C9] rounded-xl overflow-hidden shadow-2xs">
-          <div className="px-4 py-3 border-b border-[#E6E3DD] bg-[#F0EFEB]/60 text-xs font-bold text-[#2B211E]">
+        <div className="bg-white border border-[#EFE8D8] rounded-xl overflow-hidden shadow-2xs">
+          <div className="px-4 py-3 border-b border-[#F5EBD0] bg-[#FFFDF7]/60 text-xs font-bold text-[#111111]">
             {section === 'INVOICE_DELIVERY'
               ? 'Invoice & Payment Receipt Document Notifications'
               : section === 'COMM_HISTORY'
@@ -445,7 +450,7 @@ export const CustomerCommunicationView: React.FC = () => {
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-[#F0EFEB] text-[#706862] uppercase text-[10px] font-bold">
+              <thead className="bg-[#FFFDF7] text-[#4A3E2D] uppercase text-[10px] font-bold">
                 <tr>
                   <th className="px-3 py-2.5 text-left">Event</th>
                   <th className="px-3 py-2.5 text-left">Order / Customer</th>
@@ -455,7 +460,7 @@ export const CustomerCommunicationView: React.FC = () => {
                   <th className="px-3 py-2.5 text-left">Timestamp</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E3DD]">
+              <tbody className="divide-y divide-[#F5EBD0]">
                 {autoLogs
                   .filter((l) =>
                     section === 'INVOICE_DELIVERY'
@@ -463,7 +468,7 @@ export const CustomerCommunicationView: React.FC = () => {
                       : true
                   )
                   .map((l) => (
-                    <tr key={l.notificationId} className="hover:bg-[#F0EFEB]/40">
+                    <tr key={l.notificationId} className="hover:bg-[#FFFDF7]/40">
                       <td className="px-3 py-2.5 font-bold">{l.eventType}</td>
                       <td className="px-3 py-2.5">{l.orderId || '—'} · {l.customerId || l.recipient}</td>
                       <td className="px-3 py-2.5">{l.provider}</td>
@@ -480,10 +485,10 @@ export const CustomerCommunicationView: React.FC = () => {
 
       {/* 3 & 8. BULK CAMPAIGNS & CAMPAIGN HISTORY */}
       {(section === 'BULK_CAMPAIGNS' || section === 'CAMPAIGN_HISTORY') && (
-        <div className="bg-white border border-[#D7D1C9] rounded-xl overflow-hidden shadow-2xs">
+        <div className="bg-white border border-[#EFE8D8] rounded-xl overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-[#F0EFEB] text-[#706862] uppercase text-[10px] font-bold">
+              <thead className="bg-[#FFFDF7] text-[#4A3E2D] uppercase text-[10px] font-bold">
                 <tr>
                   <th className="px-3 py-2.5 text-left">Campaign</th>
                   <th className="px-3 py-2.5 text-left">Provider / Category</th>
@@ -496,19 +501,19 @@ export const CustomerCommunicationView: React.FC = () => {
                   <th className="px-3 py-2.5 text-right">Controls</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E3DD]">
+              <tbody className="divide-y divide-[#F5EBD0]">
                 {campaigns.length === 0 ? (
                   <tr>
-                    <td colSpan={9} className="px-4 py-10 text-center text-[#706862]">
+                    <td colSpan={9} className="px-4 py-10 text-center text-[#4A3E2D]">
                       No bulk WhatsApp campaigns created yet. Use "Create Campaign" to start.
                     </td>
                   </tr>
                 ) : (
                   campaigns.map((c) => (
-                    <tr key={c.campaignId} className="hover:bg-[#F0EFEB]/40">
+                    <tr key={c.campaignId} className="hover:bg-[#FFFDF7]/40">
                       <td className="px-3 py-2.5">
-                        <div className="font-bold text-[#2B211E]">{c.name}</div>
-                        <div className="text-[11px] text-[#706862]">{c.templateName} · {fmtDate(c.createdAt)}</div>
+                        <div className="font-bold text-[#111111]">{c.name}</div>
+                        <div className="text-[11px] text-[#4A3E2D]">{c.templateName} · {fmtDate(c.createdAt)}</div>
                       </td>
                       <td className="px-3 py-2.5">{c.provider} · {c.category}</td>
                       <td className="px-3 py-2.5 font-semibold">{c.status}</td>
@@ -521,7 +526,7 @@ export const CustomerCommunicationView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => openCampaignDetail(c.campaignId)}
-                          className="px-2 py-1 rounded border border-[#D7D1C9] text-[11px] font-semibold cursor-pointer"
+                          className="px-2 py-1 rounded border border-[#EFE8D8] text-[11px] font-semibold cursor-pointer"
                         >
                           View
                         </button>
@@ -538,7 +543,7 @@ export const CustomerCommunicationView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => runCampaignAction(c.campaignId, 'send').then(loadAll).catch((e) => showToast(e.message, 'warning'))}
-                            className="px-2 py-1 rounded bg-[#B84F35] text-white text-[11px] font-semibold cursor-pointer"
+                            className="px-2 py-1 rounded bg-[#D6B66B] text-[#080808] text-[11px] font-semibold cursor-pointer"
                           >
                             Send
                           </button>
@@ -582,9 +587,9 @@ export const CustomerCommunicationView: React.FC = () => {
 
       {/* 4. CREATE CAMPAIGN (7-STEP WIZARD) */}
       {section === 'CREATE_CAMPAIGN' && (
-        <div className="bg-white border border-[#D7D1C9] rounded-xl p-5 shadow-2xs space-y-5">
+        <div className="bg-white border border-[#EFE8D8] rounded-xl p-5 shadow-2xs space-y-5">
           {/* Wizard Step Indicator */}
-          <div className="flex flex-wrap items-center gap-2 border-b border-[#E6E3DD] pb-3">
+          <div className="flex flex-wrap items-center gap-2 border-b border-[#F5EBD0] pb-3">
             {[
               [1, '1. Info'],
               [2, '2. Customers & CSV'],
@@ -599,7 +604,7 @@ export const CustomerCommunicationView: React.FC = () => {
                 type="button"
                 onClick={() => setWizardStep(Number(num))}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                  wizardStep === num ? 'bg-[#2B211E] text-white' : 'bg-[#F0EFEB] text-[#706862]'
+                  wizardStep === num ? 'bg-[#111111] text-white' : 'bg-[#FFFDF7] text-[#4A3E2D]'
                 }`}
               >
                 {lbl}
@@ -611,11 +616,11 @@ export const CustomerCommunicationView: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
               <div>
                 <label className="block font-bold mb-1">Campaign Name *</label>
-                <input value={campName} onChange={(e) => setCampName(e.target.value)} placeholder="e.g. New Store Location Announcement" className="w-full px-3 py-2 bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg" />
+                <input value={campName} onChange={(e) => setCampName(e.target.value)} placeholder="e.g. New Store Location Announcement" className="w-full px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg" />
               </div>
               <div>
                 <label className="block font-bold mb-1">Campaign Purpose</label>
-                <select value={campPurpose} onChange={(e) => setCampPurpose(e.target.value)} className="w-full px-3 py-2 bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg">
+                <select value={campPurpose} onChange={(e) => setCampPurpose(e.target.value)} className="w-full px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg">
                   {PURPOSE_OPTIONS.map(([val, lbl]) => (
                     <option key={val} value={val}>{lbl}</option>
                   ))}
@@ -623,7 +628,7 @@ export const CustomerCommunicationView: React.FC = () => {
               </div>
               <div>
                 <label className="block font-bold mb-1">Message Category</label>
-                <select value={campCategory} onChange={(e) => setCampCategory(e.target.value as any)} className="w-full px-3 py-2 bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg">
+                <select value={campCategory} onChange={(e) => setCampCategory(e.target.value as any)} className="w-full px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg">
                   <option value="UTILITY">UTILITY (Service / Account Updates)</option>
                   <option value="MARKETING">MARKETING (Announcements / Promotions / Offers)</option>
                   <option value="AUTHENTICATION">AUTHENTICATION</option>
@@ -631,7 +636,7 @@ export const CustomerCommunicationView: React.FC = () => {
               </div>
               <div>
                 <label className="block font-bold mb-1">Provider</label>
-                <select value={campProvider} onChange={(e) => setCampProvider(e.target.value as any)} className="w-full px-3 py-2 bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg">
+                <select value={campProvider} onChange={(e) => setCampProvider(e.target.value as any)} className="w-full px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg">
                   <option value="MSG91">MSG91 WhatsApp API</option>
                   <option value="META">Meta Cloud API Direct</option>
                   <option value="WATI">WATI</option>
@@ -639,23 +644,23 @@ export const CustomerCommunicationView: React.FC = () => {
               </div>
               <div>
                 <label className="block font-bold mb-1">Language</label>
-                <input value={campLanguage} onChange={(e) => setCampLanguage(e.target.value)} className="w-full px-3 py-2 bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg" />
+                <input value={campLanguage} onChange={(e) => setCampLanguage(e.target.value)} className="w-full px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg" />
               </div>
               <div>
                 <label className="block font-bold mb-1">Schedule</label>
                 <div className="flex gap-2">
-                  <select value={scheduleMode} onChange={(e) => setScheduleMode(e.target.value as any)} className="px-3 py-2 bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg">
+                  <select value={scheduleMode} onChange={(e) => setScheduleMode(e.target.value as any)} className="px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg">
                     <option value="NOW">Send Now</option>
                     <option value="SCHEDULED">Schedule Later</option>
                   </select>
                   {scheduleMode === 'SCHEDULED' && (
-                    <input type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} className="flex-1 px-3 py-2 bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg" />
+                    <input type="datetime-local" value={scheduledAt} onChange={(e) => setScheduledAt(e.target.value)} className="flex-1 px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg" />
                   )}
                 </div>
               </div>
               <div className="md:col-span-2">
                 <label className="block font-bold mb-1">Description</label>
-                <textarea rows={2} value={campDesc} onChange={(e) => setCampDesc(e.target.value)} className="w-full px-3 py-2 bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg" />
+                <textarea rows={2} value={campDesc} onChange={(e) => setCampDesc(e.target.value)} className="w-full px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg" />
               </div>
             </div>
           )}
@@ -663,45 +668,45 @@ export const CustomerCommunicationView: React.FC = () => {
           {wizardStep === 2 && (
             <div className="space-y-4 text-xs">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                <select value={selectionMode} onChange={(e) => setSelectionMode(e.target.value as any)} className="px-3 py-2 bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg">
+                <select value={selectionMode} onChange={(e) => setSelectionMode(e.target.value as any)} className="px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg">
                   <option value="ALL_ELIGIBLE">All Eligible Consented Customers</option>
                   <option value="FILTERED">Filter Customers</option>
                   <option value="MANUAL">Search Customers</option>
                 </select>
-                <input value={filterQ} onChange={(e) => setFilterQ(e.target.value)} placeholder="Search name, ID, mobile..." className="px-3 py-2 bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg" />
-                <select value={filterGarment} onChange={(e) => setFilterGarment(e.target.value)} className="px-3 py-2 bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg">
+                <input value={filterQ} onChange={(e) => setFilterQ(e.target.value)} placeholder="Search name, ID, mobile..." className="px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg" />
+                <select value={filterGarment} onChange={(e) => setFilterGarment(e.target.value)} className="px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg">
                   <option value="ALL">All Garments</option>
                   <option value="BLOUSE">BLOUSE</option>
                   <option value="KURTHI">KURTHI</option>
                 </select>
-                <label className="flex items-center gap-2 px-3 py-2 bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg cursor-pointer">
+                <label className="flex items-center gap-2 px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg cursor-pointer">
                   <input type="checkbox" checked={filterHasPurchase} onChange={(e) => setFilterHasPurchase(e.target.checked)} />
                   <span>Previous Purchase Only</span>
                 </label>
               </div>
 
-              <div className="border border-[#D7D1C9] rounded-xl p-4 bg-[#F0EFEB]/50 space-y-2">
-                <div className="font-bold text-[#2B211E]">Optional Excel / CSV Contact Upload (Consent Still Enforced)</div>
+              <div className="border border-[#EFE8D8] rounded-xl p-4 bg-[#FFFDF7]/50 space-y-2">
+                <div className="font-bold text-[#111111]">Optional Excel / CSV Contact Upload (Consent Still Enforced)</div>
                 <textarea
                   rows={3}
                   value={csvText}
                   onChange={(e) => setCsvText(e.target.value)}
                   placeholder="customer_id,customer_name,mobile_number&#10;B101,Anitha,9876543210"
-                  className="w-full px-3 py-2 bg-white border border-[#D7D1C9] rounded-lg font-mono text-[11px]"
+                  className="w-full px-3 py-2 bg-white border border-[#EFE8D8] rounded-lg font-mono text-[11px]"
                 />
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={handleCsvPreview} className="px-3 py-1.5 rounded-lg bg-[#2B211E] text-white font-semibold cursor-pointer">
+                  <button type="button" onClick={handleCsvPreview} className="px-3 py-1.5 rounded-lg bg-[#111111] text-white font-semibold cursor-pointer">
                     Validate CSV Preview
                   </button>
                   {csvPreview && (
-                    <span className="text-[11px] text-[#706862]">
+                    <span className="text-[11px] text-[#4A3E2D]">
                       Rows: {csvPreview.totalRows} · Valid: {csvPreview.validRows} · Invalid: {csvPreview.invalidNumbers} · Duplicates: {csvPreview.duplicateNumbers} · Consented: {csvPreview.consentedCount}
                     </span>
                   )}
                 </div>
               </div>
 
-              <button type="button" onClick={handlePreviewRecipients} className="px-4 py-2 rounded-lg bg-[#B84F35] text-white font-semibold cursor-pointer">
+              <button type="button" onClick={handlePreviewRecipients} className="px-4 py-2 rounded-lg bg-[#D6B66B] text-[#080808] font-semibold cursor-pointer">
                 Calculate Live Eligible Recipients
               </button>
             </div>
@@ -710,7 +715,7 @@ export const CustomerCommunicationView: React.FC = () => {
           {wizardStep === 3 && (
             <div className="space-y-4 text-xs">
               {!selectionPreview ? (
-                <div className="text-[#706862]">Click "Calculate Live Eligible Recipients" in Step 2 first.</div>
+                <div className="text-[#4A3E2D]">Click "Calculate Live Eligible Recipients" in Step 2 first.</div>
               ) : (
                 <>
                   <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -722,23 +727,23 @@ export const CustomerCommunicationView: React.FC = () => {
                       ['Duplicates', selectionPreview.duplicateCount],
                       ['Final Eligible', selectionPreview.finalEligibleCount],
                     ].map(([k, v]) => (
-                      <div key={String(k)} className="p-3 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9]">
-                        <div className="text-[11px] text-[#706862]">{k}</div>
-                        <div className="text-lg font-bold text-[#2B211E]">{v}</div>
+                      <div key={String(k)} className="p-3 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8]">
+                        <div className="text-[11px] text-[#4A3E2D]">{k}</div>
+                        <div className="text-lg font-bold text-[#111111]">{v}</div>
                       </div>
                     ))}
                   </div>
                   {selectionPreview.excludedRecipients?.length > 0 && (
-                    <div className="border border-[#D7D1C9] rounded-lg max-h-48 overflow-y-auto">
+                    <div className="border border-[#EFE8D8] rounded-lg max-h-48 overflow-y-auto">
                       <table className="w-full text-[11px]">
-                        <thead className="bg-[#F0EFEB]">
+                        <thead className="bg-[#FFFDF7]">
                           <tr>
                             <th className="px-3 py-1.5 text-left">Customer</th>
                             <th className="px-3 py-1.5 text-left">Phone</th>
                             <th className="px-3 py-1.5 text-left">Exclusion Reason</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#E6E3DD]">
+                        <tbody className="divide-y divide-[#F5EBD0]">
                           {selectionPreview.excludedRecipients.slice(0, 50).map((ex: any, idx: number) => (
                             <tr key={idx}>
                               <td className="px-3 py-1.5">{ex.customerName || ex.customerId || '—'}</td>
@@ -759,7 +764,7 @@ export const CustomerCommunicationView: React.FC = () => {
             <div className="space-y-4 text-xs">
               <div>
                 <label className="block font-bold mb-1">Approved Template *</label>
-                <select value={selectedTemplateId} onChange={(e) => setSelectedTemplateId(e.target.value)} className="w-full px-3 py-2 bg-[#F0EFEB] border border-[#D7D1C9] rounded-lg">
+                <select value={selectedTemplateId} onChange={(e) => setSelectedTemplateId(e.target.value)} className="w-full px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] rounded-lg">
                   <option value="">-- Select Template --</option>
                   {templates.map((t) => (
                     <option key={t.templateId} value={t.templateId}>
@@ -772,17 +777,17 @@ export const CustomerCommunicationView: React.FC = () => {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <div className="font-bold">Template Body</div>
-                    <div className="p-3 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9] whitespace-pre-wrap">
+                    <div className="p-3 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8] whitespace-pre-wrap">
                       {selectedTemplate.bodyText}
                     </div>
                     <label className="block font-bold mt-2">Parameter &#123;&#123;2&#125;&#125; (Order / Store Address)</label>
-                    <input value={globalVars['2'] || ''} onChange={(e) => setGlobalVars((g) => ({ ...g, '2': e.target.value }))} className="w-full px-3 py-2 bg-white border border-[#D7D1C9] rounded-lg" />
+                    <input value={globalVars['2'] || ''} onChange={(e) => setGlobalVars((g) => ({ ...g, '2': e.target.value }))} className="w-full px-3 py-2 bg-white border border-[#EFE8D8] rounded-lg" />
                     <label className="block font-bold">Parameter &#123;&#123;3&#125;&#125; (Date / Maps Link)</label>
-                    <input value={globalVars['3'] || ''} onChange={(e) => setGlobalVars((g) => ({ ...g, '3': e.target.value }))} className="w-full px-3 py-2 bg-white border border-[#D7D1C9] rounded-lg" />
+                    <input value={globalVars['3'] || ''} onChange={(e) => setGlobalVars((g) => ({ ...g, '3': e.target.value }))} className="w-full px-3 py-2 bg-white border border-[#EFE8D8] rounded-lg" />
                     {selectedTemplate.headerType !== 'NONE' && (
                       <>
                         <label className="block font-bold">Header Media URL ({selectedTemplate.headerType})</label>
-                        <input value={headerMediaUrl} onChange={(e) => setHeaderMediaUrl(e.target.value)} className="w-full px-3 py-2 bg-white border border-[#D7D1C9] rounded-lg" />
+                        <input value={headerMediaUrl} onChange={(e) => setHeaderMediaUrl(e.target.value)} className="w-full px-3 py-2 bg-white border border-[#EFE8D8] rounded-lg" />
                       </>
                     )}
                   </div>
@@ -792,7 +797,7 @@ export const CustomerCommunicationView: React.FC = () => {
                       let msg = selectedTemplate.bodyText.replaceAll('{{1}}', sample.customerName || 'Customer');
                       for (const [k, v] of Object.entries(globalVars)) msg = msg.replaceAll(`{{${k}}}`, v);
                       return (
-                        <div key={i} className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-[#2B211E]">
+                        <div key={i} className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-[#111111]">
                           <div className="text-[10px] font-bold text-emerald-800 mb-1">Preview for {sample.customerName}</div>
                           <div className="whitespace-pre-wrap">{msg}</div>
                         </div>
@@ -806,7 +811,7 @@ export const CustomerCommunicationView: React.FC = () => {
 
           {wizardStep === 5 && (
             <div className="space-y-3 text-xs">
-              <button type="button" onClick={handleValidatePolicy} className="px-4 py-2 rounded-lg bg-[#2B211E] text-white font-semibold cursor-pointer">
+              <button type="button" onClick={handleValidatePolicy} className="px-4 py-2 rounded-lg bg-[#111111] text-white font-semibold cursor-pointer">
                 Run Meta Category &amp; Policy Validation
               </button>
               {policyValidation && (
@@ -826,31 +831,31 @@ export const CustomerCommunicationView: React.FC = () => {
           {wizardStep === 6 && (
             <div className="space-y-4 text-xs">
               {!costEstimate ? (
-                <div className="text-[#706862]">Preview recipients in Step 2 to compute live rate-card cost estimation.</div>
+                <div className="text-[#4A3E2D]">Preview recipients in Step 2 to compute live rate-card cost estimation.</div>
               ) : (
                 <>
                   <div className="p-3 rounded-lg bg-amber-50 border border-amber-300 font-bold text-amber-900">
                     {costEstimate.label}
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div className="p-3 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9]">
-                      <div className="text-[#706862]">Eligible Recipients</div>
+                    <div className="p-3 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8]">
+                      <div className="text-[#4A3E2D]">Eligible Recipients</div>
                       <div className="text-lg font-bold">{costEstimate.recipientCount}</div>
                     </div>
-                    <div className="p-3 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9]">
-                      <div className="text-[#706862]">Message Charges (₹{costEstimate.unitRateInr}/msg)</div>
+                    <div className="p-3 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8]">
+                      <div className="text-[#4A3E2D]">Message Charges (₹{costEstimate.unitRateInr}/msg)</div>
                       <div className="text-lg font-bold">₹{costEstimate.estimatedMsgCostInr.toFixed(2)}</div>
                     </div>
-                    <div className="p-3 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9]">
-                      <div className="text-[#706862]">GST ({costEstimate.gstPercent}%)</div>
+                    <div className="p-3 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8]">
+                      <div className="text-[#4A3E2D]">GST ({costEstimate.gstPercent}%)</div>
                       <div className="text-lg font-bold">₹{costEstimate.estimatedGstInr.toFixed(2)}</div>
                     </div>
-                    <div className="p-3 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9]">
-                      <div className="text-[#706862]">Estimated Campaign Total</div>
-                      <div className="text-lg font-bold text-[#B84F35]">₹{costEstimate.estimatedTotalInr.toFixed(2)}</div>
+                    <div className="p-3 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8]">
+                      <div className="text-[#4A3E2D]">Estimated Campaign Total</div>
+                      <div className="text-lg font-bold text-[#8F702E]">₹{costEstimate.estimatedTotalInr.toFixed(2)}</div>
                     </div>
                   </div>
-                  <div className="text-[11px] text-[#706862]">
+                  <div className="text-[11px] text-[#4A3E2D]">
                     Monthly Titan/Platform Fee Reference: ₹{costEstimate.platformFeeMonthlyInr}/month · Size Tiers:{' '}
                     {(costEstimate.tiers || []).map((t: any) => `${t.size}: ₹${t.total.toFixed(2)}`).join(' | ')}
                   </div>
@@ -861,7 +866,7 @@ export const CustomerCommunicationView: React.FC = () => {
 
           {wizardStep === 7 && (
             <div className="space-y-4 text-xs">
-              <div className="p-4 rounded-xl bg-[#F0EFEB] border border-[#D7D1C9] space-y-1.5">
+              <div className="p-4 rounded-xl bg-[#FFFDF7] border border-[#EFE8D8] space-y-1.5">
                 <div><strong>Campaign:</strong> {campName || '—'}</div>
                 <div><strong>Provider / Category:</strong> {campProvider} · {campCategory}</div>
                 <div><strong>Template:</strong> {selectedTemplate?.templateName || '—'} ({selectedTemplate?.approvalStatus || '—'})</div>
@@ -873,7 +878,7 @@ export const CustomerCommunicationView: React.FC = () => {
                   type="button"
                   disabled={submitting}
                   onClick={() => handleCreateAndSend(false)}
-                  className="px-4 py-2 rounded-lg border border-[#D7D1C9] bg-white font-semibold cursor-pointer"
+                  className="px-4 py-2 rounded-lg border border-[#EFE8D8] bg-white font-semibold cursor-pointer"
                 >
                   Save / Submit for Approval
                 </button>
@@ -881,7 +886,7 @@ export const CustomerCommunicationView: React.FC = () => {
                   type="button"
                   disabled={submitting}
                   onClick={() => handleCreateAndSend(true)}
-                  className="px-4 py-2 rounded-lg bg-[#B84F35] hover:bg-[#9E3F28] text-white font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] font-semibold cursor-pointer inline-flex items-center gap-1.5"
                 >
                   <Send className="w-3.5 h-3.5" />
                   Confirm &amp; Send via {campProvider}
@@ -900,16 +905,16 @@ export const CustomerCommunicationView: React.FC = () => {
             ['Repeat Blouse / Kurthi Buyers', 'Customers with previous tailoring orders in ERP'],
             ['Recent 90-Day Customers', 'Customers with orders placed in the last 90 days'],
           ].map(([title, desc]) => (
-            <div key={String(title)} className="bg-white border border-[#D7D1C9] rounded-xl p-4 shadow-2xs space-y-2">
-              <div className="font-bold text-[#2B211E]">{title}</div>
-              <div className="text-[#706862]">{desc}</div>
+            <div key={String(title)} className="bg-white border border-[#EFE8D8] rounded-xl p-4 shadow-2xs space-y-2">
+              <div className="font-bold text-[#111111]">{title}</div>
+              <div className="text-[#4A3E2D]">{desc}</div>
               <button
                 type="button"
                 onClick={() => {
                   setSection('CREATE_CAMPAIGN');
                   setWizardStep(2);
                 }}
-                className="px-3 py-1.5 rounded-lg bg-[#F0EFEB] border border-[#D7D1C9] font-semibold cursor-pointer"
+                className="px-3 py-1.5 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8] font-semibold cursor-pointer"
               >
                 Use in Campaign Wizard
               </button>
@@ -925,14 +930,14 @@ export const CustomerCommunicationView: React.FC = () => {
             <button
               type="button"
               onClick={() => syncProviderTemplates('MSG91').then(() => loadAll()).catch((e) => showToast(e.message, 'warning'))}
-              className="px-3.5 py-2 rounded-lg bg-[#2B211E] text-white text-xs font-semibold cursor-pointer"
+              className="px-3.5 py-2 rounded-lg bg-[#111111] text-white text-xs font-semibold cursor-pointer"
             >
               Sync Templates from MSG91
             </button>
           </div>
-          <div className="bg-white border border-[#D7D1C9] rounded-xl overflow-hidden shadow-2xs">
+          <div className="bg-white border border-[#EFE8D8] rounded-xl overflow-hidden shadow-2xs">
             <table className="w-full text-xs">
-              <thead className="bg-[#F0EFEB] text-[#706862] uppercase text-[10px] font-bold">
+              <thead className="bg-[#FFFDF7] text-[#4A3E2D] uppercase text-[10px] font-bold">
                 <tr>
                   <th className="px-3 py-2.5 text-left">Template Name</th>
                   <th className="px-3 py-2.5 text-left">Provider</th>
@@ -942,7 +947,7 @@ export const CustomerCommunicationView: React.FC = () => {
                   <th className="px-3 py-2.5 text-left">Last Synced</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6E3DD]">
+              <tbody className="divide-y divide-[#F5EBD0]">
                 {templates.map((t) => (
                   <tr key={t.templateId}>
                     <td className="px-3 py-2.5 font-bold">{t.templateName} ({t.language})</td>
@@ -961,9 +966,9 @@ export const CustomerCommunicationView: React.FC = () => {
 
       {/* 9. FAILED MESSAGES */}
       {section === 'FAILED_MESSAGES' && dashboard && (
-        <div className="bg-white border border-[#D7D1C9] rounded-xl overflow-hidden shadow-2xs">
+        <div className="bg-white border border-[#EFE8D8] rounded-xl overflow-hidden shadow-2xs">
           <table className="w-full text-xs">
-            <thead className="bg-[#F0EFEB] text-[#706862] uppercase text-[10px] font-bold">
+            <thead className="bg-[#FFFDF7] text-[#4A3E2D] uppercase text-[10px] font-bold">
               <tr>
                 <th className="px-3 py-2.5 text-left">Campaign / Order</th>
                 <th className="px-3 py-2.5 text-left">Recipient</th>
@@ -972,7 +977,7 @@ export const CustomerCommunicationView: React.FC = () => {
                 <th className="px-3 py-2.5 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E6E3DD]">
+            <tbody className="divide-y divide-[#F5EBD0]">
               {(dashboard.failedMessages?.campaignRecipients || []).map((r: any) => (
                 <tr key={r.recipientId}>
                   <td className="px-3 py-2.5 font-bold">{r.campaignId}</td>
@@ -984,7 +989,7 @@ export const CustomerCommunicationView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => runCampaignAction(r.campaignId, 'retry-failed').then(loadAll).catch((e) => showToast(e.message, 'warning'))}
-                        className="px-2.5 py-1 rounded bg-[#B84F35] text-white text-[11px] font-semibold cursor-pointer"
+                        className="px-2.5 py-1 rounded bg-[#D6B66B] text-[#080808] text-[11px] font-semibold cursor-pointer"
                       >
                         Safe Retry
                       </button>
@@ -1004,17 +1009,17 @@ export const CustomerCommunicationView: React.FC = () => {
             {costReport.label} — Rates are read from active WhatsappRateCard records (MSG91 Titan subscription ₹500/mo, Utility ₹0.115, Marketing ₹0.8631, 18% GST).
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="bg-white border border-[#D7D1C9] rounded-xl p-4">
-              <div className="text-[#706862]">Utility Messages Sent</div>
+            <div className="bg-white border border-[#EFE8D8] rounded-xl p-4">
+              <div className="text-[#4A3E2D]">Utility Messages Sent</div>
               <div className="text-2xl font-bold mt-1">{costReport.utilityCount}</div>
             </div>
-            <div className="bg-white border border-[#D7D1C9] rounded-xl p-4">
-              <div className="text-[#706862]">Marketing Messages Sent</div>
+            <div className="bg-white border border-[#EFE8D8] rounded-xl p-4">
+              <div className="text-[#4A3E2D]">Marketing Messages Sent</div>
               <div className="text-2xl font-bold mt-1">{costReport.marketingCount}</div>
             </div>
-            <div className="bg-white border border-[#D7D1C9] rounded-xl p-4">
-              <div className="text-[#706862]">Total Estimated Campaign Charges</div>
-              <div className="text-2xl font-bold text-[#B84F35] mt-1">₹{Number(costReport.estimatedTotalInr || 0).toFixed(2)}</div>
+            <div className="bg-white border border-[#EFE8D8] rounded-xl p-4">
+              <div className="text-[#4A3E2D]">Total Estimated Campaign Charges</div>
+              <div className="text-2xl font-bold text-[#8F702E] mt-1">₹{Number(costReport.estimatedTotalInr || 0).toFixed(2)}</div>
             </div>
           </div>
         </div>
@@ -1022,22 +1027,22 @@ export const CustomerCommunicationView: React.FC = () => {
 
       {/* 12. PROVIDER SETTINGS */}
       {section === 'PROVIDER_SETTINGS' && (
-        <div className="bg-white border border-[#D7D1C9] rounded-xl p-5 shadow-2xs space-y-4 text-xs">
+        <div className="bg-white border border-[#EFE8D8] rounded-xl p-5 shadow-2xs space-y-4 text-xs">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-sm font-bold text-[#2B211E]">MSG91 &amp; Provider Configuration</h3>
-              <p className="text-[#706862]">Credentials are kept strictly server-side (`MSG91_AUTH_KEY`, `MSG91_WHATSAPP_INTEGRATION_ID`, `MSG91_WEBHOOK_SECRET`).</p>
+              <h3 className="text-sm font-bold text-[#111111]">MSG91 &amp; Provider Configuration</h3>
+              <p className="text-[#4A3E2D]">Credentials are kept strictly server-side (`MSG91_AUTH_KEY`, `MSG91_WHATSAPP_INTEGRATION_ID`, `MSG91_WEBHOOK_SECRET`).</p>
             </div>
             <button
               type="button"
               onClick={() => testMsg91ConnectionApi().then(setConnectionStatus).catch(() => {})}
-              className="px-4 py-2 rounded-lg bg-[#2B211E] text-white font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-[#111111] text-white font-semibold cursor-pointer"
             >
               Test MSG91 Connection
             </button>
           </div>
           {providerSettings && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F0EFEB] p-4 rounded-xl border border-[#D7D1C9]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#FFFDF7] p-4 rounded-xl border border-[#EFE8D8]">
               <div><strong>Active Order Automation Provider:</strong> {providerSettings.activeOrderAutomationProvider}</div>
               <div><strong>MSG91 Configured:</strong> {providerSettings.msg91Configured ? 'Yes' : 'No'}</div>
               <div><strong>MSG91 Integrated Number:</strong> {providerSettings.msg91IntegrationIdMasked}</div>
@@ -1052,18 +1057,18 @@ export const CustomerCommunicationView: React.FC = () => {
           )}
 
           {/* 3-Channel Exclusive Provider Architecture Status & WAAPI QR Controls */}
-          <div className="border-t border-[#D7D1C9] pt-4 space-y-4">
+          <div className="border-t border-[#EFE8D8] pt-4 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h4 className="text-sm font-bold text-[#2B211E]">3-Channel Communication Architecture</h4>
-                <p className="text-[11px] text-[#706862]">
+                <h4 className="text-sm font-bold text-[#111111]">3-Channel Communication Architecture</h4>
+                <p className="text-[11px] text-[#4A3E2D]">
                   SMS OTP (MSG91) · WhatsApp (WAAPI QR) · Email OTP (Hostinger SMTP)
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => void loadProviderHealth()}
-                className="px-3 py-1.5 rounded-lg border border-[#D7D1C9] bg-[#F0EFEB] text-xs font-semibold cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-[#EFE8D8] bg-[#FFFDF7] text-xs font-semibold cursor-pointer"
               >
                 Refresh Provider Health
               </button>
@@ -1071,42 +1076,42 @@ export const CustomerCommunicationView: React.FC = () => {
 
             {providerHealth && (
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                <div className="p-3 rounded-xl border border-[#D7D1C9] bg-[#F0EFEB] space-y-1">
+                <div className="p-3 rounded-xl border border-[#EFE8D8] bg-[#FFFDF7] space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#2B211E]">SMS OTP · MSG91</span>
+                    <span className="font-bold text-[#111111]">SMS OTP · MSG91</span>
                     <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${providerHealth.sms?.ok ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>
                       {providerHealth.sms?.ok ? 'HEALTHY' : 'PENDING'}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#706862]">{providerHealth.sms?.message}</p>
+                  <p className="text-[11px] text-[#4A3E2D]">{providerHealth.sms?.message}</p>
                 </div>
 
-                <div className="p-3 rounded-xl border border-[#D7D1C9] bg-[#F0EFEB] space-y-1">
+                <div className="p-3 rounded-xl border border-[#EFE8D8] bg-[#FFFDF7] space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#2B211E]">WhatsApp · WAAPI QR</span>
+                    <span className="font-bold text-[#111111]">WhatsApp · WAAPI QR</span>
                     <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${providerHealth.whatsapp?.ok ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>
                       {providerHealth.whatsapp?.state || 'DISCONNECTED'}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#706862]">{providerHealth.whatsapp?.message}</p>
+                  <p className="text-[11px] text-[#4A3E2D]">{providerHealth.whatsapp?.message}</p>
                   {providerHealth.whatsapp?.connectedPhone && (
-                    <p className="text-[11px] text-[#2B211E] font-semibold">Number: {providerHealth.whatsapp.connectedPhone}</p>
+                    <p className="text-[11px] text-[#111111] font-semibold">Number: {providerHealth.whatsapp.connectedPhone}</p>
                   )}
                 </div>
 
-                <div className="p-3 rounded-xl border border-[#D7D1C9] bg-[#F0EFEB] space-y-1">
+                <div className="p-3 rounded-xl border border-[#EFE8D8] bg-[#FFFDF7] space-y-1">
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-[#2B211E]">Email OTP · Hostinger SMTP</span>
+                    <span className="font-bold text-[#111111]">Email OTP · Hostinger SMTP</span>
                     <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${providerHealth.email?.ok ? 'bg-emerald-100 text-emerald-900' : 'bg-amber-100 text-amber-900'}`}>
                       {providerHealth.email?.ok ? 'CONFIGURED' : 'PENDING'}
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#706862]">{providerHealth.email?.message}</p>
+                  <p className="text-[11px] text-[#4A3E2D]">{providerHealth.email?.message}</p>
                 </div>
               </div>
             )}
 
-            <div className="p-4 rounded-xl border border-[#D7D1C9] bg-white space-y-3">
+            <div className="p-4 rounded-xl border border-[#EFE8D8] bg-white space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
@@ -1122,7 +1127,7 @@ export const CustomerCommunicationView: React.FC = () => {
                       setWaapiActionMsg(j.error || `WAAPI state: ${j.state || 'unavailable'}`);
                     }
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-[#B84F35] text-white text-xs font-semibold cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-[#D6B66B] text-[#080808] text-xs font-semibold cursor-pointer"
                 >
                   Generate / Show WAAPI QR
                 </button>
@@ -1135,7 +1140,7 @@ export const CustomerCommunicationView: React.FC = () => {
                     setWaapiActionMsg(j.message || 'Reconnect triggered.');
                     void loadProviderHealth();
                   }}
-                  className="px-3 py-1.5 rounded-lg bg-[#2B211E] text-white text-xs font-semibold cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-[#111111] text-white text-xs font-semibold cursor-pointer"
                 >
                   Reconnect WAAPI Session
                 </button>
@@ -1144,7 +1149,7 @@ export const CustomerCommunicationView: React.FC = () => {
                   placeholder="Internal test mobile (10 digits)"
                   value={waapiTestPhone}
                   onChange={(e) => setWaapiTestPhone(e.target.value)}
-                  className="px-3 py-1.5 rounded-lg border border-[#D7D1C9] text-xs w-52"
+                  className="px-3 py-1.5 rounded-lg border border-[#EFE8D8] text-xs w-52"
                 />
                 <button
                   type="button"
@@ -1159,15 +1164,15 @@ export const CustomerCommunicationView: React.FC = () => {
                     const j = await r.json().catch(() => ({}));
                     setWaapiActionMsg(j.ok ? `Sent via WAAPI (${j.providerMessageId})` : j.errorMessage || 'Test send failed.');
                   }}
-                  className="px-3 py-1.5 rounded-lg border border-[#D7D1C9] bg-[#F0EFEB] text-xs font-semibold cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-[#EFE8D8] bg-[#FFFDF7] text-xs font-semibold cursor-pointer"
                 >
                   Send WAAPI Test
                 </button>
               </div>
-              {waapiActionMsg && <p className="text-xs font-semibold text-[#2B211E]">{waapiActionMsg}</p>}
+              {waapiActionMsg && <p className="text-xs font-semibold text-[#111111]">{waapiActionMsg}</p>}
               {waapiQrData && (
                 <div className="pt-2">
-                  <img src={waapiQrData} alt="WAAPI WhatsApp QR Code" className="w-48 h-48 border border-[#D7D1C9] rounded-lg" />
+                  <img src={waapiQrData} alt="WAAPI WhatsApp QR Code" className="w-48 h-48 border border-[#EFE8D8] rounded-lg" />
                 </div>
               )}
             </div>
@@ -1178,16 +1183,16 @@ export const CustomerCommunicationView: React.FC = () => {
       {/* Campaign Detail Modal */}
       {detailModal && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="relative bg-white border border-[#D7D1C9] rounded-xl max-w-4xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="relative px-5 py-4 pr-14 bg-[#2B211E] text-white flex items-center justify-between">
+          <div className="relative bg-white border border-[#EFE8D8] rounded-xl max-w-4xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="relative px-5 py-4 pr-14 bg-[#111111] text-white flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold">{detailModal.campaign.name}</h3>
-                <p className="text-[11px] text-stone-300">{detailModal.campaign.campaignId} · {detailModal.campaign.status}</p>
+                <p className="text-[11px] text-[#F5EBD0]">{detailModal.campaign.campaignId} · {detailModal.campaign.status}</p>
               </div>
               <button
                 type="button"
                 onClick={() => exportSanitizedCsv(detailModal.campaign, detailModal.recipients)}
-                className="px-3 py-1.5 rounded bg-[#B84F35] text-white text-xs font-semibold cursor-pointer"
+                className="px-3 py-1.5 rounded bg-[#D6B66B] text-[#080808] text-xs font-semibold cursor-pointer"
               >
                 Export Sanitized Report
               </button>
@@ -1202,7 +1207,7 @@ export const CustomerCommunicationView: React.FC = () => {
             </div>
             <div className="p-4 overflow-y-auto flex-1">
               <table className="w-full text-xs">
-                <thead className="bg-[#F0EFEB] text-[#706862] uppercase text-[10px] font-bold">
+                <thead className="bg-[#FFFDF7] text-[#4A3E2D] uppercase text-[10px] font-bold">
                   <tr>
                     <th className="px-3 py-2 text-left">Customer</th>
                     <th className="px-3 py-2 text-left">Phone</th>
@@ -1213,7 +1218,7 @@ export const CustomerCommunicationView: React.FC = () => {
                     <th className="px-3 py-2 text-left">Failure</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E6E3DD]">
+                <tbody className="divide-y divide-[#F5EBD0]">
                   {detailModal.recipients.map((r) => (
                     <tr key={r.recipientId}>
                       <td className="px-3 py-2 font-semibold">{r.customerName || r.customerId}</td>

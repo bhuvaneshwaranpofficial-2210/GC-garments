@@ -66,7 +66,7 @@ export const OutlineButton: React.FC<BaseButtonProps> = ({
   <button
     type={type}
     disabled={disabled || loading}
-    className={`${BASE_CLS} bg-white border border-[#D7D1C9] text-[#282321] hover:bg-[#F0EFEB] ${WORKSPACE_THEMES[theme].ring} ${className}`}
+    className={`${BASE_CLS} bg-white border border-[#EFE8D8] text-[#080808] hover:bg-[#FFFDF7] ${WORKSPACE_THEMES[theme].ring} ${className}`}
     {...rest}
   >
     {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : icon}
@@ -86,7 +86,7 @@ export const GhostButton: React.FC<BaseButtonProps> = ({
   <button
     type={type}
     disabled={disabled || loading}
-    className={`${BASE_CLS} bg-transparent hover:bg-[#E6E3DD] text-[#282321] ${className}`}
+    className={`${BASE_CLS} bg-transparent hover:bg-[#F5EBD0] text-[#080808] ${className}`}
     {...rest}
   >
     {loading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : icon}
@@ -121,7 +121,7 @@ export const IconButton: React.FC<
     type={type}
     aria-label={label}
     title={label}
-    className={`inline-flex items-center justify-center w-9 h-9 rounded-[8px] border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#0F172A] transition-colors cursor-pointer disabled:opacity-50 ${className}`}
+    className={`inline-flex items-center justify-center w-9 h-9 rounded-[8px] border border-[#EFE8D8] bg-white hover:bg-[#FFFDF7] text-[#111111] transition-colors cursor-pointer disabled:opacity-50 ${className}`}
     {...rest}
   >
     {children}
@@ -136,7 +136,7 @@ export const BackButton: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-[8px] border border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-xs font-semibold text-[#0F172A] cursor-pointer ${className}`}
+    className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-[8px] border border-[#EFE8D8] bg-white hover:bg-[#FFFDF7] text-xs font-semibold text-[#111111] cursor-pointer ${className}`}
   >
     <ArrowLeft className="w-3.5 h-3.5" />
     <span>{label}</span>
@@ -153,7 +153,7 @@ export const CloseButton: React.FC<{
     onClick={onClick}
     aria-label={label}
     title={label}
-    className={`inline-flex items-center justify-center w-8 h-8 rounded-[8px] hover:bg-slate-100 text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer ${className}`}
+    className={`inline-flex items-center justify-center w-8 h-8 rounded-[8px] hover:bg-[#F5EBD0] text-[#4A3E2D] hover:text-[#111111] transition-colors cursor-pointer ${className}`}
   >
     <X className="w-4 h-4" />
   </button>
@@ -169,7 +169,7 @@ export const PasswordVisibilityButton: React.FC<{
     onClick={onToggle}
     aria-label={visible ? 'Hide password' : 'Show password'}
     title={visible ? 'Hide password' : 'Show password'}
-    className={`inline-flex items-center justify-center w-9 h-9 rounded-[6px] text-[#64748B] hover:text-[#0F172A] cursor-pointer ${className}`}
+    className={`inline-flex items-center justify-center w-9 h-9 rounded-[6px] text-[#4A3E2D] hover:text-[#111111] cursor-pointer ${className}`}
   >
     {visible ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
   </button>

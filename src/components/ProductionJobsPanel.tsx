@@ -65,7 +65,18 @@ export const ProductionJobsPanel: React.FC<ProductionJobsPanelProps> = ({ depart
         throw new Error(`Failed to fetch production jobs (${res.status})`);
       }
       const data = await res.json();
-      setJobs(Array.isArray(data) ? data : []);
+      const rawJobs: ProductionJobItem[] = Array.isArray(data) ? data : [];
+      const rankMap: Record<string, number> = { Express: 1, Urgent: 2, Normal: 3 };
+      const sortedJobs = [...rawJobs].sort((a, b) => {
+        const ra = rankMap[a.priority] || 4;
+        const rb = rankMap[b.priority] || 4;
+        if (ra !== rb) return ra - rb;
+        const ta = new Date(a.transitionHistory?.[0]?.timestamp || 0).getTime();
+        const tb = new Date(b.transitionHistory?.[0]?.timestamp || 0).getTime();
+        if (ta !== tb) return ta - tb;
+        return String(a.orderId || a.jobId).localeCompare(String(b.orderId || b.jobId), undefined, { numeric: true });
+      });
+      setJobs(sortedJobs);
     } catch (err: any) {
       setError(err.message || 'Unable to load production jobs');
     } finally {
@@ -102,9 +113,9 @@ export const ProductionJobsPanel: React.FC<ProductionJobsPanelProps> = ({ depart
 
   const deptIcon =
     department === 'CUTTING' ? <Scissors className="w-4 h-4 text-amber-600" /> :
-    department === 'STITCHING' ? <Sparkles className="w-4 h-4 text-[#3B2B25]" /> :
+    department === 'STITCHING' ? <Sparkles className="w-4 h-4 text-[#1A1710]" /> :
     department === 'QC' ? <ShieldCheck className="w-4 h-4 text-emerald-600" /> :
-    <Truck className="w-4 h-4 text-[#B84F35]" />;
+    <Truck className="w-4 h-4 text-[#8F702E]" />;
 
   const columns: ErpTableColumn<ProductionJobItem>[] = [
     {
@@ -114,8 +125,8 @@ export const ProductionJobsPanel: React.FC<ProductionJobsPanelProps> = ({ depart
       sortValue: (j) => j.orderId,
       render: (job) => (
         <div className="whitespace-nowrap">
-          <div className="font-bold text-[#2B211E]">#{job.orderId}</div>
-          <div className="text-[10.5px] font-mono text-[#706862]">{job.jobId}</div>
+          <div className="font-bold text-[#111111]">#{job.orderId}</div>
+          <div className="text-[10.5px] font-mono text-[#4A3E2D]">{job.jobId}</div>
         </div>
       ),
     },
@@ -126,8 +137,8 @@ export const ProductionJobsPanel: React.FC<ProductionJobsPanelProps> = ({ depart
       sortValue: (j) => j.customerName,
       render: (job) => (
         <div className="max-w-[150px] truncate" title={`${job.customerName} (${job.customerId})`}>
-          <div className="font-semibold text-[#2B211E] truncate">{job.customerName}</div>
-          <div className="text-[10.5px] text-[#706862] truncate">{job.customerId}</div>
+          <div className="font-semibold text-[#111111] truncate">{job.customerName}</div>
+          <div className="text-[10.5px] text-[#4A3E2D] truncate">{job.customerId}</div>
         </div>
       ),
     },
@@ -135,7 +146,7 @@ export const ProductionJobsPanel: React.FC<ProductionJobsPanelProps> = ({ depart
       key: 'garment',
       header: 'Garment',
       render: (job) => (
-        <span className="font-semibold text-[#3B2B25] whitespace-nowrap">
+        <span className="font-semibold text-[#1A1710] whitespace-nowrap">
           {job.garmentType} × {job.quantity}
         </span>
       ),
@@ -146,7 +157,7 @@ export const ProductionJobsPanel: React.FC<ProductionJobsPanelProps> = ({ depart
       sortable: true,
       sortValue: (j) => j.dueDate || '',
       render: (job) => (
-        <span className="whitespace-nowrap text-[#706862]">
+        <span className="whitespace-nowrap text-[#4A3E2D]">
           {job.dueDate ? formatDateDDMMYYYY(job.dueDate) : '—'}
         </span>
       ),
@@ -160,7 +171,7 @@ export const ProductionJobsPanel: React.FC<ProductionJobsPanelProps> = ({ depart
           value={employeeInputs[job.jobId] ?? job.assignedEmployee ?? ''}
           onChange={(e) => setEmployeeInputs((prev) => ({ ...prev, [job.jobId]: e.target.value }))}
           placeholder="Employee..."
-          className="text-xs border border-[#D7D1C9] rounded px-2 py-1 bg-white w-32"
+          className="text-xs border border-[#EFE8D8] rounded px-2 py-1 bg-white w-32"
         />
       ),
     },
@@ -192,7 +203,7 @@ export const ProductionJobsPanel: React.FC<ProductionJobsPanelProps> = ({ depart
                 <button
                   disabled={isBusy}
                   onClick={() => updateJob(job.jobId, { productionStatus: 'CUTTING', assignedEmployee: empVal, note: 'Cutting started' })}
-                  className="h-7 px-2.5 text-[11px] font-semibold bg-[#F0EFEB] hover:bg-[#E6E3DD] text-[#2B211E] border border-[#D7D1C9] rounded-[5px] cursor-pointer"
+                  className="h-7 px-2.5 text-[11px] font-semibold bg-[#FFFDF7] hover:bg-[#F5EBD0] text-[#111111] border border-[#EFE8D8] rounded-[5px] cursor-pointer"
                 >
                   Start Cutting
                 </button>
@@ -207,7 +218,7 @@ export const ProductionJobsPanel: React.FC<ProductionJobsPanelProps> = ({ depart
                     note: 'Cutting completed; routed to Stitching',
                   })
                 }
-                className="h-7 inline-flex items-center gap-1 px-2.5 text-[11px] font-semibold bg-[#3B2B25] hover:bg-[#2B211E] text-white rounded-[5px] cursor-pointer"
+                className="h-7 inline-flex items-center gap-1 px-2.5 text-[11px] font-semibold bg-[#1A1710] hover:bg-[#111111] text-white rounded-[5px] cursor-pointer"
               >
                 Complete Cutting <ArrowRight className="w-3 h-3" />
               </button>
@@ -222,7 +233,7 @@ export const ProductionJobsPanel: React.FC<ProductionJobsPanelProps> = ({ depart
                 <button
                   disabled={isBusy}
                   onClick={() => updateJob(job.jobId, { productionStatus: 'STITCHING', assignedEmployee: empVal, note: 'Stitching started' })}
-                  className="h-7 px-2.5 text-[11px] font-semibold bg-[#F0EFEB] hover:bg-[#E6E3DD] text-[#2B211E] border border-[#D7D1C9] rounded-[5px] cursor-pointer"
+                  className="h-7 px-2.5 text-[11px] font-semibold bg-[#FFFDF7] hover:bg-[#F5EBD0] text-[#111111] border border-[#EFE8D8] rounded-[5px] cursor-pointer"
                 >
                   Start Stitching
                 </button>
@@ -237,7 +248,7 @@ export const ProductionJobsPanel: React.FC<ProductionJobsPanelProps> = ({ depart
                     note: 'Stitching completed; routed to QC',
                   })
                 }
-                className="h-7 inline-flex items-center gap-1 px-2.5 text-[11px] font-semibold bg-[#3B2B25] hover:bg-[#2B211E] text-white rounded-[5px] cursor-pointer"
+                className="h-7 inline-flex items-center gap-1 px-2.5 text-[11px] font-semibold bg-[#1A1710] hover:bg-[#111111] text-white rounded-[5px] cursor-pointer"
               >
                 Send to QC <ArrowRight className="w-3 h-3" />
               </button>
@@ -253,7 +264,7 @@ export const ProductionJobsPanel: React.FC<ProductionJobsPanelProps> = ({ depart
                 value={reworkVal}
                 onChange={(e) => setReworkReasonInputs((prev) => ({ ...prev, [job.jobId]: e.target.value }))}
                 placeholder="Rework reason..."
-                className="text-xs border border-[#D7D1C9] rounded px-2 py-1 bg-white w-32"
+                className="text-xs border border-[#EFE8D8] rounded px-2 py-1 bg-white w-32"
               />
               <button
                 disabled={isBusy || !reworkVal.trim()}
@@ -293,7 +304,7 @@ export const ProductionJobsPanel: React.FC<ProductionJobsPanelProps> = ({ depart
               <button
                 disabled={isBusy}
                 onClick={() => updateJob(job.jobId, { fulfillmentStatus: 'DISPATCHED', note: 'Dispatched to customer' })}
-                className="h-7 px-2.5 text-[11px] font-semibold bg-[#3B2B25] hover:bg-[#2B211E] text-white rounded-[5px] cursor-pointer"
+                className="h-7 px-2.5 text-[11px] font-semibold bg-[#1A1710] hover:bg-[#111111] text-white rounded-[5px] cursor-pointer"
               >
                 Mark Dispatched
               </button>
@@ -313,24 +324,24 @@ export const ProductionJobsPanel: React.FC<ProductionJobsPanelProps> = ({ depart
   ];
 
   return (
-    <div className="bg-white border border-[#D7D1C9] rounded-[10px] shadow-2xs overflow-hidden">
-      <div className="px-4 py-2.5 bg-[#FAF8F5] border-b border-[#D7D1C9] flex items-center justify-between gap-2 flex-wrap">
+    <div className="bg-white border border-[#EFE8D8] rounded-[10px] shadow-2xs overflow-hidden">
+      <div className="px-4 py-2.5 bg-[#FFFDF7] border-b border-[#EFE8D8] flex items-center justify-between gap-2 flex-wrap">
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
           className="flex items-center gap-2 text-left cursor-pointer"
         >
           {deptIcon}
-          <h3 className="text-sm font-bold text-[#2B211E] uppercase tracking-wide">
+          <h3 className="text-sm font-bold text-[#111111] uppercase tracking-wide">
             {title || `${department} Production Jobs`} ({jobs.length})
           </h3>
-          {expanded ? <ChevronUp className="w-4 h-4 text-[#706862]" /> : <ChevronDown className="w-4 h-4 text-[#706862]" />}
+          {expanded ? <ChevronUp className="w-4 h-4 text-[#4A3E2D]" /> : <ChevronDown className="w-4 h-4 text-[#4A3E2D]" />}
         </button>
         <button
           type="button"
           onClick={fetchJobs}
           disabled={loading}
-          className="h-7 inline-flex items-center gap-1 px-2.5 text-xs font-semibold text-[#2B211E] bg-[#E6E3DD] hover:bg-[#D7D1C9] rounded-[6px] transition-colors cursor-pointer"
+          className="h-7 inline-flex items-center gap-1 px-2.5 text-xs font-semibold text-[#111111] bg-[#F5EBD0] hover:bg-[#EFE8D8] rounded-[6px] transition-colors cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
           <span>Refresh</span>

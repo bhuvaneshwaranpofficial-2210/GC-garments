@@ -91,17 +91,40 @@ export const ErpUiProvider: React.FC<{
     } catch {}
   }, []);
 
-  const [currentStep, setCurrentStep] = useState<number>(() => {
-    const m = window.location.hash.match(/^#\/ORDERS\/(\d+)/i);
-    if (m) return Math.min(4, Math.max(1, parseInt(m[1], 10)));
+  const [currentStep, setCurrentStepState] = useState<number>(() => {
+    const m = window.location.hash.match(/^#\/(?:FRONT_DESK|ORDERS)\/(\d+)/i);
+    if (m) return Math.min(3, Math.max(1, parseInt(m[1], 10)));
+    try {
+      const savedStep = localStorage.getItem('giriraj_order_intake_step_v1');
+      if (savedStep) {
+        const parsed = parseInt(savedStep, 10);
+        if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= 3) return parsed;
+      }
+    } catch {}
     return initialStep;
   });
+
+  const setCurrentStep = useCallback<React.Dispatch<React.SetStateAction<number>>>((next) => {
+    setCurrentStepState((prev) => {
+      const resolved = typeof next === 'function' ? next(prev) : next;
+      const clamped = Math.min(3, Math.max(1, Number(resolved) || 1));
+      try {
+        localStorage.setItem('giriraj_order_intake_step_v1', String(clamped));
+      } catch {}
+      return clamped;
+    });
+  }, []);
 
   const [navState, setNavState] = useState<{ current: AppModule; history: AppModule[] }>(() => {
     const pathMod = pathnameToErpModule(window.location.pathname);
     if (pathMod) return { current: pathMod as AppModule, history: [] };
     const raw = window.location.hash.replace(/^#\/?/, '').split('/')[0]?.toUpperCase();
-    return { current: (raw as AppModule) || 'OVERVIEW', history: [] };
+    if (raw) return { current: raw as AppModule, history: [] };
+    try {
+      const savedMod = localStorage.getItem('giriraj_active_module_v1');
+      if (savedMod) return { current: savedMod as AppModule, history: [] };
+    } catch {}
+    return { current: 'OVERVIEW', history: [] };
   });
 
   const activeModule = navState.current;
@@ -133,7 +156,14 @@ export const ErpUiProvider: React.FC<{
 
   useEffect(() => {
     if (!isStaffAuthenticated) return;
-    const targetHash = activeModule === 'ORDERS' ? `#/ORDERS/${currentStep}` : `#/${activeModule}`;
+    try {
+      localStorage.setItem('giriraj_active_module_v1', activeModule);
+      localStorage.setItem('giriraj_order_intake_step_v1', String(currentStep));
+    } catch {}
+    const targetHash =
+      activeModule === 'FRONT_DESK' || activeModule === 'ORDERS'
+        ? `#/${activeModule}/${currentStep}`
+        : `#/${activeModule}`;
     if (window.location.hash !== targetHash) {
       window.history.replaceState(null, '', targetHash);
     }
@@ -144,14 +174,14 @@ export const ErpUiProvider: React.FC<{
       const parts = window.location.hash.replace(/^#\/?/, '').split('/');
       const mod = parts[0]?.toUpperCase() as AppModule;
       if (mod) setActiveModule(mod);
-      if (mod === 'ORDERS' && parts[1]) {
+      if ((mod === 'FRONT_DESK' || mod === 'ORDERS') && parts[1]) {
         const step = parseInt(parts[1], 10);
-        if (!isNaN(step)) setCurrentStep(Math.min(4, Math.max(1, step)));
+        if (!isNaN(step)) setCurrentStep(Math.min(3, Math.max(1, step)));
       }
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, [setActiveModule]);
+  }, [setActiveModule, setCurrentStep]);
 
   const [toastMessage, setToastMessage] = useState<ToastMessage | null>(null);
 

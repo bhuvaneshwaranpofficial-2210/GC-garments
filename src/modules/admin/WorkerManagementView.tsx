@@ -174,13 +174,15 @@ export const WorkerManagementView: React.FC = () => {
   const columns: ErpTableColumn<any>[] = [
     {
       key: 'name',
-      header: 'Employee Name',
+      header: 'Employee',
       sortable: true,
       sortValue: (w) => w.fullName || '',
       render: (w) => (
-        <div className="whitespace-nowrap">
-          <div className="font-bold text-[#2B211E]">{w.fullName}</div>
-          <div className="text-[10.5px] text-[#706862]">{w.phone || 'No phone'}</div>
+        <div className="min-w-0">
+          <div className="font-bold text-[#111111] truncate max-w-[180px]" title={w.fullName}>{w.fullName}</div>
+          <div className="text-[10.5px] text-[#4A3E2D] font-mono whitespace-nowrap">
+            {w.employeeId}{w.phone ? ` · ${w.phone}` : ''}
+          </div>
         </div>
       ),
     },
@@ -189,22 +191,17 @@ export const WorkerManagementView: React.FC = () => {
       header: 'Email',
       sortable: true,
       sortValue: (w) => w.email || '',
-      render: (w) => <span className="text-xs font-medium text-[#2B211E]">{w.email}</span>,
-    },
-    {
-      key: 'employeeId',
-      header: 'Employee ID',
-      render: (w) => <span className="font-mono text-[11px] text-[#706862]">{w.employeeId}</span>,
-    },
-    {
-      key: 'department',
-      header: 'Department',
-      render: (w) => <span className="text-xs text-[#2B211E]">{w.department}</span>,
+      render: (w) => <span className="text-xs font-medium text-[#111111] max-w-[165px] truncate block" title={w.email}>{w.email || '—'}</span>,
     },
     {
       key: 'role',
-      header: 'Assigned Role',
-      render: (w) => <StatusBadge status="NEW" label={w.roleCode} />,
+      header: 'Role & Dept',
+      render: (w) => (
+        <div className="flex flex-col gap-0.5 items-start">
+          <StatusBadge status="NEW" label={w.roleCode} />
+          {w.department && <span className="text-[10.5px] text-[#4A3E2D] truncate max-w-[120px]">{w.department}</span>}
+        </div>
+      ),
     },
     {
       key: 'status',
@@ -215,7 +212,7 @@ export const WorkerManagementView: React.FC = () => {
       key: 'lastLogin',
       header: 'Last Login',
       render: (w) => (
-        <span className="text-[11px] text-[#706862] whitespace-nowrap">
+        <span className="text-[11px] text-[#4A3E2D] whitespace-nowrap">
           {w.lastLoginAt ? formatDateDDMMYYYY(w.lastLoginAt) : 'Never'}
         </span>
       ),
@@ -229,7 +226,7 @@ export const WorkerManagementView: React.FC = () => {
           <button
             type="button"
             onClick={() => void openWorkerModal(w.userId)}
-            className="h-7 px-2.5 rounded-[5px] bg-[#3B2B25] hover:bg-[#2B211E] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+            className="h-7 px-2.5 rounded-[5px] bg-[#1A1710] hover:bg-[#111111] text-white text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
           >
             <Eye className="w-3 h-3" />
             <span>Manage</span>
@@ -282,15 +279,15 @@ export const WorkerManagementView: React.FC = () => {
   ];
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5 text-[#2B211E]">
-      <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-4 sm:p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
+    <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 py-3.5 sm:py-4 space-y-4 text-[#111111]">
+      <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-4 sm:p-5 shadow-2xs flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-[8px] bg-[#2B211E] text-white flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-[8px] bg-[#111111] text-white flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-[#2B211E]">Worker &amp; Tab-Level Access Management</h1>
-            <p className="text-xs text-[#706862]">
+            <h1 className="text-xl font-bold text-[#111111]">Worker &amp; Tab-Level Access Management</h1>
+            <p className="text-xs text-[#4A3E2D]">
               Super Admin Control · Approve Workers, Assign Roles &amp; Enforce Per-Tab Permissions
             </p>
           </div>
@@ -300,7 +297,7 @@ export const WorkerManagementView: React.FC = () => {
             type="button"
             onClick={() => setSubTab('WORKERS')}
             className={`h-9 px-3.5 rounded-[8px] text-xs font-bold cursor-pointer ${
-              subTab === 'WORKERS' ? 'bg-[#2B211E] text-white' : 'bg-[#F0EFEB] text-[#2B211E]'
+              subTab === 'WORKERS' ? 'bg-[#111111] text-white' : 'bg-[#FFFDF7] text-[#111111]'
             }`}
           >
             Workers ({workers.length})
@@ -309,7 +306,7 @@ export const WorkerManagementView: React.FC = () => {
             type="button"
             onClick={() => setSubTab('ROLES')}
             className={`h-9 px-3.5 rounded-[8px] text-xs font-bold cursor-pointer ${
-              subTab === 'ROLES' ? 'bg-[#2B211E] text-white' : 'bg-[#F0EFEB] text-[#2B211E]'
+              subTab === 'ROLES' ? 'bg-[#111111] text-white' : 'bg-[#FFFDF7] text-[#111111]'
             }`}
           >
             Roles ({roles.length})
@@ -317,7 +314,7 @@ export const WorkerManagementView: React.FC = () => {
           <button
             type="button"
             onClick={() => void loadData()}
-            className="h-9 px-3 rounded-[8px] bg-[#E6E3DD] hover:bg-[#D7D1C9] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+            className="h-9 px-3 rounded-[8px] bg-[#F5EBD0] hover:bg-[#EFE8D8] text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -348,26 +345,26 @@ export const WorkerManagementView: React.FC = () => {
         />
       ) : (
         <div className="space-y-4">
-          <div className="bg-white rounded-[10px] border border-[#D7D1C9] p-4 space-y-3">
-            <h3 className="text-xs font-bold uppercase text-[#2B211E]">Create Custom Role Template</h3>
+          <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-4 space-y-3">
+            <h3 className="text-xs font-bold uppercase text-[#111111]">Create Custom Role Template</h3>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
               <input
                 value={newRoleCode}
                 onChange={(e) => setNewRoleCode(e.target.value)}
                 placeholder="Role Code (e.g. SUPERVISOR)"
-                className="px-3 py-1.5 rounded-[6px] border border-[#D7D1C9] text-xs uppercase"
+                className="px-3 py-1.5 rounded-[6px] border border-[#EFE8D8] text-xs uppercase"
               />
               <input
                 value={newRoleName}
                 onChange={(e) => setNewRoleName(e.target.value)}
                 placeholder="Display Name"
-                className="px-3 py-1.5 rounded-[6px] border border-[#D7D1C9] text-xs"
+                className="px-3 py-1.5 rounded-[6px] border border-[#EFE8D8] text-xs"
               />
               <input
                 value={newRoleDesc}
                 onChange={(e) => setNewRoleDesc(e.target.value)}
                 placeholder="Description"
-                className="px-3 py-1.5 rounded-[6px] border border-[#D7D1C9] text-xs"
+                className="px-3 py-1.5 rounded-[6px] border border-[#EFE8D8] text-xs"
               />
               <button
                 type="button"
@@ -400,7 +397,7 @@ export const WorkerManagementView: React.FC = () => {
                     setBusy(false);
                   }
                 }}
-                className="px-3 py-1.5 rounded-[6px] bg-[#3B2B25] text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                className="px-3 py-1.5 rounded-[6px] bg-[#1A1710] text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
               >
                 <PlusCircle className="w-3.5 h-3.5" />
                 <span>Create Role</span>
@@ -414,7 +411,7 @@ export const WorkerManagementView: React.FC = () => {
             columns={[
               { key: 'code', header: 'Role Code', render: (r) => <span className="font-mono font-bold">{r.roleCode}</span> },
               { key: 'name', header: 'Display Name', render: (r) => <span className="font-semibold">{r.displayName}</span> },
-              { key: 'desc', header: 'Description', render: (r) => <span className="text-[#706862]">{r.description}</span> },
+              { key: 'desc', header: 'Description', render: (r) => <span className="text-[#4A3E2D]">{r.description}</span> },
               {
                 key: 'tabs',
                 header: 'Default Tabs',
@@ -433,11 +430,11 @@ export const WorkerManagementView: React.FC = () => {
       {/* Worker Profile & Tab-Level Permission Matrix Modal */}
       {selectedWorker && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-5">
-          <div className="bg-white rounded-[10px] border border-[#D7D1C9] max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-            <div className="px-5 py-3.5 bg-[#2B211E] text-white flex items-center justify-between">
+          <div className="bg-white rounded-[10px] border border-[#EFE8D8] max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-5 py-3.5 bg-[#111111] text-white flex items-center justify-between">
               <div>
                 <h2 className="text-base font-bold">{selectedWorker.fullName}</h2>
-                <p className="text-xs text-slate-300">
+                <p className="text-xs text-[#F5EBD0]">
                   {selectedWorker.email} · ID: {selectedWorker.employeeId} · {selectedWorker.department} · Status: {selectedWorker.accountStatus}
                 </p>
               </div>
@@ -451,14 +448,14 @@ export const WorkerManagementView: React.FC = () => {
             </div>
 
             <div className="p-5 overflow-y-auto space-y-4 text-xs">
-              <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9]">
+              <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-[8px] bg-[#FFFDF7] border border-[#EFE8D8]">
                 <div className="flex items-center gap-2">
-                  <KeyRound className="w-4 h-4 text-[#B84F35]" />
+                  <KeyRound className="w-4 h-4 text-[#8F702E]" />
                   <span className="font-bold">Assigned Role:</span>
                   <select
                     value={editRoleCode}
                     onChange={(e) => setEditRoleCode(e.target.value)}
-                    className="px-2.5 py-1 rounded border border-[#D7D1C9] bg-white font-semibold"
+                    className="px-2.5 py-1 rounded border border-[#EFE8D8] bg-white font-semibold"
                   >
                     {roles.map((r) => (
                       <option key={r.roleCode} value={r.roleCode}>
@@ -469,7 +466,7 @@ export const WorkerManagementView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => copyFromRole(editRoleCode)}
-                    className="px-2.5 py-1 rounded bg-white border border-[#D7D1C9] font-semibold cursor-pointer"
+                    className="px-2.5 py-1 rounded bg-white border border-[#EFE8D8] font-semibold cursor-pointer"
                   >
                     Copy Role Defaults
                   </button>
@@ -478,30 +475,30 @@ export const WorkerManagementView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setAllPerms(true)}
-                    className="px-2.5 py-1 rounded bg-white border border-[#D7D1C9] font-semibold cursor-pointer"
+                    className="px-2.5 py-1 rounded bg-white border border-[#EFE8D8] font-semibold cursor-pointer"
                   >
                     Select All
                   </button>
                   <button
                     type="button"
                     onClick={() => setAllPerms(false)}
-                    className="px-2.5 py-1 rounded bg-white border border-[#D7D1C9] font-semibold cursor-pointer"
+                    className="px-2.5 py-1 rounded bg-white border border-[#EFE8D8] font-semibold cursor-pointer"
                   >
                     Clear All
                   </button>
                 </div>
               </div>
 
-              <div className="p-2.5 rounded bg-[#FAF8F5] border border-[#E6E3DD] text-[11px]">
+              <div className="p-2.5 rounded bg-[#FFFDF7] border border-[#F5EBD0] text-[11px]">
                 <strong>Preview Accessible Navigation ({previewAccessibleTabs.length}):</strong>{' '}
                 {previewAccessibleTabs.length > 0
                   ? previewAccessibleTabs.map((k) => TAB_LABELS[k] || k).join(' · ')
                   : 'No ERP tabs permitted'}
               </div>
 
-              <div className="overflow-x-auto border border-[#D7D1C9] rounded-[8px]">
+              <div className="overflow-x-auto border border-[#EFE8D8] rounded-[8px]">
                 <table className="w-full text-left border-collapse text-xs">
-                  <thead className="bg-[#F0EFEB] border-b border-[#D7D1C9] text-[10.5px] uppercase text-[#5C534E]">
+                  <thead className="bg-[#FFFDF7] border-b border-[#EFE8D8] text-[10.5px] uppercase text-[#4A3E2D]">
                     <tr>
                       <th className="px-3 py-2">ERP Module / Tab</th>
                       {ACTIONS.map((a) => (
@@ -509,11 +506,11 @@ export const WorkerManagementView: React.FC = () => {
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E6E3DD]">
+                  <tbody className="divide-y divide-[#F5EBD0]">
                     {tabKeys.map((k) => {
                       const row = editMatrix[k] || {};
                       return (
-                        <tr key={k} className="hover:bg-[#FAF8F5]">
+                        <tr key={k} className="hover:bg-[#FFFDF7]">
                           <td className="px-3 py-1.5 font-semibold">{TAB_LABELS[k] || k}</td>
                           {ACTIONS.map((a) => (
                             <td key={a} className="px-2.5 py-1.5 text-center">
@@ -534,10 +531,10 @@ export const WorkerManagementView: React.FC = () => {
 
               {(selectedWorker.permissionHistory || []).length > 0 && (
                 <div className="space-y-1">
-                  <div className="font-bold uppercase text-[11px] text-[#706862]">Permission History</div>
+                  <div className="font-bold uppercase text-[11px] text-[#4A3E2D]">Permission History</div>
                   <div className="max-h-32 overflow-y-auto space-y-1">
                     {selectedWorker.permissionHistory.map((h: any) => (
-                      <div key={h.id} className="px-2.5 py-1.5 rounded bg-[#F0EFEB]/60 border border-[#E6E3DD] text-[11px]">
+                      <div key={h.id} className="px-2.5 py-1.5 rounded bg-[#FFFDF7]/60 border border-[#F5EBD0] text-[11px]">
                         <strong>{h.action}</strong> by {h.actor} · {h.details}
                       </div>
                     ))}
@@ -546,7 +543,7 @@ export const WorkerManagementView: React.FC = () => {
               )}
             </div>
 
-            <div className="px-5 py-3 bg-[#FAF8F5] border-t border-[#D7D1C9] flex items-center justify-between">
+            <div className="px-5 py-3 bg-[#FFFDF7] border-t border-[#EFE8D8] flex items-center justify-between">
               <div className="flex items-center gap-2">
                 {selectedWorker.accountStatus === 'ACTIVE' && !selectedWorker.isBootstrapSuperAdmin && (
                   <button
@@ -563,7 +560,7 @@ export const WorkerManagementView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setSelectedWorker(null)}
-                  className="px-3.5 py-1.5 rounded border border-[#D7D1C9] bg-white text-xs font-semibold cursor-pointer"
+                  className="px-3.5 py-1.5 rounded border border-[#EFE8D8] bg-white text-xs font-semibold cursor-pointer"
                 >
                   Close
                 </button>
@@ -578,7 +575,7 @@ export const WorkerManagementView: React.FC = () => {
                       `Saved role & tab permissions for ${selectedWorker.email}.`
                     )
                   }
-                  className="px-4 py-1.5 rounded bg-[#2B211E] hover:bg-[#3B2B25] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
+                  className="px-4 py-1.5 rounded bg-[#111111] hover:bg-[#1A1710] text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                 >
                   Save Permissions
                 </button>

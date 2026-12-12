@@ -27,9 +27,11 @@ import {
   auditMediaReferences,
   replaceMediaBinaryInPlace,
   cleanupOrphanMediaAssets,
+  getAuthorizedMediaAccessUrl,
   toMediaDTO,
   type MediaCategoryType,
 } from '../services/mediaStorageService';
+import { getB2StorageUsageReport } from '../services/b2StorageMonitorService';
 
 export function createMediaRouter(isDbConnected: () => boolean) {
   const router = Router();
@@ -219,6 +221,25 @@ export function createMediaRouter(isDbConnected: () => boolean) {
         return res.json({ ok: true, audit });
       } catch (err: any) {
         return res.status(500).json({ ok: false, error: err?.message || 'Media audit failed' });
+      }
+    }
+  );
+
+  // Backblaze B2 storage & cost monitoring status (SUPER_ADMIN / OWNER only, never returns secret keys)
+  router.get(
+    '/admin/b2-status',
+    requireAuth,
+    requireStaff,
+    async (req: AuthenticatedRequest, res: Response) => {
+      if (!req.user || !['SUPER_ADMIN', 'OWNER'].includes(req.user.role)) {
+        return res.status(403).json({ error: 'Forbidden: SUPER_ADMIN or OWNER required' });
+      }
+      if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable.' });
+      try {
+        const report = await getB2StorageUsageReport();
+        return res.json({ ok: true, ...report });
+      } catch (err: any) {
+        return res.status(500).json({ ok: false, error: err?.message || 'B2 storage status failed' });
       }
     }
   );
@@ -618,7 +639,59 @@ export function createMediaRouter(isDbConnected: () => boolean) {
     }
   );
 
-  // Stream / retrieve image binary from Hostinger persistent filesystem
+  // Authorized delivery URL resolver (public CDN/B2 URL for public assets, short-lived signed URL for private assets)
+  router.get(
+    '/:fileId/signed-url',
+    async (req: AuthenticatedRequest, res: Response) => {
+      if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+      try {
+        const result = await getAuthorizedMediaAccessUrl(String(req.params.fileId));
+        if (!result) return res.status(404).json({ error: 'Image not found' });
+
+        if (result.visibility === 'PRIVATE') {
+          const token = extractToken(req);
+          const payload = token ? verifyAuthToken(token) : null;
+          if (!payload) {
+            if (isDevAuthBypassEnabled()) {
+              req.user = {
+                userId: 'USR-ADMIN-01',
+                username: 'admin',
+                fullName: 'Giriraj Super Admin',
+                role: 'SUPER_ADMIN',
+                branchIds: ['BR-001'],
+                tokenVersion: 1,
+              };
+            } else {
+              return res.status(401).json({ error: 'Authentication required' });
+            }
+          } else {
+            req.user = payload;
+          }
+
+          if (req.user.role === 'CUSTOMER') {
+            if (result.meta.customerId !== req.user.customerId) {
+              return res.status(403).json({ error: 'Forbidden: Unauthorized image access' });
+            }
+          } else if (!canAccessBranch(req.user, result.meta.branchId)) {
+            return res.status(403).json({ error: 'Forbidden: Branch access denied' });
+          }
+        }
+
+        return res.json({
+          ok: true,
+          fileId: result.meta.fileId,
+          url: result.url,
+          visibility: result.visibility,
+          storageProvider: result.storageProvider,
+          expiresAt: result.expiresAt,
+        });
+      } catch (err: any) {
+        return res.status(500).json({ error: err?.message || 'Failed to resolve media URL' });
+      }
+    }
+  );
+
+  // Stream / retrieve image binary from Backblaze B2 or Hostinger persistent filesystem
   router.get(
     '/:fileId',
     async (req: AuthenticatedRequest, res: Response) => {

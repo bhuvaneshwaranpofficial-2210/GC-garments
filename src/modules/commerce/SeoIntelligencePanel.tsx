@@ -190,21 +190,21 @@ export const SeoIntelligencePanel: React.FC = () => {
   const intentOptions = ['Commercial investigation', 'Transactional', 'Informational', 'Navigational'];
 
   return (
-    <div className="space-y-6 text-[#E8EAF2]">
+    <div className="space-y-6 text-[#080808]">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.2em] text-[#C69B45] font-semibold">
+          <p className="text-[11px] uppercase tracking-[0.2em] text-[#D6B66B] font-semibold">
             SEO · AEO · GEO Growth Engine
           </p>
-          <h2 className="text-2xl font-bold text-[#E8EAF2] mt-0.5">SEO &amp; Search Intelligence</h2>
-          <p className="text-xs text-[#929AAA] mt-1">
+          <h2 className="text-2xl font-bold text-[#080808] mt-0.5">SEO &amp; Search Intelligence</h2>
+          <p className="text-xs text-[#4A3E2D] mt-1">
             Manage organic search visibility, 1,000-keyword Indian ethnic wear taxonomy, synonym search, and Google Merchant Center feeds.
           </p>
         </div>
         <button
           type="button"
           onClick={() => void loadAll()}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#46352E] border border-[#55423A] text-xs font-semibold text-[#E8EAF2] hover:border-[#C69B45] cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8] text-xs font-semibold text-[#080808] hover:border-[#D6B66B] cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           Refresh Audit
@@ -215,8 +215,8 @@ export const SeoIntelligencePanel: React.FC = () => {
         <div
           className={`px-4 py-2.5 rounded-[6px] border text-xs font-semibold flex items-center justify-between ${
             toast.type === 'ok'
-              ? 'bg-[#4ADE80]/10 border-[#4ADE80]/40 text-[#4ADE80]'
-              : 'bg-[#FB7185]/10 border-[#FB7185]/40 text-[#FB7185]'
+              ? 'bg-[#4ADE80]/10 border-[#4ADE80]/40 text-[#105C3B]'
+              : 'bg-[#FB7185]/10 border-[#FB7185]/40 text-[#B42335]'
           }`}
         >
           <span>{toast.text}</span>
@@ -235,8 +235,8 @@ export const SeoIntelligencePanel: React.FC = () => {
             onClick={() => setSubTab(t.id)}
             className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
               subTab === t.id
-                ? 'bg-[#C69B45] text-[#2B211E]'
-                : 'bg-[#362822] border border-[#55423A] text-[#E8EAF2] hover:border-[#C69B45]'
+                ? 'bg-[#D6B66B] text-[#111111]'
+                : 'bg-white border border-[#EFE8D8] text-[#080808] hover:border-[#D6B66B]'
             }`}
           >
             {t.icon}
@@ -246,72 +246,72 @@ export const SeoIntelligencePanel: React.FC = () => {
       </div>
 
       {loading ? (
-        <div className="p-10 rounded-[8px] bg-[#362822] border border-[#55423A] text-center text-sm text-[#929AAA]">
+        <div className="p-10 rounded-[8px] bg-white border border-[#EFE8D8] text-center text-sm text-[#4A3E2D]">
           Loading SEO audit and keyword intelligence...
         </div>
       ) : error ? (
-        <div className="p-6 rounded-[8px] bg-[#FB7185]/10 border border-[#FB7185]/40 text-sm text-[#FB7185]">{error}</div>
+        <div className="p-6 rounded-[8px] bg-[#FB7185]/10 border border-[#FB7185]/40 text-sm text-[#B42335]">{error}</div>
       ) : (
         <>
           {/* 1. OVERVIEW */}
           {subTab === 'OVERVIEW' && overview && (
             <div className="space-y-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="p-5 rounded-[8px] bg-[#362822] border border-[#55423A]">
-                  <p className="text-[11px] uppercase tracking-wider text-[#929AAA] font-semibold">Content Completeness</p>
-                  <p className="text-3xl font-bold text-[#4ADE80] mt-2">{overview.health?.contentCompleteness ?? 100}%</p>
-                  <p className="text-xs text-[#A5ADC0] mt-1">
+                <div className="p-5 rounded-[8px] bg-white border border-[#EFE8D8]">
+                  <p className="text-[11px] uppercase tracking-wider text-[#4A3E2D] font-semibold">Content Completeness</p>
+                  <p className="text-3xl font-bold text-[#105C3B] mt-2">{overview.health?.contentCompleteness ?? 100}%</p>
+                  <p className="text-xs text-[#4A3E2D] mt-1">
                     {overview.publishedProductsCount || 0} published · {overview.unpublishedProductsCount || 0} draft
                   </p>
                 </div>
-                <div className="p-5 rounded-[8px] bg-[#362822] border border-[#55423A]">
-                  <p className="text-[11px] uppercase tracking-wider text-[#929AAA] font-semibold">Indexable Pages</p>
+                <div className="p-5 rounded-[8px] bg-white border border-[#EFE8D8]">
+                  <p className="text-[11px] uppercase tracking-wider text-[#4A3E2D] font-semibold">Indexable Pages</p>
                   <p className="text-3xl font-bold text-[#22D3EE] mt-2">{overview.totalIndexablePages || 0}</p>
-                  <p className="text-xs text-[#A5ADC0] mt-1">Sitemap: {overview.sitemapStatus || 'DYNAMIC_OK'}</p>
+                  <p className="text-xs text-[#4A3E2D] mt-1">Sitemap: {overview.sitemapStatus || 'DYNAMIC_OK'}</p>
                 </div>
-                <div className="p-5 rounded-[8px] bg-[#362822] border border-[#55423A]">
-                  <p className="text-[11px] uppercase tracking-wider text-[#929AAA] font-semibold">Keyword Intelligence</p>
-                  <p className="text-3xl font-bold text-[#C69B45] mt-2">{keywordTotalAll}</p>
-                  <p className="text-xs text-[#A5ADC0] mt-1">{overview.synonymGroupsCount || 0} search synonym groups</p>
+                <div className="p-5 rounded-[8px] bg-white border border-[#EFE8D8]">
+                  <p className="text-[11px] uppercase tracking-wider text-[#4A3E2D] font-semibold">Keyword Intelligence</p>
+                  <p className="text-3xl font-bold text-[#D6B66B] mt-2">{keywordTotalAll}</p>
+                  <p className="text-xs text-[#4A3E2D] mt-1">{overview.synonymGroupsCount || 0} search synonym groups</p>
                 </div>
-                <div className="p-5 rounded-[8px] bg-[#362822] border border-[#55423A]">
-                  <p className="text-[11px] uppercase tracking-wider text-[#929AAA] font-semibold">Tracked Search Queries</p>
-                  <p className="text-3xl font-bold text-[#60A5FA] mt-2">{overview.trackedQueriesCount || 0}</p>
-                  <p className="text-xs text-[#A5ADC0] mt-1">
+                <div className="p-5 rounded-[8px] bg-white border border-[#EFE8D8]">
+                  <p className="text-[11px] uppercase tracking-wider text-[#4A3E2D] font-semibold">Tracked Search Queries</p>
+                  <p className="text-3xl font-bold text-[#2458A6] mt-2">{overview.trackedQueriesCount || 0}</p>
+                  <p className="text-xs text-[#4A3E2D] mt-1">
                     {overview.missingMetaDescriptions || 0} missing meta/descriptions
                   </p>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <div className="p-5 rounded-[8px] bg-[#362822] border border-[#55423A] space-y-3">
-                  <h3 className="text-sm font-bold text-[#E8EAF2]">Catalog SEO Readiness</h3>
+                <div className="p-5 rounded-[8px] bg-white border border-[#EFE8D8] space-y-3">
+                  <h3 className="text-sm font-bold text-[#080808]">Catalog SEO Readiness</h3>
                   <div className="space-y-2 text-xs">
-                    <div className="flex items-center justify-between py-1.5 border-b border-[#55423A]">
-                      <span className="text-[#A5ADC0]">Technical &amp; Schema Completeness</span>
-                      <span className="text-[#4ADE80] font-bold">{overview.health?.technicalCompleteness ?? 100}%</span>
+                    <div className="flex items-center justify-between py-1.5 border-b border-[#EFE8D8]">
+                      <span className="text-[#4A3E2D]">Technical &amp; Schema Completeness</span>
+                      <span className="text-[#105C3B] font-bold">{overview.health?.technicalCompleteness ?? 100}%</span>
                     </div>
-                    <div className="flex items-center justify-between py-1.5 border-b border-[#55423A]">
-                      <span className="text-[#A5ADC0]">Image SEO Completeness</span>
+                    <div className="flex items-center justify-between py-1.5 border-b border-[#EFE8D8]">
+                      <span className="text-[#4A3E2D]">Image SEO Completeness</span>
                       <span className="text-[#22D3EE] font-bold">{overview.health?.imageSeoCompleteness ?? 100}%</span>
                     </div>
-                    <div className="flex items-center justify-between py-1.5 border-b border-[#55423A]">
-                      <span className="text-[#A5ADC0]">Products missing primary images</span>
-                      <span className={overview.missingImageAltOrPrimary > 0 ? 'text-[#FB7185] font-bold' : 'text-[#4ADE80] font-bold'}>
+                    <div className="flex items-center justify-between py-1.5 border-b border-[#EFE8D8]">
+                      <span className="text-[#4A3E2D]">Products missing primary images</span>
+                      <span className={overview.missingImageAltOrPrimary > 0 ? 'text-[#B42335] font-bold' : 'text-[#105C3B] font-bold'}>
                         {overview.missingImageAltOrPrimary || 0}
                       </span>
                     </div>
                     <div className="flex items-center justify-between py-1.5">
-                      <span className="text-[#A5ADC0]">Duplicate product titles</span>
-                      <span className={overview.duplicateTitles > 0 ? 'text-[#FB923C] font-bold' : 'text-[#4ADE80] font-bold'}>
+                      <span className="text-[#4A3E2D]">Duplicate product titles</span>
+                      <span className={overview.duplicateTitles > 0 ? 'text-[#FB923C] font-bold' : 'text-[#105C3B] font-bold'}>
                         {overview.duplicateTitles || 0}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="p-5 rounded-[8px] bg-[#362822] border border-[#55423A] space-y-3">
-                  <h3 className="text-sm font-bold text-[#E8EAF2]">Technical SEO &amp; AEO Checklist</h3>
+                <div className="p-5 rounded-[8px] bg-white border border-[#EFE8D8] space-y-3">
+                  <h3 className="text-sm font-bold text-[#080808]">Technical SEO &amp; AEO Checklist</h3>
                   <div className="space-y-2 text-xs">
                     {[
                       'XML Sitemap (/sitemap.xml) & Robots.txt with Content-Signal',
@@ -320,8 +320,8 @@ export const SeoIntelligencePanel: React.FC = () => {
                       'Google Merchant Center XML & JSON feeds (published items only)',
                       'No fabricated volumes, rankings, or store street addresses',
                     ].map((item) => (
-                      <div key={item} className="flex items-center gap-2 text-[#E8EAF2]">
-                        <CheckCircle2 className="w-4 h-4 text-[#4ADE80] shrink-0" />
+                      <div key={item} className="flex items-center gap-2 text-[#080808]">
+                        <CheckCircle2 className="w-4 h-4 text-[#105C3B] shrink-0" />
                         <span>{item}</span>
                       </div>
                     ))}
@@ -334,21 +334,21 @@ export const SeoIntelligencePanel: React.FC = () => {
           {/* 2. 1,000-KEYWORD LIBRARY */}
           {subTab === 'KEYWORDS' && (
             <div className="space-y-4">
-              <div className="p-4 rounded-[8px] bg-[#362822] border border-[#55423A] flex flex-wrap items-center gap-3">
+              <div className="p-4 rounded-[8px] bg-white border border-[#EFE8D8] flex flex-wrap items-center gap-3">
                 <div className="relative flex-1 min-w-[220px]">
-                  <Search className="w-4 h-4 text-[#929AAA] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-[#4A3E2D] absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={kwSearch}
                     onChange={(e) => setKwSearch(e.target.value)}
                     placeholder="Filter keywords..."
-                    className="w-full pl-9 pr-3 py-2 text-xs rounded-lg bg-[#2B211E] border border-[#55423A] text-[#E8EAF2] placeholder:text-[#929AAA] focus:outline-none focus:border-[#C69B45]"
+                    className="w-full pl-9 pr-3 py-2 text-xs rounded-lg bg-[#111111] border border-[#EFE8D8] text-[#080808] placeholder:text-[#4A3E2D] focus:outline-none focus:border-[#D6B66B]"
                   />
                 </div>
                 <select
                   value={clusterFilter}
                   onChange={(e) => setClusterFilter(e.target.value)}
-                  className="px-3 py-2 text-xs rounded-lg bg-[#2B211E] border border-[#55423A] text-[#E8EAF2]"
+                  className="px-3 py-2 text-xs rounded-lg bg-[#111111] border border-[#EFE8D8] text-[#080808]"
                 >
                   <option value="ALL">All {clusters.length || 14} Clusters</option>
                   {clusters.map((c) => (
@@ -358,21 +358,21 @@ export const SeoIntelligencePanel: React.FC = () => {
                 <select
                   value={intentFilter}
                   onChange={(e) => setIntentFilter(e.target.value)}
-                  className="px-3 py-2 text-xs rounded-lg bg-[#2B211E] border border-[#55423A] text-[#E8EAF2]"
+                  className="px-3 py-2 text-xs rounded-lg bg-[#111111] border border-[#EFE8D8] text-[#080808]"
                 >
                   <option value="ALL">All Intents</option>
                   {intentOptions.map((i) => (
                     <option key={i} value={i}>{i}</option>
                   ))}
                 </select>
-                <span className="text-xs text-[#929AAA]">
+                <span className="text-xs text-[#4A3E2D]">
                   {keywordTotal} matching (Volume/KD left null until Search Console/Ads sync)
                 </span>
               </div>
 
-              <div className="rounded-[8px] bg-[#362822] border border-[#55423A] overflow-x-auto">
+              <div className="rounded-[8px] bg-white border border-[#EFE8D8] overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#2B211E] text-[#929AAA] uppercase text-[10px]">
+                  <thead className="bg-[#111111] text-[#4A3E2D] uppercase text-[10px]">
                     <tr>
                       <th className="p-3">Keyword</th>
                       <th className="p-3">Cluster</th>
@@ -381,13 +381,13 @@ export const SeoIntelligencePanel: React.FC = () => {
                       <th className="p-3">Priority</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#55423A]">
+                  <tbody className="divide-y divide-[#EFE8D8]">
                     {keywords.map((kw, idx) => (
-                      <tr key={`${kw.keyword}-${idx}`} className="hover:bg-[#46352E]/60">
-                        <td className="p-3 font-semibold text-[#E8EAF2]">{kw.keyword}</td>
-                        <td className="p-3 text-[#A5ADC0]">{kw.cluster}</td>
+                      <tr key={`${kw.keyword}-${idx}`} className="hover:bg-[#FFFDF7]/60">
+                        <td className="p-3 font-semibold text-[#080808]">{kw.keyword}</td>
+                        <td className="p-3 text-[#4A3E2D]">{kw.cluster}</td>
                         <td className="p-3">
-                          <span className="px-2 py-0.5 rounded-[5px] bg-[#60A5FA]/15 text-[#60A5FA] font-semibold text-[10px]">
+                          <span className="px-2 py-0.5 rounded-[5px] bg-[#60A5FA]/15 text-[#2458A6] font-semibold text-[10px]">
                             {kw.intent}
                           </span>
                         </td>
@@ -396,10 +396,10 @@ export const SeoIntelligencePanel: React.FC = () => {
                           <span
                             className={`px-2 py-0.5 rounded-[5px] font-semibold text-[10px] ${
                               kw.priority === 'HIGH'
-                                ? 'bg-[#4ADE80]/15 text-[#4ADE80]'
+                                ? 'bg-[#4ADE80]/15 text-[#105C3B]'
                                 : kw.priority === 'MEDIUM'
                                   ? 'bg-[#FB923C]/15 text-[#FB923C]'
-                                  : 'bg-[#929AAA]/15 text-[#A5ADC0]'
+                                  : 'bg-[#929AAA]/15 text-[#4A3E2D]'
                             }`}
                           >
                             {kw.priority}
@@ -411,14 +411,14 @@ export const SeoIntelligencePanel: React.FC = () => {
                 </table>
               </div>
 
-              <div className="flex items-center justify-between text-xs text-[#929AAA]">
+              <div className="flex items-center justify-between text-xs text-[#4A3E2D]">
                 <span>Page {keywordPage} of {keywordTotalPages}</span>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     disabled={keywordPage <= 1}
                     onClick={() => void loadKeywords(keywordPage - 1)}
-                    className="px-3 py-1.5 rounded-lg bg-[#46352E] border border-[#55423A] text-[#E8EAF2] disabled:opacity-40 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8] text-[#080808] disabled:opacity-40 cursor-pointer"
                   >
                     Previous
                   </button>
@@ -426,7 +426,7 @@ export const SeoIntelligencePanel: React.FC = () => {
                     type="button"
                     disabled={keywordPage >= keywordTotalPages}
                     onClick={() => void loadKeywords(keywordPage + 1)}
-                    className="px-3 py-1.5 rounded-lg bg-[#46352E] border border-[#55423A] text-[#E8EAF2] disabled:opacity-40 cursor-pointer"
+                    className="px-3 py-1.5 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8] text-[#080808] disabled:opacity-40 cursor-pointer"
                   >
                     Next
                   </button>
@@ -438,9 +438,9 @@ export const SeoIntelligencePanel: React.FC = () => {
           {/* 3. PAGE META & SCHEMA */}
           {subTab === 'PAGES' && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-              <div className="lg:col-span-2 rounded-[8px] bg-[#362822] border border-[#55423A] overflow-hidden">
+              <div className="lg:col-span-2 rounded-[8px] bg-white border border-[#EFE8D8] overflow-hidden">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#2B211E] text-[#929AAA] uppercase text-[10px]">
+                  <thead className="bg-[#111111] text-[#4A3E2D] uppercase text-[10px]">
                     <tr>
                       <th className="p-3">Page</th>
                       <th className="p-3">Meta Title</th>
@@ -448,22 +448,22 @@ export const SeoIntelligencePanel: React.FC = () => {
                       <th className="p-3 text-right">Action</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#55423A]">
+                  <tbody className="divide-y divide-[#EFE8D8]">
                     {pages.map((p) => (
-                      <tr key={p.id} className="hover:bg-[#46352E]/60">
+                      <tr key={p.id} className="hover:bg-[#FFFDF7]/60">
                         <td className="p-3">
-                          <p className="font-semibold text-[#E8EAF2]">{p.pageType}</p>
+                          <p className="font-semibold text-[#080808]">{p.pageType}</p>
                           <p className="text-[11px] font-mono text-[#22D3EE]">{p.url}</p>
                         </td>
                         <td className="p-3">
-                          <p className="text-[#E8EAF2] font-medium">{p.seoTitle}</p>
-                          <p className="text-[11px] text-[#929AAA] mt-0.5 line-clamp-1">{p.metaDescription}</p>
+                          <p className="text-[#080808] font-medium">{p.seoTitle}</p>
+                          <p className="text-[11px] text-[#4A3E2D] mt-0.5 line-clamp-1">{p.metaDescription}</p>
                         </td>
                         <td className="p-3">
                           <span
                             className={`px-2 py-0.5 rounded-[5px] text-[10px] font-bold ${
                               p.status === 'PUBLISHED'
-                                ? 'bg-[#4ADE80]/15 text-[#4ADE80]'
+                                ? 'bg-[#4ADE80]/15 text-[#105C3B]'
                                 : 'bg-[#FB923C]/15 text-[#FB923C]'
                             }`}
                           >
@@ -474,7 +474,7 @@ export const SeoIntelligencePanel: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setEditingPage(p)}
-                            className="px-3 py-1 rounded-lg bg-[#C69B45] text-[#2B211E] font-semibold text-[11px] cursor-pointer"
+                            className="px-3 py-1 rounded-lg bg-[#D6B66B] text-[#111111] font-semibold text-[11px] cursor-pointer"
                           >
                             Edit
                           </button>
@@ -485,45 +485,45 @@ export const SeoIntelligencePanel: React.FC = () => {
                 </table>
               </div>
 
-              <div className="p-5 rounded-[8px] bg-[#362822] border border-[#55423A]">
+              <div className="p-5 rounded-[8px] bg-white border border-[#EFE8D8]">
                 {editingPage ? (
                   <form onSubmit={handleSavePage} className="space-y-3">
-                    <h3 className="text-sm font-bold text-[#E8EAF2]">Edit Page SEO: {editingPage.url}</h3>
+                    <h3 className="text-sm font-bold text-[#080808]">Edit Page SEO: {editingPage.url}</h3>
                     <div>
-                      <label className="block text-[10px] uppercase text-[#929AAA] font-semibold mb-1">
+                      <label className="block text-[10px] uppercase text-[#4A3E2D] font-semibold mb-1">
                         Meta Title ({editingPage.seoTitle.length}/60 chars)
                       </label>
                       <input
                         value={editingPage.seoTitle}
                         onChange={(e) => setEditingPage({ ...editingPage, seoTitle: e.target.value })}
-                        className="w-full px-3 py-2 text-xs rounded-lg bg-[#2B211E] border border-[#55423A] text-[#E8EAF2]"
+                        className="w-full px-3 py-2 text-xs rounded-lg bg-[#111111] border border-[#EFE8D8] text-[#080808]"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] uppercase text-[#929AAA] font-semibold mb-1">
+                      <label className="block text-[10px] uppercase text-[#4A3E2D] font-semibold mb-1">
                         Meta Description ({editingPage.metaDescription.length}/160 chars)
                       </label>
                       <textarea
                         rows={3}
                         value={editingPage.metaDescription}
                         onChange={(e) => setEditingPage({ ...editingPage, metaDescription: e.target.value })}
-                        className="w-full px-3 py-2 text-xs rounded-lg bg-[#2B211E] border border-[#55423A] text-[#E8EAF2]"
+                        className="w-full px-3 py-2 text-xs rounded-lg bg-[#111111] border border-[#EFE8D8] text-[#080808]"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] uppercase text-[#929AAA] font-semibold mb-1">Primary Keyword</label>
+                      <label className="block text-[10px] uppercase text-[#4A3E2D] font-semibold mb-1">Primary Keyword</label>
                       <input
                         value={editingPage.primaryKeyword || ''}
                         onChange={(e) => setEditingPage({ ...editingPage, primaryKeyword: e.target.value })}
-                        className="w-full px-3 py-2 text-xs rounded-lg bg-[#2B211E] border border-[#55423A] text-[#E8EAF2]"
+                        className="w-full px-3 py-2 text-xs rounded-lg bg-[#111111] border border-[#EFE8D8] text-[#080808]"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] uppercase text-[#929AAA] font-semibold mb-1">Status</label>
+                      <label className="block text-[10px] uppercase text-[#4A3E2D] font-semibold mb-1">Status</label>
                       <select
                         value={editingPage.status}
                         onChange={(e) => setEditingPage({ ...editingPage, status: e.target.value as 'DRAFT' | 'PUBLISHED' })}
-                        className="w-full px-3 py-2 text-xs rounded-lg bg-[#2B211E] border border-[#55423A] text-[#E8EAF2]"
+                        className="w-full px-3 py-2 text-xs rounded-lg bg-[#111111] border border-[#EFE8D8] text-[#080808]"
                       >
                         <option value="PUBLISHED">PUBLISHED</option>
                         <option value="DRAFT">DRAFT</option>
@@ -532,7 +532,7 @@ export const SeoIntelligencePanel: React.FC = () => {
                     <div className="flex gap-2 pt-2">
                       <button
                         type="submit"
-                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#4ADE80] text-[#2B211E] text-xs font-bold cursor-pointer"
+                        className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#4ADE80] text-[#111111] text-xs font-bold cursor-pointer"
                       >
                         <Save className="w-3.5 h-3.5" />
                         Save Meta
@@ -540,14 +540,14 @@ export const SeoIntelligencePanel: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setEditingPage(null)}
-                        className="px-3 py-2 rounded-lg bg-[#46352E] text-[#E8EAF2] text-xs font-semibold cursor-pointer"
+                        className="px-3 py-2 rounded-lg bg-[#FFFDF7] text-[#080808] text-xs font-semibold cursor-pointer"
                       >
                         Cancel
                       </button>
                     </div>
                   </form>
                 ) : (
-                  <p className="text-xs text-[#929AAA]">
+                  <p className="text-xs text-[#4A3E2D]">
                     Select any route on the left to edit its Meta Title, Meta Description, Primary Keyword, or Draft/Publish state.
                   </p>
                 )}
@@ -558,28 +558,28 @@ export const SeoIntelligencePanel: React.FC = () => {
           {/* 4. SEARCH SYNONYMS */}
           {subTab === 'SYNONYMS' && (
             <div className="space-y-4">
-              <form onSubmit={handleAddSynonym} className="p-4 rounded-[8px] bg-[#362822] border border-[#55423A] grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+              <form onSubmit={handleAddSynonym} className="p-4 rounded-[8px] bg-white border border-[#EFE8D8] grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
                 <div>
-                  <label className="block text-[10px] uppercase text-[#929AAA] font-semibold mb-1">Canonical Term</label>
+                  <label className="block text-[10px] uppercase text-[#4A3E2D] font-semibold mb-1">Canonical Term</label>
                   <input
                     value={newTerm}
                     onChange={(e) => setNewTerm(e.target.value)}
                     placeholder="e.g. lehenga"
-                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#2B211E] border border-[#55423A] text-[#E8EAF2]"
+                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#111111] border border-[#EFE8D8] text-[#080808]"
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-[10px] uppercase text-[#929AAA] font-semibold mb-1">Comma-separated Synonyms / Spellings</label>
+                  <label className="block text-[10px] uppercase text-[#4A3E2D] font-semibold mb-1">Comma-separated Synonyms / Spellings</label>
                   <input
                     value={newAliases}
                     onChange={(e) => setNewAliases(e.target.value)}
                     placeholder="e.g. gagra, ghagra, chaniya choli"
-                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#2B211E] border border-[#55423A] text-[#E8EAF2]"
+                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#111111] border border-[#EFE8D8] text-[#080808]"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#C69B45] text-[#2B211E] text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#D6B66B] text-[#111111] text-xs font-bold cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add Synonym Group
@@ -588,12 +588,12 @@ export const SeoIntelligencePanel: React.FC = () => {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {synonyms.map((grp, idx) => (
-                  <div key={`${grp.term}-${idx}`} className="p-4 rounded-[8px] bg-[#362822] border border-[#55423A] flex items-start justify-between gap-3">
+                  <div key={`${grp.term}-${idx}`} className="p-4 rounded-[8px] bg-white border border-[#EFE8D8] flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-xs font-bold text-[#C69B45] uppercase tracking-wider">{grp.term}</p>
+                      <p className="text-xs font-bold text-[#D6B66B] uppercase tracking-wider">{grp.term}</p>
                       <div className="flex flex-wrap gap-1.5 mt-2">
                         {(grp.aliases || []).map((t) => (
-                          <span key={t} className="px-2.5 py-0.5 rounded-[5px] bg-[#2B211E] border border-[#55423A] text-[11px] text-[#E8EAF2]">
+                          <span key={t} className="px-2.5 py-0.5 rounded-[5px] bg-[#111111] border border-[#EFE8D8] text-[11px] text-[#080808]">
                             {t}
                           </span>
                         ))}
@@ -602,7 +602,7 @@ export const SeoIntelligencePanel: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => void handleSaveSynonyms(synonyms.filter((_, i) => i !== idx))}
-                      className="text-[11px] text-[#FB7185] hover:underline cursor-pointer"
+                      className="text-[11px] text-[#B42335] hover:underline cursor-pointer"
                     >
                       Remove
                     </button>
@@ -615,15 +615,15 @@ export const SeoIntelligencePanel: React.FC = () => {
           {/* 5. SEARCH ANALYTICS */}
           {subTab === 'ANALYTICS' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-              <div className="p-5 rounded-[8px] bg-[#362822] border border-[#55423A] space-y-3">
-                <h3 className="text-sm font-bold text-[#E8EAF2]">Top Customer Search Queries</h3>
+              <div className="p-5 rounded-[8px] bg-white border border-[#EFE8D8] space-y-3">
+                <h3 className="text-sm font-bold text-[#080808]">Top Customer Search Queries</h3>
                 {(analytics?.topQueries || []).length === 0 ? (
-                  <p className="text-xs text-[#929AAA]">No public search queries recorded yet.</p>
+                  <p className="text-xs text-[#4A3E2D]">No public search queries recorded yet.</p>
                 ) : (
                   <div className="space-y-2 text-xs">
                     {analytics.topQueries.map((q: any) => (
-                      <div key={q.query} className="flex items-center justify-between py-1.5 border-b border-[#55423A]">
-                        <span className="text-[#E8EAF2] font-medium">{q.query}</span>
+                      <div key={q.query} className="flex items-center justify-between py-1.5 border-b border-[#EFE8D8]">
+                        <span className="text-[#080808] font-medium">{q.query}</span>
                         <span className="text-[#22D3EE] font-bold">{q.count} searches ({q.lastResultCount} results)</span>
                       </div>
                     ))}
@@ -631,18 +631,18 @@ export const SeoIntelligencePanel: React.FC = () => {
                 )}
               </div>
 
-              <div className="p-5 rounded-[8px] bg-[#362822] border border-[#55423A] space-y-3">
-                <h3 className="text-sm font-bold text-[#E8EAF2] flex items-center gap-2">
+              <div className="p-5 rounded-[8px] bg-white border border-[#EFE8D8] space-y-3">
+                <h3 className="text-sm font-bold text-[#080808] flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 text-[#FB923C]" />
                   Zero-Result Searches (Opportunities)
                 </h3>
                 {(analytics?.zeroResultQueries || []).length === 0 ? (
-                  <p className="text-xs text-[#4ADE80]">No zero-result queries recorded yet.</p>
+                  <p className="text-xs text-[#105C3B]">No zero-result queries recorded yet.</p>
                 ) : (
                   <div className="space-y-2 text-xs">
                     {analytics.zeroResultQueries.map((q: any) => (
-                      <div key={q.query} className="flex items-center justify-between py-1.5 border-b border-[#55423A]">
-                        <span className="text-[#E8EAF2]">{q.query}</span>
+                      <div key={q.query} className="flex items-center justify-between py-1.5 border-b border-[#EFE8D8]">
+                        <span className="text-[#080808]">{q.query}</span>
                         <span className="text-[#FB923C] font-bold">{q.zeroResults} misses</span>
                       </div>
                     ))}
@@ -677,9 +677,9 @@ export const SeoIntelligencePanel: React.FC = () => {
                   desc: 'Allows public indexing while disallowing /admin/, /erp/, /commerce/, /cart, /checkout, and /account.',
                 },
               ].map((feed) => (
-                <div key={feed.url} className="p-5 rounded-[8px] bg-[#362822] border border-[#55423A] space-y-2">
-                  <h3 className="text-sm font-bold text-[#E8EAF2]">{feed.title}</h3>
-                  <p className="text-xs text-[#A5ADC0]">{feed.desc}</p>
+                <div key={feed.url} className="p-5 rounded-[8px] bg-white border border-[#EFE8D8] space-y-2">
+                  <h3 className="text-sm font-bold text-[#080808]">{feed.title}</h3>
+                  <p className="text-xs text-[#4A3E2D]">{feed.desc}</p>
                   <a
                     href={feed.url}
                     target="_blank"

@@ -58,7 +58,7 @@ export const StitchingStatusUpdateModal: React.FC<StitchingStatusUpdateModalProp
       status: 'CUT_PIECES_ALLOCATED',
       label: 'Cut Pieces Allocated',
       desc: 'Fabric bundles handed over to tailor table',
-      badgeColor: 'border-blue-300 bg-[#F0EFEB] text-blue-900'
+      badgeColor: 'border-blue-300 bg-[#FFFDF7] text-blue-900'
     },
     {
       status: 'STITCHING_IN_PROGRESS',
@@ -70,13 +70,13 @@ export const StitchingStatusUpdateModal: React.FC<StitchingStatusUpdateModalProp
       status: 'OVERLOCK_HEMMING_DONE',
       label: 'Overlock / Hemming Done',
       desc: 'Interlock, bottom hemming, hooks & finishing done',
-      badgeColor: 'border-indigo-300 bg-[#F0EFEB] text-indigo-900'
+      badgeColor: 'border-indigo-300 bg-[#FFFDF7] text-indigo-900'
     },
     {
       status: 'READY_FOR_QC',
       label: 'Ready for QC (Completed)',
       desc: 'Garment fully stitched; ready for master inspection',
-      badgeColor: 'border-emerald-300 bg-[#F0EFEB] text-emerald-900'
+      badgeColor: 'border-emerald-300 bg-[#FFFDF7] text-emerald-900'
     },
     {
       status: 'ON_HOLD',
@@ -95,17 +95,17 @@ export const StitchingStatusUpdateModal: React.FC<StitchingStatusUpdateModalProp
 
   return (
     <div className="fixed inset-0 z-60 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-      <div className="bg-white w-full max-w-xl rounded-[8px] shadow-2xl border border-[#D7D1C9] overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
+      <div className="bg-white w-full max-w-xl rounded-[8px] shadow-2xl border border-[#EFE8D8] overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-150">
         
         {/* Header */}
-        <div className="bg-[#3B2B25] text-white px-6 py-4 flex items-center justify-between">
+        <div className="bg-[#1A1710] text-white px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-[6px] bg-white text-[#3B2B25] flex items-center justify-center font-black">
+            <div className="w-10 h-10 rounded-[6px] bg-white text-[#1A1710] flex items-center justify-center font-black">
               <Scissors className="w-5 h-5 stroke-[2.5]" />
             </div>
             <div>
               <h3 className="text-lg font-black tracking-tight">Update Stitching Progress</h3>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-[#F5EBD0]">
                 {garmentTitle} • Order #{order.id} ({order.serialNumber})
               </p>
             </div>
@@ -121,22 +121,22 @@ export const StitchingStatusUpdateModal: React.FC<StitchingStatusUpdateModalProp
         </div>
 
         {/* Modal Form */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-5 text-[#2B211E]">
+        <form onSubmit={handleSubmit} className="p-6 space-y-5 text-[#111111]">
           
           {/* Garment Summary Strip */}
-          <div className="bg-[#F0EFEB] p-3.5 rounded-[8px] border border-[#D7D1C9] flex items-center justify-between gap-3 text-xs">
+          <div className="bg-[#FFFDF7] p-3.5 rounded-[8px] border border-[#EFE8D8] flex items-center justify-between gap-3 text-xs">
             <div>
-              <span className="text-slate-400 font-bold uppercase text-[10px] block">Garment Piece</span>
-              <strong className="text-sm font-black text-[#3B2B25] block">{garmentTitle}</strong>
-              <span className="text-[#706862] font-semibold">{spec.category}</span>
+              <span className="text-[#4A3E2D] font-bold uppercase text-[10px] block">Garment Piece</span>
+              <strong className="text-sm font-black text-[#1A1710] block">{garmentTitle}</strong>
+              <span className="text-[#4A3E2D] font-semibold">{spec.category}</span>
             </div>
 
             <div className="text-right">
-              <span className="text-slate-400 font-bold uppercase text-[10px] block">Assigned Tailor</span>
-              <strong className="text-sm font-black text-[#2B211E] block">
+              <span className="text-[#4A3E2D] font-bold uppercase text-[10px] block">Assigned Tailor</span>
+              <strong className="text-sm font-black text-[#111111] block">
                 {spec.stitchingDetails?.tailorName || 'Not Allocated'}
               </strong>
-              <span className="text-[#706862] font-semibold">
+              <span className="text-[#4A3E2D] font-semibold">
                 Rate: ₹{spec.stitchingDetails?.pieceRate || 250} / piece
               </span>
             </div>
@@ -144,7 +144,7 @@ export const StitchingStatusUpdateModal: React.FC<StitchingStatusUpdateModalProp
 
           {/* STATUS SELECTOR CARDS */}
           <div>
-            <label className="text-xs font-black uppercase text-[#2B211E] tracking-wider block mb-2">
+            <label className="text-xs font-black uppercase text-[#111111] tracking-wider block mb-2">
               Select Current Stitching Milestone:
             </label>
             <div className="space-y-2">
@@ -158,7 +158,7 @@ export const StitchingStatusUpdateModal: React.FC<StitchingStatusUpdateModalProp
                     className={`p-3 rounded-[8px] border-2 flex items-center justify-between gap-3 cursor-pointer transition-all ${
                       isSelected
                         ? `${opt.badgeColor} shadow-xs scale-[1.01]`
-                        : 'border-[#D7D1C9] bg-white hover:border-[#D7D1C9]'
+                        : 'border-[#EFE8D8] bg-white hover:border-[#EFE8D8]'
                     }`}
                   >
                     <div className="flex items-center gap-3">
@@ -167,7 +167,7 @@ export const StitchingStatusUpdateModal: React.FC<StitchingStatusUpdateModalProp
                         name="stitching_status"
                         checked={isSelected}
                         onChange={() => setSelectedStatus(opt.status)}
-                        className="w-4 h-4 text-[#3B2B25] focus:ring-[#3B2B25] cursor-pointer"
+                        className="w-4 h-4 text-[#1A1710] focus:ring-[#1A1710] cursor-pointer"
                       />
                       <div>
                         <div className="text-sm font-black tracking-tight">{opt.label}</div>
@@ -188,7 +188,7 @@ export const StitchingStatusUpdateModal: React.FC<StitchingStatusUpdateModalProp
 
           {/* OBSERVATIONS & REMARKS */}
           <div className="space-y-1">
-            <label className="text-xs font-bold text-[#2B211E] block">
+            <label className="text-xs font-bold text-[#111111] block">
               Stitching Master Observations / Notes:
             </label>
             <input
@@ -196,7 +196,7 @@ export const StitchingStatusUpdateModal: React.FC<StitchingStatusUpdateModalProp
               value={remarks}
               onChange={e => setRemarks(e.target.value)}
               placeholder="e.g. Front hooks attached cleanly. Neck piping completed."
-              className="w-full p-2.5 rounded-[8px] border border-[#D7D1C9] text-xs bg-[#F0EFEB] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3B2B25]"
+              className="w-full p-2.5 rounded-[8px] border border-[#EFE8D8] text-xs bg-[#FFFDF7] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1A1710]"
             />
           </div>
 
@@ -233,7 +233,7 @@ export const StitchingStatusUpdateModal: React.FC<StitchingStatusUpdateModalProp
 
           {/* WAGE NOTICE IF MARKING READY FOR QC */}
           {selectedStatus === 'READY_FOR_QC' && (
-            <div className="p-3 rounded-[8px] bg-[#F0EFEB] border border-emerald-300 text-xs text-emerald-950 flex items-center gap-2.5">
+            <div className="p-3 rounded-[8px] bg-[#FFFDF7] border border-emerald-300 text-xs text-emerald-950 flex items-center gap-2.5">
               <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
               <span>
                 <strong>Piece-Rate Credited:</strong> Marking as Ready for QC will automatically credit{' '}
@@ -244,17 +244,17 @@ export const StitchingStatusUpdateModal: React.FC<StitchingStatusUpdateModalProp
           )}
 
           {/* Action Buttons */}
-          <div className="pt-3 border-t border-[#D7D1C9] flex items-center justify-end gap-3">
+          <div className="pt-3 border-t border-[#EFE8D8] flex items-center justify-end gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2.5 rounded-[6px] bg-[#E6E3DD] hover:bg-slate-200 text-[#2B211E] text-sm font-bold transition-all cursor-pointer"
+              className="px-4 py-2.5 rounded-[6px] bg-[#F5EBD0] hover:bg-[#F5EBD0] text-[#111111] text-sm font-bold transition-all cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-6 py-2.5 rounded-[8px] bg-[#3B2B25] hover:bg-[#1a2d47] text-white text-sm font-black flex items-center gap-2 shadow-md transition-all cursor-pointer"
+              className="px-6 py-2.5 rounded-[8px] bg-[#1A1710] hover:bg-[#1a2d47] text-white text-sm font-black flex items-center gap-2 shadow-md transition-all cursor-pointer"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>Confirm & Save Progress</span>

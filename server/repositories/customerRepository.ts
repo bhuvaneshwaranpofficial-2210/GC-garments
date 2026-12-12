@@ -1,4 +1,8 @@
 import { getPrisma } from '../prisma';
+import {
+  mergeMeasurementsIntoCustomerProfile,
+  type MeasurementHistoryEntry,
+} from '../../src/utils/customerMeasurementProfile';
 
 export function normalizePhone10(value: unknown): string | null {
   if (typeof value !== 'string') return null;
@@ -49,6 +53,12 @@ export function toCustomerDTO(row: any) {
     fullAddress: addr?.fullAddress || '',
     longDressMeasurements: meas?.longDressJson || {},
     conversionWorksheet: meas?.conversionTemplateJson || {},
+    measurementProfileMeta:
+      meas?.conversionTemplateJson &&
+      typeof meas.conversionTemplateJson === 'object' &&
+      (meas.conversionTemplateJson as any).__measurementProfileMeta
+        ? (meas.conversionTemplateJson as any).__measurementProfileMeta
+        : null,
     measurementUnit: row.measurementUnit === 'cm' ? 'cm' : 'in',
     isArchived: Boolean(row.isArchived),
     history: Array.isArray(row.history)
@@ -266,18 +276,26 @@ export async function upsertCustomerRecord(customerId: string, data: Record<stri
     // Master measurements
     if (data.longDressMeasurements !== undefined || data.conversionWorksheet !== undefined) {
       const curMeas = await tx.customerMeasurement.findUnique({ where: { customerId } });
+      const prevDict =
+        curMeas?.longDressJson && typeof curMeas.longDressJson === 'object'
+          ? (curMeas.longDressJson as Record<string, string>)
+          : {};
+      const nextDict =
+        data.longDressMeasurements !== undefined
+          ? { ...prevDict, ...(data.longDressMeasurements as Record<string, string>) }
+          : prevDict;
       await tx.customerMeasurement.upsert({
         where: { customerId },
         update: {
           unit,
-          longDressJson: data.longDressMeasurements !== undefined ? data.longDressMeasurements : (curMeas?.longDressJson ?? {}),
+          longDressJson: nextDict,
           conversionTemplateJson:
             data.conversionWorksheet !== undefined ? data.conversionWorksheet : (curMeas?.conversionTemplateJson ?? undefined),
         },
         create: {
           customerId,
           unit,
-          longDressJson: data.longDressMeasurements || {},
+          longDressJson: nextDict,
           conversionTemplateJson: data.conversionWorksheet || undefined,
         },
       });
@@ -292,6 +310,141 @@ export async function upsertCustomerRecord(customerId: string, data: Record<stri
     });
 
     return tx.customer.findUnique({ where: { customerId }, include: CUSTOMER_INCLUDE });
+  });
+
+  return saved ? toCustomerDTO(saved) : null;
+}
+
+/**
+ * Authoritative Customer Measurement DB Sync:
+ * Progressively merges incoming measurements into `customer_measurements.longDressJson`,
+ * preserves existing keys not present in the patch, records per-field update history in
+ * `conversionTemplateJson.__measurementProfileMeta`, and appends a `MEASUREMENT_UPDATED`
+ * audit row to `customer_history`.
+ */
+export async function syncCustomerMeasurementsRecord(
+  customerId: string,
+  payload: {
+    measurements: Record<string, string>;
+    unit?: 'in' | 'cm';
+    actor?: string;
+    orderId?: string;
+  }
+) {
+  const prisma = getPrisma();
+  const cid = String(customerId || '').trim();
+  if (!cid) return null;
+
+  const existingCustomer = await prisma.customer.findUnique({
+    where: { customerId: cid },
+    select: { customerId: true, measurementUnit: true },
+  });
+  if (!existingCustomer) return null;
+
+  const unit: 'in' | 'cm' =
+    payload.unit === 'cm' || payload.unit === 'in'
+      ? payload.unit
+      : existingCustomer.measurementUnit === 'cm'
+        ? 'cm'
+        : 'in';
+  const actor = String(payload.actor || 'STAFF').trim().slice(0, 120) || 'STAFF';
+  const orderId = payload.orderId ? String(payload.orderId).trim().slice(0, 48) : undefined;
+
+  const cleanPatch: Record<string, string> = {};
+  if (payload.measurements && typeof payload.measurements === 'object') {
+    for (const [k, v] of Object.entries(payload.measurements)) {
+      const key = String(k || '').trim();
+      if (!key) continue;
+      const val = v !== undefined && v !== null ? String(v).trim() : '';
+      if (val !== '') {
+        cleanPatch[key] = val;
+      }
+    }
+  }
+
+  const saved = await prisma.$transaction(async (tx) => {
+    const existingMeas = await tx.customerMeasurement.findUnique({
+      where: { customerId: cid },
+      select: { longDressJson: true, conversionTemplateJson: true },
+    });
+
+    const prevDict =
+      existingMeas?.longDressJson && typeof existingMeas.longDressJson === 'object'
+        ? (existingMeas.longDressJson as Record<string, string>)
+        : {};
+    const prevConv =
+      existingMeas?.conversionTemplateJson && typeof existingMeas.conversionTemplateJson === 'object'
+        ? (existingMeas.conversionTemplateJson as Record<string, any>)
+        : {};
+    const prevMeta =
+      prevConv.__measurementProfileMeta && typeof prevConv.__measurementProfileMeta === 'object'
+        ? prevConv.__measurementProfileMeta
+        : {};
+    const prevHistory: MeasurementHistoryEntry[] = Array.isArray(prevMeta.history)
+      ? prevMeta.history
+      : [];
+
+    const nowIso = new Date().toISOString();
+    const mergeRes = mergeMeasurementsIntoCustomerProfile({
+      existingProfile: prevDict,
+      existingHistory: prevHistory,
+      incomingPatch: cleanPatch,
+      unit,
+      actor,
+      orderId,
+      timestamp: nowIso,
+    });
+
+    const nextConv = {
+      ...prevConv,
+      __measurementProfileMeta: {
+        recordedAt: prevMeta.recordedAt || nowIso,
+        lastUpdatedAt: nowIso,
+        lastUpdatedBy: actor,
+        history: mergeRes.fullHistory,
+      },
+    };
+
+    await tx.customerMeasurement.upsert({
+      where: { customerId: cid },
+      update: {
+        unit,
+        longDressJson: mergeRes.mergedProfile,
+        conversionTemplateJson: nextConv,
+      },
+      create: {
+        customerId: cid,
+        unit,
+        longDressJson: mergeRes.mergedProfile,
+        conversionTemplateJson: nextConv,
+      },
+    });
+
+    await tx.customer.update({
+      where: { customerId: cid },
+      data: { measurementUnit: unit },
+    });
+
+    if (mergeRes.newHistoryEntries.length > 0) {
+      const summaryParts = mergeRes.newHistoryEntries
+        .slice(0, 8)
+        .map((h) =>
+          h.previousValue
+            ? `${h.label}: ${h.previousValue} -> ${h.newValue} ${h.unit}`
+            : `${h.label}: ${h.newValue} ${h.unit} (new)`
+        );
+      const extraCount = mergeRes.newHistoryEntries.length - summaryParts.length;
+      const prefix = orderId ? `Order #${orderId} (${actor})` : `Profile (${actor})`;
+      await tx.customerHistory.create({
+        data: {
+          customerId: cid,
+          action: 'MEASUREMENT_UPDATED',
+          note: `${prefix}: ${summaryParts.join(', ')}${extraCount > 0 ? ` (+${extraCount} more)` : ''}`.slice(0, 255),
+        },
+      });
+    }
+
+    return tx.customer.findUnique({ where: { customerId: cid }, include: CUSTOMER_INCLUDE });
   });
 
   return saved ? toCustomerDTO(saved) : null;

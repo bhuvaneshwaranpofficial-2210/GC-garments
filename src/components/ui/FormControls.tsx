@@ -2,7 +2,7 @@ import React from 'react';
 import { Search, X } from 'lucide-react';
 
 const BASE_INPUT_CLASSES =
-  'w-full h-[42px] px-[13px] text-sm bg-white text-[#2B211E] border rounded-[8px] transition-colors placeholder:text-[#706862]/60 focus:outline-none focus:ring-2 focus:ring-[#3B2B25]/20 focus:border-[#3B2B25] disabled:bg-[#F0EFEB] disabled:opacity-60 disabled:cursor-not-allowed';
+  'w-full h-[42px] px-[13px] text-sm bg-white text-[#111111] border rounded-[8px] transition-colors placeholder:text-[#4A3E2D]/60 focus:outline-none focus:ring-2 focus:ring-[#1A1710]/20 focus:border-[#1A1710] disabled:bg-[#FFFDF7] disabled:opacity-60 disabled:cursor-not-allowed';
 
 export interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
   hasError?: boolean;
@@ -38,7 +38,7 @@ export const Textarea: React.FC<TextareaProps> = ({ hasError, rows = 3, classNam
   <textarea
     rows={rows}
     aria-invalid={hasError || undefined}
-    className={`w-full px-[13px] py-2.5 text-sm bg-white text-[#2B211E] border rounded-[8px] transition-colors placeholder:text-[#706862]/60 focus:outline-none focus:ring-2 focus:ring-[#3B2B25]/20 focus:border-[#3B2B25] disabled:bg-[#F0EFEB] disabled:opacity-60 ${hasError ? 'border-rose-500' : 'border-[#DADDE2]'} ${className}`}
+    className={`w-full px-[13px] py-2.5 text-sm bg-white text-[#111111] border rounded-[8px] transition-colors placeholder:text-[#4A3E2D]/60 focus:outline-none focus:ring-2 focus:ring-[#1A1710]/20 focus:border-[#1A1710] disabled:bg-[#FFFDF7] disabled:opacity-60 ${hasError ? 'border-rose-500' : 'border-[#DADDE2]'} ${className}`}
     {...rest}
   />
 );
@@ -56,12 +56,12 @@ export const SearchInput: React.FC<SearchInputProps> = ({
   ...rest
 }) => (
   <div className={`relative flex items-center ${className}`}>
-    <Search className="w-4 h-4 text-[#706862] absolute left-3.5 pointer-events-none" />
+    <Search className="w-4 h-4 text-[#4A3E2D] absolute left-3.5 pointer-events-none" />
     <input
       type="search"
       aria-label={label}
       value={value}
-      className={`${BASE_INPUT_CLASSES} border-[#D7D1C9] !pl-10 pr-8`}
+      className={`${BASE_INPUT_CLASSES} border-[#EFE8D8] !pl-10 pr-8`}
       {...rest}
     />
     {value && onClear && (
@@ -69,7 +69,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({
         type="button"
         onClick={onClear}
         aria-label="Clear search"
-        className="absolute right-2 p-1 text-[#706862] hover:text-[#2B211E] cursor-pointer"
+        className="absolute right-2 p-1 text-[#4A3E2D] hover:text-[#111111] cursor-pointer"
       >
         <X className="w-3.5 h-3.5" />
       </button>
@@ -97,11 +97,11 @@ export const FormField: React.FC<FormFieldProps> = ({
   className = '',
 }) => (
   <div className={`space-y-1 ${className}`}>
-    <label htmlFor={htmlFor} className="block text-xs font-semibold text-[#2B211E]">
+    <label htmlFor={htmlFor} className="block text-xs font-semibold text-[#111111]">
       {label}
       {required && <span className="text-rose-600 ml-0.5">*</span>}
     </label>
-    {description && <p className="text-[11px] text-[#706862]">{description}</p>}
+    {description && <p className="text-[11px] text-[#4A3E2D]">{description}</p>}
     {children}
     {error && (
       <p role="alert" className="text-xs text-rose-600 font-medium">

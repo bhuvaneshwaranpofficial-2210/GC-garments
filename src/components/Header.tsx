@@ -38,7 +38,7 @@ const MODULE_TITLES: Record<AppModule, { title: string; subtitle: string }> = {
   ACCOUNTS: { title: 'Accounts & Payments', subtitle: 'Billing, Collections & Outstanding Balances' },
   ECOMMERCE: { title: 'E-Commerce Management', subtitle: 'Public Storefront Catalogue & Online Enquiries' },
   WEBSITE_MANAGEMENT: { title: 'Website Management', subtitle: 'CMS, Hero Banners, Categories, Collections & Central Media Studio' },
-  CUSTOMER_COMMUNICATION: { title: 'Customer Communication', subtitle: 'MSG91 Bulk WhatsApp Campaigns, Utility Notifications, Templates & Cost Reports' },
+  CUSTOMER_COMMUNICATION: { title: 'Customer Communication', subtitle: 'WAAPI WhatsApp Campaigns, Utility Notifications, Templates & Delivery Logs' },
   REPORTS: { title: 'Business Reports', subtitle: 'Production & Financial Auditing' },
   WORKER_MANAGEMENT: { title: 'Worker & Access Management', subtitle: 'Super Admin Worker Approval, Roles & Tab-Level Permissions' },
   SETTINGS: { title: 'Settings', subtitle: 'Workshop Parameters & Database Status' }
@@ -67,20 +67,20 @@ export const Header: React.FC<HeaderProps> = ({
   const currentModuleInfo = MODULE_TITLES[activeModule] || MODULE_TITLES.FRONT_DESK;
 
   return (
-    <header className="sticky top-0 z-30 w-full bg-white text-[#2B211E] border-b border-[#D7D1C9] no-print">
-      <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="h-16 flex items-center justify-between gap-3 sm:gap-6">
+    <header className="sticky top-0 z-30 w-full bg-white text-[#111111] border-b border-[#EFE8D8] no-print">
+      <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6">
+        <div className="h-[52px] flex items-center justify-between gap-2 sm:gap-4">
           
           {/* Left: Mobile Hamburger, Persistent Back Button & Breadcrumb Identity */}
-          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 shrink-0 max-w-[58%] sm:max-w-none">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 sm:flex-initial">
             {onToggleMobileMenu && (
               <button
                 type="button"
                 onClick={onToggleMobileMenu}
-                className="lg:hidden w-9 h-9 rounded-[8px] bg-[#F0EFEB] hover:bg-[#E6E3DD] border border-[#D7D1C9] text-[#2B211E] flex items-center justify-center transition-colors cursor-pointer flex-shrink-0"
+                className="lg:hidden w-8 h-8 rounded-[7px] bg-[#FFFDF7] hover:bg-[#F5EBD0] border border-[#EFE8D8] text-[#111111] flex items-center justify-center transition-colors cursor-pointer flex-shrink-0"
                 aria-label="Toggle Navigation Drawer"
               >
-                <Menu className="w-5 h-5" />
+                <Menu className="w-4 h-4" />
               </button>
             )}
 
@@ -91,7 +91,7 @@ export const Header: React.FC<HeaderProps> = ({
                 disabled={!canGoBack}
                 aria-label="Go Back"
                 title={canGoBack ? 'Go back to previous page' : 'On home dashboard'}
-                className="h-9 px-2.5 sm:px-3 rounded-[8px] border border-[#D7D1C9] bg-[#F0EFEB] hover:bg-[#E6E3DD] text-[#2B211E] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="h-8 px-2.5 rounded-[7px] border border-[#EFE8D8] bg-[#FFFDF7] hover:bg-[#F5EBD0] text-[#111111] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden sm:inline">Back</span>
@@ -100,12 +100,12 @@ export const Header: React.FC<HeaderProps> = ({
 
             {/* Breadcrumb & Current Module Title */}
             <div className="flex flex-col min-w-0">
-              <div className="flex items-center gap-1.5 text-[11px] text-[#706862] uppercase font-bold tracking-wider whitespace-nowrap">
+              <div className="flex items-center gap-1 text-[10.5px] text-[#4A3E2D] uppercase font-bold tracking-wider whitespace-nowrap leading-none">
                 <span className="hidden sm:inline">Giriraj ERP</span>
-                <span className="hidden sm:inline text-[#706862]"><ChevronRight className="w-3 h-3 inline" /></span>
-                <span className="text-[#2B211E] truncate">{currentModuleInfo.title}</span>
+                <span className="hidden sm:inline text-[#4A3E2D]"><ChevronRight className="w-3 h-3 inline" /></span>
+                <span className="text-[#111111] truncate">{currentModuleInfo.title}</span>
               </div>
-              <p className="text-xs font-medium text-[#706862] leading-tight truncate max-w-[220px] xl:max-w-[360px]">
+              <p className="text-[11.5px] font-medium text-[#4A3E2D] leading-tight truncate max-w-[220px] xl:max-w-[380px] mt-0.5">
                 {currentModuleInfo.subtitle}
               </p>
             </div>
@@ -116,30 +116,30 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onOpenSearch}
-              className="w-full h-9 px-3.5 bg-[#F0EFEB] hover:bg-[#E6E3DD] text-[#706862] rounded-[8px] text-sm font-medium border border-[#D7D1C9] flex items-center gap-2 transition-all cursor-pointer group min-w-0"
+              className="w-full h-8 px-3 bg-[#FFFDF7] hover:bg-[#F5EBD0] text-[#4A3E2D] rounded-[7px] text-xs font-medium border border-[#EFE8D8] flex items-center gap-2 transition-all cursor-pointer group min-w-0"
               title="Global search across all customer orders, phones, and bills (Ctrl + K)"
             >
-              <Search className="w-4 h-4 shrink-0 text-[#706862] group-hover:text-[#2B211E] transition-colors" />
-              <span className="text-[#706862] group-hover:text-[#2B211E] text-xs sm:text-sm truncate flex-1 text-left">
+              <Search className="w-3.5 h-3.5 shrink-0 text-[#4A3E2D] group-hover:text-[#111111] transition-colors" />
+              <span className="text-[#4A3E2D] group-hover:text-[#111111] text-xs truncate flex-1 text-left">
                 Search bill no, customer, phone...
               </span>
-              <kbd className="ml-auto hidden xl:inline-block shrink-0 text-[11px] font-mono bg-white text-[#706862] border border-[#D7D1C9] px-1.5 py-0.5 rounded-[5px]">
+              <kbd className="ml-auto hidden xl:inline-block shrink-0 text-[10px] font-mono bg-white text-[#4A3E2D] border border-[#EFE8D8] px-1.5 py-0.5 rounded-[4px]">
                 Ctrl+K
               </kbd>
             </button>
           </div>
 
           {/* Right: Actions, Help & Profile */}
-          <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
             
             {/* Mobile search button */}
             <button
               type="button"
               onClick={onOpenSearch}
-              className="md:hidden w-9 h-9 rounded-[8px] bg-[#F0EFEB] hover:bg-[#E6E3DD] border border-[#D7D1C9] text-[#2B211E] flex items-center justify-center cursor-pointer transition-colors"
+              className="md:hidden w-8 h-8 rounded-[7px] bg-[#FFFDF7] hover:bg-[#F5EBD0] border border-[#EFE8D8] text-[#111111] flex items-center justify-center cursor-pointer transition-colors"
               title="Search orders"
             >
-              <Search className="w-4 h-4" />
+              <Search className="w-3.5 h-3.5" />
             </button>
 
             {/* Help & Demo Tour Menu */}
@@ -147,51 +147,51 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => setShowHelpDropdown(prev => !prev)}
-                className="h-9 px-3 rounded-[8px] bg-[#F0EFEB] hover:bg-[#E6E3DD] text-[#2B211E] text-xs sm:text-sm font-semibold flex items-center gap-1.5 border border-[#D7D1C9] transition-all cursor-pointer whitespace-nowrap"
+                className="h-8 w-8 px-0 sm:w-auto sm:px-2.5 justify-center rounded-[7px] bg-[#FFFDF7] hover:bg-[#F5EBD0] text-[#111111] text-xs font-semibold flex items-center gap-1.5 border border-[#EFE8D8] transition-all cursor-pointer whitespace-nowrap"
                 title="Help and Walkthrough"
               >
-                <HelpCircle className="w-4 h-4 text-[#706862]" />
+                <HelpCircle className="w-3.5 h-3.5 text-[#4A3E2D]" />
                 <span className="hidden sm:inline">Help</span>
               </button>
 
               {showHelpDropdown && (
                 <div 
-                  className="absolute right-0 top-12 w-64 bg-white text-[#2B211E] rounded-[10px] shadow-2xl border border-[#D7D1C9] p-2.5 z-50 flex flex-col gap-1 animate-in fade-in zoom-in-95 duration-100"
+                  className="absolute right-0 top-10 w-64 bg-white text-[#111111] rounded-[10px] shadow-2xl border border-[#EFE8D8] p-2 z-50 flex flex-col gap-1 animate-in fade-in zoom-in-95 duration-100"
                   onClick={() => setShowHelpDropdown(false)}
                 >
-                  <div className="px-3 py-2 border-b border-[#D7D1C9]">
-                    <span className="text-xs uppercase font-bold text-[#706862] tracking-wider block">
+                  <div className="px-2.5 py-1.5 border-b border-[#EFE8D8]">
+                    <span className="text-[11px] uppercase font-bold text-[#4A3E2D] tracking-wider block">
                       Support &amp; Training
                     </span>
-                    <strong className="text-sm font-bold text-[#2B211E]">Giriraj Garments ERP</strong>
+                    <strong className="text-xs font-bold text-[#111111]">Giriraj Garments ERP</strong>
                   </div>
 
                   {onOpenDemo && (
                     <button
                       type="button"
                       onClick={onOpenDemo}
-                      className="w-full text-left px-3 py-2.5 rounded-[8px] hover:bg-[#F0EFEB] text-[#2B211E] text-xs font-bold flex items-center gap-2.5 transition-colors cursor-pointer"
+                      className="w-full text-left px-2.5 py-2 rounded-[7px] hover:bg-[#FFFDF7] text-[#111111] text-xs font-bold flex items-center gap-2 transition-colors cursor-pointer"
                     >
-                      <Sparkles className="w-4 h-4 text-amber-500 fill-amber-500" />
+                      <Sparkles className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
                       <div>
-                        <div className="font-bold text-[#2B211E]">Interactive Demo Tour</div>
-                        <div className="text-[11px] text-[#706862] font-normal">Step-by-step feature walkthrough</div>
+                        <div className="font-bold text-[#111111]">Interactive Demo Tour</div>
+                        <div className="text-[11px] text-[#4A3E2D] font-normal">Step-by-step feature walkthrough</div>
                       </div>
                     </button>
                   )}
 
-                  <div className="px-3 py-2 text-[11px] text-[#706862] border-t border-[#D7D1C9] space-y-1">
+                  <div className="px-2.5 py-1.5 text-[11px] text-[#4A3E2D] border-t border-[#EFE8D8] space-y-1">
                     <div className="flex justify-between">
                       <span>Quick Search:</span>
-                      <strong className="font-mono text-[#2B211E]">Ctrl + K</strong>
+                      <strong className="font-mono text-[#111111]">Ctrl + K</strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Save Draft:</span>
-                      <strong className="font-mono text-[#2B211E]">Ctrl + S</strong>
+                      <strong className="font-mono text-[#111111]">Ctrl + S</strong>
                     </div>
                     <div className="flex justify-between">
                       <span>Previous Step:</span>
-                      <strong className="font-mono text-[#2B211E]">Alt + P</strong>
+                      <strong className="font-mono text-[#111111]">Alt + P</strong>
                     </div>
                   </div>
                 </div>
@@ -203,12 +203,12 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={onOpenOrders}
-                className="w-9 h-9 rounded-[8px] bg-[#F0EFEB] hover:bg-[#E6E3DD] text-[#2B211E] border border-[#D7D1C9] flex items-center justify-center transition-colors cursor-pointer"
+                className="w-8 h-8 rounded-[7px] bg-[#FFFDF7] hover:bg-[#F5EBD0] text-[#111111] border border-[#EFE8D8] flex items-center justify-center transition-colors cursor-pointer"
                 title={pendingUrgentCount > 0 ? `${pendingUrgentCount} Urgent/Express orders — click to view` : 'No urgent orders right now'}
               >
-                <Bell className="w-4 h-4" />
+                <Bell className="w-3.5 h-3.5" />
                 {pendingUrgentCount > 0 && (
-                  <span className="erp-dot absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#B84F35] text-white text-[10px] font-bold flex items-center justify-center tabular-nums">
+                  <span className="erp-dot absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#D6B66B] text-[#080808] text-[10px] font-bold flex items-center justify-center tabular-nums">
                     {pendingUrgentCount}
                   </span>
                 )}
@@ -216,7 +216,7 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
             {/* Current Business Date (Asia/Kolkata) */}
-            <div className="hidden lg:flex items-center h-9 px-3 rounded-[8px] bg-[#F0EFEB] border border-[#D7D1C9] text-xs font-semibold text-[#2B211E] tabular-nums">
+            <div className="hidden lg:flex items-center h-8 px-2.5 rounded-[7px] bg-[#FFFDF7] border border-[#EFE8D8] text-xs font-semibold text-[#111111] tabular-nums">
               {new Date().toLocaleDateString('en-IN', {
                 timeZone: 'Asia/Kolkata',
                 day: '2-digit',
@@ -226,19 +226,19 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
             {/* Staff / Counter Badge & User Profile */}
-            <div className="flex items-center gap-2.5 pl-2.5 border-l border-[#D7D1C9]">
+            <div className="flex items-center gap-2 pl-1.5 sm:pl-2 border-l border-[#EFE8D8]">
               <div className="hidden xl:flex flex-col text-right">
-                <span className="text-[13px] font-bold text-[#2B211E] leading-tight">
+                <span className="text-xs font-bold text-[#111111] leading-tight">
                   Master Counter
                 </span>
-                <span className="text-[11px] font-medium text-[#706862] flex items-center justify-end gap-1">
-                  <Store className="w-3 h-3 text-[#B84F35]" />
+                <span className="text-[10.5px] font-medium text-[#4A3E2D] flex items-center justify-end gap-1">
+                  <Store className="w-3 h-3 text-[#8F702E]" />
                   <span>Main Studio</span>
                 </span>
               </div>
 
-              <div className="w-9 h-9 rounded-[8px] bg-[#2B211E] text-white flex items-center justify-center font-bold cursor-pointer hover:bg-[#3B2B25] transition-colors">
-                <User className="w-4 h-4" />
+              <div className="w-8 h-8 rounded-[7px] bg-[#111111] text-white flex items-center justify-center font-bold cursor-pointer hover:bg-[#1A1710] transition-colors">
+                <User className="w-3.5 h-3.5" />
               </div>
             </div>
 
