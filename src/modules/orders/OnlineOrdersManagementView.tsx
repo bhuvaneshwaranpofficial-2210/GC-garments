@@ -19,20 +19,83 @@ const ONLINE_TABS = [
 export const OnlineOrdersManagementView: React.FC = () => {
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
 
+  const getAuthHeaders = (): Record<string, string> => {
+    const token =
+      localStorage.getItem('giriraj_commerce_token') ||
+      localStorage.getItem('giriraj_staff_token') ||
+      localStorage.getItem('giriraj_auth_token') ||
+      '';
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  };
+
   const fetchOnlineOrders = async () => {
     setLoading(true);
+    setErrorMsg(null);
     try {
-      const res = await fetch('/api/orders', { credentials: 'include' });
-      if (res.ok) {
-        const data = await res.json();
-        const list = Array.isArray(data) ? data : [];
-        setOrders(list.filter((o: any) => o.orderSource === 'ONLINE'));
+      const headers = getAuthHeaders();
+      const [commerceRes, erpRes] = await Promise.all([
+        fetch('/api/commerce/admin/orders', { credentials: 'include', headers }).catch(() => null),
+        fetch('/api/orders', { credentials: 'include', headers }).catch(() => null),
+      ]);
+
+      const merged: any[] = [];
+      const seenIds = new Set<string>();
+
+      if (commerceRes && commerceRes.ok) {
+        const cData = await commerceRes.json();
+        const cList = Array.isArray(cData?.orders) ? cData.orders : Array.isArray(cData) ? cData : [];
+        for (const co of cList) {
+          const id = String(co.orderId || co.orderNumber || co.id);
+          if (!id || seenIds.has(id)) continue;
+          seenIds.add(id);
+          merged.push({
+            id,
+            _source: 'COMMERCE',
+            orderSource: 'ONLINE',
+            customerName: co.customerName,
+            customerId: co.customerId,
+            customer: {
+              customerName: co.customerName,
+              customerId: co.customerId,
+              primaryPhone: co.customerPhone,
+            },
+            billing: {
+              grandTotal: Number(co.totalAmount || 0),
+              amountPaid: Number(co.advanceAmount || 0),
+              balanceAmount: Number(co.balanceAmount || 0),
+              paymentStatus: co.paymentStatus || 'PAYMENT_PENDING',
+            },
+            status: co.status || 'NEW',
+            fulfillmentStatus: co.status || 'NEW',
+            createdAt: co.createdAt,
+            deliveryAddress: co.shippingAddress || co.deliveryAddress || '',
+            items: co.items || [],
+          });
+        }
       }
-    } catch {
-      // ignore
+
+      if (erpRes && erpRes.ok) {
+        const eData = await erpRes.json();
+        const eList = Array.isArray(eData) ? eData : [];
+        for (const eo of eList) {
+          if (eo.orderSource !== 'ONLINE') continue;
+          const id = String(eo.id);
+          if (seenIds.has(id)) continue;
+          seenIds.add(id);
+          merged.push({ ...eo, _source: 'ERP' });
+        }
+      }
+
+      if ((!commerceRes || !commerceRes.ok) && (!erpRes || !erpRes.ok)) {
+        setErrorMsg('Unable to load online orders. Verify your Commerce or ERP Admin session.');
+      }
+      setOrders(merged);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to load online orders');
     } finally {
       setLoading(false);
     }
@@ -63,18 +126,32 @@ export const OnlineOrdersManagementView: React.FC = () => {
   }, [orders, activeTab, searchQuery]);
 
   const updateFulfillment = async (orderId: string, fulfillmentStatus: string) => {
+    setErrorMsg(null);
+    const target = orders.find((o) => o.id === orderId);
     try {
-      const res = await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ fulfillmentStatus }),
-      });
-      if (res.ok) {
-        await fetchOnlineOrders();
+      const headers = { 'Content-Type': 'application/json', ...getAuthHeaders() };
+      const res =
+        target?._source === 'COMMERCE'
+          ? await fetch(`/api/commerce/admin/orders/${encodeURIComponent(orderId)}/status`, {
+              method: 'PATCH',
+              headers,
+              credentials: 'include',
+              body: JSON.stringify({ status: fulfillmentStatus }),
+            })
+          : await fetch(`/api/orders/${encodeURIComponent(orderId)}`, {
+              method: 'PUT',
+              headers,
+              credentials: 'include',
+              body: JSON.stringify({ fulfillmentStatus }),
+            });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setErrorMsg(err.error || `Failed to update order ${orderId}`);
+        return;
       }
-    } catch {
-      // ignore
+      await fetchOnlineOrders();
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Network error updating order');
     }
   };
 

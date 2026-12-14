@@ -196,7 +196,7 @@ export const IncomingCommerceWorkView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => handleCreateErpCustomer(h.erpReference, false)}
-                  className="h-7 px-2.5 rounded-[5px] bg-[#1A1710] hover:bg-[#D6B66B] text-[#080808] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  className="h-7 px-2.5 rounded-[5px] bg-[#111111] hover:bg-[#D6B66B] text-white hover:text-[#080808] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap transition-colors"
                 >
                   <UserPlus className="w-3 h-3" />
                   <span>Create Customer</span>

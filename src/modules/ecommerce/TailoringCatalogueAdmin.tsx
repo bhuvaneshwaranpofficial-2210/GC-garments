@@ -18,18 +18,33 @@ export const TailoringCatalogueAdmin: React.FC = () => {
   const [price, setPrice] = useState('');
   const [category, setCategory] = useState('FRONT_NECK');
 
+  const getAuthHeaders = (): Record<string, string> => {
+    const token =
+      localStorage.getItem('giriraj_commerce_token') ||
+      localStorage.getItem('giriraj_staff_token') ||
+      localStorage.getItem('giriraj_auth_token') ||
+      '';
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  };
+
   const loadAll = async () => {
     try {
-      const [g, f, d, w] = await Promise.all([
-        fetch('/api/admin/tailoring/garments', { credentials: 'include' }).then((r) => (r.ok ? r.json() : [])),
-        fetch('/api/admin/tailoring/fabrics', { credentials: 'include' }).then((r) => (r.ok ? r.json() : [])),
-        fetch('/api/admin/tailoring/designs', { credentials: 'include' }).then((r) => (r.ok ? r.json() : [])),
-        fetch('/api/admin/tailoring/works', { credentials: 'include' }).then((r) => (r.ok ? r.json() : [])),
+      const headers = getAuthHeaders();
+      const [g, f, d, w, pub] = await Promise.all([
+        fetch('/api/admin/tailoring/garments', { credentials: 'include', headers }).then((r) => (r.ok ? r.json() : [])),
+        fetch('/api/admin/tailoring/fabrics', { credentials: 'include', headers }).then((r) => (r.ok ? r.json() : [])),
+        fetch('/api/admin/tailoring/designs', { credentials: 'include', headers }).then((r) => (r.ok ? r.json() : [])),
+        fetch('/api/admin/tailoring/works', { credentials: 'include', headers }).then((r) => (r.ok ? r.json() : [])),
+        fetch('/api/public/tailoring/catalogue').then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ]);
       setGarments(Array.isArray(g) ? g : []);
       setFabrics(Array.isArray(f) ? f : []);
       setDesigns(Array.isArray(d) ? d : []);
       setWorks(Array.isArray(w) ? w : []);
+      if (pub?.settings) {
+        if (typeof pub.settings.advancePercentage === 'number') setAdvancePercentage(pub.settings.advancePercentage);
+        if (typeof pub.settings.deliveryCharge === 'number') setDeliveryCharge(pub.settings.deliveryCharge);
+      }
     } catch {}
   };
 

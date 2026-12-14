@@ -37,6 +37,7 @@ const VALID_PRODUCTION_STATUSES = [
   'QC_PASSED',
   'READY_FOR_DISPATCH',
   'DISPATCHED',
+  'DELIVERED',
   'PRODUCTION_ON_HOLD',
 ] as const;
 
@@ -134,10 +135,30 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
           });
         }
 
+        // Authoritative server-side price verification against CatalogProduct DB records
+        const productIds = Array.from(
+          new Set(items.map((it: any) => String(it.productId || '').trim()).filter(Boolean))
+        );
+        const dbProducts =
+          productIds.length > 0
+            ? await tx.catalogProduct.findMany({
+                where: { productId: { in: productIds } },
+                select: { productId: true, price: true },
+              })
+            : [];
+        const dbPriceByProductId = new Map<string, number>(
+          dbProducts.map((p: any) => [String(p.productId), Math.max(0, Number(p.price || 0))])
+        );
+
         const itemTotal = items.reduce((sum: number, it: any) => {
           const qty = Math.max(1, Number(it.quantity || 1));
-          const price = Math.max(0, Number(it.unitPrice ?? it.price ?? 0));
-          return sum + qty * price;
+          const pid = String(it.productId || '').trim();
+          const verifiedPrice =
+            pid && dbPriceByProductId.has(pid) && dbPriceByProductId.get(pid)! > 0
+              ? dbPriceByProductId.get(pid)!
+              : Math.max(0, Number(it.unitPrice ?? it.price ?? 0));
+          it.unitPrice = verifiedPrice;
+          return sum + qty * verifiedPrice;
         }, 0);
         const totalAmount = Math.max(0, itemTotal + shippingFee - discountAmount);
         const balanceAmount = Math.max(0, totalAmount - advanceAmount);

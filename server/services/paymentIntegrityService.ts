@@ -72,6 +72,15 @@ export async function recordVerifiedOrderPayment(
   const allowOverpayment = Boolean(input.allowOverpayment);
   const overpaymentReason = String(input.overpaymentReason || '').trim();
 
+  const PRIVILEGED_FINANCE_ROLES = new Set(['SUPER_ADMIN', 'OWNER', 'BRANCH_MANAGER', 'ACCOUNTS']);
+  if ((paymentType === 'REFUND' || allowOverpayment) && !PRIVILEGED_FINANCE_ROLES.has(input.user.role)) {
+    throw new PaymentIntegrityError(
+      403,
+      `Forbidden: Only Accounts, Branch Manager, Owner, or Super Admin may record ${paymentType === 'REFUND' ? 'refunds' : 'overpayments'}.`,
+      'FINANCE_ROLE_REQUIRED'
+    );
+  }
+
   if (idempotencyKey) {
     const existingByIdem = await prisma.payment.findUnique({ where: { idempotencyKey } });
     if (existingByIdem) {

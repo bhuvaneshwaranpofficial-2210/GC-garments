@@ -79,6 +79,10 @@ export const OrderBillingLifecyclePanel: React.FC<OrderBillingLifecyclePanelProp
         setBilling(data.billing);
         const bal = Number(data.billing?.paymentSummary?.outstandingBalance ?? 0);
         setPayAmount(bal > 0 ? String(bal) : '');
+        const provTax = Number(data.billing?.provisionalEstimate?.taxAmount ?? 0);
+        if (provTax > 0) {
+          setTaxInput(String(provTax));
+        }
       }
     } catch (e: any) {
       setError(e?.message || 'Network error');
@@ -111,6 +115,10 @@ export const OrderBillingLifecyclePanel: React.FC<OrderBillingLifecyclePanelProp
         setBilling(data.billing);
         const bal = Number(data.billing?.paymentSummary?.outstandingBalance ?? 0);
         setPayAmount(bal > 0 ? String(bal) : '');
+        const provTax = Number(data.billing?.provisionalEstimate?.taxAmount ?? 0);
+        if (provTax > 0) {
+          setTaxInput(String(provTax));
+        }
       }
       setSuccessMsg(okMsg);
       onUpdated();

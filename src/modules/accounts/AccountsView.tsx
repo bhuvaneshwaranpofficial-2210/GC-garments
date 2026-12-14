@@ -22,6 +22,7 @@ export const AccountsView: React.FC = () => {
   const [filter, setFilter] = useState<'ALL' | 'PENDING' | 'PAID'>('ALL');
   const [payments, setPayments] = useState<any[]>([]);
   const [financeBi, setFinanceBi] = useState<any>(null);
+  const [biError, setBiError] = useState<string | null>(null);
 
   const [payModalOrder, setPayModalOrder] = useState<Order | null>(null);
   const [payAmount, setPayAmount] = useState('');
@@ -38,6 +39,7 @@ export const AccountsView: React.FC = () => {
   }, []);
 
   const loadFinanceBi = useCallback(async () => {
+    setBiError(null);
     try {
       const token = localStorage.getItem('giriraj_staff_token');
       const res = await fetch(`/api/erp/analytics/finance?period=${period}`, {
@@ -48,8 +50,13 @@ export const AccountsView: React.FC = () => {
       if (res.ok) {
         const data = await res.json();
         if (data?.ok) setFinanceBi(data);
+      } else {
+        const err = await res.json().catch(() => ({}));
+        setBiError(err.error || `Finance analytics unavailable (HTTP ${res.status})`);
       }
-    } catch {}
+    } catch (err: any) {
+      setBiError(err?.message || 'Unable to load backend finance analytics');
+    }
   }, [period]);
 
   useEffect(() => {

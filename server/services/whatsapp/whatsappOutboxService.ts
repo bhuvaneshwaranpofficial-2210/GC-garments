@@ -233,8 +233,9 @@ export async function retryWhatsAppNotification(notificationId: string) {
     return { ok: false, skipped: true, reason: consentCheck.reason, log: suppressed };
   }
 
+  const recProv = String(record.provider || '').toLowerCase();
   const provider = getActiveWhatsAppProvider(
-    record.provider.toLowerCase() === 'wati' ? 'wati' : 'meta',
+    recProv === 'waapi' ? 'waapi' : recProv === 'wati' ? 'wati' : 'meta',
   );
 
   // If previous outcome was unknown or accepted, check status before re-sending to prevent duplicates!
@@ -274,7 +275,7 @@ export async function retryWhatsAppNotification(notificationId: string) {
     : [];
 
   const templateMeta = Object.values(cfg.templates).find((t) => t.templateName === record.templateName);
-  if (!templateMeta?.approved) {
+  if (provider.id !== 'waapi' && !templateMeta?.approved) {
     const blocked = await prisma.notificationLog.update({
       where: { notificationId },
       data: {
@@ -291,7 +292,7 @@ export async function retryWhatsAppNotification(notificationId: string) {
   const res = await provider.sendTemplateMessage({
     recipientPhone: record.recipient,
     templateName: record.templateName,
-    language: templateMeta.language,
+    language: templateMeta?.language || 'en',
     localMessageId: record.notificationId,
     parameters: params,
     fallbackBody: record.messageBody,

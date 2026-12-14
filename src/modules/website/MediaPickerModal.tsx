@@ -56,6 +56,10 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
   const [notice, setNotice] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [confirmAsset, setConfirmAsset] = useState<MediaLibraryAsset | null>(null);
+  const [duplicatePrompt, setDuplicatePrompt] = useState<{
+    file: File;
+    existing: MediaLibraryAsset;
+  } | null>(null);
 
   const loadAssets = async (catFilter = category, qFilter = search) => {
     setLoading(true);
@@ -84,19 +88,24 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
       setCategory(defaultCategory);
       setSelected(null);
       setNotice(null);
+      setDuplicatePrompt(null);
       loadAssets(defaultCategory, search);
     }
   }, [isOpen, defaultCategory]);
 
-  const handleUpload = async (file?: File) => {
+  const handleUpload = async (file?: File, replaceExisting = false) => {
     if (!file) return;
     setUploading(true);
     setNotice(null);
+    if (replaceExisting) setDuplicatePrompt(null);
     try {
       const fd = new FormData();
       fd.append('image', file);
       fd.append('category', category !== 'ALL' ? category : defaultCategory !== 'ALL' ? defaultCategory : 'HERO_BANNER');
       fd.append('title', file.name.replace(/\.[^.]+$/, ''));
+      if (replaceExisting) {
+        fd.append('replaceExisting', 'true');
+      }
       const res = await fetch('/api/admin/media/upload', {
         method: 'POST',
         credentials: 'include',
@@ -106,8 +115,13 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
       if (res.status === 401) throw new Error('Session expired or missing. Please Sign Out and sign in again.');
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Upload failed');
-      if (data.deduplicated) {
-        setNotice(`Identical image already exists (${data.media.fileId}). Reused existing asset.`);
+      if (data.deduplicated && !replaceExisting) {
+        setDuplicatePrompt({ file, existing: data.media });
+        setNotice(`Identical image already exists (${data.media.fileId}). Choose whether to replace or reuse it.`);
+        return;
+      }
+      if (data.replaced) {
+        setNotice(`Replaced existing asset (${data.media.fileId}) in ${data.media.category}.`);
       } else {
         setNotice(`Uploaded ${data.media.fileId} to persistent storage.`);
       }
@@ -212,6 +226,38 @@ export const MediaPickerModal: React.FC<MediaPickerModalProps> = ({
             />
           </label>
         </div>
+
+        {duplicatePrompt && (
+          <div className="px-6 py-2.5 bg-[#FFFDF7] border-b border-[#B89545] flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-semibold text-[#111111]">
+              Replace existing image <strong className="font-mono">{duplicatePrompt.existing.fileId}</strong> ({duplicatePrompt.existing.category}) with this upload?
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                disabled={uploading}
+                onClick={() => void handleUpload(duplicatePrompt.file, true)}
+                className="px-3 py-1.5 rounded-[7px] bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] font-black uppercase tracking-wider cursor-pointer"
+              >
+                Replace Existing Image
+              </button>
+              <button
+                type="button"
+                disabled={uploading}
+                onClick={async () => {
+                  const existing = duplicatePrompt.existing;
+                  setDuplicatePrompt(null);
+                  setSelected(existing);
+                  setNotice(`Reused existing asset (${existing.fileId}).`);
+                  await loadAssets(category, search);
+                }}
+                className="px-3 py-1.5 rounded-[7px] border border-[#D6B66B] bg-white hover:bg-[#F5EBD0] text-[#111111] font-bold cursor-pointer"
+              >
+                Reuse Existing
+              </button>
+            </div>
+          </div>
+        )}
 
         {notice && (
           <div className="bg-[#FFF9ED] border-b border-[#D6B66B]/40 px-6 py-2 text-xs text-[#8F702E] flex items-center gap-2">

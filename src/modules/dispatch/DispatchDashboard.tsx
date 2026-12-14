@@ -334,6 +334,7 @@ export const DispatchDashboard: React.FC = () => {
       {/* Handover Modal */}
       {selectedOrderForHandover && (
         <DispatchHandoverModal
+          key={selectedOrderForHandover.id}
           order={selectedOrderForHandover}
           isOpen={isHandoverModalOpen}
           onClose={() => setIsHandoverModalOpen(false)}

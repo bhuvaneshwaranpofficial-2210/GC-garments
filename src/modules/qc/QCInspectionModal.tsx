@@ -104,9 +104,12 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
       finishingPassed,
       notes: generalNotes.trim() || 'Passed all quality benchmarks',
     };
-    await onSaveQC(order.id, garmentIndex, record, generalNotes);
-    setIsSubmitting(false);
-    onClose();
+    try {
+      await onSaveQC(order.id, garmentIndex, record, generalNotes);
+      onClose();
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleRejectRework = async () => {
@@ -129,9 +132,12 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
       reworkDepartment: reworkDept,
       reworkInstructions: reworkNotes.trim(),
     };
-    await onSaveQC(order.id, garmentIndex, record, `Rework: ${reworkNotes.trim()}`);
-    setIsSubmitting(false);
-    onClose();
+    try {
+      await onSaveQC(order.id, garmentIndex, record, `Rework: ${reworkNotes.trim()}`);
+      onClose();
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -154,7 +160,7 @@ export const QCInspectionModal: React.FC<QCInspectionModalProps> = ({
 
           <div className="flex items-center gap-2">
             <span className={`text-[11px] font-black uppercase px-2 py-0.5 rounded ${
-              order.billing.priority === 'Express' ? 'bg-[#FFFDF7]0 text-white' : 'bg-[#111111] text-[#F5EBD0]'
+              order.billing.priority === 'Express' ? 'bg-[#B42335] text-white' : 'bg-[#111111] text-[#F5EBD0]'
             }`}>
               {order.billing.priority}
             </span>

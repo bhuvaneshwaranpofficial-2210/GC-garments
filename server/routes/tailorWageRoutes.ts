@@ -135,27 +135,37 @@ export async function syncCompletedProductionJobsToWages(actor = 'SYSTEM') {
   const nowIso = new Date().toISOString();
 
   for (const job of jobs) {
-    if (!job.assignedEmployee || seenJobIds.has(job.id)) continue;
-    const status = String(job.status || '').toUpperCase();
-    const isCompleted = Boolean(job.completedAt) || ELIGIBLE_STATUSES.has(status) || Number(job.tailorWage || 0) > 0;
+    const jobKey = String(job.jobId || job.id || '').trim();
+    if (!jobKey || !job.assignedEmployee || seenJobIds.has(jobKey)) continue;
+    const status = String(job.productionStatus || job.status || '').toUpperCase();
+    const isCompleted =
+      Boolean(job.completedAt) ||
+      ELIGIBLE_STATUSES.has(status) ||
+      Number(job.tailorWage || 0) > 0;
     if (!isCompleted) continue;
 
-    const tailor = tailorByName.get(job.assignedEmployee.trim().toLowerCase());
+    const tailor = tailorByName.get(String(job.assignedEmployee).trim().toLowerCase());
+    const garmentLabel = String(job.garmentName || job.garmentType || job.assignedDepartment || 'Garment');
+    const stageLabel = String(job.assignedDepartment || job.stage || 'STITCHING');
+    const piecesCompleted = Math.max(1, Number(job.quantity || 1));
     const pieceRate = resolveJobPieceRate(
-      job.garmentType || job.stage,
+      garmentLabel,
       Number(tailor?.defaultPieceRate || 0)
     );
-    const amount = Number(job.tailorWage || 0) > 0 ? Number(job.tailorWage) : pieceRate;
+    const amount =
+      Number(job.tailorWage || 0) > 0
+        ? Number(job.tailorWage)
+        : pieceRate * piecesCompleted;
 
     newlyAdded.push({
-      entryId: `TW-${job.id}`,
-      productionJobId: job.id,
+      entryId: `TW-${jobKey}`,
+      productionJobId: jobKey,
       orderId: job.orderId,
       tailorId: tailor?.id || job.assignedEmployee,
       tailorName: tailor?.name || job.assignedEmployee,
-      garmentType: job.garmentType || job.stage,
-      stage: job.stage,
-      piecesCompleted: 1,
+      garmentType: garmentLabel,
+      stage: stageLabel,
+      piecesCompleted,
       pieceRate,
       amount,
       adjustment: 0,
@@ -163,7 +173,7 @@ export async function syncCompletedProductionJobsToWages(actor = 'SYSTEM') {
       payoutStatus: 'UNPAID',
       syncedAt: nowIso,
     });
-    seenJobIds.add(job.id);
+    seenJobIds.add(jobKey);
   }
 
   const merged = [...newlyAdded, ...existingEntries];

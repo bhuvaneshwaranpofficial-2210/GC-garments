@@ -291,13 +291,27 @@ export function requirePermission(perm: PermissionKey) {
       return next();
     }
     const tp = req.user.tabPermissions;
+    const isWriteMethod = ['POST', 'PUT', 'PATCH', 'DELETE'].includes(String(req.method || 'GET').toUpperCase());
     if (tp && typeof tp === 'object') {
       if (perm === 'inventory') {
-        if (tp.INVENTORY?.view) return next();
+        const ok = isWriteMethod
+          ? Boolean(tp.INVENTORY?.create || tp.INVENTORY?.edit || tp.INVENTORY?.delete)
+          : Boolean(tp.INVENTORY?.view);
+        if (ok) return next();
         return res.status(403).json({ error: `Forbidden: Missing '${perm}' permission` });
       }
       if (perm === 'financial') {
-        if (tp.ACCOUNTS?.view || tp.ORDERS?.view || tp.DISPATCH_DEPT?.view || tp.FRONT_DESK?.view) {
+        const ok = isWriteMethod
+          ? Boolean(
+              tp.ACCOUNTS?.create ||
+                tp.ACCOUNTS?.edit ||
+                tp.ACCOUNTS?.approve ||
+                tp.ORDERS?.edit ||
+                tp.DISPATCH_DEPT?.edit ||
+                tp.FRONT_DESK?.edit
+            )
+          : Boolean(tp.ACCOUNTS?.view || tp.ORDERS?.view || tp.DISPATCH_DEPT?.view || tp.FRONT_DESK?.view);
+        if (ok) {
           return next();
         }
         return res.status(403).json({ error: `Forbidden: Missing '${perm}' permission` });
@@ -315,7 +329,15 @@ export function requirePermission(perm: PermissionKey) {
         return res.status(403).json({ error: `Forbidden: Missing '${perm}' permission` });
       }
       if (perm === 'admin') {
-        if (tp.SETTINGS?.view || tp.WORKER_MANAGEMENT?.view) return next();
+        const ok = isWriteMethod
+          ? Boolean(
+              tp.SETTINGS?.edit ||
+                tp.SETTINGS?.create ||
+                tp.WORKER_MANAGEMENT?.edit ||
+                tp.WORKER_MANAGEMENT?.create
+            )
+          : Boolean(tp.SETTINGS?.view || tp.WORKER_MANAGEMENT?.view);
+        if (ok) return next();
         return res.status(403).json({ error: `Forbidden: Missing '${perm}' permission` });
       }
       const actionMap: Record<string, string> = {

@@ -167,8 +167,8 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                   key={sIdx}
                   className={`w-full shrink-0 grid items-stretch ${isForcedMobile ? 'grid-cols-1' : isForcedDesktop ? 'grid-cols-12' : 'grid-cols-1 lg:grid-cols-12'}`}
                 >
-                  {/* MOBILE FIRST: Vertical Portrait Couture Image */}
-                  <div className={`${isForcedMobile ? 'block' : isForcedDesktop ? 'hidden' : 'lg:hidden'} relative w-full aspect-[4/5] max-h-[430px] overflow-hidden bg-[#EFE4D4]`}>
+                  {/* MOBILE FIRST: Static-Height Portrait Couture Image */}
+                  <div className={`${isForcedMobile ? 'block' : isForcedDesktop ? 'hidden' : 'lg:hidden'} relative w-full h-[360px] sm:h-[410px] overflow-hidden bg-[#EFE4D4]`}>
                     {customMediaMobile ? (
                       <img
                         src={customMediaMobile}
@@ -241,8 +241,8 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                     </div>
                   </div>
 
-                  {/* DESKTOP RIGHT: Seamless Art-Directed Couture Campaign Visual */}
-                  <div className={`${isForcedMobile ? 'hidden' : isForcedDesktop ? 'block col-span-7 min-h-[380px]' : 'hidden lg:block lg:col-span-7 min-h-[450px] xl:min-h-[490px]'} relative overflow-hidden bg-[#EFE4D4]`}>
+                  {/* DESKTOP RIGHT: Static-Height Art-Directed Couture Campaign Visual */}
+                  <div className={`${isForcedMobile ? 'hidden' : isForcedDesktop ? 'block col-span-7 h-[380px]' : 'hidden lg:block lg:col-span-7 lg:h-[460px] xl:h-[500px]'} relative overflow-hidden bg-[#EFE4D4]`}>
                     {customMediaDesktop ? (
                       <img
                         src={customMediaDesktop}
@@ -255,7 +255,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                         onError={(e) => {
                           e.currentTarget.style.display = 'none';
                         }}
-                        className="w-full h-full object-cover gcg-hero-image-motion"
+                        className="absolute inset-0 w-full h-full object-cover gcg-hero-image-motion"
                       />
                     ) : null}
                     {/* Soft left-edge feather blend into warm ivory editorial column */}

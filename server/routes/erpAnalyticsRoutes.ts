@@ -314,7 +314,7 @@ export function createErpAnalyticsRouter(isDbConnected: () => boolean): Router {
   );
 
   // ── 8. SERVER-SIDE PAGINATED ACTIVITY LOGS & CSV EXPORT ─────────────────────
-  async function queryFilteredActivityLogs(req: AuthenticatedRequest) {
+  async function buildActivityLogWhere(req: AuthenticatedRequest) {
     const branches = await prisma.branch.findMany({ select: { branchId: true } });
     const { scopedBranches } = resolveAllowedBranchIds(
       req.user!,
@@ -341,45 +341,46 @@ export function createErpAnalyticsRouter(isDbConnected: () => boolean): Router {
       where.action = String(req.query.action);
     }
 
-    const search = String(req.query.search || '').trim().toLowerCase();
     const actorFilter = String(req.query.actor || '').trim().toLowerCase();
     const moduleFilter = String(req.query.module || '').trim().toUpperCase();
+    const search = String(req.query.search || '').trim().toLowerCase();
 
-    const rows = await prisma.activityLog.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      take: 1500,
-    });
+    return { where, actorFilter, moduleFilter, search };
+  }
 
-    const filtered = rows
-      .filter((r) => {
-        if (actorFilter && !`${r.actorName} ${r.actorId || ''} ${r.actorRole}`.toLowerCase().includes(actorFilter)) {
-          return false;
-        }
-        if (moduleFilter && moduleFilter !== 'ALL' && !String(r.entityType || '').toUpperCase().includes(moduleFilter)) {
-          return false;
-        }
-        if (search) {
-          const hay = `${r.entityId} ${r.entityType} ${r.action} ${r.actorName} ${JSON.stringify(r.detailsJson || {})}`.toLowerCase();
-          if (!hay.includes(search)) return false;
-        }
-        return true;
-      })
-      .map((r) => ({
-        id: String(r.id),
-        actorId: r.actorId,
-        actorName: r.actorName,
-        actorRole: r.actorRole,
-        branchId: r.branchId,
-        entityType: r.entityType,
-        entityId: r.entityId,
-        action: r.action,
-        details: r.detailsJson || null,
-        ipAddress: r.ipAddress || null,
-        createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : String(r.createdAt),
-      }));
+  function matchesActivityLogTextFilters(
+    r: any,
+    actorFilter: string,
+    moduleFilter: string,
+    search: string
+  ): boolean {
+    if (actorFilter && !`${r.actorName} ${r.actorId || ''} ${r.actorRole}`.toLowerCase().includes(actorFilter)) {
+      return false;
+    }
+    if (moduleFilter && moduleFilter !== 'ALL' && !String(r.entityType || '').toUpperCase().includes(moduleFilter)) {
+      return false;
+    }
+    if (search) {
+      const hay = `${r.entityId} ${r.entityType} ${r.action} ${r.actorName} ${JSON.stringify(r.detailsJson || {})}`.toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  }
 
-    return filtered;
+  function mapActivityLogRow(r: any) {
+    return {
+      id: String(r.id),
+      actorId: r.actorId,
+      actorName: r.actorName,
+      actorRole: r.actorRole,
+      branchId: r.branchId,
+      entityType: r.entityType,
+      entityId: r.entityId,
+      action: r.action,
+      details: r.detailsJson || null,
+      ipAddress: r.ipAddress || null,
+      createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : String(r.createdAt),
+    };
   }
 
   function canAccessAnalyticsOrAudit(user: AuthenticatedRequest['user']): boolean {
@@ -398,11 +399,41 @@ export function createErpAnalyticsRouter(isDbConnected: () => boolean): Router {
     try {
       const page = Math.max(1, Number(req.query.page || 1));
       const pageSize = Math.min(100, Math.max(5, Number(req.query.pageSize || 25)));
-      const all = await queryFilteredActivityLogs(req);
-      const total = all.length;
+      const { where, actorFilter, moduleFilter, search } = await buildActivityLogWhere(req);
+      const hasTextFilter = Boolean(actorFilter || (moduleFilter && moduleFilter !== 'ALL') || search);
+
+      if (!hasTextFilter) {
+        const total = await prisma.activityLog.count({ where });
+        const totalPages = Math.max(1, Math.ceil(total / pageSize));
+        const safePage = Math.min(page, totalPages);
+        const rows = await prisma.activityLog.findMany({
+          where,
+          orderBy: { createdAt: 'desc' },
+          skip: (safePage - 1) * pageSize,
+          take: pageSize,
+        });
+        return res.json({
+          ok: true,
+          page: safePage,
+          pageSize,
+          total,
+          totalPages,
+          items: rows.map(mapActivityLogRow),
+        });
+      }
+
+      const rawRows = await prisma.activityLog.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        take: 5000,
+      });
+      const filtered = rawRows
+        .filter((r) => matchesActivityLogTextFilters(r, actorFilter, moduleFilter, search))
+        .map(mapActivityLogRow);
+      const total = filtered.length;
       const totalPages = Math.max(1, Math.ceil(total / pageSize));
       const safePage = Math.min(page, totalPages);
-      const items = all.slice((safePage - 1) * pageSize, safePage * pageSize);
+      const items = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
 
       res.json({
         ok: true,
@@ -419,11 +450,23 @@ export function createErpAnalyticsRouter(isDbConnected: () => boolean): Router {
 
   router.get('/erp/activity-logs/export', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
-    if (!req.user || !['SUPER_ADMIN', 'OWNER', 'MANAGER', 'STORE_MANAGER'].includes(req.user.role)) {
+    const canExportAudit =
+      req.user &&
+      (['SUPER_ADMIN', 'OWNER', 'BRANCH_MANAGER', 'MANAGER', 'STORE_MANAGER'].includes(req.user.role) ||
+        Boolean(req.user.tabPermissions?.REPORTS?.export));
+    if (!canExportAudit) {
       return res.status(403).json({ error: 'Forbidden: Authorized manager or admin required to export audit logs' });
     }
     try {
-      const rows = await queryFilteredActivityLogs(req);
+      const { where, actorFilter, moduleFilter, search } = await buildActivityLogWhere(req);
+      const rawRows = await prisma.activityLog.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        take: 10000,
+      });
+      const rows = rawRows
+        .filter((r) => matchesActivityLogTextFilters(r, actorFilter, moduleFilter, search))
+        .map(mapActivityLogRow);
       const esc = (v: unknown) => {
         const s = String(v ?? '').replace(/"/g, '""');
         return `"${s}"`;

@@ -68,7 +68,10 @@ export const SeoIntelligencePanel: React.FC = () => {
   const [analytics, setAnalytics] = useState<any>(null);
 
   const authHeaders = (): Record<string, string> => {
-    const token = localStorage.getItem('gcg_admin_token');
+    const token =
+      localStorage.getItem('giriraj_commerce_token') ||
+      localStorage.getItem('giriraj_staff_token') ||
+      localStorage.getItem('giriraj_auth_token');
     return {
       'Content-Type': 'application/json',
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -80,10 +83,10 @@ export const SeoIntelligencePanel: React.FC = () => {
     setError(null);
     try {
       const [ovRes, pgRes, synRes, anRes] = await Promise.all([
-        fetch('/api/admin/seo/overview', { headers: authHeaders() }),
-        fetch('/api/admin/seo/pages', { headers: authHeaders() }),
-        fetch('/api/admin/seo/synonyms', { headers: authHeaders() }),
-        fetch('/api/admin/seo/search-analytics', { headers: authHeaders() }),
+        fetch('/api/admin/seo/overview', { credentials: 'include', headers: authHeaders() }),
+        fetch('/api/admin/seo/pages', { credentials: 'include', headers: authHeaders() }),
+        fetch('/api/admin/seo/synonyms', { credentials: 'include', headers: authHeaders() }),
+        fetch('/api/admin/seo/search-analytics', { credentials: 'include', headers: authHeaders() }),
       ]);
       if (!ovRes.ok) throw new Error(`Failed to load SEO overview (${ovRes.status})`);
       const [ov, pg, syn, an] = await Promise.all([ovRes.json(), pgRes.json(), synRes.json(), anRes.json()]);
@@ -106,7 +109,7 @@ export const SeoIntelligencePanel: React.FC = () => {
         intent: intentFilter,
         q: kwSearch.trim(),
       });
-      const res = await fetch(`/api/admin/seo/keywords?${params.toString()}`, { headers: authHeaders() });
+      const res = await fetch(`/api/admin/seo/keywords?${params.toString()}`, { credentials: 'include', headers: authHeaders() });
       if (!res.ok) return;
       const data = await res.json();
       setKeywords(Array.isArray(data.keywords) ? data.keywords : []);
@@ -342,13 +345,13 @@ export const SeoIntelligencePanel: React.FC = () => {
                     value={kwSearch}
                     onChange={(e) => setKwSearch(e.target.value)}
                     placeholder="Filter keywords..."
-                    className="w-full pl-9 pr-3 py-2 text-xs rounded-lg bg-[#111111] border border-[#EFE8D8] text-[#080808] placeholder:text-[#4A3E2D] focus:outline-none focus:border-[#D6B66B]"
+                    className="w-full pl-9 pr-3 py-2 text-xs rounded-lg bg-white border border-[#D6B66B]/70 text-[#111111] placeholder:text-[#8F702E] focus:outline-none focus:border-[#B89545]"
                   />
                 </div>
                 <select
                   value={clusterFilter}
                   onChange={(e) => setClusterFilter(e.target.value)}
-                  className="px-3 py-2 text-xs rounded-lg bg-[#111111] border border-[#EFE8D8] text-[#080808]"
+                  className="px-3 py-2 text-xs rounded-lg bg-white border border-[#D6B66B]/70 text-[#111111]"
                 >
                   <option value="ALL">All {clusters.length || 14} Clusters</option>
                   {clusters.map((c) => (
@@ -358,7 +361,7 @@ export const SeoIntelligencePanel: React.FC = () => {
                 <select
                   value={intentFilter}
                   onChange={(e) => setIntentFilter(e.target.value)}
-                  className="px-3 py-2 text-xs rounded-lg bg-[#111111] border border-[#EFE8D8] text-[#080808]"
+                  className="px-3 py-2 text-xs rounded-lg bg-white border border-[#D6B66B]/70 text-[#111111]"
                 >
                   <option value="ALL">All Intents</option>
                   {intentOptions.map((i) => (
@@ -372,7 +375,7 @@ export const SeoIntelligencePanel: React.FC = () => {
 
               <div className="rounded-[8px] bg-white border border-[#EFE8D8] overflow-x-auto">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-[#111111] text-[#4A3E2D] uppercase text-[10px]">
+                  <thead className="bg-[#111111] text-white uppercase text-[10px]">
                     <tr>
                       <th className="p-3">Keyword</th>
                       <th className="p-3">Cluster</th>

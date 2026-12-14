@@ -26,6 +26,11 @@ export const InventoryView: React.FC = () => {
   const [newQty, setNewQty] = useState('0');
   const [newMin, setNewMin] = useState('10');
   const [legacyCount, setLegacyCount] = useState(0);
+  const [adjustItem, setAdjustItem] = useState<StockItem | null>(null);
+  const [adjustType, setAdjustType] = useState<'RECEIVED' | 'ISSUED' | 'ADJUSTMENT'>('RECEIVED');
+  const [adjustQty, setAdjustQty] = useState('');
+  const [adjustNote, setAdjustNote] = useState('');
+  const [adjustSubmitting, setAdjustSubmitting] = useState(false);
 
   const loadInventory = async (q = search) => {
     setLoading(true);
@@ -63,18 +68,51 @@ export const InventoryView: React.FC = () => {
     } catch {}
   };
 
-  const recordMovement = async (item: StockItem, type: 'RECEIVED' | 'ISSUED', qty: number) => {
+  const recordMovement = async (
+    item: StockItem,
+    type: 'RECEIVED' | 'ISSUED' | 'ADJUSTMENT',
+    qty: number,
+    customNote?: string
+  ) => {
     setError(null);
     const res = await api.recordStockMovement(item.itemId, {
       type,
       quantity: qty,
-      note: type === 'RECEIVED' ? 'Stock received' : 'Issued to workshop',
+      note:
+        customNote ||
+        (type === 'RECEIVED' ? 'Stock received' : type === 'ISSUED' ? 'Issued to workshop' : 'Manual adjustment'),
     });
     if (!res.ok) {
       setError(res.error || 'Failed to record stock movement');
-      return;
+      return false;
     }
     await loadInventory();
+    return true;
+  };
+
+  const handleSubmitAdjustment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!adjustItem) return;
+    const num = Number(adjustQty);
+    if (!Number.isFinite(num) || num === 0 || (adjustType !== 'ADJUSTMENT' && num < 0)) {
+      setError('Enter a valid non-zero quantity (use negative numbers for downward adjustments).');
+      return;
+    }
+    if (!adjustNote.trim()) {
+      setError('Please enter a reason/note for this stock movement.');
+      return;
+    }
+    setAdjustSubmitting(true);
+    try {
+      const ok = await recordMovement(adjustItem, adjustType, num, adjustNote.trim());
+      if (ok) {
+        setAdjustItem(null);
+        setAdjustQty('');
+        setAdjustNote('');
+      }
+    } finally {
+      setAdjustSubmitting(false);
+    }
   };
 
   const handleAddItem = async (e: React.FormEvent) => {
@@ -244,9 +282,21 @@ export const InventoryView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => recordMovement(item, 'ISSUED', 5)}
-                        className="px-2.5 py-1 rounded-lg bg-[#F5EBD0] hover:bg-[#F5EBD0] text-[#111111] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                        className="px-2.5 py-1 rounded-lg bg-[#F5EBD0] hover:bg-[#D6B66B]/40 text-[#111111] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
                       >
                         <ArrowUpRight className="w-3.5 h-3.5" /> -5
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAdjustItem(item);
+                          setAdjustType('RECEIVED');
+                          setAdjustQty('');
+                          setAdjustNote('');
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-[#111111] hover:bg-[#D6B66B] text-white hover:text-[#080808] text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                      >
+                        Adjust
                       </button>
                     </td>
                   </tr>
@@ -256,6 +306,63 @@ export const InventoryView: React.FC = () => {
           </table>
         )}
       </div>
+
+      {adjustItem && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <form onSubmit={handleSubmitAdjustment} className="bg-white rounded-[8px] border border-[#B89545] max-w-md w-full p-6 space-y-4 shadow-xl">
+            <div>
+              <h2 className="text-lg font-bold text-[#111111]">Record Stock Movement</h2>
+              <p className="text-xs text-[#8F702E] mt-0.5">
+                {adjustItem.name} ({adjustItem.itemId}) · Current: {adjustItem.quantity} {adjustItem.unit}
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <select
+                value={adjustType}
+                onChange={(e) => setAdjustType(e.target.value as any)}
+                className="px-3 py-2 rounded-[8px] border border-[#EFE8D8] text-xs font-bold text-[#111111]"
+              >
+                <option value="RECEIVED">Stock In (Received)</option>
+                <option value="ISSUED">Stock Out (Issued)</option>
+                <option value="ADJUSTMENT">Adjustment (+/-)</option>
+              </select>
+              <input
+                required
+                type="number"
+                step="any"
+                placeholder={adjustType === 'ADJUSTMENT' ? 'e.g. +5 or -3' : 'Quantity'}
+                value={adjustQty}
+                onChange={(e) => setAdjustQty(e.target.value)}
+                className="px-3 py-2 rounded-[8px] border border-[#EFE8D8] text-xs font-bold text-[#111111]"
+              />
+            </div>
+            <input
+              required
+              type="text"
+              placeholder="Reason / Note (required for audit trail)..."
+              value={adjustNote}
+              onChange={(e) => setAdjustNote(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#EFE8D8] text-xs text-[#111111]"
+            />
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setAdjustItem(null)}
+                className="px-4 py-2 rounded-[8px] border border-[#D6B66B] bg-white text-xs font-bold text-[#111111] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={adjustSubmitting}
+                className="px-4 py-2 rounded-[8px] bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-black uppercase tracking-wider cursor-pointer disabled:opacity-50"
+              >
+                {adjustSubmitting ? 'Saving...' : 'Save Movement'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">

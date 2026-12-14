@@ -349,6 +349,40 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   });
 
   // ── 2. INVENTORY & STOCK MOVEMENTS (MariaDB) ───────────────────────────
+  const getScopedBranchIds = (user?: AuthenticatedRequest['user']): string[] | null => {
+    if (!user) return [];
+    if (user.role === 'SUPER_ADMIN' || user.role === 'OWNER') return null;
+    const ids = Array.isArray(user.branchIds) && user.branchIds.length > 0 ? user.branchIds : ['BR-001'];
+    return ids;
+  };
+
+  const writeErpAudit = async (
+    req: AuthenticatedRequest,
+    entityType: string,
+    entityId: string,
+    action: string,
+    branchId: string,
+    detailsJson?: Record<string, any>
+  ) => {
+    try {
+      await prisma.activityLog.create({
+        data: {
+          actorId: req.user?.userId || 'SYSTEM',
+          actorName: req.user?.fullName || req.user?.username || 'STAFF',
+          actorRole: req.user?.role || 'STAFF',
+          branchId: branchId || req.user?.branchIds?.[0] || 'BR-001',
+          entityType,
+          entityId,
+          action,
+          detailsJson: detailsJson || undefined,
+          ipAddress: req.ip || null,
+        },
+      });
+    } catch {
+      // Non-fatal audit log write
+    }
+  };
+
   router.get('/inventory', requireAuth, requireStaff, requirePermission('inventory'), async (req: AuthenticatedRequest, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
@@ -356,6 +390,12 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       const limit = Math.min(100, Math.max(1, parseInt(String(req.query.limit || '50'), 10)));
       const q = String(req.query.q || '').trim();
       const where: any = { isArchived: false };
+      const scopedBranches = getScopedBranchIds(req.user);
+      if (scopedBranches !== null) {
+        where.branchId = { in: scopedBranches };
+      } else if (req.query.branchId && req.query.branchId !== 'ALL') {
+        where.branchId = String(req.query.branchId);
+      }
       if (q) {
         where.OR = [
           { itemId: { contains: q } },
@@ -386,8 +426,12 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         return res.status(400).json({ error: 'name, category, and unit are required' });
       }
       const qty = Math.max(0, Number(quantity) || 0);
+      const targetBranchId = String(branchId || req.user?.branchIds?.[0] || 'BR-001');
+      if (!canAccessBranch(req.user!, targetBranchId)) {
+        return res.status(403).json({ error: 'Forbidden: Branch access denied' });
+      }
       const count = await prisma.inventoryItem.count();
-      const itemId = `MAT-${String(count + 1).padStart(3, '0')}`;
+      const itemId = `MAT-${String(count + 1).padStart(3, '0')}-${Date.now().toString(36).slice(-3).toUpperCase()}`;
       const item = await prisma.$transaction(async (tx) => {
         const created = await tx.inventoryItem.create({
           data: {
@@ -397,7 +441,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
             unit: String(unit).trim(),
             quantity: qty,
             minStock: Math.max(0, Number(minStock) || 10),
-            branchId: branchId || 'BR-001',
+            branchId: targetBranchId,
           },
         });
         await tx.stockMovement.create({
@@ -416,6 +460,12 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         });
         return created;
       });
+      await writeErpAudit(req, 'INVENTORY', item.itemId, 'INVENTORY_CREATED', item.branchId, {
+        name: item.name,
+        category: item.category,
+        quantity: qty,
+        unit: item.unit,
+      });
       res.status(201).json(toInventoryDTO(item));
     } catch (error: any) {
       res.status(400).json({ error: error.message });
@@ -425,10 +475,10 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   router.post('/inventory/:itemId/movement', requireAuth, requireStaff, requirePermission('inventory'), async (req: AuthenticatedRequest, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
-      const { type, quantity, note } = req.body;
+      const { type, quantity, note, direction } = req.body;
       const qty = Number(quantity);
-      if (!['RECEIVED', 'ISSUED', 'ADJUSTMENT'].includes(type) || !Number.isFinite(qty) || qty <= 0) {
-        return res.status(400).json({ error: 'Valid movement type and positive quantity are required' });
+      if (!['RECEIVED', 'ISSUED', 'ADJUSTMENT'].includes(type) || !Number.isFinite(qty) || qty === 0 || (type !== 'ADJUSTMENT' && qty < 0)) {
+        return res.status(400).json({ error: 'Valid movement type and non-zero quantity are required' });
       }
 
       const result = await prisma.$transaction(async (tx) => {
@@ -440,8 +490,22 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
           e.status = 404;
           throw e;
         }
+        if (!canAccessBranch(req.user!, item.branchId)) {
+          const e: any = new Error('Forbidden: Branch access denied');
+          e.status = 403;
+          throw e;
+        }
         const prevQty = Number(item.quantity);
-        const nextQty = type === 'RECEIVED' ? prevQty + qty : prevQty - qty;
+        let nextQty: number;
+        if (type === 'RECEIVED') {
+          nextQty = prevQty + Math.abs(qty);
+        } else if (type === 'ISSUED') {
+          nextQty = prevQty - Math.abs(qty);
+        } else {
+          // ADJUSTMENT supports signed qty (+5 or -5) or explicit direction ('IN' | 'OUT')
+          const dir = String(direction || '').toUpperCase();
+          nextQty = dir === 'IN' ? prevQty + Math.abs(qty) : dir === 'OUT' ? prevQty - Math.abs(qty) : prevQty + qty;
+        }
         if (nextQty < 0) {
           const e: any = new Error(`Insufficient stock (available: ${prevQty} ${item.unit})`);
           e.status = 400;
@@ -457,7 +521,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
             itemId: item.itemId,
             itemName: item.name,
             type,
-            quantity: qty,
+            quantity: Math.abs(qty),
             previousQuantity: prevQty,
             newQuantity: nextQty,
             branchId: item.branchId,
@@ -466,6 +530,13 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
           },
         });
         return { item: toInventoryDTO(updatedItem), movement: { ...movement, quantity: Number(movement.quantity), previousQuantity: Number(movement.previousQuantity), newQuantity: Number(movement.newQuantity) } };
+      });
+      await writeErpAudit(req, 'INVENTORY', result.item.id, 'INVENTORY_MOVEMENT', result.item.branchId || 'BR-001', {
+        type,
+        quantity: qty,
+        previousQuantity: result.movement.previousQuantity,
+        newQuantity: result.movement.newQuantity,
+        note: String(note || ''),
       });
       res.json(result);
     } catch (error: any) {
@@ -557,8 +628,12 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     try {
       const { name, address, phone, managerName } = req.body;
       if (!name) return res.status(400).json({ error: 'Branch name is required' });
-      const count = await prisma.branch.count();
-      const branchId = `BR-${String(count + 1).padStart(3, '0')}`;
+      const existingBranches = await prisma.branch.findMany({ select: { branchId: true } });
+      const maxNum = existingBranches.reduce((max, b) => {
+        const m = /^BR-(\d+)$/.exec(b.branchId);
+        return m ? Math.max(max, Number(m[1])) : max;
+      }, 0);
+      const branchId = `BR-${String(maxNum + 1).padStart(3, '0')}`;
       const branch = await prisma.branch.create({
         data: {
           branchId,
@@ -568,6 +643,10 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
           managerName: String(managerName || ''),
           status: 'ACTIVE',
         },
+      });
+      await writeErpAudit(req, 'BRANCH', branch.branchId, 'BRANCH_CREATED', branch.branchId, {
+        name: branch.name,
+        managerName: branch.managerName,
       });
       res.status(201).json(branch);
     } catch (error: any) {
@@ -591,7 +670,52 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
           ...(status && ['ACTIVE', 'INACTIVE', 'PLANNED'].includes(status) && { status }),
         },
       });
+      await writeErpAudit(req, 'BRANCH', updated.branchId, 'BRANCH_UPDATED', updated.branchId, {
+        previousStatus: existing.status,
+        nextStatus: updated.status,
+        name: updated.name,
+      });
       res.json(updated);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // ── 3b. WORKSHOP ERP SETTINGS (Persisted in SiteContent) ───────────────
+  router.get('/erp/workshop-settings', requireAuth, requireStaff, async (_req: AuthenticatedRequest, res: Response) => {
+    if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
+    try {
+      const row = await prisma.siteContent.findUnique({ where: { key: 'ERP_WORKSHOP_SETTINGS' } });
+      res.json({ ok: true, settings: (row?.dataJson as Record<string, any>) || null });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  router.put('/erp/workshop-settings', requireAuth, requireStaff, requirePermission('admin'), async (req: AuthenticatedRequest, res: Response) => {
+    if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
+    try {
+      const payload = req.body && typeof req.body === 'object' ? req.body : {};
+      const nextSettings = {
+        defaultUnit: payload.defaultUnit === 'cm' ? 'cm' : 'inch',
+        blousePoints: Math.max(1, Number(payload.blousePoints) || 1),
+        kurtiPoints: Math.max(1, Number(payload.kurtiPoints) || 2),
+        bottomPoints: Math.max(1, Number(payload.bottomPoints) || 1),
+        sareePoints: Math.max(1, Number(payload.sareePoints) || 1),
+        urgentSurcharge: Math.max(0, Number(payload.urgentSurcharge) || 0),
+        expressSurcharge: Math.max(0, Number(payload.expressSurcharge) || 0),
+        urgentDays: Math.max(1, Number(payload.urgentDays) || 4),
+        expressDays: Math.max(1, Number(payload.expressDays) || 2),
+        updatedAt: new Date().toISOString(),
+        updatedBy: req.user?.username || 'ADMIN',
+      };
+      await prisma.siteContent.upsert({
+        where: { key: 'ERP_WORKSHOP_SETTINGS' },
+        update: { dataJson: nextSettings as any, updatedBy: req.user?.username || 'ADMIN' },
+        create: { key: 'ERP_WORKSHOP_SETTINGS', dataJson: nextSettings as any, updatedBy: req.user?.username || 'ADMIN' },
+      });
+      await writeErpAudit(req, 'SETTINGS', 'ERP_WORKSHOP_SETTINGS', 'WORKSHOP_SETTINGS_UPDATED', req.user?.branchIds?.[0] || 'BR-001', nextSettings);
+      res.json({ ok: true, settings: nextSettings });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
@@ -602,6 +726,12 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
       const where: any = {};
+      const scopedBranches = getScopedBranchIds(req.user);
+      if (scopedBranches !== null) {
+        where.branchId = { in: scopedBranches };
+      } else if (req.query.branchId && req.query.branchId !== 'ALL') {
+        where.branchId = String(req.query.branchId);
+      }
       if (req.query.orderId) where.orderId = String(req.query.orderId);
       if (req.query.customerId) where.customerId = String(req.query.customerId);
       const take = Math.min(500, Math.max(1, Number(req.query.limit || 200)));
@@ -1947,9 +2077,15 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   });
 
   // ── 13. PRODUCTION JOBS ────────────────────────────────────────────────
-  router.get('/production-jobs', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  router.get('/production-jobs', requireAuth, requireStaff, requirePermission('production'), async (req: AuthenticatedRequest, res: Response) => {
     try {
       const where: any = {};
+      const scopedBranches = getScopedBranchIds(req.user);
+      if (scopedBranches !== null) {
+        where.branchId = { in: scopedBranches };
+      } else if (req.query.branchId && req.query.branchId !== 'ALL') {
+        where.branchId = String(req.query.branchId);
+      }
       if (req.query.assignedDepartment) where.assignedDepartment = String(req.query.assignedDepartment);
       if (req.query.productionStatus) where.productionStatus = String(req.query.productionStatus);
       if (req.query.fulfillmentStatus) where.fulfillmentStatus = String(req.query.fulfillmentStatus);
@@ -1963,12 +2099,15 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     }
   });
 
-  router.patch('/production-jobs/:jobId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  router.patch('/production-jobs/:jobId', requireAuth, requireStaff, requirePermission('production'), async (req: AuthenticatedRequest, res: Response) => {
     try {
       const jobId = String(req.params.jobId);
       const job = await prisma.productionJob.findUnique({ where: { jobId } });
       if (!job) {
         return res.status(404).json({ error: `Production job ${jobId} not found` });
+      }
+      if (!canAccessBranch(req.user!, job.branchId || 'BR-001')) {
+        return res.status(403).json({ error: 'Forbidden: Branch access denied' });
       }
 
       const {

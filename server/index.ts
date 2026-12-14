@@ -782,25 +782,54 @@ app.put('/api/orders/:id', requireAuth, requireStaff, requirePermission('update'
       return res.status(400).json({ error: check.error || 'Invalid order update' });
     }
 
-    // Stage 6 QC Gate: block direct transition to DELIVERED unless QC has cleared the order
+    // Stage 6 QC Gate: block direct transition to DELIVERED unless QC has already cleared the order in DB
+    // (or an authorized QC/Manager/Admin explicitly submits all PASSED specs)
     const requestedStatus = String(check.sanitizedOrder.status || '').toUpperCase();
     const prevStatus = String(existing.status || '').toUpperCase();
-    const specsForQc: any[] = Array.isArray(check.sanitizedOrder.garmentSpecs)
-      ? check.sanitizedOrder.garmentSpecs
-      : Array.isArray((existing as any).garmentSpecs)
+    const canApproveQc = ['SUPER_ADMIN', 'OWNER', 'BRANCH_MANAGER', 'QC'].includes(req.user?.role || '');
+    const existingSpecs: any[] = Array.isArray((existing as any).garmentSpecs)
       ? (existing as any).garmentSpecs
       : [];
-    const allSpecsQcPassed =
-      specsForQc.length > 0 && specsForQc.every((s: any) => s?.qcDetails?.status === 'PASSED');
+    const incomingSpecs: any[] = Array.isArray(check.sanitizedOrder.garmentSpecs)
+      ? check.sanitizedOrder.garmentSpecs
+      : [];
+    const dbSpecsQcPassed =
+      existingSpecs.length > 0 && existingSpecs.every((s: any) => s?.qcDetails?.status === 'PASSED');
+    const incomingSpecsQcPassed =
+      canApproveQc &&
+      incomingSpecs.length > 0 &&
+      incomingSpecs.every((s: any) => s?.qcDetails?.status === 'PASSED');
     const qcClearedPrior =
       ['READY_FOR_DISPATCH', 'READY_FOR_TRIAL', 'COMPLETED', 'DELIVERED'].includes(prevStatus) ||
       String((existing as any).productionStatus || '').toUpperCase() === 'QC_APPROVED' ||
-      allSpecsQcPassed;
+      dbSpecsQcPassed ||
+      incomingSpecsQcPassed;
     if (requestedStatus === 'DELIVERED' && !qcClearedPrior) {
       return res.status(400).json({
         error: 'QC approval is required before an order can be marked DELIVERED.',
         code: 'QC_GATE_REQUIRED',
       });
+    }
+
+    // Phase 2.2 Authoritative Dispatch Payment Gate: block DELIVERED when unpaid balance exists without an authorized credit exception
+    if (requestedStatus === 'DELIVERED' && prevStatus !== 'DELIVERED') {
+      const dbBalance = Math.max(0, Number((existing as any).balanceAmount || 0));
+      const nextBalance = Math.max(
+        0,
+        Number(check.sanitizedOrder.billing?.balanceAmount ?? dbBalance)
+      );
+      if (nextBalance > 0.01) {
+        const { assertDispatchPaymentGate } = await import('./services/orderBillingLifecycleService');
+        const gate = await assertDispatchPaymentGate(String(req.params.id));
+        if (!gate.allowed) {
+          return res.status(400).json({
+            error:
+              gate.reason ||
+              `Outstanding balance ₹${nextBalance.toFixed(2)} must be settled or have an authorized credit exception before marking DELIVERED.`,
+            code: 'DISPATCH_PAYMENT_REQUIRED',
+          });
+        }
+      }
     }
 
     const targetBranch =

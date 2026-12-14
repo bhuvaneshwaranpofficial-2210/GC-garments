@@ -18,9 +18,11 @@ export const ReportsView: React.FC = () => {
   const [period, setPeriod] = useState<'ALL' | 'TODAY' | 'YESTERDAY' | 'THIS_WEEK' | 'PREVIOUS_WEEK' | 'THIS_MONTH' | 'PREVIOUS_MONTH' | 'THIS_QUARTER' | 'THIS_YEAR'>('THIS_MONTH');
   const [downloadingExcel, setDownloadingExcel] = useState(false);
   const [financeBi, setFinanceBi] = useState<any>(null);
+  const [biError, setBiError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
+    setBiError(null);
     const token = localStorage.getItem('giriraj_staff_token');
     const apiPeriod = period === 'ALL' ? 'THIS_YEAR' : period;
     fetch(`/api/erp/analytics/finance?period=${encodeURIComponent(apiPeriod)}`, {
@@ -28,11 +30,19 @@ export const ReportsView: React.FC = () => {
       credentials: 'include',
       cache: 'no-store',
     })
-      .then((res) => (res.ok ? res.json() : null))
+      .then(async (res) => {
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error(err.error || `Backend finance analytics unavailable (HTTP ${res.status})`);
+        }
+        return res.json();
+      })
       .then((data) => {
         if (active && data?.ok) setFinanceBi(data);
       })
-      .catch(() => {});
+      .catch((err: any) => {
+        if (active) setBiError(err?.message || 'Unable to load backend finance analytics');
+      });
     return () => {
       active = false;
     };
@@ -70,6 +80,7 @@ export const ReportsView: React.FC = () => {
   };
 
   const scopedOrders = filterByPeriod(savedOrders, period);
+  const activeScopedOrders = scopedOrders.filter((o) => String(o.status || '').toUpperCase() !== 'CANCELLED');
 
   const calcGrowth = (curr: number, prev: number): string => {
     if (prev === 0) return curr === 0 ? '0%' : 'N/A (0 prev)';
@@ -77,32 +88,34 @@ export const ReportsView: React.FC = () => {
     return `${pct >= 0 ? '+' : ''}${pct.toFixed(1)}%`;
   };
 
-  const todayCount = filterByPeriod(savedOrders, 'TODAY').length;
-  const yestCount = filterByPeriod(savedOrders, 'YESTERDAY').length;
-  const weekRev = filterByPeriod(savedOrders, 'THIS_WEEK').reduce((s, o) => s + (o.billing?.grandTotal || 0), 0);
-  const prevWeekRev = filterByPeriod(savedOrders, 'PREVIOUS_WEEK').reduce((s, o) => s + (o.billing?.grandTotal || 0), 0);
-  const monthRev = filterByPeriod(savedOrders, 'THIS_MONTH').reduce((s, o) => s + (o.billing?.grandTotal || 0), 0);
-  const prevMonthRev = filterByPeriod(savedOrders, 'PREVIOUS_MONTH').reduce((s, o) => s + (o.billing?.grandTotal || 0), 0);
+  const todayCount = filterByPeriod(savedOrders, 'TODAY').filter((o) => String(o.status || '').toUpperCase() !== 'CANCELLED').length;
+  const yestCount = filterByPeriod(savedOrders, 'YESTERDAY').filter((o) => String(o.status || '').toUpperCase() !== 'CANCELLED').length;
+  const weekRev = filterByPeriod(savedOrders, 'THIS_WEEK').filter((o) => String(o.status || '').toUpperCase() !== 'CANCELLED').reduce((s, o) => s + (o.billing?.grandTotal || 0), 0);
+  const prevWeekRev = filterByPeriod(savedOrders, 'PREVIOUS_WEEK').filter((o) => String(o.status || '').toUpperCase() !== 'CANCELLED').reduce((s, o) => s + (o.billing?.grandTotal || 0), 0);
+  const monthRev = filterByPeriod(savedOrders, 'THIS_MONTH').filter((o) => String(o.status || '').toUpperCase() !== 'CANCELLED').reduce((s, o) => s + (o.billing?.grandTotal || 0), 0);
+  const prevMonthRev = filterByPeriod(savedOrders, 'PREVIOUS_MONTH').filter((o) => String(o.status || '').toUpperCase() !== 'CANCELLED').reduce((s, o) => s + (o.billing?.grandTotal || 0), 0);
 
-  const totalOrders = scopedOrders.length;
+  const totalOrders = activeScopedOrders.length;
   const totalBilled =
     typeof financeBi?.summary?.totalSales === 'number' && period !== 'ALL'
       ? financeBi.summary.totalSales
-      : scopedOrders.reduce((sum, o) => sum + (o.billing?.grandTotal || 0), 0);
+      : activeScopedOrders.reduce((sum, o) => sum + (o.billing?.grandTotal || 0), 0);
   const totalAdvance =
     typeof financeBi?.summary?.totalCollected === 'number' && period !== 'ALL'
       ? financeBi.summary.totalCollected
-      : scopedOrders.reduce((sum, o) => sum + (o.billing?.amountPaid ?? o.billing?.advanceAmount ?? 0), 0);
+      : activeScopedOrders.reduce((sum, o) => sum + (o.billing?.amountPaid ?? o.billing?.advanceAmount ?? 0), 0);
   const totalBalance =
     typeof financeBi?.summary?.totalOutstanding === 'number' && period !== 'ALL'
       ? financeBi.summary.totalOutstanding
-      : scopedOrders.reduce((sum, o) => sum + (o.billing?.balanceAmount || 0), 0);
+      : activeScopedOrders.reduce((sum, o) => sum + Math.max(0, o.billing?.balanceAmount || 0), 0);
   const totalExpenses =
     typeof financeBi?.summary?.totalExpenses === 'number' ? financeBi.summary.totalExpenses : 0;
   const netProfit =
-    typeof financeBi?.summary?.netProfit === 'number'
+    typeof financeBi?.summary?.netProfit === 'number' && totalExpenses > 0
       ? financeBi.summary.netProfit
-      : totalAdvance - totalExpenses;
+      : totalExpenses > 0
+      ? totalAdvance - totalExpenses
+      : null;
 
   const completedOrders = scopedOrders.filter(o => {
     const bucket = getOrderPipelineBucket(o);
@@ -171,6 +184,11 @@ export const ReportsView: React.FC = () => {
 
   return (
     <div className="w-full flex flex-col gap-4 px-3 sm:px-5 lg:px-6 py-3.5 sm:py-4 max-w-[1600px] mx-auto">
+      {biError && (
+        <div className="px-4 py-2.5 rounded-[8px] border border-[#B42335]/40 bg-[#FFFDF7] text-xs font-bold text-[#B42335]">
+          Backend Finance Analytics Notice: {biError} (Showing active non-cancelled local order summary where applicable.)
+        </div>
+      )}
       <div className="bg-white text-[#111111] rounded-[10px] p-5 border border-[#EFE8D8] shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <div className="w-11 h-11 rounded-[8px] bg-[#111111] text-white flex items-center justify-center shrink-0">
@@ -308,8 +326,8 @@ export const ReportsView: React.FC = () => {
 
         <div className="bg-white p-5 rounded-[10px] border border-[#EFE8D8] flex flex-col gap-1">
           <span className="text-xs font-bold uppercase text-[#4A3E2D]">Net Profit</span>
-          <strong className={`text-2xl sm:text-3xl font-black ${netProfit >= 0 ? 'text-emerald-700' : 'text-red-700'}`}>
-            ₹{netProfit.toLocaleString('en-IN')}
+          <strong className={`text-2xl sm:text-3xl font-black ${netProfit === null ? 'text-[#8F702E]' : netProfit >= 0 ? 'text-emerald-700' : 'text-[#B42335]'}`}>
+            {netProfit === null ? 'N/A (No Expenses)' : `₹${netProfit.toLocaleString('en-IN')}`}
           </strong>
           <span className="text-xs text-[#4A3E2D] font-semibold">Collected − Expenses</span>
         </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useOrder } from '../../context/OrderContext';
 import { 
   Settings, 
@@ -46,14 +46,78 @@ export const SettingsView: React.FC = () => {
 
   const [urgentDays, setUrgentDays] = useState(2);
   const [expressDays, setExpressDays] = useState(1);
+  const [isSavingSettings, setIsSavingSettings] = useState(false);
 
-  const handleSaveSettings = (e: React.FormEvent) => {
+  const getAuthHeaders = (): Record<string, string> => {
+    const token =
+      localStorage.getItem('giriraj_staff_token') ||
+      localStorage.getItem('giriraj_auth_token') ||
+      '';
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  };
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/erp/workshop-settings', {
+      credentials: 'include',
+      headers: getAuthHeaders(),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.settings) return;
+        const s = data.settings;
+        if (s.defaultUnit === 'cm' || s.defaultUnit === 'in') setDefaultUnit(s.defaultUnit);
+        else if (s.defaultUnit === 'inch') setDefaultUnit('in');
+        if (typeof s.blousePoints === 'number') setBlousePoints(s.blousePoints);
+        if (typeof s.kurtiPoints === 'number') setKurtiPoints(s.kurtiPoints);
+        if (typeof s.bottomPoints === 'number') setBottomPoints(s.bottomPoints);
+        if (typeof s.sareePoints === 'number') setSareePoints(s.sareePoints);
+        if (typeof s.urgentSurcharge === 'number') setUrgentSurcharge(s.urgentSurcharge);
+        if (typeof s.expressSurcharge === 'number') setExpressSurcharge(s.expressSurcharge);
+        if (typeof s.urgentDays === 'number') setUrgentDays(s.urgentDays);
+        if (typeof s.expressDays === 'number') setExpressDays(s.expressDays);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
-    // FIX 4: Only update the global default unit for NEW orders.
-    // NEVER call setMeasurementUnit() here — that would destructively convert
-    // the active order's existing measurements without user consent.
-    setDefaultWorkshopUnit(defaultUnit);
-    showToast('Workshop ERP Settings saved successfully!', 'success');
+    setIsSavingSettings(true);
+    try {
+      const res = await fetch('/api/erp/workshop-settings', {
+        method: 'PUT',
+        credentials: 'include',
+        headers: {
+          'Content-Type': 'application/json',
+          ...getAuthHeaders(),
+        },
+        body: JSON.stringify({
+          defaultUnit: defaultUnit === 'cm' ? 'cm' : 'inch',
+          blousePoints,
+          kurtiPoints,
+          bottomPoints,
+          sareePoints,
+          urgentSurcharge,
+          expressSurcharge,
+          urgentDays,
+          expressDays,
+        }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || 'Failed to save workshop settings');
+      }
+      // Only update the global default unit for NEW orders — never convert active order measurements
+      setDefaultWorkshopUnit(defaultUnit);
+      showToast('Workshop ERP Settings saved to database!', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to save workshop settings', 'warning');
+    } finally {
+      setIsSavingSettings(false);
+    }
   };
 
   return (

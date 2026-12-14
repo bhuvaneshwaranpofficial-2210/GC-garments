@@ -83,12 +83,13 @@ export const QCDashboard: React.FC = () => {
     return true;
   });
 
-  // Top Metrics
-  const totalCount = allQCItems.length;
-  const passedCount = allQCItems.filter(i => i.spec.qcDetails?.status === 'PASSED').length;
-  const reworkCount = allQCItems.filter(i => i.spec.qcDetails?.status === 'REWORK_REQUIRED').length;
-  const pendingCount = allQCItems.filter(i => !i.spec.qcDetails || i.spec.qcDetails.status === 'PENDING').length;
-  const expressCount = allQCItems.filter(i => i.order.billing.priority === 'Express').length;
+  // Top Metrics (active non-archived counts match the ALL/PENDING/REWORK/EXPRESS tabs)
+  const activeQCItems = allQCItems.filter(i => !isQcPieceArchived(i.order, i.spec));
+  const totalCount = activeQCItems.length;
+  const passedCount = allQCItems.filter(i => isQcPieceArchived(i.order, i.spec)).length;
+  const reworkCount = activeQCItems.filter(i => i.spec.qcDetails?.status === 'REWORK_REQUIRED').length;
+  const pendingCount = activeQCItems.filter(i => !i.spec.qcDetails || i.spec.qcDetails.status === 'PENDING').length;
+  const expressCount = activeQCItems.filter(i => i.order.billing.priority === 'Express').length;
 
   const handleOpenInspection = (ord: Order, idx: number) => {
     setSelectedOrder(ord);
@@ -364,6 +365,7 @@ export const QCDashboard: React.FC = () => {
       {/* QC Inspection Modal */}
       {selectedOrder && (
         <QCInspectionModal
+          key={`${selectedOrder.id}:${selectedGarmentIdx}`}
           order={selectedOrder}
           garmentIndex={selectedGarmentIdx}
           isOpen={isInspectionModalOpen}

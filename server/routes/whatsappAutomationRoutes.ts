@@ -539,11 +539,12 @@ export function createWhatsAppAutomationRouter(): Router {
           }
           await recordInboundMessage({
             phone: fromPhone,
-            profileName: String(data?.notifyName || msgObj?._data?.notifyName || ''),
+            contactName: String(data?.notifyName || msgObj?._data?.notifyName || ''),
             providerMessageId: msgId,
             webhookEventId,
-            bodyText: textBody || '[Media Message]',
+            body: textBody || '[Media Message]',
             messageType: msgObj.hasMedia ? 'MEDIA' : 'TEXT',
+            provider: 'WAAPI',
             rawPayload: body,
           });
         }
@@ -566,7 +567,7 @@ export function createWhatsAppAutomationRouter(): Router {
           }).catch(() => {});
           await updateWhatsappMessageStatus({
             providerMessageId: msgId,
-            status: mappedStatus,
+            nextStatus: mappedStatus,
             webhookEventId,
           }).catch(() => {});
         }

@@ -21,8 +21,14 @@ import {
 import { getPublicCache, setPublicCache, invalidatePublicCache } from '../services/publicCacheService';
 
 function requireCmsAdmin(req: AuthenticatedRequest, res: Response, next: () => void) {
-  if (!req.user || (req.user.role !== 'SUPER_ADMIN' && req.user.role !== 'OWNER')) {
-    return res.status(403).json({ error: 'Forbidden: SUPER_ADMIN or OWNER role required for Website Management.' });
+  const commerceRole = (req as any).commerceUser?.role;
+  const isAuthorizedCommerceRole = ['COMMERCE_SUPER_ADMIN', 'COMMERCE_ADMIN', 'COMMERCE_MANAGER', 'COMMERCE_MERCHANDISER'].includes(
+    String(commerceRole || '')
+  );
+  const isAuthorizedErpRole =
+    req.user && ['SUPER_ADMIN', 'OWNER', 'BRANCH_MANAGER'].includes(req.user.role);
+  if (!isAuthorizedErpRole && !isAuthorizedCommerceRole) {
+    return res.status(403).json({ error: 'Forbidden: Authorized Website or Commerce Admin role required.' });
   }
   next();
 }
@@ -1305,13 +1311,29 @@ export function createCmsRouter(isDbConnected: () => boolean) {
       if (!file?.buffer) return res.status(400).json({ error: 'No image file provided' });
 
       try {
+        const category = (String(req.body?.category || 'HERO_BANNER').toUpperCase() || 'HERO_BANNER') as MediaCategoryType;
+        const replaceExisting = String(req.body?.replaceExisting || '').toLowerCase() === 'true';
         const sha = crypto.createHash('sha256').update(file.buffer).digest('hex');
         const existing = await prisma.mediaAsset.findFirst({ where: { checksum: sha, isDeleted: false } });
         if (existing) {
-          return res.status(200).json({ deduplicated: true, media: toMediaDTO(existing) });
-        }
+          if (!replaceExisting) {
+            return res.status(200).json({ deduplicated: true, media: toMediaDTO(existing) });
+          }
 
-        const category = (String(req.body?.category || 'HERO_BANNER').toUpperCase() || 'HERO_BANNER') as MediaCategoryType;
+          const nextVisibility = PUBLIC_MEDIA_CATEGORIES.has(category) ? 'PUBLIC' : 'PRIVATE';
+          const updated = await prisma.mediaAsset.update({
+            where: { fileId: existing.fileId },
+            data: {
+              category,
+              visibility: nextVisibility,
+              title: String(req.body?.title || existing.title || file.originalname || '').trim(),
+              altText: String(req.body?.altText || existing.altText || '').trim(),
+              notes: String(req.body?.notes || existing.notes || '').trim(),
+              originalFilename: file.originalname || existing.originalFilename,
+            },
+          });
+          return res.status(200).json({ deduplicated: false, replaced: true, media: toMediaDTO(updated) });
+        }
         const saved = await saveBinaryImageToStorage({
           buffer: file.buffer,
           originalFilename: file.originalname,

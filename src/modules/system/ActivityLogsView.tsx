@@ -184,6 +184,13 @@ export const ActivityLogsView: React.FC = () => {
           <option value="PAYMENT">Payments</option>
           <option value="CUSTOMER">Customers</option>
           <option value="PRODUCTION">Production</option>
+          <option value="INVENTORY">Inventory</option>
+          <option value="BRANCH">Branches</option>
+          <option value="SETTINGS">Settings</option>
+          <option value="WORKER">Worker Management</option>
+          <option value="ROLE">Roles &amp; RBAC</option>
+          <option value="CMS">Website / CMS</option>
+          <option value="AUTH_SESSION">Sessions &amp; Auth</option>
         </select>
         <input
           type="date"

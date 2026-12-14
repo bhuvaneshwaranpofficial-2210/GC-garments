@@ -1562,6 +1562,14 @@ export async function getFinanceAndGstAnalytics(params: {
       timezone: periodInfo.timezone,
     },
     disclaimer: 'Operational accounting summaries computed from persisted billing and Payment records; review with a qualified accountant for statutory tax filings.',
+    summary: {
+      totalSales: Number(totalBilled.toFixed(2)),
+      totalCollected: totalCollections,
+      totalOutstanding: remainingBalances,
+      totalExpenses,
+      totalRefunds: Number(refundsTotal.toFixed(2)),
+      netProfit: Number((totalCollections - totalExpenses - refundsTotal).toFixed(2)),
+    },
     gstSummary: {
       gstCollected: Number(gstCollected.toFixed(2)),
       taxableSales: Number(taxableSales.toFixed(2)),

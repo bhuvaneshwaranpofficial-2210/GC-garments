@@ -210,7 +210,7 @@ function siteKey(orderId: string): string {
   return `BILLING_LC_${orderId}`;
 }
 
-function buildProvisionalSnapshot(ord: any): ProvisionalEstimateSnapshot {
+export function buildProvisionalSnapshot(ord: any): ProvisionalEstimateSnapshot {
   const subtotal = round2(Number(ord.subtotal || 0));
   const stitchingCharges = round2(Number(ord.stitchingCharges || 0));
   const materialCharges = round2(Number(ord.materialCharges || 0));
@@ -218,20 +218,23 @@ function buildProvisionalSnapshot(ord: any): ProvisionalEstimateSnapshot {
   const otherCharges = round2(Number(ord.otherCharges || 0));
   const prioritySurcharge = round2(Number(ord.prioritySurcharge || 0));
   const discount = round2(Number(ord.discount || 0));
+  // orderMutationService already includes stitching/material/design/other charges inside subtotal.
+  // Only sum individual charges if subtotal is 0 (legacy records).
+  const baseBeforePriority =
+    subtotal > 0
+      ? subtotal
+      : round2(stitchingCharges + materialCharges + designCharges + otherCharges);
   const computedTotal = Math.max(
     0,
-    round2(
-      subtotal +
-        stitchingCharges +
-        materialCharges +
-        designCharges +
-        otherCharges +
-        prioritySurcharge -
-        discount
-    )
+    round2(baseBeforePriority + prioritySurcharge - discount)
   );
   const grandTotal = round2(Number(ord.grandTotal || computedTotal));
-  const taxAmount = Math.max(0, round2(grandTotal - computedTotal));
+  const snapGst =
+    ord?.prioritySnapshotJson && typeof ord.prioritySnapshotJson === 'object'
+      ? Number((ord.prioritySnapshotJson as any).gstAmount || 0)
+      : 0;
+  const taxAmount =
+    snapGst > 0 ? round2(snapGst) : Math.max(0, round2(grandTotal - computedTotal));
   const initialAdvanceReceived = round2(Number(ord.advanceAmount || ord.amountPaid || 0));
   const estimatedBalance = Math.max(0, round2(grandTotal - initialAdvanceReceived));
 
