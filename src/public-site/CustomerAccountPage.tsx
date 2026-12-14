@@ -17,7 +17,7 @@ interface CustomerAccountPageProps {
   onTrackOrder: (orderId: string) => void;
   onSectionChange?: (section: string) => void;
   onOpenDesignStudio?: () => void;
-  onOpenTailoring?: () => void;
+  onOpenTailoring?: (garmentName?: string) => void;
   onOpenWishlist?: () => void;
   wishlistCount?: number;
 }
@@ -51,7 +51,9 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
   const [activeSection, setActiveSection] = useState<string>(initialSection || 'profile');
   const [tailoringRequests, setTailoringRequests] = useState<any[]>([]);
   const [savedProfiles, setSavedProfiles] = useState<any[]>([]);
+  const [savedDesigns, setSavedDesigns] = useState<any[]>([]);
   const [quoteActionMsg, setQuoteActionMsg] = useState<string | null>(null);
+  const [payingAdvanceId, setPayingAdvanceId] = useState<string | null>(null);
   const [commerceOrders, setCommerceOrders] = useState<any[]>([]);
   const [retryingOrderNo, setRetryingOrderNo] = useState<string | null>(null);
   const [retryFeedback, setRetryFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
@@ -178,6 +180,12 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
         if (d && Array.isArray(d.profiles)) setSavedProfiles(d.profiles);
       })
       .catch(() => {});
+    fetch('/api/public/tailoring/saved-designs', { credentials: 'include', cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.designs)) setSavedDesigns(d.designs);
+      })
+      .catch(() => {});
   }, [loggedInCustomer?.primaryPhone]);
 
   React.useEffect(() => {
@@ -209,26 +217,94 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
       .catch(() => {});
   }, [loggedInCustomer?.customerId]);
 
-  const handleQuotationAction = async (requestId: string, action: 'APPROVE' | 'REQUEST_REVISION') => {
+  const handleQuotationAction = async (requestId: string, action: 'APPROVE' | 'REJECT' | 'REQUEST_REVISION') => {
     setQuoteActionMsg(null);
-    const cleanPhone = (loggedInCustomer?.primaryPhone || '').replace(/\D/g, '').slice(-10);
     const res = await fetch(`/api/public/tailoring/requests/${encodeURIComponent(requestId)}/quotation-action`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action,
-        phone: cleanPhone,
-        note: action === 'REQUEST_REVISION' ? 'Customer requested quotation revision' : undefined,
+        note:
+          action === 'REQUEST_REVISION'
+            ? 'Customer requested quotation revision'
+            : action === 'REJECT'
+              ? 'Customer rejected quotation'
+              : undefined,
       }),
     });
-    const data = await res.json();
+    const data = await res.json().catch(() => ({}));
     if (res.ok && data.ok && data.request) {
       setTailoringRequests((prev) => prev.map((r) => (r.requestId === requestId ? data.request : r)));
       setQuoteActionMsg(
         action === 'APPROVE'
-          ? `Quotation approved for ${requestId}. Status: APPROVED_AWAITING_PAYMENT (payment on hold).`
-          : `Revision requested for ${requestId}.`
+          ? `Quotation approved for ${requestId}. You can now pay the advance amount to confirm production.`
+          : action === 'REJECT'
+            ? `Quotation rejected for ${requestId}.`
+            : `Revision requested for ${requestId}. Our team will update the quotation.`
       );
+    } else {
+      setQuoteActionMsg(data?.error || 'Could not update quotation status.');
+    }
+  };
+
+  const handlePayAdvance = async (tr: any) => {
+    const reqId = String(tr.requestId || '');
+    if (!reqId) return;
+    setPayingAdvanceId(reqId);
+    setQuoteActionMsg(null);
+    try {
+      const res = await fetch(`/api/public/tailoring/requests/${encodeURIComponent(reqId)}/create-advance-order`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.ok) {
+        setQuoteActionMsg(json?.error || 'Online advance payment is not available right now.');
+        return;
+      }
+      const rzp = (window as any).Razorpay;
+      if (typeof rzp === 'function' && json.keyId && json.razorpayOrderId) {
+        const instance = new rzp({
+          key: json.keyId,
+          amount: json.amount,
+          currency: json.currency || 'INR',
+          order_id: json.razorpayOrderId,
+          name: 'Giriraj City Garments',
+          description: `Custom Tailoring Advance (${json.advancePercentage}%) · ${reqId}`,
+          handler: async (resp: any) => {
+            const vr = await fetch(`/api/public/tailoring/requests/${encodeURIComponent(reqId)}/pay-advance`, {
+              method: 'POST',
+              credentials: 'include',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                razorpay_order_id: resp.razorpay_order_id,
+                razorpay_payment_id: resp.razorpay_payment_id,
+                razorpay_signature: resp.razorpay_signature,
+              }),
+            });
+            const vd = await vr.json().catch(() => ({}));
+            if (vr.ok && vd?.ok && vd.request) {
+              setTailoringRequests((prev) => prev.map((r) => (r.requestId === reqId ? vd.request : r)));
+              setQuoteActionMsg(
+                `Advance payment of ₹${Number(vd.advancePaidAmount || 0).toLocaleString('en-IN')} verified for ${reqId}. Ready for ERP production handoff.`
+              );
+            } else {
+              setQuoteActionMsg(vd?.error || 'Advance payment verification failed.');
+            }
+          },
+        });
+        instance.open();
+      } else {
+        setQuoteActionMsg(
+          `Advance payment order ${json.razorpayOrderId} prepared (₹${Number(json.advanceRequired || 0).toLocaleString('en-IN')} · ${json.advancePercentage}%).`
+        );
+      }
+    } catch {
+      setQuoteActionMsg('Network error preparing advance payment.');
+    } finally {
+      setPayingAdvanceId(null);
     }
   };
 
@@ -269,6 +345,11 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
 
   const [editName, setEditName] = useState(loggedInCustomer?.customerName || '');
   const [editPhone, setEditPhone] = useState(loggedInCustomer?.primaryPhone || '');
+  const [editDoorNo, setEditDoorNo] = useState(loggedInCustomer?.doorNo || '');
+  const [editStreet, setEditStreet] = useState(loggedInCustomer?.street || '');
+  const [editArea, setEditArea] = useState(loggedInCustomer?.areaLocation || '');
+  const [editLocality, setEditLocality] = useState(loggedInCustomer?.city || '');
+  const [editDistrict, setEditDistrict] = useState(loggedInCustomer?.state || '');
   const [editAddress, setEditAddress] = useState(loggedInCustomer?.fullAddress || '');
   const [editPinCode, setEditPinCode] = useState(loggedInCustomer?.pinCode || '');
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
@@ -293,6 +374,11 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
     };
     setEditName(mapped.customerName);
     setEditPhone(mapped.primaryPhone);
+    setEditDoorNo(mapped.doorNo || '');
+    setEditStreet(mapped.street || '');
+    setEditArea(mapped.areaLocation || '');
+    setEditLocality(mapped.city || '');
+    setEditDistrict(mapped.state || '');
     setEditAddress(mapped.fullAddress || '');
     setEditPinCode(mapped.pinCode || '');
     onLogin(mapped);
@@ -311,12 +397,16 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ email: emailInput.trim(), password: passwordInput }),
+      body: JSON.stringify({ email: emailInput.trim(), password: passwordInput, rememberMe }),
     });
     const data = await res.json().catch(() => ({}));
     setLoading(false);
     if (!res.ok || !data.ok) {
       setError(data.error || 'Invalid email or password.');
+      return;
+    }
+    if (data.customer && !data.otpRequired) {
+      applyLoggedInCustomer(data.customer);
       return;
     }
     setOtpPurpose('LOGIN');
@@ -536,6 +626,17 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
       setError('PIN Code is required and must be a valid 6-digit number.');
       return;
     }
+    const assembledAddress =
+      [
+        editDoorNo.trim() ? `No. ${editDoorNo.trim()}` : '',
+        editStreet.trim(),
+        editArea.trim(),
+        editLocality.trim(),
+        editDistrict.trim(),
+        cleanPin ? `PIN: ${cleanPin}` : '',
+      ]
+        .filter(Boolean)
+        .join(', ') || editAddress.trim();
     try {
       const res = await fetch('/api/customer/profile', {
         method: 'PUT',
@@ -543,7 +644,12 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
         credentials: 'include',
         body: JSON.stringify({
           customerName: editName.trim(),
-          fullAddress: editAddress.trim(),
+          doorNo: editDoorNo.trim(),
+          street: editStreet.trim(),
+          areaLocation: editArea.trim(),
+          city: editLocality.trim(),
+          state: editDistrict.trim(),
+          fullAddress: assembledAddress,
           pinCode: cleanPin,
         }),
       });
@@ -588,88 +694,26 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => { setMode('LOGIN'); setSmsOtpPurpose('LOGIN'); setError(null); setInfoMsg(null); }}
-                  className={`flex-1 py-2 rounded-[8px] text-sm font-semibold cursor-pointer transition-colors ${
-                    mode === 'LOGIN' ? 'bg-[#111111] text-white' : 'text-[#4A3E2D] hover:text-[#080808]'
+                  onClick={() => { setMode('LOGIN'); setError(null); setInfoMsg(null); }}
+                  className={`flex-1 py-2.5 rounded-[8px] text-sm font-semibold cursor-pointer transition-colors ${
+                    mode === 'LOGIN' ? 'bg-[#111111] text-white' : 'bg-[#FFFDF7] border border-[#EFE8D8] text-[#4A3E2D] hover:text-[#080808]'
                   }`}
                 >
                   Sign In
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setMode('REGISTER'); setSmsOtpPurpose('REGISTER'); setError(null); setInfoMsg(null); }}
-                  className={`flex-1 py-2 rounded-[8px] text-sm font-semibold cursor-pointer transition-colors ${
-                    mode === 'REGISTER' ? 'bg-[#111111] text-white' : 'text-[#4A3E2D] hover:text-[#080808]'
+                  onClick={() => { setMode('REGISTER'); setError(null); setInfoMsg(null); }}
+                  className={`flex-1 py-2.5 rounded-[8px] text-sm font-semibold cursor-pointer transition-colors ${
+                    mode === 'REGISTER' ? 'bg-[#111111] text-white' : 'bg-[#FFFDF7] border border-[#EFE8D8] text-[#4A3E2D] hover:text-[#080808]'
                   }`}
                 >
                   Create Account
                 </button>
               </div>
-              <div className="flex items-center justify-center gap-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setSmsOtpTab('EMAIL')}
-                  className={`px-3 py-1 rounded-md font-semibold cursor-pointer ${
-                    smsOtpTab === 'EMAIL' ? 'bg-[#FFFDF7] text-[#111111] border border-[#EFE8D8]' : 'text-[#4A3E2D]'
-                  }`}
-                >
-                  Email &amp; Password
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSmsOtpTab('SMS_OTP')}
-                  className={`px-3 py-1 rounded-md font-semibold cursor-pointer ${
-                    smsOtpTab === 'SMS_OTP' ? 'bg-[#D6B66B] text-[#080808]' : 'text-[#4A3E2D]'
-                  }`}
-                >
-                  Mobile OTP (+91)
-                </button>
-              </div>
             </div>
           )}
 
-          {smsOtpTab === 'SMS_OTP' && (mode === 'LOGIN' || mode === 'REGISTER') ? (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="font-luxury-serif text-xl text-[#080808]">
-                  {smsOtpPurpose === 'REGISTER'
-                    ? 'Register with SMS OTP'
-                    : smsOtpPurpose === 'FORGOT_PASSWORD'
-                    ? 'Reset Password with SMS OTP'
-                    : 'Sign In with SMS OTP'}
-                </h2>
-                {smsOtpPurpose !== 'FORGOT_PASSWORD' ? (
-                  <button
-                    type="button"
-                    onClick={() => setSmsOtpPurpose('FORGOT_PASSWORD')}
-                    className="text-xs font-semibold text-[#8F702E] hover:underline cursor-pointer"
-                  >
-                    Forgot Password?
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setSmsOtpPurpose('LOGIN')}
-                    className="text-xs font-semibold text-[#4A3E2D] hover:underline cursor-pointer"
-                  >
-                    Back to Sign In
-                  </button>
-                )}
-              </div>
-              <SmsOtpPanel
-                purpose={smsOtpPurpose}
-                onVerifiedLoginOrRegister={(data) => {
-                  if (data.customer) {
-                    onLogin(data.customer);
-                  }
-                }}
-                onVerifiedPasswordReset={(msg) => {
-                  setInfoMsg(msg);
-                  setSmsOtpPurpose('LOGIN');
-                }}
-              />
-            </div>
-          ) : (
           <>
 
           {error && (
@@ -934,14 +978,13 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 rounded-[6px] bg-[#111111] hover:bg-[#111111] text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+                className="w-full py-3 rounded-[6px] bg-[#111111] hover:bg-[#080808] text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
               >
-                {loading ? 'Please wait...' : mode === 'LOGIN' ? 'Sign In with Email OTP' : 'Sign Up & Verify Email'}
+                {loading ? 'Please wait...' : mode === 'LOGIN' ? 'Sign In' : 'Create Account'}
               </button>
             </form>
           )}
           </>
-          )}
           <div className="pt-2 border-t border-[#EFE8D8] text-center text-[11px] text-[#4A3E2D]">
             By continuing, you agree to Giriraj City Garments{' '}
             <a href="/terms" className="underline font-semibold text-[#111111]">Terms of Service</a>{' '}
@@ -1024,22 +1067,63 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Delivery Address</label>
-              <textarea
-                rows={2}
-                value={editAddress}
-                onChange={(e) => setEditAddress(e.target.value)}
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Door No</label>
+              <input
+                type="text"
+                placeholder="e.g. 12/4A"
+                value={editDoorNo}
+                onChange={(e) => setEditDoorNo(e.target.value)}
                 className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">PIN Code *</label>
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Street</label>
+              <input
+                type="text"
+                placeholder="Street / Road name"
+                value={editStreet}
+                onChange={(e) => setEditStreet(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Area</label>
+              <input
+                type="text"
+                placeholder="Area / Colony"
+                value={editArea}
+                onChange={(e) => setEditArea(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Locality / City</label>
+              <input
+                type="text"
+                placeholder="Locality / Town / City"
+                value={editLocality}
+                onChange={(e) => setEditLocality(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">District</label>
+              <input
+                type="text"
+                placeholder="District"
+                value={editDistrict}
+                onChange={(e) => setEditDistrict(e.target.value)}
+                className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Pincode *</label>
               <input
                 required
                 type="text"
                 inputMode="numeric"
                 maxLength={6}
-                placeholder="6-digit PIN code"
+                placeholder="6-digit Pincode"
                 value={editPinCode}
                 onChange={(e) => setEditPinCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
@@ -1454,7 +1538,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
             {onOpenTailoring && (
               <button
                 type="button"
-                onClick={onOpenTailoring}
+                onClick={() => onOpenTailoring()}
                 className="px-4 py-2 rounded-[6px] bg-[#111111] text-white text-xs font-semibold cursor-pointer"
               >
                 Update in Measurement Studio
@@ -1462,22 +1546,62 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
             )}
           </div>
           {savedProfiles.length > 0 && (
-            <div className="space-y-2.5 pt-2 border-t border-[#EFE8D8]">
+            <div className="space-y-3 pt-2 border-t border-[#EFE8D8]">
               <p className="text-xs font-bold uppercase tracking-wider text-[#111111]">
                 Versioned Measurement Profiles ({savedProfiles.length})
               </p>
               {savedProfiles.map((prof) => (
-                <div key={prof.profileId} className="p-3 bg-[#FFFDF7] border border-[#EFE8D8] rounded-[8px] text-xs flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="font-bold text-[#080808]">{prof.profileName} ({prof.garmentType})</p>
-                    <p className="text-[#4A3E2D]">
-                      Version {prof.version || 1} · Unit: {prof.unit} · Updated: {String(prof.updatedAt || '').slice(0, 10)}
-                    </p>
+                <div key={prof.profileId} className="p-4 bg-[#FFFDF7] border border-[#EFE8D8] rounded-[10px] text-xs space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-bold text-sm text-[#080808]">{prof.profileName} ({prof.garmentType})</p>
+                      <p className="text-[#4A3E2D]">
+                        Version {prof.version || 1} · Unit: {prof.unit || 'in'} · Updated: {String(prof.updatedAt || '').slice(0, 10)}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {Array.isArray(prof.versions) && prof.versions.length > 0 && (
+                        <span className="text-[11px] text-[#8F702E] font-semibold">
+                          {prof.versions.length} prior version(s) preserved
+                        </span>
+                      )}
+                      {onOpenTailoring && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenTailoring(prof.garmentType)}
+                          className="px-3 py-1 rounded-[6px] bg-[#080808] text-white text-[11px] font-semibold cursor-pointer"
+                        >
+                          Use for Order
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const r = await fetch(`/api/public/tailoring/measurements/${encodeURIComponent(prof.profileId)}`, {
+                            method: 'DELETE',
+                            credentials: 'include',
+                          });
+                          if (r.ok) {
+                            setSavedProfiles((prev) => prev.filter((p) => p.profileId !== prof.profileId));
+                          }
+                        }}
+                        className="px-2.5 py-1 rounded-[6px] border border-[#B42335]/40 text-[#B42335] text-[11px] font-semibold cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
                   </div>
-                  {Array.isArray(prof.versions) && prof.versions.length > 0 && (
-                    <span className="text-[11px] text-[#111111] font-semibold">
-                      {prof.versions.length} prior version(s) preserved
-                    </span>
+                  {prof.values && typeof prof.values === 'object' && Object.keys(prof.values).length > 0 && (
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                      {Object.entries(prof.values)
+                        .filter(([, v]) => v !== '' && v !== null && v !== undefined)
+                        .map(([k, v]) => (
+                          <div key={k} className="px-2.5 py-1.5 rounded bg-white border border-[#EFE8D8] flex justify-between gap-2">
+                            <span className="text-[#4A3E2D] truncate">{k}</span>
+                            <span className="font-bold text-[#080808]">{String(v)} {prof.unit === 'cm' ? 'cm' : '"'}</span>
+                          </div>
+                        ))}
+                    </div>
                   )}
                 </div>
               ))}
@@ -1510,18 +1634,86 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
 
       {activeSection === 'designs' && (
         <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-6 space-y-4">
-          <h2 className="font-luxury-serif text-xl font-bold text-[#080808]">Saved Garment Designs</h2>
-          <p className="text-sm text-[#4A3E2D]">
-            Create, duplicate, and manage your custom blouse, kurthi, and anarkali designs in Design Studio.
-          </p>
-          {onOpenDesignStudio && (
-            <button
-              type="button"
-              onClick={onOpenDesignStudio}
-              className="px-5 py-2.5 rounded-[6px] bg-[#111111] text-white text-xs font-semibold cursor-pointer"
-            >
-              Open My Designs in Design Studio
-            </button>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-luxury-serif text-xl font-bold text-[#080808]">
+                Saved Garment Designs ({savedDesigns.length})
+              </h2>
+              <p className="text-xs text-[#4A3E2D] mt-0.5">
+                Reuse your saved neckline, sleeve, lining, and fabric configurations in Custom Tailoring.
+              </p>
+            </div>
+            <div className="flex gap-2">
+              {onOpenTailoring && (
+                <button
+                  type="button"
+                  onClick={() => onOpenTailoring()}
+                  className="px-4 py-2 rounded-[6px] bg-[#080808] text-[#D6B66B] text-xs font-semibold cursor-pointer"
+                >
+                  New Custom Design
+                </button>
+              )}
+              {onOpenDesignStudio && (
+                <button
+                  type="button"
+                  onClick={onOpenDesignStudio}
+                  className="px-4 py-2 rounded-[6px] border border-[#EFE8D8] text-[#080808] text-xs font-semibold cursor-pointer"
+                >
+                  Open Visual Studio
+                </button>
+              )}
+            </div>
+          </div>
+          {savedDesigns.length === 0 ? (
+            <p className="text-sm text-[#4A3E2D]">
+              No saved designs yet. Configure a garment in the Custom Tailoring Design Studio and click &ldquo;Save Design for Future Orders&rdquo;.
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {savedDesigns.map((d) => (
+                <div key={d.designId} className="p-4 rounded-[10px] bg-[#FFFDF7] border border-[#EFE8D8] space-y-2 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-bold text-sm text-[#080808]">{d.title}</p>
+                      <p className="text-[#8F702E] font-semibold">{d.garmentType}</p>
+                    </div>
+                    <span className="text-[10px] text-[#4A3E2D]">{String(d.createdAt || '').slice(0, 10)}</span>
+                  </div>
+                  <div className="text-[#4A3E2D] space-y-0.5">
+                    {d.designSelection?.frontNeckName && <p>Front Neck: <strong>{d.designSelection.frontNeckCode ? `${d.designSelection.frontNeckCode} · ` : ''}{d.designSelection.frontNeckName}</strong></p>}
+                    {d.designSelection?.backNeckName && <p>Back Neck: <strong>{d.designSelection.backNeckCode ? `${d.designSelection.backNeckCode} · ` : ''}{d.designSelection.backNeckName}</strong></p>}
+                    {d.designSelection?.sleeveStyle && <p>Sleeve: <strong>{d.designSelection.sleeveStyle}</strong></p>}
+                    {d.notes && <p className="italic">{d.notes}</p>}
+                  </div>
+                  <div className="pt-2 flex items-center gap-2">
+                    {onOpenTailoring && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenTailoring(d.garmentType)}
+                        className="px-3 py-1.5 rounded-[6px] bg-[#080808] text-white text-[11px] font-semibold cursor-pointer"
+                      >
+                        Reuse in Tailoring
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const r = await fetch(`/api/public/tailoring/saved-designs/${encodeURIComponent(d.designId)}`, {
+                          method: 'DELETE',
+                          credentials: 'include',
+                        });
+                        if (r.ok) {
+                          setSavedDesigns((prev) => prev.filter((item) => item.designId !== d.designId));
+                        }
+                      }}
+                      className="px-3 py-1.5 rounded-[6px] border border-[#B42335]/40 text-[#B42335] text-[11px] font-semibold cursor-pointer"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
         </div>
       )}
@@ -1581,50 +1773,140 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
               {activeSection === 'tailoring-requests' ? 'Tailoring Requests' : 'My Orders'} ({myOrders.length})
             </span>
           </h2>
-          {activeSection === 'tailoring-requests' && tailoringRequests.length > 0 && (
+          {activeSection === 'tailoring-requests' && (
             <div className="space-y-3 pb-4 border-b border-[#EFE8D8]">
               {quoteActionMsg && (
-                <p className="p-3 rounded-[8px] bg-[#FFFDF7] border border-[#111111]/40 text-xs font-semibold text-[#111111]">
+                <p className="p-3 rounded-[8px] bg-[#FFFDF7] border border-[#D6B66B] text-xs font-semibold text-[#080808]">
                   {quoteActionMsg}
                 </p>
               )}
-              {tailoringRequests.map((tr) => (
-                <div key={tr.requestId} className="p-4 rounded-[8px] border border-[#EFE8D8] space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div>
-                      <p className="font-bold text-sm text-[#080808]">{tr.requestId} — {tr.garmentType}</p>
-                      <p className="text-xs text-[#4A3E2D]">
-                        Status: <strong>{tr.status}</strong> · Payment: {tr.paymentStatus || 'PAYMENT_ON_HOLD'}
-                      </p>
-                    </div>
-                    {tr.activeQuotation && (
-                      <div className="text-right text-xs">
-                        <p className="font-bold text-[#111111]">
-                          Quotation v{tr.activeQuotation.version}: ₹{Number(tr.activeQuotation.totalQuotation || 0).toLocaleString('en-IN')}
-                        </p>
-                        {tr.status === 'QUOTED' && (
-                          <div className="flex gap-2 mt-1.5 justify-end">
+              {tailoringRequests.length === 0 ? (
+                <div className="p-4 rounded-[8px] bg-[#FFFDF7] border border-[#EFE8D8] text-xs text-[#4A3E2D] flex flex-wrap items-center justify-between gap-3">
+                  <span>No custom tailoring requests submitted yet.</span>
+                  {onOpenTailoring && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenTailoring()}
+                      className="px-4 py-2 rounded-[6px] bg-[#080808] text-[#D6B66B] font-semibold cursor-pointer"
+                    >
+                      Start Custom Tailoring →
+                    </button>
+                  )}
+                </div>
+              ) : (
+                tailoringRequests.map((tr) => {
+                  const isHighlighted = initialOrderId && tr.requestId === initialOrderId;
+                  const q = tr.activeQuotation;
+                  const stageIdx =
+                    tr.status === 'SENT_TO_ERP'
+                      ? 4
+                      : tr.status === 'ADVANCE_PAID_READY_FOR_ERP'
+                        ? 3
+                        : tr.status === 'APPROVED_AWAITING_PAYMENT'
+                          ? 2
+                          : tr.status === 'QUOTED'
+                            ? 1
+                            : 0;
+                  return (
+                    <div
+                      key={tr.requestId}
+                      className={`p-4 rounded-[10px] border space-y-3 ${
+                        isHighlighted ? 'border-[#D6B66B] bg-[#FFFDF7] ring-1 ring-[#D6B66B]' : 'border-[#EFE8D8] bg-white'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div>
+                          <p className="font-bold text-sm text-[#080808]">
+                            {tr.requestId} — {tr.garmentType}
+                          </p>
+                          <p className="text-xs text-[#4A3E2D] mt-0.5">
+                            Status: <strong>{String(tr.status || '').replace(/_/g, ' ')}</strong> · Payment:{' '}
+                            <strong>{String(tr.paymentStatus || 'PAYMENT_ON_HOLD').replace(/_/g, ' ')}</strong>
+                            {tr.erpReference ? ` · ERP Ref: ${tr.erpReference}` : ''}
+                          </p>
+                          {tr.designSelection && (
+                            <p className="text-[11px] text-[#4A3E2D] mt-1">
+                              Front: {tr.designSelection.frontNeckName || 'Standard'} · Back: {tr.designSelection.backNeckName || 'Standard'} · Sleeve: {tr.designSelection.sleeveStyle || 'Standard'}
+                            </p>
+                          )}
+                        </div>
+                        {q && (
+                          <div className="text-right text-xs space-y-1">
+                            <p className="font-bold text-sm text-[#080808]">
+                              Quotation v{q.version}: ₹{Number(q.totalQuotation || 0).toLocaleString('en-IN')}
+                            </p>
+                            <p className="text-[11px] text-[#4A3E2D]">
+                              Stitching ₹{Number(q.stitchingCharge || 0)} · Fabric ₹{Number(q.fabricCharge || 0)} · Custom ₹{Number(q.customisationCharge || 0)} · Tax ₹{Number(q.taxAmount || 0)}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Read-only 5-stage progress bar */}
+                      <div className="grid grid-cols-5 gap-1 text-[10px]">
+                        {['Submitted', 'Quoted', 'Approved', 'Advance Paid', 'In ERP Production'].map((lbl, i) => (
+                          <div
+                            key={lbl}
+                            className={`px-2 py-1 rounded text-center font-semibold ${
+                              i <= stageIdx ? 'bg-[#080808] text-[#D6B66B]' : 'bg-[#FFFDF7] text-[#4A3E2D] border border-[#EFE8D8]'
+                            }`}
+                          >
+                            {lbl}
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Customer Quotation & Advance Payment Actions */}
+                      <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                        {q && tr.status === 'QUOTED' && (
+                          <>
                             <button
                               type="button"
-                              onClick={() => handleQuotationAction(tr.requestId, 'APPROVE')}
-                              className="px-3 py-1 rounded-[6px] bg-[#111111] text-white text-[11px] font-semibold cursor-pointer"
+                              onClick={() => void handleQuotationAction(tr.requestId, 'APPROVE')}
+                              className="px-3.5 py-1.5 rounded-[6px] bg-[#168451] text-white text-xs font-semibold cursor-pointer"
                             >
                               Approve Quotation
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleQuotationAction(tr.requestId, 'REQUEST_REVISION')}
-                              className="px-3 py-1 rounded-[6px] border border-[#EFE8D8] text-[11px] font-semibold cursor-pointer"
+                              onClick={() => void handleQuotationAction(tr.requestId, 'REQUEST_REVISION')}
+                              className="px-3.5 py-1.5 rounded-[6px] border border-[#D6B66B] bg-[#FFFDF7] text-[#080808] text-xs font-semibold cursor-pointer"
                             >
                               Request Revision
                             </button>
-                          </div>
+                            <button
+                              type="button"
+                              onClick={() => void handleQuotationAction(tr.requestId, 'REJECT')}
+                              className="px-3.5 py-1.5 rounded-[6px] border border-[#B42335]/40 text-[#B42335] text-xs font-semibold cursor-pointer"
+                            >
+                              Reject Quotation
+                            </button>
+                          </>
+                        )}
+                        {tr.status === 'APPROVED_AWAITING_PAYMENT' && (
+                          <button
+                            type="button"
+                            disabled={payingAdvanceId === tr.requestId}
+                            onClick={() => void handlePayAdvance(tr)}
+                            className="px-4 py-1.5 rounded-[6px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B] text-xs font-semibold cursor-pointer disabled:opacity-50"
+                          >
+                            {payingAdvanceId === tr.requestId ? 'Preparing Payment...' : 'Pay Advance Online'}
+                          </button>
+                        )}
+                        {tr.commerceOrderId && (
+                          <button
+                            type="button"
+                            onClick={() => onTrackOrder(tr.commerceOrderId)}
+                            className="px-3.5 py-1.5 rounded-[6px] border border-[#EFE8D8] text-xs font-semibold text-[#080808] cursor-pointer"
+                          >
+                            Track Order →
+                          </button>
                         )}
                       </div>
-                    )}
-                  </div>
-                </div>
-              ))}
+                    </div>
+                  );
+                })
+              )}
             </div>
           )}
           {initialOrderId && (

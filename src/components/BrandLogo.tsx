@@ -61,47 +61,79 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   if (variant === 'icon' || variant === 'label') {
     const dim = size === 'sm' ? 'w-7 h-7' : size === 'lg' ? 'w-12 h-12' : 'w-9 h-9';
     return (
-      <span className={`inline-flex items-center justify-center ${className}`}>
-        <GcgMonogramSvg color={iconColor} className={dim} />
+      <span
+        className={`inline-flex items-center justify-center rounded-[8px] bg-[#080808] border border-[#D6B66B]/70 overflow-hidden shadow-xs ${dim} ${className}`}
+      >
+        <img
+          src="/icons/icon-192x192.png"
+          alt="Giriraj City Garments"
+          className="w-full h-full object-contain select-none"
+        />
       </span>
     );
   }
 
   if (variant === 'primary' || variant === 'signage') {
+    const iconSize = variant === 'signage' ? 'w-20 h-20' : 'w-14 h-14';
+    const titleCls = variant === 'signage' ? 'text-3xl sm:text-4xl' : 'text-2xl';
     return (
-      <div className={`inline-flex flex-col items-center text-center ${className}`}>
-        <img
-          src="/brand/giriraj-primary-logo.png"
-          alt="Giriraj City Garments"
-          className={
-            variant === 'signage'
-              ? 'h-28 w-auto object-contain select-none'
-              : 'h-20 w-auto object-contain select-none'
-          }
-        />
+      <div className={`inline-flex flex-col items-center text-center gap-2 ${className}`}>
+        <span
+          className={`inline-flex items-center justify-center rounded-[12px] bg-[#080808] border border-[#D6B66B]/80 overflow-hidden shadow-md ${iconSize}`}
+        >
+          <img
+            src="/icons/icon-192x192.png"
+            alt="Giriraj City Garments"
+            className="w-full h-full object-contain select-none"
+          />
+        </span>
+        <div className="leading-none">
+          <span
+            className={`block font-luxury-serif font-bold tracking-[0.12em] bg-gradient-to-b from-[#DFB654] via-[#B88928] to-[#7A5814] bg-clip-text text-transparent ${titleCls}`}
+          >
+            GIRIRAJ
+          </span>
+          <span className="block uppercase font-bold text-[10px] tracking-[0.28em] text-[#080808] mt-1">
+            CITY GARMENTS
+          </span>
+        </div>
       </div>
     );
   }
 
   // horizontal, compact, reverse, monochrome
   const isCompact = variant === 'compact';
-  const iconDim = isCompact ? 'w-7 h-7 sm:w-8 sm:h-8' : 'w-10 h-10';
-  const titleSize = isCompact ? 'text-[15px] sm:text-lg' : 'text-xl sm:text-2xl';
+  const iconDim = isCompact ? 'w-8 h-8 sm:w-9 sm:h-9' : 'w-10 h-10 sm:w-11 sm:h-11';
+  const titleSize = isCompact ? 'text-[16px] sm:text-lg' : 'text-xl sm:text-2xl';
   const subSize = isCompact
-    ? 'text-[8.5px] sm:text-[10px] tracking-[0.16em] sm:tracking-[0.22em]'
-    : 'text-[10px] tracking-[0.24em]';
-  const gapClass = isCompact ? 'gap-1.5 sm:gap-2.5' : 'gap-2.5';
+    ? 'text-[8.5px] sm:text-[9.5px] tracking-[0.18em] sm:tracking-[0.22em]'
+    : 'text-[10px] tracking-[0.26em]';
+  const gapClass = isCompact ? 'gap-2 sm:gap-2.5' : 'gap-2.5 sm:gap-3';
+  const goldTitleGradient = isReverse
+    ? 'bg-gradient-to-b from-[#FFF5C8] via-[#E8BE5E] to-[#B88928] bg-clip-text text-transparent drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]'
+    : isMono
+    ? 'text-[#080808]'
+    : 'bg-gradient-to-b from-[#D4A63E] via-[#A97B1E] to-[#72510E] bg-clip-text text-transparent';
+  const brandSubColor = isReverse ? 'text-white' : isMono ? 'text-[#4A3E2D]' : 'text-[#080808]';
 
   return (
     <div className={`inline-flex items-center ${gapClass} text-left ${className}`}>
-      <GcgMonogramSvg color={iconColor} className={`${iconDim} shrink-0`} />
+      <span
+        className={`inline-flex items-center justify-center rounded-[8px] bg-[#080808] border border-[#D6B66B]/75 overflow-hidden shadow-xs shrink-0 ${iconDim}`}
+      >
+        <img
+          src="/icons/icon-192x192.png"
+          alt="Giriraj City Garments"
+          className="w-full h-full object-contain select-none"
+        />
+      </span>
       <div className="min-w-0">
         <span
-          className={`block font-luxury-serif tracking-[0.08em] leading-none whitespace-nowrap ${titleColor} ${titleSize}`}
+          className={`block font-luxury-serif font-bold tracking-[0.1em] leading-none whitespace-nowrap ${goldTitleGradient} ${titleSize}`}
         >
           GIRIRAJ
         </span>
-        <span className={`block uppercase font-semibold leading-none whitespace-nowrap mt-0.5 ${subSize} ${subColor}`}>
+        <span className={`block uppercase font-bold leading-none whitespace-nowrap mt-1 ${subSize} ${brandSubColor}`}>
           CITY GARMENTS
         </span>
       </div>

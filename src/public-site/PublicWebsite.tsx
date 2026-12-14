@@ -22,6 +22,7 @@ const CollectionsDirectoryPage = lazy(() => import('./CollectionsDirectoryPage')
 const WishlistPage = lazy(() => import('./WishlistPage').then((m) => ({ default: m.WishlistPage })));
 const PolicyPage = lazy(() => import('./PolicyPage').then((m) => ({ default: m.PolicyPage })));
 const PublicAssistantWidget = lazy(() => import('./PublicAssistantWidget').then((m) => ({ default: m.PublicAssistantWidget })));
+const PwaInstallPrompt = lazy(() => import('./PwaInstallPrompt').then((m) => ({ default: m.PwaInstallPrompt })));
 const BulkEnquiryPage = lazy(() => import('./InfoPages').then((m) => ({ default: m.BulkEnquiryPage })));
 const AboutPage = lazy(() => import('./InfoPages').then((m) => ({ default: m.AboutPage })));
 const ContactPage = lazy(() => import('./InfoPages').then((m) => ({ default: m.ContactPage })));
@@ -591,11 +592,31 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
             loggedInCustomer={loggedInCustomer}
             onLoginCustomer={setLoggedInCustomer}
             onTrackOrder={handleTrackOrder}
+            onOpenMyTailoring={(reqId) => {
+              setAccountSection('tailoring-requests');
+              if (reqId) setTrackingOrderId(reqId);
+              setActivePageState('ACCOUNT');
+              if (typeof window !== 'undefined') {
+                const target = reqId
+                  ? `/my-account/tailoring/${encodeURIComponent(reqId)}`
+                  : '/my-account/tailoring';
+                window.history.pushState({ page: 'ACCOUNT', accountSection: 'tailoring-requests', orderId: reqId }, '', target);
+              }
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onBookAppointment={() => {
+              setTailoringStepSlug('appointment');
+              if (typeof window !== 'undefined') {
+                window.history.pushState({ page: 'TAILORING', tailoringStep: 'appointment' }, '', '/custom-tailoring/appointment');
+              }
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             onStepUrlChange={(stepSlug) => {
+              setTailoringStepSlug(stepSlug);
               if (typeof window !== 'undefined') {
                 const target = `/custom-tailoring/${stepSlug}`;
                 if (window.location.pathname !== target) {
-                  window.history.replaceState({ page: 'TAILORING', tailoringStep: stepSlug }, '', target);
+                  window.history.pushState({ page: 'TAILORING', tailoringStep: stepSlug }, '', target);
                 }
               }
             }}
@@ -654,14 +675,31 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
             onSectionChange={(section) => {
               setAccountSection(section);
               if (typeof window !== 'undefined') {
-                const target = section === 'profile' ? '/account' : `/account/${section}`;
+                const target =
+                  section === 'profile'
+                    ? '/account'
+                    : section === 'tailoring-requests'
+                      ? '/my-account/tailoring'
+                      : section === 'designs'
+                        ? '/my-account/saved-designs'
+                        : section === 'measurements'
+                          ? '/my-account/measurements'
+                          : `/account/${section}`;
                 if (window.location.pathname !== target) {
                   window.history.pushState({ page: 'ACCOUNT', accountSection: section }, '', target);
                 }
               }
             }}
             onOpenDesignStudio={() => setActivePage('DESIGN_STUDIO')}
-            onOpenTailoring={() => setActivePage('TAILORING')}
+            onOpenTailoring={(garmentName) => {
+              if (garmentName) setTailoringCategory(garmentName);
+              setTailoringStepSlug('select-garment');
+              setActivePageState('TAILORING');
+              if (typeof window !== 'undefined') {
+                window.history.pushState({ page: 'TAILORING', tailoringStep: 'select-garment' }, '', '/custom-tailoring/select-garment');
+              }
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
             onOpenWishlist={() => setActivePage('WISHLIST')}
             wishlistCount={wishlist.length}
           />
@@ -753,6 +791,7 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
             setActivePage(parsed.page || 'SHOP');
           }}
         />
+        <PwaInstallPrompt suppressBanner={activePage === 'CHECKOUT' || activePage === 'ACCOUNT' || activePage === 'CART'} />
       </Suspense>
     </div>
   );

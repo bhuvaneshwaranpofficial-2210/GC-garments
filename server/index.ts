@@ -32,6 +32,8 @@ import { createProductionWorkflowRouter } from './routes/productionWorkflowRoute
 import { createOrderBillingLifecycleRouter } from './routes/orderBillingLifecycleRoutes';
 import { createWorkerAuthRouter } from './routes/workerAuthRoutes';
 import { createProductionRegisterRouter } from './routes/productionRegisterRoutes';
+import { createPwaPushRouter } from './routes/pwaPushRoutes';
+import { createWalkinIntakeRouter } from './routes/walkinIntakeRoutes';
 import { createErpAnalyticsRouter } from './routes/erpAnalyticsRoutes';
 import { createSessionRouter } from './routes/sessionRoutes';
 import { createWhatsAppAutomationRouter } from './routes/whatsappAutomationRoutes';
@@ -244,6 +246,8 @@ app.use('/api', createProductionWorkflowRouter(() => isDatabaseReady()));
 app.use('/api', createOrderBillingLifecycleRouter(() => isDatabaseReady()));
 app.use('/api', createWorkerAuthRouter(() => isDatabaseReady()));
 app.use('/api', createProductionRegisterRouter(() => isDatabaseReady()));
+app.use('/api', createPwaPushRouter(() => isDatabaseReady()));
+app.use('/api', createWalkinIntakeRouter(() => isDatabaseReady()));
 app.use('/api', createErpAnalyticsRouter(() => isDatabaseReady()));
 app.use('/api', createSessionRouter(() => isDatabaseReady()));
 app.use('/api', createWhatsAppAutomationRouter());

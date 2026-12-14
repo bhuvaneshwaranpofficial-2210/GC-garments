@@ -132,6 +132,80 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
     return res.status(idx >= 0 ? 200 : 201).json({ ok: true, profile: savedProfile, profiles: existing });
   });
 
+  router.delete('/public/tailoring/measurements/:profileId', requireAuth, noCache, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const phone = await resolveAuthorizedTailoringPhone(req);
+    if (!phone || phone.length < 10) {
+      return res.status(403).json({ error: 'Verified customer session with registered phone is required.' });
+    }
+    const profileId = String(req.params.profileId || '').trim();
+    const key = `MEAS_PROFILES_${phone}`;
+    const existing = await readJson<any[]>(key, []);
+    const next = existing.filter((p) => p.profileId !== profileId);
+    if (next.length === existing.length) {
+      return res.status(404).json({ error: 'Measurement profile not found.' });
+    }
+    await writeJson(key, 'TAILORING_MEASUREMENTS', `Measurement Profiles ${phone}`, next, phone);
+    return res.json({ ok: true, profiles: next });
+  });
+
+  // ── 1B. CUSTOMER SAVED TAILORING DESIGNS (AUTH & OWNERSHIP ISOLATED) ───────
+  router.get('/public/tailoring/saved-designs', requireAuth, noCache, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const phone = await resolveAuthorizedTailoringPhone(req);
+    if (!phone || phone.length < 10) {
+      return res.status(403).json({ error: 'Verified customer session with registered phone is required.' });
+    }
+    const designs = await readJson<any[]>(`SAVED_TAILORING_DESIGNS_${phone}`, []);
+    return res.json({ ok: true, designs });
+  });
+
+  router.post('/public/tailoring/saved-designs', requireAuth, noCache, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const phone = await resolveAuthorizedTailoringPhone(req);
+    if (!phone || phone.length < 10) {
+      return res.status(403).json({ error: 'Verified customer session with registered phone is required.' });
+    }
+    const title = String(req.body?.title || '').trim();
+    const garmentType = String(req.body?.garmentType || '').trim();
+    if (!title || !garmentType) {
+      return res.status(400).json({ error: 'title and garmentType are required.' });
+    }
+    const key = `SAVED_TAILORING_DESIGNS_${phone}`;
+    const existing = await readJson<any[]>(key, []);
+    const now = new Date().toISOString();
+    const designRecord = {
+      designId: `SDG-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+      title: title.slice(0, 120),
+      garmentType,
+      designSelection: req.body?.designSelection && typeof req.body.designSelection === 'object' ? req.body.designSelection : {},
+      fabricSelection: req.body?.fabricSelection && typeof req.body.fabricSelection === 'object' ? req.body.fabricSelection : {},
+      notes: String(req.body?.notes || '').trim().slice(0, 600),
+      createdAt: now,
+      updatedAt: now,
+    };
+    const next = [designRecord, ...existing].slice(0, 50);
+    await writeJson(key, 'SAVED_TAILORING_DESIGNS', `Saved Tailoring Designs ${phone}`, next, phone);
+    return res.status(201).json({ ok: true, design: designRecord, designs: next });
+  });
+
+  router.delete('/public/tailoring/saved-designs/:designId', requireAuth, noCache, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const phone = await resolveAuthorizedTailoringPhone(req);
+    if (!phone || phone.length < 10) {
+      return res.status(403).json({ error: 'Verified customer session with registered phone is required.' });
+    }
+    const designId = String(req.params.designId || '').trim();
+    const key = `SAVED_TAILORING_DESIGNS_${phone}`;
+    const existing = await readJson<any[]>(key, []);
+    const next = existing.filter((d) => d.designId !== designId);
+    if (next.length === existing.length) {
+      return res.status(404).json({ error: 'Saved design not found.' });
+    }
+    await writeJson(key, 'SAVED_TAILORING_DESIGNS', `Saved Tailoring Designs ${phone}`, next, phone);
+    return res.json({ ok: true, designs: next });
+  });
+
   // ── 2. IN-STORE MEASUREMENT APPOINTMENTS ──────────────────────────────────
   router.get('/public/tailoring/appointments', requireAuth, noCache, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
@@ -239,6 +313,65 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
     }
 
     const now = new Date().toISOString();
+    const rawFabricSel = req.body?.fabricSelection && typeof req.body.fabricSelection === 'object'
+      ? req.body.fabricSelection
+      : { mode: 'OWN_FABRIC' };
+    let normalizedFabricSelection: Record<string, any> = { ...rawFabricSel };
+
+    if (String(rawFabricSel.mode || '').toUpperCase() === 'GCG_FABRIC' && rawFabricSel.fabricId) {
+      const fabRow = await prisma.tailoringFabric.findUnique({
+        where: { fabricId: String(rawFabricSel.fabricId).trim() },
+      });
+      const fabMeta = fabRow?.colorsJson && typeof fabRow.colorsJson === 'object' && !Array.isArray(fabRow.colorsJson)
+        ? (fabRow.colorsJson as Record<string, any>)
+        : {};
+      const availability = String(fabMeta.availability || 'AVAILABLE');
+      const isArchived = Boolean(fabMeta.isArchived);
+      if (!fabRow || !fabRow.isActive || isArchived) {
+        return res.status(400).json({ error: 'Selected fabric is no longer available in the GCG Fabric Catalogue.' });
+      }
+      if (availability !== 'AVAILABLE') {
+        return res.status(400).json({ error: `Selected fabric "${fabRow.name}" is currently ${availability.replace(/_/g, ' ').toLowerCase()} and cannot be selected.` });
+      }
+      const qty = rawFabricSel.quantity !== undefined && rawFabricSel.quantity !== '' && rawFabricSel.quantity !== null
+        ? Math.max(0.5, Number(rawFabricSel.quantity))
+        : Number(fabRow.defaultMetres || 2);
+      const rawUnitPrice = Number(fabRow.pricePerMetre || 0);
+      const hasPrice = fabMeta.priceConfigured !== false && rawUnitPrice > 0;
+      const pricingUnit = String(fabMeta.pricingUnit || 'per_metre');
+      const estimatedFabricCost = hasPrice ? Number((rawUnitPrice * qty + Number(fabMeta.additionalCharge || 0)).toFixed(2)) : null;
+
+      normalizedFabricSelection = {
+        mode: 'GCG_FABRIC',
+        fabricId: fabRow.fabricId,
+        fabricName: fabRow.name,
+        fabricCode: fabRow.code || '',
+        quantity: qty,
+        pricingUnit,
+        ownFabricNotes: String(rawFabricSel.ownFabricNotes || '').trim(),
+        // Immutable snapshot of catalogue entry at submission time
+        fabricSnapshot: {
+          fabricId: fabRow.fabricId,
+          name: fabRow.name,
+          code: fabRow.code || '',
+          category: fabRow.category || '',
+          composition: String(fabMeta.composition || ''),
+          color: String(fabMeta.primaryColor || ''),
+          pattern: String(fabMeta.pattern || ''),
+          width: String(fabMeta.width || ''),
+          imageUrl: fabRow.imageUrl || '',
+          galleryImages: Array.isArray(fabMeta.galleryImages) ? fabMeta.galleryImages : [],
+          quantity: qty,
+          pricingUnit,
+          cataloguePricePerUnit: hasPrice ? rawUnitPrice : null,
+          additionalCharge: Number(fabMeta.additionalCharge || 0),
+          taxRate: Number(fabMeta.taxRate || 0),
+          estimatedFabricCost,
+          snapshotAt: now,
+        },
+      };
+    }
+
     const requestRecord = {
       requestId: `TRQ-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
       idempotencyKey: idemKey || undefined,
@@ -249,7 +382,7 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
       garmentType,
       customisationMethod: String(req.body?.customisationMethod || 'EXISTING_DESIGN'),
       designSelection: req.body?.designSelection || {},
-      fabricSelection: req.body?.fabricSelection || { mode: 'ASSISTANCE' },
+      fabricSelection: normalizedFabricSelection,
       measurementMethod: String(req.body?.measurementMethod || 'NEW'),
       measurementUnit: req.body?.measurementUnit === 'cm' ? 'cm' : 'in',
       // Immutable snapshot copied at submission
@@ -459,47 +592,143 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
     },
   );
 
-  router.post('/public/tailoring/requests/:requestId/quotation-action', noCache, async (req: Request, res: Response) => {
-    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
-    const requestId = String(req.params.requestId || '').trim();
-    const action = String(req.body?.action || '').trim().toUpperCase();
-    const phone = String(req.body?.phone || '').replace(/\D/g, '').slice(-10);
-    if (!['APPROVE', 'REQUEST_REVISION'].includes(action)) {
-      return res.status(400).json({ error: 'action must be APPROVE or REQUEST_REVISION.' });
-    }
+  router.post(
+    '/public/tailoring/requests/:requestId/create-advance-order',
+    requireAuth,
+    noCache,
+    async (req: AuthenticatedRequest, res: Response) => {
+      if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+      const requestId = String(req.params.requestId || '').trim();
+      const all = await readJson<any[]>('COMMERCE_TAILORING_REQUESTS', []);
+      const reqRec = all.find((r) => r.requestId === requestId);
+      if (!reqRec) return res.status(404).json({ error: 'Tailoring request not found.' });
 
-    const all = await readJson<any[]>('COMMERCE_TAILORING_REQUESTS', []);
-    const idx = all.findIndex((r) => r.requestId === requestId);
-    if (idx < 0) return res.status(404).json({ error: 'Tailoring request not found.' });
-    if (phone && !String(all[idx].phone || '').replace(/\D/g, '').endsWith(phone)) {
-      return res.status(403).json({ error: 'You are not authorized to act on this tailoring request.' });
-    }
-    if (!all[idx].activeQuotation) {
-      return res.status(400).json({ error: 'No quotation has been prepared for this request yet.' });
-    }
+      if (req.user?.role === 'CUSTOMER') {
+        const phone = await resolveAuthorizedTailoringPhone(req);
+        if (!phone || !String(reqRec.phone || '').replace(/\D/g, '').endsWith(phone)) {
+          return res.status(403).json({ error: 'You are not authorized to pay for this tailoring request.' });
+        }
+      }
+      if (!reqRec.activeQuotation || reqRec.status !== 'APPROVED_AWAITING_PAYMENT') {
+        return res.status(400).json({ error: 'Quotation must be approved before initiating advance payment.' });
+      }
 
-    const now = new Date().toISOString();
-    const nextStatus = action === 'APPROVE' ? 'APPROVED_AWAITING_PAYMENT' : 'REVISION_REQUESTED';
-    all[idx] = {
-      ...all[idx],
-      status: nextStatus,
-      paymentStatus: 'PAYMENT_ON_HOLD',
-      revisionNote: action === 'REQUEST_REVISION' ? String(req.body?.note || '').trim() : all[idx].revisionNote,
-      approvedAt: action === 'APPROVE' ? now : all[idx].approvedAt,
-      updatedAt: now,
-      notifications: [
-        ...(all[idx].notifications || []),
-        {
-          event: action === 'APPROVE' ? 'QUOTATION_APPROVED_AWAITING_PAYMENT' : 'QUOTATION_REVISION_REQUESTED',
-          status: 'RECORDED_IN_ACCOUNT',
-          createdAt: now,
-        },
-      ],
-    };
+      const keyId = process.env.RAZORPAY_KEY_ID;
+      const keySecret = process.env.RAZORPAY_KEY_SECRET;
+      if (!keyId || !keySecret) {
+        return res.status(503).json({ ok: false, code: 'RAZORPAY_NOT_CONFIGURED', error: 'Online payment gateway is not configured.' });
+      }
 
-    await writeJson('COMMERCE_TAILORING_REQUESTS', 'TAILORING_REQUESTS', 'Commerce Tailoring Requests', all, 'CUSTOMER');
-    return res.json({ ok: true, request: all[idx] });
-  });
+      const settings = await prisma.tailoringSettings.findUnique({ where: { key: 'GLOBAL' } }).catch(() => null);
+      const advancePercentage = Math.min(100, Math.max(10, Number(settings?.advancePercentage ?? 50)));
+      const totalQuotation = Number(reqRec.activeQuotation.totalQuotation || 0);
+      const advanceRequired = Math.max(1, Number(((totalQuotation * advancePercentage) / 100).toFixed(2)));
+      const amountPaise = Math.round(advanceRequired * 100);
+
+      try {
+        const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+        const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+          method: 'POST',
+          headers: {
+            Authorization: `Basic ${auth}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            amount: amountPaise,
+            currency: 'INR',
+            receipt: requestId.slice(0, 40),
+            notes: { requestId, advancePercentage: String(advancePercentage) },
+          }),
+        });
+        const rzpData: any = await rzpRes.json().catch(() => ({}));
+        if (!rzpRes.ok || !rzpData?.id) {
+          return res.status(502).json({ error: rzpData?.error?.description || 'Failed to create Razorpay order.' });
+        }
+        return res.json({
+          ok: true,
+          keyId,
+          razorpayOrderId: rzpData.id,
+          amount: amountPaise,
+          currency: 'INR',
+          advancePercentage,
+          advanceRequired,
+          totalQuotation,
+        });
+      } catch {
+        return res.status(502).json({ error: 'Payment gateway unreachable. Please try again.' });
+      }
+    }
+  );
+
+  router.post(
+    '/public/tailoring/requests/:requestId/quotation-action',
+    requireAuth,
+    noCache,
+    async (req: AuthenticatedRequest, res: Response) => {
+      if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+      const requestId = String(req.params.requestId || '').trim();
+      const action = String(req.body?.action || '').trim().toUpperCase();
+      if (!['APPROVE', 'REJECT', 'REQUEST_REVISION'].includes(action)) {
+        return res.status(400).json({ error: 'action must be APPROVE, REJECT, or REQUEST_REVISION.' });
+      }
+
+      const all = await readJson<any[]>('COMMERCE_TAILORING_REQUESTS', []);
+      const idx = all.findIndex((r) => r.requestId === requestId);
+      if (idx < 0) return res.status(404).json({ error: 'Tailoring request not found.' });
+
+      if (req.user?.role === 'CUSTOMER') {
+        const authPhone = await resolveAuthorizedTailoringPhone(req);
+        if (!authPhone || !String(all[idx].phone || '').replace(/\D/g, '').endsWith(authPhone)) {
+          return res.status(403).json({ error: 'You are not authorized to act on this tailoring request.' });
+        }
+      }
+
+      if (!all[idx].activeQuotation) {
+        return res.status(400).json({ error: 'No quotation has been prepared for this request yet.' });
+      }
+      if (!['QUOTED', 'NEEDS_INFORMATION', 'REVISION_REQUESTED'].includes(String(all[idx].status || ''))) {
+        return res.status(400).json({ error: `Cannot perform ${action} when request status is ${all[idx].status}.` });
+      }
+
+      const now = new Date().toISOString();
+      const nextStatus =
+        action === 'APPROVE'
+          ? 'APPROVED_AWAITING_PAYMENT'
+          : action === 'REJECT'
+            ? 'REJECTED'
+            : 'REVISION_REQUESTED';
+      const eventName =
+        action === 'APPROVE'
+          ? 'QUOTATION_APPROVED_AWAITING_PAYMENT'
+          : action === 'REJECT'
+            ? 'QUOTATION_REJECTED_BY_CUSTOMER'
+            : 'QUOTATION_REVISION_REQUESTED';
+
+      all[idx] = {
+        ...all[idx],
+        status: nextStatus,
+        paymentStatus: action === 'REJECT' ? 'CANCELLED' : 'PAYMENT_ON_HOLD',
+        revisionNote:
+          action === 'REQUEST_REVISION' || action === 'REJECT'
+            ? String(req.body?.note || '').trim()
+            : all[idx].revisionNote,
+        approvedAt: action === 'APPROVE' ? now : all[idx].approvedAt,
+        rejectedAt: action === 'REJECT' ? now : all[idx].rejectedAt,
+        updatedAt: now,
+        notifications: [
+          ...(all[idx].notifications || []),
+          {
+            event: eventName,
+            status: 'RECORDED_IN_ACCOUNT',
+            createdAt: now,
+          },
+        ],
+      };
+
+      await writeJson('COMMERCE_TAILORING_REQUESTS', 'TAILORING_REQUESTS', 'Commerce Tailoring Requests', all, 'CUSTOMER');
+      return res.json({ ok: true, request: all[idx] });
+    }
+  );
 
   // ── 4. STAFF QUOTATION MANAGEMENT (COMMERCE WORKSPACE) ────────────────────
   router.get('/commerce/admin/tailoring-requests', requireCommerceOrErpStaff, noCache, async (_req: Request, res: Response) => {
@@ -558,6 +787,155 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
     await writeJson('COMMERCE_TAILORING_REQUESTS', 'TAILORING_REQUESTS', 'Commerce Tailoring Requests', all, 'COMMERCE_STAFF');
     return res.json({ ok: true, request: all[idx] });
   });
+
+  // ── 4B. EXPLICIT AUTHORIZED "SEND TO ERP" HANDOFF (NEVER AUTO-TRIGGERED) ──
+  router.post(
+    '/commerce/admin/tailoring-requests/:requestId/send-to-erp',
+    requireCommerceOrErpStaff,
+    noCache,
+    async (req: AuthenticatedRequest, res: Response) => {
+      if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+      const requestId = String(req.params.requestId || '').trim();
+      const all = await readJson<any[]>('COMMERCE_TAILORING_REQUESTS', []);
+      const idx = all.findIndex((r) => r.requestId === requestId);
+      if (idx < 0) return res.status(404).json({ error: 'Tailoring request not found.' });
+
+      const reqRec = all[idx];
+      if (reqRec.erpReference && reqRec.status === 'SENT_TO_ERP') {
+        return res.json({ ok: true, deduplicated: true, erpReference: reqRec.erpReference, request: reqRec });
+      }
+
+      const actorRole = String(req.user?.role || '').toUpperCase();
+      const actorName = String((req as any).user?.name || req.user?.userId || 'COMMERCE_STAFF');
+      const allowOverride = Boolean(req.body?.overridePaymentGate) && ['SUPER_ADMIN', 'OWNER'].includes(actorRole);
+
+      if (!reqRec.activeQuotation || !reqRec.approvedAt) {
+        return res.status(400).json({ error: 'Quotation must be approved by the customer before sending to ERP.' });
+      }
+      const isAdvanceVerified =
+        reqRec.status === 'ADVANCE_PAID_READY_FOR_ERP' ||
+        reqRec.paymentStatus === 'ADVANCE_PAID' ||
+        reqRec.paymentStatus === 'PAID';
+
+      if (!isAdvanceVerified && !allowOverride) {
+        return res.status(400).json({
+          error: 'Verified advance payment is required before sending this tailoring request to ERP production.',
+        });
+      }
+
+      const sourceOrderId = String(reqRec.commerceOrderId || reqRec.requestId);
+      const idempotencyKey = `TRQ-ERP-${reqRec.requestId}`;
+
+      const existingHandoff = await prisma.erpCommerceHandoff.findFirst({
+        where: { OR: [{ sourceCommerceOrderId: sourceOrderId }, { idempotencyKey }] },
+      });
+      if (existingHandoff) {
+        all[idx] = {
+          ...reqRec,
+          status: 'SENT_TO_ERP',
+          erpReference: existingHandoff.erpReference,
+          sentToErpAt: existingHandoff.transferredAt.toISOString(),
+          sentToErpBy: existingHandoff.transferredBy,
+          updatedAt: new Date().toISOString(),
+        };
+        await writeJson('COMMERCE_TAILORING_REQUESTS', 'TAILORING_REQUESTS', 'Commerce Tailoring Requests', all, actorName);
+        return res.json({ ok: true, deduplicated: true, erpReference: existingHandoff.erpReference, request: all[idx] });
+      }
+
+      const erpReference = `ERP-TRQ-${new Date().getFullYear()}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+      const now = new Date().toISOString();
+      const cleanPhone = String(reqRec.phone || '').replace(/\D/g, '').slice(-10);
+
+      await prisma.$transaction(async (tx) => {
+        const handoff = await tx.erpCommerceHandoff.create({
+          data: {
+            erpReference,
+            sourceCommerceOrderId: sourceOrderId,
+            sourceSystem: 'CUSTOM_TAILORING',
+            idempotencyKey,
+            transferStatus: 'RECEIVED',
+            productionStatus: 'MATERIAL_RECEIVED',
+            transferredBy: actorName,
+            priority: String(req.body?.priority || 'NORMAL').toUpperCase(),
+            specialInstructions: [
+              `Tailoring Request ${reqRec.requestId}`,
+              reqRec.instructions || '',
+              allowOverride ? `[Payment Gate Override by ${actorName}]` : '',
+            ]
+              .filter(Boolean)
+              .join(' | '),
+            workItems: {
+              create: [
+                {
+                  commerceItemId: `${reqRec.requestId}-ITEM-1`,
+                  garmentName: `Custom ${reqRec.garmentType}`,
+                  category: reqRec.garmentType,
+                  quantity: 1,
+                  customization: {
+                    customisationMethod: reqRec.customisationMethod,
+                    designSelection: reqRec.designSelection || {},
+                    fabricSelection: reqRec.fabricSelection || {},
+                    quotation: reqRec.activeQuotation || null,
+                  },
+                  measurements: {
+                    unit: reqRec.measurementUnit || 'in',
+                    method: reqRec.measurementMethod || 'NEW',
+                    snapshot: reqRec.measurementSnapshot || {},
+                  },
+                  workStatus: 'RECEIVED',
+                },
+              ],
+            },
+            customerSnapshot: {
+              create: {
+                commerceCustomerId: String(reqRec.customerId || cleanPhone || reqRec.requestId),
+                customerName: reqRec.customerName || 'Tailoring Customer',
+                primaryPhone: cleanPhone,
+                email: reqRec.email || '',
+                deliveryAddress: reqRec.deliveryAddress || '',
+                measurementsJson: reqRec.measurementSnapshot || {},
+              },
+            },
+            history: {
+              create: [
+                {
+                  eventType: 'SENT_TO_ERP',
+                  status: 'RECEIVED',
+                  actor: actorName,
+                  note: `Manual ERP handoff for ${reqRec.requestId} (Quotation v${reqRec.activeQuotation?.version || 1})`,
+                },
+              ],
+            },
+          },
+        });
+
+        if (reqRec.commerceOrderId) {
+          await tx.commerceOrder
+            .update({
+              where: { orderId: reqRec.commerceOrderId },
+              data: { transferStatus: 'TRANSFERRED_TO_ERP' },
+            })
+            .catch(() => {});
+        }
+        return handoff;
+      });
+
+      all[idx] = {
+        ...reqRec,
+        status: 'SENT_TO_ERP',
+        erpReference,
+        sentToErpAt: now,
+        sentToErpBy: actorName,
+        updatedAt: now,
+        notifications: [
+          ...(reqRec.notifications || []),
+          { event: 'SENT_TO_ERP_PRODUCTION', status: 'RECORDED_IN_ACCOUNT', createdAt: now },
+        ],
+      };
+      await writeJson('COMMERCE_TAILORING_REQUESTS', 'TAILORING_REQUESTS', 'Commerce Tailoring Requests', all, actorName);
+      return res.status(201).json({ ok: true, erpReference, request: all[idx] });
+    }
+  );
 
   return router;
 }

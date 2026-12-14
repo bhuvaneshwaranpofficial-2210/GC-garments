@@ -168,21 +168,13 @@ export function registerCustomerAuthRoutes(router: Router, isDbConnected: () => 
     if (!customer.isActive) {
       return res.status(403).json({ error: 'Please complete Email OTP verification before signing in.', verificationRequired: true });
     }
-    if (!customer.email) {
-      return res.status(400).json({ error: 'No verified email address linked to this mobile number for OTP delivery.' });
-    }
 
-    const otpRes = await issueEmailOtp({ email: customer.email, purpose: 'LOGIN', customerName: customer.customerName });
-    if (!otpRes.ok) {
-      return res.status(429).json({ error: otpRes.error, retryAfterSeconds: otpRes.retryAfterSeconds });
-    }
+    const sessionMeta = await issueCustomerPersistentCookie(req, res, customer, req.body?.rememberMe !== false);
     return res.json({
       ok: true,
-      otpRequired: true,
-      email: customer.email,
-      deliveryChannel: rawMobile ? 'EMAIL_FOR_MOBILE' : 'EMAIL',
-      emailStatus: otpRes.emailStatus,
-      ...(otpRes.otpForTestOnly ? { otpForTestOnly: otpRes.otpForTestOnly } : {}),
+      otpRequired: false,
+      customer: sanitizeCustomer(customer),
+      session: sessionMeta,
     });
   });
 

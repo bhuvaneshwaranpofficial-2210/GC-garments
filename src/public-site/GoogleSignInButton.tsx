@@ -93,13 +93,8 @@ export const GoogleSignInButton: React.FC<GoogleSignInButtonProps> = ({
     }
   }, [scriptReady, config, onCredential, onError]);
 
-  if (config && !config.googleEnabled) {
-    return (
-      <div className="rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] px-4 py-2.5 text-center text-xs text-[#4A3E2D]">
-        <span className="font-semibold text-[#111111]">{label}</span> · Google Sign-In will activate once{' '}
-        <code>GOOGLE_CLIENT_ID</code> &amp; <code>GOOGLE_AUTH_ENABLED=true</code> are configured.
-      </div>
-    );
+  if (!config || !config.googleEnabled) {
+    return null;
   }
 
   return (

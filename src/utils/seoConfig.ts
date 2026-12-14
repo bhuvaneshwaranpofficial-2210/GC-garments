@@ -402,7 +402,20 @@ export function parsePublicRoute(pathname: string): ParsedPublicRoute {
   if (lower === '/login' || lower === '/register') {
     return { page: 'ACCOUNT', accountSection: 'profile', redirectTo: '/account' };
   }
-  if (lower === '/account') return { page: 'ACCOUNT', accountSection: 'profile' };
+  if (lower === '/account' || lower === '/my-account') return { page: 'ACCOUNT', accountSection: 'profile' };
+  if (lower === '/my-account/tailoring') {
+    return { page: 'ACCOUNT', accountSection: 'tailoring-requests' };
+  }
+  if (lower.startsWith('/my-account/tailoring/')) {
+    const orderId = decodeURIComponent(clean.slice('/my-account/tailoring/'.length));
+    return { page: 'ACCOUNT', accountSection: 'tailoring-requests', orderId };
+  }
+  if (lower === '/my-account/saved-designs') {
+    return { page: 'ACCOUNT', accountSection: 'designs' };
+  }
+  if (lower === '/my-account/measurements') {
+    return { page: 'ACCOUNT', accountSection: 'measurements' };
+  }
   if (lower.startsWith('/account/orders/')) {
     const orderId = decodeURIComponent(clean.slice('/account/orders/'.length));
     return { page: 'ACCOUNT', accountSection: 'orders', orderId };

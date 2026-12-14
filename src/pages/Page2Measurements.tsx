@@ -36,40 +36,6 @@ import {
   extractMeasurementPrintInput,
 } from '../components/print/CustomerMeasurementPrint';
 
-const MASTER_BASELINE_INCHES: Partial<Record<keyof MeasurementRecord, number>> = {
-  shoulder: 14.5,
-  upperBust: 34.5,
-  bust: 36.0,
-  underBust: 31.0,
-  shLowerChest: 10.0,
-  shUpperHip: 13.5,
-  lowerWaist: 32.5,
-  waist: 30.0,
-  hip: 38.5,
-  blouseLength: 14.5,
-  topLength: 54.0,
-  bottomLength: 38.0,
-  armhole: 16.5,
-  sleeveLength: 16.0,
-  frontNeckDepth: 6.5,
-  backNeckDepth: 8.5,
-};
-
-const REF_BASELINE_INCHES: Record<string, number | string> = {
-  T1: 15.0,
-  T2: 18.0,
-  T3: 24.0,
-  T4: 36.0,
-  T5: 28.0,
-  T6: 44.0,
-  T7: 52.0,
-  S1: '4/13',
-  S2: '7/12',
-  S3: '11/11',
-  S4: '15/10',
-  S5: '22/5.5',
-};
-
 export const Page2Measurements: React.FC = () => {
   const {
     order,
@@ -86,7 +52,6 @@ export const Page2Measurements: React.FC = () => {
   const unit = order.measurements.unit;
   const unitSymbol = unit === 'cm' ? 'cm' : '"';
   const [showClearConfirm, setShowClearConfirm] = useState(false);
-  const [showApplyConfirm, setShowApplyConfirm] = useState(false);
   const [isPrintPreviewOpen, setIsPrintPreviewOpen] = useState(false);
   const [activeCode, setActiveCode] = useState<string | null>('01');
 
@@ -346,66 +311,6 @@ export const Page2Measurements: React.FC = () => {
     showToast('Cleared all master measurements', 'info');
   };
 
-  const executeApplyTemplate = () => {
-    const isCm = unit === 'cm';
-    const conv = (valIn: number) => (isCm ? Math.round(valIn * 2.54 * 10) / 10 : valIn);
-
-    const nextRefs: Record<string, string> = { ...refValues };
-
-    plan.bodyMeasurements.forEach((m) => {
-      const valIn = MASTER_BASELINE_INCHES[m.orderField];
-      if (typeof valIn === 'number') {
-        const converted = conv(valIn);
-        updateMeasurementField(m.orderField, converted);
-        nextRefs[m.key] = String(converted);
-      }
-    });
-
-    plan.garmentHeightFields.forEach((hf) => {
-      const baseIn = hf.isFullHeight
-        ? 54
-        : hf.fallbackRefKey && typeof REF_BASELINE_INCHES[hf.fallbackRefKey] === 'number'
-          ? Number(REF_BASELINE_INCHES[hf.fallbackRefKey])
-          : 36;
-      const converted = String(conv(baseIn));
-      nextRefs[hf.key] = converted;
-      upsertOrderCustomMeasurement(hf.key, hf.label, converted);
-    });
-
-    if (plan.includeSleeves) {
-      plan.sleeveMeasurements.forEach((ref) => {
-        const valIn = REF_BASELINE_INCHES[ref.key];
-        if (typeof valIn === 'string' && valIn !== '') {
-          let formattedVal = valIn;
-          if (isCm && valIn.includes('/')) {
-            const [n, d] = valIn.split('/', 2);
-            const nNum = parseFloat(n);
-            const dNum = parseFloat(d);
-            formattedVal =
-              Number.isFinite(nNum) && Number.isFinite(dNum)
-                ? `${conv(nNum)}/${conv(dNum)}`
-                : valIn;
-          }
-          nextRefs[ref.key] = formattedVal;
-          upsertOrderCustomMeasurement(ref.key, `${ref.code} - ${ref.label}`, formattedVal);
-        }
-      });
-    }
-
-    setRefValues(nextRefs);
-    if (order.customer.customerId) {
-      void syncCustomerMeasurements(order.customer.customerId, nextRefs, unit, order.id).then((res) => {
-        if (res.ok && res.customer) {
-          setBaselineProfile({ ...(res.customer.longDressMeasurements || {}) });
-          setAutoSaveState('saved');
-        }
-      });
-    }
-
-    setShowApplyConfirm(false);
-    showToast('Applied standard baseline & synced to Customer DB!', 'success');
-  };
-
   const buildPrintPayload = () => {
     const base = extractMeasurementPrintInput({ customer: linkedCustomer, order });
     const mergedValues: Record<string, string> = {
@@ -567,15 +472,6 @@ export const Page2Measurements: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => setShowApplyConfirm(true)}
-            className="h-8 px-3 rounded-lg bg-[#1A1710] hover:bg-[#111111] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-[#99F2E8]" />
-            <span>Apply Baseline</span>
-          </button>
-
-          <button
-            type="button"
             onClick={() => setShowClearConfirm(true)}
             className="h-8 px-2.5 rounded-lg bg-[#F5EBD0] hover:bg-red-50 text-[#111111] hover:text-red-700 text-xs font-bold flex items-center gap-1 border border-[#EFE8D8] hover:border-red-300 transition-all cursor-pointer"
           >
@@ -721,103 +617,120 @@ export const Page2Measurements: React.FC = () => {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
-              {plan.bodyMeasurements.map((m) => {
-                const ordVal = order.measurements[m.orderField];
-                const fallbackVal = resolveSavedMeasurementValue(refValues, m.key, m.legacyKeys);
-                const displayVal = ordVal !== '' && ordVal !== undefined ? ordVal : fallbackVal;
-                const isMissing = displayVal === '' || displayVal === undefined;
-                const fieldState = profileReconciliation.byKey[m.key];
-                if (showMissingOnly && !isMissing) return null;
+            <div className="overflow-x-auto border border-[#080808] rounded-[6px]">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-[#080808] text-white text-[11px] uppercase tracking-wider">
+                    <th className="py-2 px-3 w-14 border-r border-[#D6B66B]/30 text-center">No.</th>
+                    <th className="py-2 px-3 border-r border-[#D6B66B]/30">Measurement</th>
+                    <th className="py-2 px-3 w-28 border-r border-[#D6B66B]/30 text-center">Status</th>
+                    <th className="py-2 px-3 w-44 text-center">Value ({unitSymbol})</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {plan.bodyMeasurements.map((m, rowIdx) => {
+                    const ordVal = order.measurements[m.orderField];
+                    const fallbackVal = resolveSavedMeasurementValue(refValues, m.key, m.legacyKeys);
+                    const displayVal = ordVal !== '' && ordVal !== undefined ? ordVal : fallbackVal;
+                    const isMissing = displayVal === '' || displayVal === undefined;
+                    const fieldState = profileReconciliation.byKey[m.key];
+                    if (showMissingOnly && !isMissing) return null;
 
-                return (
-                  <div
-                    key={m.key}
-                    className={`flex flex-col gap-1 w-full bg-[#FFFDF7] p-3 rounded-[10px] border transition-colors ${
-                      isMissing
-                        ? 'border-amber-300 hover:border-amber-500'
-                        : 'border-[#EFE8D8] hover:border-[#1A1710]'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-1.5 flex-wrap">
-                      <label className="text-xs font-bold text-[#1A1710] inline-flex items-center gap-1.5">
-                        <span>{m.code}. {m.label} <span className="text-red-600">*</span></span>
-                        {fieldState && renderFieldStatusPill(fieldState.status, fieldState.savedValue)}
-                      </label>
-                      <span
-                        className="text-[#4A3E2D] text-[11px] font-medium flex items-center gap-1 truncate max-w-[190px]"
-                        title={m.guidance}
+                    return (
+                      <tr
+                        key={m.key}
+                        className={`border-t border-[#EFE8D8] transition-colors ${
+                          isMissing
+                            ? 'bg-amber-50/40 hover:bg-amber-50/70'
+                            : rowIdx % 2 === 1
+                              ? 'bg-[#FFFDF7] hover:bg-[#F5EBD0]/35'
+                              : 'bg-white hover:bg-[#F5EBD0]/35'
+                        }`}
                       >
-                        <HelpCircle className="w-3 h-3 flex-shrink-0" />
-                        <span className="truncate">{m.guidance}</span>
-                      </span>
-                    </div>
-
-                    <div className="relative w-full">
-                      {SLASH_MEASUREMENT_KEYS.has(m.key) ? (
-                        <input
-                          type="text"
-                          inputMode="text"
-                          placeholder="e.g. 5/13"
-                          value={displayVal === '' ? '' : String(displayVal)}
-                          onFocus={() => setActiveCode(m.code)}
-                          onChange={(e) => {
-                            const raw = e.target.value;
-                            if (!isValidSlashMeasurementInput(raw)) return;
-                            updateMeasurementField(m.orderField, raw);
-                            handleRefChange(m.key, raw);
-                          }}
-                          className="w-full h-9 pl-3 pr-12 bg-white border border-[#EFE8D8] focus:border-[#1A1710] rounded-lg text-sm font-bold text-[#111111] focus:outline-none placeholder:text-[#F5EBD0] transition-all"
-                        />
-                      ) : NECK_RANGE_MEASUREMENT_KEYS.has(m.key) ? (
-                        <input
-                          type="text"
-                          inputMode="text"
-                          placeholder="e.g. 7, 3-7 or 3/7"
-                          value={displayVal === '' ? '' : String(displayVal)}
-                          onFocus={() => setActiveCode(m.code)}
-                          onChange={(e) => {
-                            const raw = e.target.value;
-                            if (!isValidNeckMeasurementInput(raw)) return;
-                            updateMeasurementField(m.orderField, raw);
-                            handleRefChange(m.key, raw);
-                          }}
-                          className="w-full h-9 pl-3 pr-12 bg-white border border-[#EFE8D8] focus:border-[#1A1710] rounded-lg text-sm font-bold text-[#111111] focus:outline-none placeholder:text-[#F5EBD0] transition-all"
-                        />
-                      ) : (
-                        <input
-                          type="number"
-                          step="0.25"
-                          placeholder="0.0"
-                          value={displayVal === '' ? '' : displayVal}
-                          onFocus={() => setActiveCode(m.code)}
-                          onWheel={(e) => e.currentTarget.blur()}
-                          onChange={(e) => {
-                            const raw = e.target.value;
-                            const parsed = raw === '' ? '' : parseFloat(raw);
-                            updateMeasurementField(m.orderField, parsed);
-                            handleRefChange(m.key, raw);
-                          }}
-                          className="w-full h-9 pl-3 pr-12 bg-white border border-[#EFE8D8] focus:border-[#1A1710] rounded-lg text-sm font-bold text-[#111111] focus:outline-none placeholder:text-[#F5EBD0] transition-all"
-                        />
-                      )}
-                      <div className="absolute right-2 top-1/2 -translate-y-1/2 px-1.5 py-0.5 bg-[#F5EBD0] border border-[#EFE8D8] rounded text-[10px] font-bold text-[#4A3E2D] uppercase pointer-events-none">
-                        {unitSymbol}
-                      </div>
-                    </div>
-                    {SLASH_MEASUREMENT_KEYS.has(m.key) && (
-                      <p className="text-[10px] font-medium text-[#4A3E2D]">
-                        Enter as whole number / fraction (e.g. 4/13)
-                      </p>
-                    )}
-                    {NECK_RANGE_MEASUREMENT_KEYS.has(m.key) && (
-                      <p className="text-[10px] font-medium text-[#4A3E2D]">
-                        Supports number, hyphen, or slash (e.g. 7, 3-7, 3/7)
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
+                        <td className="py-1.5 px-3 font-mono font-bold text-[#080808] text-center border-r border-[#EFE8D8]">
+                          {m.code}
+                        </td>
+                        <td className="py-2 px-3 border-r border-[#EFE8D8]">
+                          <div className="space-y-0.5">
+                            <span className="block text-[13.5px] font-bold text-[#080808]">
+                              {m.label} <span className="text-red-600">*</span>
+                            </span>
+                            {m.guidance && (
+                              <p className="text-[#4A3E2D] text-[11px] leading-snug flex items-start gap-1 whitespace-normal break-words">
+                                <HelpCircle className="w-3 h-3 shrink-0 mt-0.5 text-[#8F702E]" />
+                                <span>{m.guidance}</span>
+                              </p>
+                            )}
+                          </div>
+                          {SLASH_MEASUREMENT_KEYS.has(m.key) && (
+                            <span className="block text-[10px] text-[#8F702E] mt-0.5">Format: whole / fraction (e.g. 4/13)</span>
+                          )}
+                          {NECK_RANGE_MEASUREMENT_KEYS.has(m.key) && (
+                            <span className="block text-[10px] text-[#8F702E] mt-0.5">Supports 7, 3-7, or 3/7</span>
+                          )}
+                        </td>
+                        <td className="py-1.5 px-3 text-center border-r border-[#EFE8D8]">
+                          {fieldState ? renderFieldStatusPill(fieldState.status, fieldState.savedValue) : null}
+                        </td>
+                        <td className="py-1.5 px-3">
+                          <div className="relative w-full">
+                            {SLASH_MEASUREMENT_KEYS.has(m.key) ? (
+                              <input
+                                type="text"
+                                inputMode="text"
+                                placeholder="e.g. 5/13"
+                                value={displayVal === '' ? '' : String(displayVal)}
+                                onFocus={() => setActiveCode(m.code)}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  if (!isValidSlashMeasurementInput(raw)) return;
+                                  updateMeasurementField(m.orderField, raw);
+                                  handleRefChange(m.key, raw);
+                                }}
+                                className="w-full h-8 px-7 bg-white border border-[#D6B66B]/60 focus:border-[#080808] rounded-[5px] text-sm font-bold text-[#080808] text-center focus:outline-none"
+                              />
+                            ) : NECK_RANGE_MEASUREMENT_KEYS.has(m.key) ? (
+                              <input
+                                type="text"
+                                inputMode="text"
+                                placeholder="e.g. 3-7"
+                                value={displayVal === '' ? '' : String(displayVal)}
+                                onFocus={() => setActiveCode(m.code)}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  if (!isValidNeckMeasurementInput(raw)) return;
+                                  updateMeasurementField(m.orderField, raw);
+                                  handleRefChange(m.key, raw);
+                                }}
+                                className="w-full h-8 px-7 bg-white border border-[#D6B66B]/60 focus:border-[#080808] rounded-[5px] text-sm font-bold text-[#080808] text-center focus:outline-none"
+                              />
+                            ) : (
+                              <input
+                                type="number"
+                                step="0.25"
+                                placeholder="0.0"
+                                value={displayVal === '' ? '' : displayVal}
+                                onFocus={() => setActiveCode(m.code)}
+                                onWheel={(e) => e.currentTarget.blur()}
+                                onChange={(e) => {
+                                  const raw = e.target.value;
+                                  const parsed = raw === '' ? '' : parseFloat(raw);
+                                  updateMeasurementField(m.orderField, parsed);
+                                  handleRefChange(m.key, raw);
+                                }}
+                                className="w-full h-8 px-7 bg-white border border-[#D6B66B]/60 focus:border-[#080808] rounded-[5px] text-sm font-bold text-[#080808] text-center focus:outline-none"
+                              />
+                            )}
+                            <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[#8F702E] pointer-events-none">
+                              {unitSymbol}
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           </div>
 
@@ -831,60 +744,69 @@ export const Page2Measurements: React.FC = () => {
                   </h3>
                   <span className="text-[11px] font-bold text-[#8F702E]">Independent per top</span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {plan.garmentHeightFields.map((hf) => {
-                    const orderVal = getOrderCustomValue(hf.key);
-                    const val =
-                      orderVal !== undefined
-                        ? orderVal
-                        : refValues[hf.key] !== undefined
-                          ? refValues[hf.key]
-                          : hf.fallbackRefKey
-                            ? refValues[hf.fallbackRefKey] || ''
-                            : '';
-                    const isMissing = String(val || '').trim() === '';
-                    const fieldState = profileReconciliation.byKey[hf.key];
-                    if (showMissingOnly && !isMissing) return null;
-                    return (
-                      <div
-                        key={hf.key}
-                        className={`p-2.5 rounded-[8px] border flex flex-col gap-1 ${
-                          hf.isFullHeight
-                            ? 'bg-amber-50/70 border-amber-300'
-                            : isMissing
-                              ? 'bg-[#FFFDF7] border-amber-300'
-                              : 'bg-[#FFFDF7] border-[#EFE8D8]'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1.5">
-                          <label className="text-xs font-bold text-[#1A1710] inline-flex items-center gap-1.5">
-                            <span>{hf.label} <span className="text-red-600">*</span></span>
-                            {fieldState && renderFieldStatusPill(fieldState.status, fieldState.savedValue)}
-                          </label>
-                          {hf.isFullHeight && (
-                            <span className="px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-[9px] font-black uppercase text-amber-900">
-                              FULL HEIGHT
-                            </span>
-                          )}
-                        </div>
-                        <div className="relative">
-                          <input
-                            type="number"
-                            step="0.25"
-                            min="0"
-                            placeholder="0.0"
-                            value={val}
-                            onWheel={(e) => e.currentTarget.blur()}
-                            onChange={(e) => handleOrderScopedRefChange(hf.key, hf.label, e.target.value)}
-                            className="w-full h-8 pl-2.5 pr-10 bg-white border border-[#EFE8D8] focus:border-[#1A1710] rounded-lg text-xs font-bold text-[#111111] focus:outline-none"
-                          />
-                          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[10px] font-bold text-[#4A3E2D] uppercase">
-                            {unitSymbol}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
+                <div className="overflow-x-auto border border-[#080808] rounded-[6px]">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-[#080808] text-white text-[11px] uppercase tracking-wider">
+                        <th className="py-1.5 px-3 border-r border-[#D6B66B]/30">Garment Height</th>
+                        <th className="py-1.5 px-3 w-28 border-r border-[#D6B66B]/30 text-center">Status</th>
+                        <th className="py-1.5 px-3 w-44 text-center">Value ({unitSymbol})</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {plan.garmentHeightFields.map((hf, idx) => {
+                        const orderVal = getOrderCustomValue(hf.key);
+                        const val =
+                          orderVal !== undefined
+                            ? orderVal
+                            : refValues[hf.key] !== undefined
+                              ? refValues[hf.key]
+                              : hf.fallbackRefKey
+                                ? refValues[hf.fallbackRefKey] || ''
+                                : '';
+                        const isMissing = String(val || '').trim() === '';
+                        const fieldState = profileReconciliation.byKey[hf.key];
+                        if (showMissingOnly && !isMissing) return null;
+                        return (
+                          <tr
+                            key={hf.key}
+                            className={`border-t border-[#EFE8D8] ${
+                              hf.isFullHeight ? 'bg-amber-50/50' : idx % 2 === 1 ? 'bg-[#FFFDF7]' : 'bg-white'
+                            }`}
+                          >
+                            <td className="py-1.5 px-3 text-[13.5px] font-bold text-[#080808] border-r border-[#EFE8D8]">
+                              <span>{hf.label} <span className="text-red-600">*</span></span>
+                              {hf.isFullHeight && (
+                                <span className="ml-2 px-1.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-[9px] font-black uppercase text-amber-900">
+                                  FULL HEIGHT
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-1.5 px-3 text-center border-r border-[#EFE8D8]">
+                              {fieldState ? renderFieldStatusPill(fieldState.status, fieldState.savedValue) : null}
+                            </td>
+                            <td className="py-1.5 px-3">
+                              <div className="relative">
+                                <input
+                                  type="number"
+                                  step="0.25"
+                                  min="0"
+                                  placeholder="0.0"
+                                  value={val}
+                                  onWheel={(e) => e.currentTarget.blur()}
+                                  onChange={(e) => handleOrderScopedRefChange(hf.key, hf.label, e.target.value)}
+                                  className="w-full h-8 px-7 bg-white border border-[#D6B66B]/60 focus:border-[#080808] rounded-[5px] text-sm font-bold text-[#080808] text-center focus:outline-none"
+                                />
+                                <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[#8F702E]">
+                                  {unitSymbol}
+                                </span>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </div>
             )}
@@ -1018,35 +940,6 @@ export const Page2Measurements: React.FC = () => {
         onClose={() => setIsPrintPreviewOpen(false)}
         input={buildPrintPayload()}
       />
-
-      {/* Apply Baseline Confirmation Modal */}
-      {showApplyConfirm && (
-        <div className="fixed inset-0 z-60 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-[10px] max-w-sm w-full p-5 shadow-xl border border-[#EFE8D8] flex flex-col gap-3">
-            <h3 className="text-base font-bold text-[#1A1710]">Apply Master Baseline?</h3>
-            <p className="text-xs text-[#4A3E2D]">
-              This will fill the 11 main body measurement fields with standard baseline values in{' '}
-              <strong>{unit === 'in' ? 'Inches' : 'Centimeters'}</strong>.
-            </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setShowApplyConfirm(false)}
-                className="h-8 px-3 rounded-lg border border-[#EFE8D8] text-[#111111] font-bold text-xs cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={executeApplyTemplate}
-                className="h-8 px-4 rounded-lg bg-[#1A1710] text-white font-bold text-xs cursor-pointer"
-              >
-                Apply Baseline
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Clear All Confirmation Modal */}
       {showClearConfirm && (

@@ -1,1167 +1,1320 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useOrder } from '../context/OrderContext';
-import { 
-  User, 
-  Phone, 
-  MapPin, 
-  Search, 
-  Plus, 
-  Minus, 
-  PlusCircle, 
-  Hash, 
-  CheckCircle, 
-  ShoppingBag, 
-  Info, 
-  RotateCcw,
-  Sparkles,
-  Building,
-  Check,
-  Printer,
+import {
+  User,
+  Phone,
+  MapPin,
+  Search,
+  CheckCircle2,
+  Camera,
+  Upload,
   Trash2,
-  Edit3,
+  ArrowRight,
+  ArrowLeft,
   Save,
+  AlertCircle,
+  Scissors,
+  Layers,
+  ShieldCheck,
+  Loader2,
+  RotateCcw,
+  Calendar,
+  FileText,
   X,
-  AlertCircle
+  RefreshCw,
 } from 'lucide-react';
-import { searchIndianAddress, AddressSuggestion } from '../services/addressService';
-import { printCustomerBookingForm, printBlankBookingForm } from '../components/CustomerBookingFormPrint';
-import { printCustomerOrderIntakeA4 } from '../components/print/CustomerOrderIntakePrint';
-import { CustomDueDateCalendar } from '../components/CustomDueDateCalendar';
 import { api, getAuthHeaders } from '../services/api';
-import { CustomerRecord, CuttingOrderType } from '../types/order';
-import { OrderTypeBadge } from '../components/OrderTypeBadge';
+import { CustomerRecord, GarmentSpecification, OrderReferenceImage } from '../types/order';
 import { OrderIntakeGarmentSelector } from '../components/OrderIntakeGarmentSelector';
-import { GarmentSpecificationPanel } from '../components/GarmentSpecificationPanel';
+import {
+  DesignFirstAssignmentPanel,
+  type CatalogueAdminDesignItem,
+} from '../components/DesignFirstAssignmentPanel';
+import { getGarmentSpecBadges } from '../data/garmentSpecifications';
+import { CustomDueDateCalendar } from '../components/CustomDueDateCalendar';
 
 interface Page1CustomerProps {
   onOpenSearch: () => void;
 }
 
+type IntakeStep = 1 | 2 | 3 | 4 | 5;
+
+const STEP_ITEMS: { step: IntakeStep; label: string; short: string }[] = [
+  { step: 1, label: '1. Customer Details', short: 'Customer' },
+  { step: 2, label: '2. Garments & Qty', short: 'Garments' },
+  { step: 3, label: '3. Garment Photos', short: 'Photos' },
+  { step: 4, label: '4. Design Assignment', short: 'Designs' },
+  { step: 5, label: '5. Review & Confirm', short: 'Review' },
+];
+
 export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) => {
-  const { 
-    order, 
-    updateCuttingOrderType,
-    updateCustomer, 
-    updateCustomerRecord,
-    updateBillingMeta,
-    updateGarmentQuantity, 
-    addCustomGarmentCategory, 
-    updateGarmentSpec,
-    updateOrderReferenceImages,
-    syncGarmentSpecsFromQuantities,
-    clearOrder,
+  const {
+    order,
     customers,
+    updateCuttingOrderType,
+    updateCustomer,
+    updateBillingMeta,
+    updateMeasurementField,
+    updateGarmentQuantity,
+    addCustomGarmentCategory,
+    updateGarmentSpec,
+    syncGarmentSpecsFromQuantities,
     selectRegisteredCustomerForOrder,
     registerCustomer,
-    setActiveModule
+    saveDraft,
+    nextStep,
+    clearOrder,
+    showToast,
   } = useOrder();
 
-  const [showQuickRegisterModal, setShowQuickRegisterModal] = useState(false);
-  const [quickRegName, setQuickRegName] = useState('');
-  const [quickRegPhone, setQuickRegPhone] = useState('');
-  const [quickRegCity, setQuickRegCity] = useState('');
-  const [quickRegAddress, setQuickRegAddress] = useState('');
-  const [quickRegWaConsent, setQuickRegWaConsent] = useState(false);
-  const [quickRegError, setQuickRegError] = useState<string | null>(null);
-  const [quickRegDuplicate, setQuickRegDuplicate] = useState<CustomerRecord | null>(null);
-  const [isQuickRegistering, setIsQuickRegistering] = useState(false);
-  const [selectedWaConsentState, setSelectedWaConsentState] = useState<{
-    loadedPhone: string;
-    consented: boolean;
-    optedOut: boolean;
-    loading: boolean;
-  }>({ loadedPhone: '', consented: false, optedOut: false, loading: false });
+  const [intakeStep, setIntakeStep] = useState<IntakeStep>(1);
+  const [customerMode, setCustomerMode] = useState<boolean>(false);
+  const [walkinSessionId, setWalkinSessionId] = useState<string | null>(null);
+  const [walkinSessionToken, setWalkinSessionToken] = useState<string | null>(null);
 
-  useEffect(() => {
-    const phone = String(order.customer.primaryPhone || '').trim();
-    if (!phone || phone.replace(/\D/g, '').length < 10) {
-      setSelectedWaConsentState({ loadedPhone: '', consented: false, optedOut: false, loading: false });
+  // Step 1 Customer Form State
+  const [phoneInput, setPhoneInput] = useState<string>(order.customer.primaryPhone || '');
+  const [nameInput, setNameInput] = useState<string>(order.customer.customerName || '');
+  const [altPhoneInput, setAltPhoneInput] = useState<string>(order.customer.secondaryPhone || '');
+  const [emailInput, setEmailInput] = useState<string>('');
+  const [doorNoInput, setDoorNoInput] = useState<string>(order.customer.doorNo || '');
+  const [streetInput, setStreetInput] = useState<string>(order.customer.street || '');
+  const [areaInput, setAreaInput] = useState<string>(order.customer.areaLocation || '');
+  const [localityInput, setLocalityInput] = useState<string>(order.customer.city || '');
+  const [districtInput, setDistrictInput] = useState<string>(order.customer.state || '');
+  const [pinCodeInput, setPinCodeInput] = useState<string>(order.customer.pinCode || '');
+  const [notesInput, setNotesInput] = useState<string>(order.measurements?.notes || '');
+  const [lookupMatches, setLookupMatches] = useState<
+    { customerId: string; customerName: string; primaryPhone: string; city?: string; areaLocation?: string }[]
+  >([]);
+  const [selectedExistingId, setSelectedExistingId] = useState<string>(order.customer.customerId || '');
+  const [customerTypeMode, setCustomerTypeMode] = useState<'NEW' | 'EXISTING'>(
+    order.customer.customerId ? 'EXISTING' : 'NEW'
+  );
+  const [stepError, setStepError] = useState<string | null>(null);
+  const [hasChosenGarmentGroup, setHasChosenGarmentGroup] = useState<boolean>(() =>
+    order.garmentQuantities.some((g) => Math.floor(Number(g.quantity) || 0) > 0)
+  );
+  const [savingDraft, setSavingDraft] = useState(false);
+
+  // Admin shared catalogue (designs from TailoringDesign so new admin designs appear automatically)
+  const [adminDesigns, setAdminDesigns] = useState<CatalogueAdminDesignItem[]>([]);
+
+  // Step 3 Live Camera & photo upload state per garment piece
+  const [uploadingPieceIdx, setUploadingPieceIdx] = useState<number | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [cameraPieceIdx, setCameraPieceIdx] = useState<number | null>(null);
+  const [cameraFacing, setCameraFacing] = useState<'environment' | 'user'>('environment');
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const stopCameraStream = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+  };
+
+  const startCameraStream = async (facing: 'environment' | 'user') => {
+    stopCameraStream();
+    setCameraError(null);
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setCameraError('Live camera is not supported in this browser or requires HTTPS/localhost.');
       return;
     }
-    let active = true;
-    setSelectedWaConsentState((prev) => ({ ...prev, loading: true }));
-    fetch(`/api/erp/whatsapp/consent/${encodeURIComponent(phone)}`, {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: facing }, width: { ideal: 1280 }, height: { ideal: 960 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play().catch(() => {});
+      }
+    } catch (err: any) {
+      // Fallback to any available camera if exact facingMode fails (e.g., laptop webcam)
+      try {
+        const fallbackStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        streamRef.current = fallbackStream;
+        if (videoRef.current) {
+          videoRef.current.srcObject = fallbackStream;
+          await videoRef.current.play().catch(() => {});
+        }
+      } catch {
+        setCameraError(err?.message || 'Camera permission denied or no camera device found.');
+      }
+    }
+  };
+
+  const openLiveCamera = (pieceIdx: number) => {
+    setPhotoError(null);
+    setCameraPieceIdx(pieceIdx);
+    void startCameraStream(cameraFacing);
+  };
+
+  const closeLiveCamera = () => {
+    stopCameraStream();
+    setCameraPieceIdx(null);
+    setCameraError(null);
+  };
+
+  useEffect(() => {
+    return () => {
+      stopCameraStream();
+    };
+  }, []);
+
+  const captureFromLiveCamera = async () => {
+    if (cameraPieceIdx === null || !videoRef.current) return;
+    const video = videoRef.current;
+    const width = video.videoWidth || 1280;
+    const height = video.videoHeight || 720;
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, width, height);
+
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+    if (!blob) {
+      setCameraError('Could not capture photo from camera.');
+      return;
+    }
+    const pieceTitle = order.garmentSpecs[cameraPieceIdx]?.title || `garment-${cameraPieceIdx + 1}`;
+    const file = new File([blob], `${pieceTitle.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}.jpg`, {
+      type: 'image/jpeg',
+    });
+
+    const targetIdx = cameraPieceIdx;
+    closeLiveCamera();
+    await uploadSinglePiecePhoto(targetIdx, file);
+  };
+
+  // Sync local Step 1 fields when an existing customer is loaded into context
+  useEffect(() => {
+    if (order.customer.customerId && order.customer.customerId !== selectedExistingId) {
+      setSelectedExistingId(order.customer.customerId);
+      setCustomerTypeMode('EXISTING');
+      setNameInput(order.customer.customerName || '');
+      setPhoneInput(order.customer.primaryPhone || '');
+      setAltPhoneInput(order.customer.secondaryPhone || '');
+      setDoorNoInput(order.customer.doorNo || '');
+      setStreetInput(order.customer.street || '');
+      setAreaInput(order.customer.areaLocation || '');
+      setLocalityInput(order.customer.city || '');
+      setDistrictInput(order.customer.state || '');
+      setPinCodeInput(order.customer.pinCode || '');
+      setNotesInput(order.measurements?.notes || '');
+    }
+  }, [order.customer.customerId]);
+
+  // Fetch unified shared catalogue from backend
+  useEffect(() => {
+    fetch('/api/erp/walkin-intake/catalogue', { credentials: 'include', headers: getAuthHeaders() })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.ok && Array.isArray(d.designs)) {
+          setAdminDesigns(d.designs);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Existing customer detection when mobile number has 10 digits
+  useEffect(() => {
+    const clean = phoneInput.replace(/\D/g, '').slice(-10);
+    if (clean.length < 10) {
+      setLookupMatches([]);
+      return;
+    }
+
+    // Check in-memory customers first and also query backend lookup
+    const localMatches = customers
+      .filter((c) => {
+        const phones = [c.primaryPhone, c.secondaryPhone, ...(c.additionalPhones || [])];
+        return phones.some((p) => String(p || '').replace(/\D/g, '').endsWith(clean));
+      })
+      .map((c) => ({
+        customerId: c.customerId,
+        customerName: c.customerName,
+        primaryPhone: c.primaryPhone,
+        city: c.city,
+        areaLocation: c.areaLocation,
+      }));
+    setLookupMatches(localMatches);
+
+    fetch('/api/erp/walkin-intake/customer-lookup', {
+      method: 'POST',
       credentials: 'include',
-      headers: getAuthHeaders(),
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ phone: clean }),
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (!active || !d) return;
-        setSelectedWaConsentState({
-          loadedPhone: phone,
-          consented: Boolean(d.consented),
-          optedOut: Boolean(d.consent?.optOutTimestamp && !d.consented),
-          loading: false,
-        });
+        if (d?.ok && Array.isArray(d.matches) && d.matches.length > 0) {
+          setLookupMatches(d.matches);
+        }
       })
-      .catch(() => {
-        if (active) setSelectedWaConsentState((prev) => ({ ...prev, loading: false }));
-      });
-    return () => {
-      active = false;
-    };
-  }, [order.customer.primaryPhone]);
+      .catch(() => {});
+  }, [phoneInput, customers]);
 
-  const handleToggleSelectedCustomerWaConsent = async () => {
-    const phone = String(order.customer.primaryPhone || '').trim();
-    if (!phone) return;
-    const nextVal = !selectedWaConsentState.consented;
-    const res = await fetch('/api/erp/whatsapp/consent', {
-      method: 'PUT',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify({
-        phone,
-        customerId: order.customer.customerId,
-        transactionalOptIn: nextVal,
-        source: 'FRONT_DESK',
-      }),
-    });
-    if (res.ok) {
-      setSelectedWaConsentState({
-        loadedPhone: phone,
-        consented: nextVal,
-        optedOut: !nextVal,
-        loading: false,
+  const startKioskSession = async () => {
+    try {
+      const res = await fetch('/api/erp/walkin-intake/sessions', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({ branchId: order.branchId || 'BR-001' }),
       });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok && d?.ok && d.session) {
+        setWalkinSessionId(d.session.sessionId);
+        setWalkinSessionToken(d.session.sessionToken);
+        setCustomerMode(true);
+        showToast(`Customer self-service session started (${d.session.sessionId}).`, 'success');
+      }
+    } catch {
+      setCustomerMode(true);
     }
   };
 
-  const handleQuickRegisterSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setQuickRegError(null);
-    setQuickRegDuplicate(null);
-    const trimmedName = quickRegName.trim();
-    const trimmedPhone = quickRegPhone.trim();
-    if (!trimmedName || trimmedPhone.replace(/\D/g, '').length < 6) {
-      setQuickRegError('Customer Name and valid Mobile Number (min 6 digits) are required.');
+  const handleSelectExistingCustomer = (match: {
+    customerId: string;
+    customerName: string;
+    primaryPhone: string;
+  }) => {
+    const fullRec = customers.find((c) => c.customerId === match.customerId);
+    if (fullRec) {
+      selectRegisteredCustomerForOrder(fullRec);
+    } else {
+      updateCustomer({
+        customerId: match.customerId,
+        customerName: match.customerName,
+        primaryPhone: match.primaryPhone,
+      });
+    }
+    setSelectedExistingId(match.customerId);
+    setNameInput(match.customerName);
+    setPhoneInput(match.primaryPhone);
+    setStepError(null);
+    showToast(`Linked existing customer: ${match.customerName} (${match.customerId})`, 'success');
+  };
+
+  const handleStep1Continue = async () => {
+    setStepError(null);
+    const trimmedName = nameInput.trim();
+    const cleanPhone = phoneInput.replace(/\D/g, '').slice(-10);
+    if (!trimmedName) {
+      setStepError('Please enter the customer name.');
+      return;
+    }
+    if (cleanPhone.length < 10) {
+      setStepError('Please enter a valid 10-digit mobile number.');
       return;
     }
 
-    setIsQuickRegistering(true);
-    try {
+    const assembledAddress = [
+      doorNoInput.trim() ? `No. ${doorNoInput.trim()}` : '',
+      streetInput.trim(),
+      areaInput.trim(),
+      localityInput.trim(),
+      districtInput.trim(),
+      pinCodeInput.trim() ? `PIN: ${pinCodeInput.trim()}` : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+
+    const addressFields = {
+      doorNo: doorNoInput.trim(),
+      street: streetInput.trim(),
+      areaLocation: areaInput.trim(),
+      city: localityInput.trim(),
+      state: districtInput.trim(),
+      pinCode: pinCodeInput.trim(),
+      fullAddress: assembledAddress,
+    };
+
+    // If an existing customer was not yet selected, check if register or update is needed
+    if (!selectedExistingId) {
       const res = await registerCustomer({
         customerName: trimmedName,
-        primaryPhone: trimmedPhone,
-        city: quickRegCity.trim(),
-        fullAddress: quickRegAddress.trim(),
-      });
-      if (!res.ok || !res.customer) {
-        if (res.existingCustomer) {
-          setQuickRegDuplicate(res.existingCustomer);
-        }
-        setQuickRegError(res.error || 'Could not register customer.');
-        return;
+        primaryPhone: cleanPhone,
+        secondaryPhone: altPhoneInput.trim(),
+        ...addressFields,
+      }).catch(() => ({ ok: false as const }));
+
+      if (res && 'ok' in res && res.ok && res.customer) {
+        selectRegisteredCustomerForOrder(res.customer);
+        setSelectedExistingId(res.customer.customerId);
+      } else if (res && 'existingCustomer' in res && res.existingCustomer) {
+        // Never auto-merge silently if ambiguous; link explicit match returned by backend for this phone
+        selectRegisteredCustomerForOrder(res.existingCustomer);
+        setSelectedExistingId(res.existingCustomer.customerId);
+      } else {
+        updateCustomer({
+          customerName: trimmedName,
+          primaryPhone: cleanPhone,
+          secondaryPhone: altPhoneInput.trim(),
+          ...addressFields,
+        });
+        updateMeasurementField('notes', [notesInput.trim(), emailInput.trim() ? `Email: ${emailInput.trim()}` : ''].filter(Boolean).join(' | '));
       }
-      selectRegisteredCustomerForOrder(res.customer);
-      if (quickRegWaConsent) {
-        void fetch('/api/erp/whatsapp/consent', {
+    } else {
+      updateCustomer({
+        customerName: trimmedName,
+        primaryPhone: cleanPhone,
+        secondaryPhone: altPhoneInput.trim(),
+        ...addressFields,
+      });
+      updateMeasurementField('notes', [notesInput.trim(), emailInput.trim() ? `Email: ${emailInput.trim()}` : ''].filter(Boolean).join(' | '));
+    }
+
+    setIntakeStep(2);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleStep2Continue = () => {
+    setStepError(null);
+    const totalQty = order.garmentQuantities.reduce((s, g) => s + Math.max(0, Math.floor(Number(g.quantity) || 0)), 0);
+    if (totalQty <= 0) {
+      setStepError('Please select at least 1 garment to continue.');
+      return;
+    }
+    syncGarmentSpecsFromQuantities();
+    setIntakeStep(3);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const uploadSinglePiecePhoto = async (pieceIdx: number, file: File) => {
+    setPhotoError(null);
+    const spec = order.garmentSpecs[pieceIdx];
+    if (!spec) return;
+
+    setUploadingPieceIdx(pieceIdx);
+    try {
+      const currentImgs = Array.isArray(spec.referenceImages) ? [...spec.referenceImages] : [];
+      const pieceLabel = spec.title || spec.category || `Garment ${pieceIdx + 1}`;
+      const res = await api.uploadOrderReferenceImage({
+        file,
+        orderId: order.id || '',
+        garmentItemId: spec.id,
+        garmentType: pieceLabel,
+        customerId: order.customer.customerId || '',
+        branchId: order.branchId || 'BR-001',
+        title: `${pieceLabel} — Camera Photo`,
+        notes: 'Walk-in garment camera capture',
+      });
+      if (res.ok && res.media) {
+        const newImg: OrderReferenceImage = {
+          id: res.media.fileId,
+          mediaId: res.media.fileId,
+          url: res.media.url,
+          title: res.media.title || `${pieceLabel} — Photo`,
+          notes: res.media.notes || '',
+          garmentItemId: spec.id,
+          garmentType: pieceLabel,
+        };
+        updateGarmentSpec(pieceIdx, { referenceImages: [...currentImgs, newImg] });
+      } else {
+        setPhotoError(res.error || 'Failed to save captured photo.');
+      }
+    } catch (err: any) {
+      setPhotoError(err?.message || 'Camera photo upload failed.');
+    } finally {
+      setUploadingPieceIdx(null);
+    }
+  };
+
+  const handleRemovePiecePhoto = (pieceIdx: number, imgKey: string) => {
+    const spec = order.garmentSpecs[pieceIdx];
+    if (!spec) return;
+    const existing = Array.isArray(spec.referenceImages) ? spec.referenceImages : [];
+    updateGarmentSpec(pieceIdx, {
+      referenceImages: existing.filter((im) => (im.id || im.mediaId || im.url) !== imgKey),
+    });
+  };
+
+  const handleBatchApplyDesigns = (updatedSpecs: GarmentSpecification[]) => {
+    updatedSpecs.forEach((nextSpec, idx) => {
+      updateGarmentSpec(idx, nextSpec);
+    });
+  };
+
+  const handleSaveDraftClick = async () => {
+    setSavingDraft(true);
+    try {
+      await saveDraft({ silent: false });
+      if (walkinSessionId) {
+        await fetch(`/api/erp/walkin-intake/sessions/${encodeURIComponent(walkinSessionId)}`, {
           method: 'PUT',
           credentials: 'include',
-          headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-          body: JSON.stringify({
-            phone: trimmedPhone,
-            customerId: res.customer.customerId,
-            transactionalOptIn: true,
-            marketingOptIn: false,
-            source: 'FRONT_DESK_REGISTER',
-          }),
+          headers: {
+            'Content-Type': 'application/json',
+            ...getAuthHeaders(),
+            ...(walkinSessionToken ? { 'X-Intake-Token': walkinSessionToken } : {}),
+          },
+          body: JSON.stringify({ draft: { customer: order.customer, garmentQuantities: order.garmentQuantities } }),
         }).catch(() => {});
       }
-      setShowQuickRegisterModal(false);
-      setQuickRegName('');
-      setQuickRegPhone('');
-      setQuickRegCity('');
-      setQuickRegAddress('');
-      setQuickRegWaConsent(false);
-      setCustomerSelectQuery('');
     } finally {
-      setIsQuickRegistering(false);
+      setSavingDraft(false);
     }
   };
 
-  const [newCategoryName, setNewCategoryName] = useState('');
-  const [showAddCategory, setShowAddCategory] = useState(false);
-  const [customerSelectQuery, setCustomerSelectQuery] = useState('');
-  const [serverMatches, setServerMatches] = useState<CustomerRecord[] | null>(null);
-  const [isSearchingServerCustomers, setIsSearchingServerCustomers] = useState(false);
-
-  useEffect(() => {
-    const q = customerSelectQuery.trim();
-    if (!q) {
-      setServerMatches(null);
-      setIsSearchingServerCustomers(false);
-      return;
+  const handleStaffConfirmAndProceed = async () => {
+    setStepError(null);
+    if (walkinSessionId) {
+      await fetch(`/api/erp/walkin-intake/sessions/${encodeURIComponent(walkinSessionId)}/confirm`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({ erpOrderId: order.id || '' }),
+      }).catch(() => {});
     }
-    let cancelled = false;
-    const timer = window.setTimeout(async () => {
-      setIsSearchingServerCustomers(true);
-      const res = await api.getCustomersPaginated({ q, page: 1, limit: 25 });
-      if (cancelled) return;
-      setServerMatches(res ? res.data : null);
-      setIsSearchingServerCustomers(false);
-    }, 250);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [customerSelectQuery]);
+    setCustomerMode(false);
+    nextStep();
+  };
 
-  // Inline Customer Edit State (for Front Desk editing selected customer directly without creating duplicates)
-  const [isEditingCustomer, setIsEditingCustomer] = useState(false);
-  const [editError, setEditError] = useState<string | null>(null);
-  const [isSavingEdit, setIsSavingEdit] = useState(false);
-  const [editForm, setEditForm] = useState({
-    customerName: '',
-    relationshipType: 'None' as 'W/O' | 'D/O' | 'S/O' | 'None',
-    fatherName: '',
-    husbandName: '',
-    primaryPhone: '',
-    secondaryPhone: '',
-    additionalPhone1: '',
-    additionalPhone2: '',
-    additionalPhone3: '',
-    doorNo: '',
-    street: '',
-    areaLocation: '',
-    city: '',
-    state: '',
-    pinCode: '',
-    fullAddress: '',
-  });
-
-  const startEditingCustomer = () => {
-    const linked = customers.find(c => c.customerId === order.customer.customerId);
-    const addPhones = Array.isArray(order.customer.additionalPhones)
-      ? order.customer.additionalPhones
-      : linked?.additionalPhones || [];
-    setEditForm({
-      customerName: order.customer.customerName || linked?.customerName || '',
-      relationshipType: (linked?.relationshipType || order.customer.relationshipType || 'None') as any,
-      fatherName: order.customer.fatherName || linked?.fatherName || '',
-      husbandName: order.customer.husbandName || linked?.husbandName || '',
-      primaryPhone: order.customer.primaryPhone || linked?.primaryPhone || '',
-      secondaryPhone: order.customer.secondaryPhone || linked?.secondaryPhone || '',
-      additionalPhone1: addPhones[0] || '',
-      additionalPhone2: addPhones[1] || '',
-      additionalPhone3: addPhones[2] || '',
-      doorNo: order.customer.doorNo || linked?.doorNo || '',
-      street: order.customer.street || linked?.street || '',
-      areaLocation: order.customer.areaLocation || linked?.areaLocation || '',
-      city: order.customer.city || linked?.city || '',
-      state: order.customer.state || linked?.state || '',
-      pinCode: order.customer.pinCode || linked?.pinCode || '',
-      fullAddress: order.customer.fullAddress || linked?.fullAddress || '',
+  // Group garmentSpecs by category for Step 3 & Step 5
+  const groupedSpecs = useMemo(() => {
+    const map = new Map<string, { spec: GarmentSpecification; idx: number }[]>();
+    order.garmentSpecs.forEach((spec, idx) => {
+      const cat = String(spec.category || 'Garment').trim();
+      const list = map.get(cat) || [];
+      list.push({ spec, idx });
+      map.set(cat, list);
     });
-    setEditError(null);
-    setIsEditingCustomer(true);
-  };
+    return Array.from(map.entries());
+  }, [order.garmentSpecs]);
 
-  const handleSaveCustomerEdit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setEditError(null);
-    const trimmedName = editForm.customerName.trim();
-    const trimmedPrimary = editForm.primaryPhone.trim();
-    if (!trimmedName) {
-      setEditError('Customer Name is required.');
-      return;
-    }
-    if (!trimmedPrimary || trimmedPrimary.replace(/\D/g, '').length < 6) {
-      setEditError('Please enter a valid Primary Mobile Number.');
-      return;
-    }
-
-    const additionalPhones = [
-      editForm.additionalPhone1.trim(),
-      editForm.additionalPhone2.trim(),
-      editForm.additionalPhone3.trim(),
-    ].filter(Boolean);
-
-    const assembledAddress =
-      editForm.fullAddress.trim() ||
-      [
-        editForm.doorNo ? `No. ${editForm.doorNo}` : '',
-        editForm.street,
-        editForm.areaLocation,
-        editForm.city,
-        editForm.state,
-        editForm.pinCode ? `PIN: ${editForm.pinCode}` : '',
-      ]
-        .filter(Boolean)
-        .join(', ');
-
-    setIsSavingEdit(true);
-    try {
-      const res = await updateCustomerRecord(order.customer.customerId, {
-        customerName: trimmedName,
-        relationshipType: editForm.relationshipType,
-        fatherName: editForm.fatherName.trim(),
-        husbandName: editForm.husbandName.trim(),
-        primaryPhone: trimmedPrimary,
-        secondaryPhone: editForm.secondaryPhone.trim(),
-        additionalPhones,
-        doorNo: editForm.doorNo.trim(),
-        street: editForm.street.trim(),
-        areaLocation: editForm.areaLocation.trim(),
-        city: editForm.city.trim(),
-        state: editForm.state.trim(),
-        pinCode: editForm.pinCode.trim(),
-        fullAddress: assembledAddress,
-      });
-
-      if (!res.ok) {
-        setEditError(res.error || 'Failed to update customer details.');
-        return;
-      }
-
-      setIsEditingCustomer(false);
-    } finally {
-      setIsSavingEdit(false);
-    }
-  };
-
-  // Address autocomplete state
-  const [addressSearchQuery, setAddressSearchQuery] = useState('');
-  const [addressSuggestions, setAddressSuggestions] = useState<AddressSuggestion[]>([]);
-  const [isSearchingAddress, setIsSearchingAddress] = useState(false);
-  const [showSuggestionsDropdown, setShowSuggestionsDropdown] = useState(false);
-  const autocompleteRef = useRef<HTMLDivElement>(null);
-
-  const totalQuantity = order.garmentQuantities.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
-
-  useEffect(() => {
-    if (totalQuantity > 0 && order.garmentSpecs.length !== totalQuantity) {
-      syncGarmentSpecsFromQuantities();
-    }
-  }, [totalQuantity, order.garmentSpecs.length]);
-
-  const handleResetQuantities = () => {
-    order.garmentQuantities.forEach(item => {
-      if (item.quantity > 0) {
-        updateGarmentQuantity(item.id, 0);
-      }
-    });
-  };
-
-  const handleAddCategorySubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (newCategoryName.trim()) {
-      addCustomGarmentCategory(newCategoryName.trim());
-      setNewCategoryName('');
-      setShowAddCategory(false);
-    }
-  };
-
-  // Debounced search for Indian address suggestions
-  useEffect(() => {
-    if (!addressSearchQuery || addressSearchQuery.length < 2) {
-      setAddressSuggestions([]);
-      return;
-    }
-
-    const timer = setTimeout(async () => {
-      setIsSearchingAddress(true);
-      try {
-        const results = await searchIndianAddress(addressSearchQuery);
-        setAddressSuggestions(results);
-        setShowSuggestionsDropdown(results.length > 0);
-      } catch {
-        setAddressSuggestions([]);
-      } finally {
-        setIsSearchingAddress(false);
-      }
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [addressSearchQuery]);
-
-  // Click outside to close suggestions
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (autocompleteRef.current && !autocompleteRef.current.contains(e.target as Node)) {
-        setShowSuggestionsDropdown(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  // When a location suggestion is clicked: Auto-populate address fields
-  const handleSelectSuggestion = (sug: AddressSuggestion) => {
-    const doorNo = order.customer.doorNo || sug.doorNo || '';
-    const street = order.customer.street || sug.street || '';
-    const areaLocation = sug.areaLocation;
-    const city = sug.city;
-    const district = sug.district;
-    const state = sug.state;
-    const pinCode = sug.pinCode;
-
-    // Assemble comprehensive full address
-    const parts = [
-      doorNo ? `No. ${doorNo}` : '',
-      street,
-      areaLocation,
-      city,
-      district !== city ? `${district} Dt` : '',
-      state,
-      pinCode ? `PIN: ${pinCode}` : ''
-    ].filter(Boolean);
-
-    const assembled = parts.join(', ');
-
-    updateCustomer({
-      doorNo,
-      street,
-      areaLocation,
-      city,
-      district,
-      state,
-      pinCode,
-      fullAddress: assembled
-    });
-
-    setAddressSearchQuery('');
-    setShowSuggestionsDropdown(false);
-  };
-
-  // Synchronize full address whenever component fields update
-  const syncFullAddress = (newFields: Partial<typeof order.customer>) => {
-    const updated = { ...order.customer, ...newFields };
-    const parts = [
-      updated.doorNo ? `No. ${updated.doorNo}` : '',
-      updated.street,
-      updated.areaLocation,
-      updated.city,
-      updated.district && updated.district !== updated.city ? `${updated.district} Dt` : '',
-      updated.state,
-      updated.pinCode ? `PIN: ${updated.pinCode}` : ''
-    ].filter(Boolean);
-
-    updateCustomer({
-      ...newFields,
-      fullAddress: parts.join(', ')
-    });
-  };
+  const totalGarments = order.garmentSpecs.length;
 
   return (
-    <div className="w-full flex flex-col gap-4 py-1">
-      
-      {/* Top Meta Strip: Order Identification & Quick Search */}
-      <div className="bg-white rounded-[10px] border border-[#EFE8D8] shadow-xs p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-4">
-          
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg bg-[#1A1710]/10 flex items-center justify-center text-[#1A1710]">
-              <Hash className="w-4 h-4 stroke-[2.5]" />
-            </div>
-            <div className="flex flex-col">
-              <span className="text-[10px] text-[#4A3E2D] uppercase font-bold tracking-wider leading-none">
-                Bill / Job Order
-              </span>
-              <span className="text-base sm:text-lg font-black text-[#1A1710] leading-tight mt-0.5">
-                #{order.customer.billNumber || order.id}
-              </span>
-            </div>
-          </div>
-
-          <div className="h-6 w-px bg-[#F5EBD0] hidden sm:block" />
-
-          <div className="flex flex-col">
-            <span className="text-[10px] text-[#4A3E2D] uppercase font-bold tracking-wider leading-none">
-              Order Date
-            </span>
-            <span className="text-sm font-bold text-[#111111] mt-0.5">
-              {order.customer.date}
-            </span>
-          </div>
-
-          <div className="h-6 w-px bg-[#F5EBD0] hidden md:block" />
-
-          <div className="flex flex-col">
-            <span className="text-[10px] text-[#4A3E2D] uppercase font-bold tracking-wider leading-none">
-              Customer ID
-            </span>
-            <span className="text-sm font-black text-[#1A1710] mt-0.5">
-              {order.customer.customerId}
-            </span>
-          </div>
-
-          <div className="h-6 w-px bg-[#F5EBD0] hidden md:block" />
-
-          <div className="flex flex-col">
-            <span className="text-[10px] text-[#4A3E2D] uppercase font-bold tracking-wider leading-none">
-              Order Workspace
-            </span>
-            <div className="mt-1">
-              <OrderTypeBadge type={order.cuttingOrderType} showUnclassified size="sm" />
-            </div>
-          </div>
-
+    <div className="max-w-6xl mx-auto py-4 space-y-5">
+      {/* Top Intake Header */}
+      <div className="bg-white border border-[#EFE8D8] rounded-[12px] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+        <div>
+          <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8F702E]">
+            Giriraj City Garments · Walk-In Order Intake
+          </span>
+          <h1 className="font-luxury-serif text-2xl font-bold text-[#080808]">
+            {customerMode ? 'Welcome — Self-Service Tailoring Intake' : 'New Walk-In Order Intake'}
+          </h1>
         </div>
 
-        {/* Action buttons */}
-        <div className="flex items-center gap-2 ml-auto flex-wrap">
-          <button
-            type="button"
-            onClick={() => printCustomerOrderIntakeA4(order)}
-            disabled={!order.customer.customerName}
-            className="h-8 px-3 rounded-lg bg-[#1A1710] hover:bg-[#111111] text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-            title="Print Redesigned Page 1 Customer Order Intake (A4)"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Print Intake A4</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => printBlankBookingForm()}
-            className="h-8 px-3 rounded-lg bg-white hover:bg-[#FFFDF7] text-[#111111] text-xs font-bold flex items-center gap-1.5 border border-[#EFE8D8] transition-all cursor-pointer"
-            title="Print Original Blank A4 Customer Booking Form"
-          >
-            <Printer className="w-3.5 h-3.5 text-[#4A3E2D]" />
-            <span>Blank A4 Form</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={clearOrder}
-            className="h-8 px-3 rounded-lg bg-[#F5EBD0] hover:bg-[#F5EBD0] text-[#111111] text-xs font-bold flex items-center gap-1.5 border border-[#EFE8D8] transition-all cursor-pointer"
-            title="Clear all fields to blank"
-          >
-            <RotateCcw className="w-3.5 h-3.5 text-[#4A3E2D]" />
-            <span>Clear / New</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenSearch}
-            className="h-8 px-3 rounded-lg bg-[#D3E4FE] hover:bg-[#B7C8E1] text-[#111111] text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
-          >
-            <Search className="w-3.5 h-3.5 text-[#111111]" />
-            <span>Search Existing Customer</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Mandatory Cutting Workspace Order Type Selection */}
-      <section
-        aria-label="Order Type Selection"
-        className={`bg-white rounded-[10px] border shadow-xs p-4 sm:p-5 transition-colors ${
-          order.cuttingOrderType
-            ? 'border-[#EFE8D8]'
-            : 'border-amber-300 bg-amber-50/30'
-        }`}
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3.5">
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-base font-black text-[#1A1710]">
-                Order Type (Cutting Workspace Classification)
-              </h2>
-              <span className="px-2 py-0.5 rounded-[5px] bg-red-50 border border-red-200 text-red-700 text-[11px] font-bold uppercase tracking-wider">
-                Required *
-              </span>
-            </div>
-            <p className="text-xs text-[#4A3E2D] mt-0.5">
-              Select once at Front Desk. Automatically routes the Cutting / Admin Panel directly to the matching Blouse or Kurthi workspace.
-            </p>
-          </div>
-          {!order.cuttingOrderType && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold self-start sm:self-auto">
-              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-              <span>Select BLOUSE or KURTHI before saving</span>
-            </span>
-          )}
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Order Workspace Type">
-          {(
-            [
-              {
-                value: 'BLOUSE' as CuttingOrderType,
-                title: 'BLOUSE',
-                subtitle: 'Dedicated Blouse cutting workspace, Blouse conversion (FC–BH, SH/AH, S1–S5), Blouse A4 & Red A6 slip.',
-                activeBorder: 'border-red-600 bg-rose-50/70 ring-2 ring-red-600/20',
-                dotClass: 'bg-red-600',
-                checkClass: 'bg-red-600 text-white',
-              },
-              {
-                value: 'KURTHI' as CuttingOrderType,
-                title: 'KURTHI',
-                subtitle: 'Dedicated Kurthi & Other Dresses workspace, Tops (+2) & Sleeves (+2) conversion, Kurthi A4 & Blue A6 slip.',
-                activeBorder: 'border-[#B89545] bg-[#F5EBD0]/70 ring-2 ring-[#B89545]/20',
-                dotClass: 'bg-[#B89545]',
-                checkClass: 'bg-[#D6B66B] text-[#080808]',
-              },
-            ] as const
-          ).map((option) => {
-            const isSelected = order.cuttingOrderType === option.value;
-            return (
+        <div className="flex flex-wrap items-center gap-2">
+          {!customerMode ? (
+            <>
               <button
-                key={option.value}
                 type="button"
-                role="radio"
-                aria-checked={isSelected}
-                data-order-type-option={option.value}
-                onClick={() => updateCuttingOrderType(option.value)}
-                className={`text-left p-4 rounded-[10px] border transition-all cursor-pointer flex items-start justify-between gap-3 ${
-                  isSelected
-                    ? option.activeBorder
-                    : 'border-[#EFE8D8] bg-[#FFFDF7] hover:bg-white hover:border-[#EFE8D8]'
-                }`}
+                onClick={onOpenSearch}
+                className="h-9 px-3.5 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-xs font-semibold text-[#080808] inline-flex items-center gap-1.5 cursor-pointer"
               >
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className={`erp-dot w-2.5 h-2.5 rounded-full shrink-0 ${option.dotClass}`} />
-                    <span className="text-base font-black text-[#111111] tracking-wide">
-                      {option.title}
-                    </span>
-                    {isSelected && (
-                      <span className="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-[5px] bg-white border border-[#EFE8D8] text-[#111111]">
-                        Selected
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-[#4A3E2D] mt-1.5 leading-relaxed">
-                    {option.subtitle}
-                  </p>
-                </div>
-                <span
-                  className={`w-6 h-6 rounded-[6px] border flex items-center justify-center shrink-0 mt-0.5 ${
-                    isSelected
-                      ? `${option.checkClass} border-transparent`
-                      : 'bg-white border-[#EFE8D8] text-transparent'
-                  }`}
-                >
-                  <Check className="w-3.5 h-3.5 stroke-[2.5]" />
-                </span>
+                <Search className="w-3.5 h-3.5 text-[#8F702E]" />
+                <span>Find Customer</span>
               </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* Main Container - 2 Columns on Wide Desktop */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        
-        {/* Left Column: Select Registered Customer (Read-Only) (7 Cols on desktop) */}
-        <div className="lg:col-span-7 bg-white rounded-[10px] border border-[#EFE8D8] shadow-xs p-4 sm:p-5 flex flex-col gap-4">
-          <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-2.5 flex-wrap gap-2">
-            <div className="flex items-center gap-2">
-              <User className="w-4 h-4 text-[#1A1710]" />
-              <h2 className="text-base font-black text-[#1A1710]">
-                Select Registered Customer
-              </h2>
-            </div>
-            <div className="flex items-center gap-2 flex-wrap">
+              <button
+                type="button"
+                onClick={() => void startKioskSession()}
+                className="h-9 px-3.5 rounded-[8px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>Hand Tablet to Customer</span>
+              </button>
               <button
                 type="button"
                 onClick={() => {
-                  setQuickRegError(null);
-                  setQuickRegDuplicate(null);
-                  setShowQuickRegisterModal(true);
+                  clearOrder();
+                  setIntakeStep(1);
+                  setNameInput('');
+                  setPhoneInput('');
+                  setAltPhoneInput('');
+                  setDoorNoInput('');
+                  setStreetInput('');
+                  setAreaInput('');
+                  setLocalityInput('');
+                  setDistrictInput('');
+                  setPinCodeInput('');
+                  setNotesInput('');
+                  setSelectedExistingId('');
+                  setCustomerTypeMode('NEW');
+                  setHasChosenGarmentGroup(false);
                 }}
-                className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] cursor-pointer inline-flex items-center gap-1"
+                className="h-9 px-3 rounded-[8px] border border-[#EFE8D8] text-xs font-semibold text-[#4A3E2D] inline-flex items-center gap-1 cursor-pointer"
               >
-                <PlusCircle className="w-3.5 h-3.5" />
-                <span>Quick Register Customer</span>
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset</span>
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setCustomerMode(false)}
+              className="h-9 px-3.5 rounded-[8px] border border-[#D6B66B] bg-[#FFFDF7] text-xs font-semibold text-[#080808] cursor-pointer"
+            >
+              Exit Customer Kiosk Mode (Staff)
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* 5-Step Progress Indicator */}
+      <div className="grid grid-cols-5 gap-2">
+        {STEP_ITEMS.map((item) => {
+          const active = intakeStep === item.step;
+          const done = intakeStep > item.step;
+          return (
+            <button
+              key={item.step}
+              type="button"
+              onClick={() => {
+                if (item.step <= intakeStep || (item.step <= 5 && totalGarments > 0 && nameInput.trim())) {
+                  if (item.step >= 3 && order.garmentSpecs.length === 0) {
+                    syncGarmentSpecsFromQuantities();
+                  }
+                  setIntakeStep(item.step);
+                }
+              }}
+              className={`px-3 py-2.5 rounded-[8px] border text-xs font-bold text-center transition-colors cursor-pointer ${
+                active
+                  ? 'bg-[#080808] text-[#D6B66B] border-[#080808]'
+                  : done
+                    ? 'bg-[#F5EBD0] text-[#080808] border-[#D6B66B]'
+                    : 'bg-white text-[#4A3E2D] border-[#EFE8D8]'
+              }`}
+            >
+              <span className="hidden sm:inline">{item.label}</span>
+              <span className="sm:hidden">{item.step}. {item.short}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {stepError && (
+        <div className="p-3.5 rounded-[10px] border border-[#B42335] bg-[#FFFDF7] text-[#B42335] text-xs font-semibold flex items-center gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{stepError}</span>
+        </div>
+      )}
+
+      {/* ══ STEP 1: CUSTOMER DETAILS ══ */}
+      {intakeStep === 1 && (
+        <div className="bg-white border border-[#EFE8D8] rounded-[12px] p-5 sm:p-6 space-y-5 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-luxury-serif text-xl font-bold text-[#080808] flex items-center gap-2">
+                <User className="w-5 h-5 text-[#8F702E]" />
+                <span>Customer Details</span>
+              </h2>
+              <p className="text-xs text-[#4A3E2D] mt-0.5">
+                Enter your mobile number to check for an existing GCG profile or create a new customer profile.
+              </p>
+            </div>
+
+            <div className="inline-flex rounded-[8px] border border-[#D6B66B] bg-[#FFFDF7] p-0.5 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomerTypeMode('NEW');
+                  setSelectedExistingId('');
+                }}
+                className={`px-3.5 py-1.5 rounded-[6px] cursor-pointer transition-colors ${
+                  customerTypeMode === 'NEW'
+                    ? 'bg-[#080808] text-[#D6B66B]'
+                    : 'text-[#4A3E2D] hover:text-[#080808]'
+                }`}
+              >
+                New Customer
               </button>
               <button
                 type="button"
-                onClick={() => setActiveModule('CUSTOMERS')}
-                className="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-[#FFFDF7] hover:bg-[#F5EBD0] border border-[#EFE8D8] text-[#111111] cursor-pointer"
+                onClick={() => {
+                  setCustomerTypeMode('EXISTING');
+                  onOpenSearch();
+                }}
+                className={`px-3.5 py-1.5 rounded-[6px] cursor-pointer transition-colors flex items-center gap-1.5 ${
+                  customerTypeMode === 'EXISTING'
+                    ? 'bg-[#080808] text-[#D6B66B]'
+                    : 'text-[#4A3E2D] hover:text-[#080808]'
+                }`}
               >
-                Full Directory
+                <Search className="w-3.5 h-3.5" />
+                <span>Existing Customer</span>
               </button>
             </div>
           </div>
 
-          <div className="relative">
-            <Search className="w-4 h-4 text-[#4A3E2D] absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={customerSelectQuery}
-              onChange={(e) => setCustomerSelectQuery(e.target.value)}
-              placeholder="Search registered customer by Name, Mobile, or Customer ID..."
-              className="w-full h-9 !pl-10 pr-9 rounded-lg border border-[#EFE8D8] focus:border-[#1A1710] focus:outline-none text-sm font-medium text-[#111111]"
-            />
-            {customerSelectQuery && (
-              <button
-                type="button"
-                onClick={() => setCustomerSelectQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#4A3E2D] hover:text-[#111111] px-1.5 py-0.5 cursor-pointer"
-                title="Clear search"
-              >
-                ✕
-              </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">
+                Mobile Number *
+              </label>
+              <div className="relative">
+                <Phone className="w-4 h-4 text-[#8F702E] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  value={phoneInput}
+                  onChange={(e) => {
+                    setPhoneInput(e.target.value);
+                    setSelectedExistingId('');
+                  }}
+                  placeholder="10-digit mobile number"
+                  className="w-full h-11 !pl-10 pr-4 rounded-[8px] border border-[#EFE8D8] text-sm font-semibold"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">
+                Customer Name *
+              </label>
+              <input
+                type="text"
+                value={nameInput}
+                onChange={(e) => setNameInput(e.target.value)}
+                placeholder="Full name"
+                className="w-full h-11 px-4 rounded-[8px] border border-[#EFE8D8] text-sm font-semibold"
+              />
+            </div>
+
+            {/* Existing Customer Detection Banner */}
+            {lookupMatches.length > 0 && (
+              <div className="sm:col-span-2 p-3.5 rounded-[10px] bg-[#FFFDF7] border border-[#D6B66B] space-y-2">
+                <p className="text-xs font-bold text-[#8F702E]">
+                  Existing Customer Profile(s) Found for This Number — Select to Reuse Measurements:
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {lookupMatches.map((m) => (
+                    <button
+                      key={m.customerId}
+                      type="button"
+                      onClick={() => handleSelectExistingCustomer(m)}
+                      className={`px-3.5 py-2 rounded-[8px] border text-xs font-semibold cursor-pointer flex items-center gap-2 ${
+                        selectedExistingId === m.customerId
+                          ? 'bg-[#080808] text-[#D6B66B] border-[#080808]'
+                          : 'bg-white text-[#080808] border-[#EFE8D8] hover:border-[#D6B66B]'
+                      }`}
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>
+                        {m.customerName} · {m.primaryPhone}
+                        {m.city ? ` (${m.city})` : ''}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">
+                Alternate Contact (Optional)
+              </label>
+              <input
+                type="tel"
+                inputMode="numeric"
+                value={altPhoneInput}
+                onChange={(e) => setAltPhoneInput(e.target.value)}
+                placeholder="Alternate mobile number"
+                className="w-full h-10 px-4 rounded-[8px] border border-[#EFE8D8] text-sm"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">
+                Email (Optional)
+              </label>
+              <input
+                type="email"
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full h-10 px-4 rounded-[8px] border border-[#EFE8D8] text-sm"
+              />
+            </div>
+
+            <div className="sm:col-span-2 grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+              {/* Left Column: Address Details in single vertical column */}
+              <div className="space-y-3 p-4 rounded-[10px] bg-[#FFFDF7] border border-[#EFE8D8]">
+                <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-[#8F702E]">
+                  <MapPin className="w-3.5 h-3.5" />
+                  <span>Address Details (Optional)</span>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-[#4A3E2D] mb-1">Door No</label>
+                  <input
+                    type="text"
+                    value={doorNoInput}
+                    onChange={(e) => setDoorNoInput(e.target.value)}
+                    placeholder="e.g. 12/4A"
+                    className="w-full h-9 px-3.5 rounded-[8px] border border-[#EFE8D8] bg-white text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-[#4A3E2D] mb-1">Street</label>
+                  <input
+                    type="text"
+                    value={streetInput}
+                    onChange={(e) => setStreetInput(e.target.value)}
+                    placeholder="Street / Road name"
+                    className="w-full h-9 px-3.5 rounded-[8px] border border-[#EFE8D8] bg-white text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-[#4A3E2D] mb-1">Area</label>
+                  <input
+                    type="text"
+                    value={areaInput}
+                    onChange={(e) => setAreaInput(e.target.value)}
+                    placeholder="Area / Colony"
+                    className="w-full h-9 px-3.5 rounded-[8px] border border-[#EFE8D8] bg-white text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-[#4A3E2D] mb-1">Locality / City</label>
+                  <input
+                    type="text"
+                    value={localityInput}
+                    onChange={(e) => setLocalityInput(e.target.value)}
+                    placeholder="Locality / Town / City"
+                    className="w-full h-9 px-3.5 rounded-[8px] border border-[#EFE8D8] bg-white text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-[#4A3E2D] mb-1">District</label>
+                  <input
+                    type="text"
+                    value={districtInput}
+                    onChange={(e) => setDistrictInput(e.target.value)}
+                    placeholder="District"
+                    className="w-full h-9 px-3.5 rounded-[8px] border border-[#EFE8D8] bg-white text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-[#4A3E2D] mb-1">Pincode</label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={pinCodeInput}
+                    onChange={(e) => setPinCodeInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    placeholder="6-digit Pincode"
+                    className="w-full h-9 px-3.5 rounded-[8px] border border-[#EFE8D8] bg-white text-sm"
+                  />
+                </div>
+              </div>
+
+              {/* Right Column: Expected Delivery Date + Special Instructions */}
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1 flex items-center gap-1">
+                    <Calendar className="w-3.5 h-3.5 text-[#8F702E]" />
+                    <span>Expected Delivery Date</span>
+                  </label>
+                  <CustomDueDateCalendar
+                    value={order.billing?.dueDate || ''}
+                    onChange={(val) => updateBillingMeta({ dueDate: val })}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">
+                    Special Instructions (Optional)
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={notesInput}
+                    onChange={(e) => setNotesInput(e.target.value)}
+                    placeholder="Occasion date, comfort preferences, or general notes..."
+                    className="w-full px-4 py-2 rounded-[8px] border border-[#EFE8D8] text-sm"
+                  />
+                </div>
+              </div>
+            </div>
           </div>
 
-          {customerSelectQuery.trim().length > 0 && (() => {
-            const q = customerSelectQuery.toLowerCase().trim();
-            const qDigits = q.replace(/\D/g, '');
-            const localMatches = customers.filter((c) => {
-              const name = (c.customerName || '').toLowerCase();
-              const id = (c.customerId || '').toLowerCase();
-              const oldNo = (c.oldRNo || '').toLowerCase();
-              const phones = [
-                c.primaryPhone || '',
-                c.secondaryPhone || '',
-                ...(Array.isArray(c.additionalPhones) ? c.additionalPhones : []),
-              ];
-              const phoneTextMatch = phones.some((p) => p.toLowerCase().includes(q));
-              const phoneDigitMatch =
-                qDigits.length >= 3 &&
-                phones.some((p) => p.replace(/\D/g, '').includes(qDigits));
-              return name.includes(q) || id.includes(q) || oldNo.includes(q) || phoneTextMatch || phoneDigitMatch;
-            });
-            const matches = serverMatches !== null
-              ? [
-                  ...serverMatches,
-                  ...localMatches.filter((lc) => !serverMatches.some((sc) => sc.customerId === lc.customerId)),
-                ]
-              : localMatches;
+          <div className="pt-4 border-t border-[#EFE8D8] flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              disabled={savingDraft}
+              onClick={() => void handleSaveDraftClick()}
+              className="px-4 py-2 rounded-[8px] border border-[#EFE8D8] text-xs font-semibold text-[#080808] inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Save className="w-3.5 h-3.5 text-[#8F702E]" />
+              <span>{savingDraft ? 'Saving...' : 'Save Draft'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleStep1Continue()}
+              className="px-6 py-2.5 rounded-[8px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <span>Continue to Garments</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
-            return (
-              <div className="max-h-64 overflow-y-auto border border-[#EFE8D8] rounded-[8px] divide-y divide-[#EFE8D8] bg-[#FFFDF7]">
-                {isSearchingServerCustomers && matches.length === 0 ? (
-                  <div className="px-4 py-4 text-center text-sm text-[#4A3E2D]">
-                    Searching customers on server...
-                  </div>
-                ) : matches.length > 0 ? (
-                  matches.slice(0, 25).map((c) => {
-                    const allMobiles = [
-                      c.primaryPhone,
-                      c.secondaryPhone,
-                      ...(Array.isArray(c.additionalPhones) ? c.additionalPhones : []),
-                    ]
-                      .map((p) => String(p || '').trim())
-                      .filter(Boolean);
+      {/* ══ STEP 2: GARMENT SELECTION & QUANTITY ══ */}
+      {intakeStep === 2 && (
+        <div className="bg-white border border-[#EFE8D8] rounded-[12px] p-5 sm:p-6 space-y-5 shadow-xs">
+          <div>
+            <h2 className="font-luxury-serif text-xl font-bold text-[#080808] flex items-center gap-2">
+              <Scissors className="w-5 h-5 text-[#8F702E]" />
+              <span>Garment Selection &amp; Quantity</span>
+            </h2>
+            <p className="text-xs text-[#4A3E2D] mt-0.5">
+              First select your garment category below to view the dress types and enter quantities.
+            </p>
+          </div>
 
-                    return (
-                      <button
-                        key={c.customerId}
-                        type="button"
-                        onClick={() => {
-                          selectRegisteredCustomerForOrder(c);
-                          setCustomerSelectQuery('');
-                        }}
-                        className="w-full text-left px-4 py-3 hover:bg-[#D3E4FE]/50 flex items-center justify-between gap-3 cursor-pointer transition-colors"
-                      >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                updateCuttingOrderType('BLOUSE');
+                setHasChosenGarmentGroup(true);
+              }}
+              className={`p-5 rounded-[12px] border-2 text-left cursor-pointer transition-all flex items-center justify-between gap-3 ${
+                hasChosenGarmentGroup && order.cuttingOrderType === 'BLOUSE'
+                  ? 'bg-[#080808] text-white border-[#D6B66B] shadow-md'
+                  : 'bg-[#FFFDF7] text-[#080808] border-[#EFE8D8] hover:border-[#D6B66B]'
+              }`}
+            >
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#D6B66B]">
+                  Category 01
+                </span>
+                <p className="font-luxury-serif text-2xl font-bold mt-0.5">Blouse &amp; Saree</p>
+                <p
+                  className={`text-xs mt-1 ${
+                    hasChosenGarmentGroup && order.cuttingOrderType === 'BLOUSE'
+                      ? 'text-white/80'
+                      : 'text-[#4A3E2D]'
+                  }`}
+                >
+                  Saree, Blouse &amp; Half Saree
+                </p>
+              </div>
+              <Scissors className="w-6 h-6 text-[#D6B66B] shrink-0" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                updateCuttingOrderType('KURTHI');
+                setHasChosenGarmentGroup(true);
+              }}
+              className={`p-5 rounded-[12px] border-2 text-left cursor-pointer transition-all flex items-center justify-between gap-3 ${
+                hasChosenGarmentGroup && order.cuttingOrderType === 'KURTHI'
+                  ? 'bg-[#080808] text-white border-[#D6B66B] shadow-md'
+                  : 'bg-[#FFFDF7] text-[#080808] border-[#EFE8D8] hover:border-[#D6B66B]'
+              }`}
+            >
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#D6B66B]">
+                  Category 02
+                </span>
+                <p className="font-luxury-serif text-2xl font-bold mt-0.5">Kurti &amp; Others</p>
+                <p
+                  className={`text-xs mt-1 ${
+                    hasChosenGarmentGroup && order.cuttingOrderType === 'KURTHI'
+                      ? 'text-white/80'
+                      : 'text-[#4A3E2D]'
+                  }`}
+                >
+                  Tops, Bottoms &amp; Others
+                </p>
+              </div>
+              <Layers className="w-6 h-6 text-[#D6B66B] shrink-0" />
+            </button>
+          </div>
+
+          {hasChosenGarmentGroup ? (
+            <OrderIntakeGarmentSelector
+              cuttingOrderType={order.cuttingOrderType}
+              garmentQuantities={order.garmentQuantities}
+              onUpdateQuantity={updateGarmentQuantity}
+              onAddOrActivateGarment={(label, meta) => addCustomGarmentCategory(label, meta)}
+            />
+          ) : (
+            <div className="p-6 rounded-[10px] border border-dashed border-[#D6B66B] bg-[#FFFDF7] text-center text-xs font-semibold text-[#4A3E2D]">
+              Select <strong>Blouse &amp; Saree</strong> or <strong>Kurti &amp; Others</strong> above to choose dress types and quantities.
+            </div>
+          )}
+
+          <div className="pt-4 border-t border-[#EFE8D8] flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setIntakeStep(1)}
+              className="px-5 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleStep2Continue}
+              className="px-6 py-2.5 rounded-[8px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <span>Continue to Garment Photos</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ══ STEP 3: INDIVIDUAL GARMENT PHOTOGRAPHY ══ */}
+      {intakeStep === 3 && (
+        <div className="bg-white border border-[#EFE8D8] rounded-[12px] p-5 sm:p-6 space-y-5 shadow-xs">
+          <div>
+            <h2 className="font-luxury-serif text-xl font-bold text-[#080808] flex items-center gap-2">
+              <Camera className="w-5 h-5 text-[#8F702E]" />
+              <span>Individual Garment Photography</span>
+            </h2>
+            <p className="text-xs text-[#4A3E2D] mt-0.5">
+              Capture photographs directly using your camera for each garment piece. Photos are stored securely in private GCG storage and linked strictly to that garment piece.
+            </p>
+          </div>
+
+          {photoError && (
+            <div className="p-3 rounded-[8px] border border-[#B42335] bg-[#FFFDF7] text-xs font-semibold text-[#B42335]">
+              {photoError}
+            </div>
+          )}
+
+          {groupedSpecs.map(([categoryName, pieces]) => (
+            <div key={categoryName} className="space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#8F702E] border-b border-[#EFE8D8] pb-1.5">
+                {categoryName} ({pieces.length} {pieces.length === 1 ? 'Piece' : 'Pieces'})
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {pieces.map(({ spec, idx }) => {
+                  const imgs = Array.isArray(spec.referenceImages) ? spec.referenceImages : [];
+                  const isUploadingThis = uploadingPieceIdx === idx;
+                  return (
+                    <div
+                      key={spec.id || idx}
+                      className="p-4 rounded-[10px] border border-[#EFE8D8] bg-[#FFFDF7] space-y-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
                         <div>
-                          <span className="text-xs font-black px-2 py-0.5 rounded bg-red-50 text-red-700 border border-red-200 mr-1.5">
-                            {c.customerId}
-                          </span>
-                          {c.oldRNo && (
-                            <span className="text-xs font-bold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 mr-2">
-                              Old R.No: {c.oldRNo}
-                            </span>
-                          )}
-                          <span className="font-black text-[#111111]">{c.customerName}</span>
-                          {allMobiles.length > 1 && (
-                            <p className="text-xs text-[#4A3E2D] mt-0.5">
-                              All Mobiles: {allMobiles.join(' · ')}
-                            </p>
-                          )}
-                          {c.fullAddress && (
-                            <p className="text-xs text-[#4A3E2D] mt-0.5">{c.fullAddress}</p>
-                          )}
+                          <p className="font-bold text-sm text-[#080808]">{spec.title}</p>
+                          <p className="text-[11px] text-[#4A3E2D]">
+                            {imgs.length} {imgs.length === 1 ? 'photograph' : 'photographs'} captured
+                          </p>
                         </div>
-                        <span className="text-sm font-bold text-[#1A1710] whitespace-nowrap">
-                          {c.primaryPhone}
-                        </span>
-                      </button>
-                    );
-                  })
-                ) : (
-                  <div className="px-4 py-4 text-center text-sm text-[#4A3E2D]">
-                    No registered customer found for <span className="font-bold text-[#111111]">"{customerSelectQuery.trim()}"</span>.
-                  </div>
-                )}
-              </div>
-            );
-          })()}
-
-          {order.customer.customerName ? (
-            <div className="bg-[#FFFDF7] rounded-[10px] border border-[#EFE8D8] p-5 space-y-4">
-              <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-3 gap-2 flex-wrap">
-                <div>
-                  <span className="text-xs font-black uppercase text-[#4A3E2D]">Linked Customer ID</span>
-                  <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                    <span className="text-sm font-black px-2.5 py-0.5 rounded-md bg-red-50 text-red-700 border border-red-200">
-                      {order.customer.customerId || 'N/A'}
-                    </span>
-                    {(() => {
-                      const resolvedOld =
-                        (order.customer as any).oldRNo ||
-                        customers.find((c) => c.customerId === order.customer.customerId)?.oldRNo;
-                      return resolvedOld ? (
-                        <span className="text-xs font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200">
-                          Old R.No: {resolvedOld}
-                        </span>
-                      ) : null;
-                    })()}
-                    <span className="text-xl font-black text-[#111111]">{order.customer.customerName}</span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  {!isEditingCustomer ? (
-                    <button
-                      type="button"
-                      onClick={startEditingCustomer}
-                      className="h-8 px-3 rounded-lg bg-[#1A1710] hover:bg-[#111111] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                      <span>Edit Customer</span>
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsEditingCustomer(false);
-                        setEditError(null);
-                      }}
-                      className="h-8 px-3 rounded-lg bg-[#F5EBD0] hover:bg-[#F5EBD0] text-[#111111] text-xs font-bold flex items-center gap-1.5 border border-[#EFE8D8] transition-all cursor-pointer"
-                    >
-                      <X className="w-3.5 h-3.5" />
-                      <span>Cancel Edit</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {isEditingCustomer ? (
-                <form onSubmit={handleSaveCustomerEdit} className="bg-white rounded-[10px] border border-[#4A3E2D] p-4 space-y-3">
-                  <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-2">
-                    <span className="text-xs font-black text-[#1A1710] uppercase">
-                      Editing Customer Record #{order.customer.customerId} (No Duplicate Created)
-                    </span>
-                  </div>
-
-                  {editError && (
-                    <div className="p-2.5 rounded-lg bg-red-50 border border-red-300 text-red-800 text-xs font-bold flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                      <span>{editError}</span>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                    <div>
-                      <label className="font-bold text-[#4A3E2D] uppercase block mb-1">Customer Name *</label>
-                      <input
-                        type="text"
-                        value={editForm.customerName}
-                        onChange={(e) => setEditForm({ ...editForm, customerName: e.target.value })}
-                        className="w-full h-9 px-3 rounded-lg border border-[#EFE8D8] text-sm font-bold text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#1A1710]"
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="font-bold text-[#4A3E2D] uppercase block mb-1">Primary Mobile *</label>
-                      <input
-                        type="text"
-                        value={editForm.primaryPhone}
-                        onChange={(e) => setEditForm({ ...editForm, primaryPhone: e.target.value })}
-                        className="w-full h-9 px-3 rounded-lg border border-[#EFE8D8] text-sm font-bold text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#1A1710]"
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="font-bold text-[#4A3E2D] uppercase block mb-1">Secondary Mobile (Slot 2)</label>
-                      <input
-                        type="text"
-                        value={editForm.secondaryPhone}
-                        onChange={(e) => setEditForm({ ...editForm, secondaryPhone: e.target.value })}
-                        className="w-full h-9 px-3 rounded-lg border border-[#EFE8D8] text-sm font-semibold text-[#111111] focus:outline-none focus:ring-2 focus:ring-[#1A1710]"
-                      />
-                    </div>
-                    <div className="grid grid-cols-3 gap-1.5">
-                      <div>
-                        <label className="font-bold text-[#4A3E2D] uppercase block mb-1 text-[10px]">Mobile 3</label>
-                        <input
-                          type="text"
-                          value={editForm.additionalPhone1}
-                          onChange={(e) => setEditForm({ ...editForm, additionalPhone1: e.target.value })}
-                          className="w-full h-9 px-2 rounded-lg border border-[#EFE8D8] text-xs font-semibold text-[#111111]"
-                        />
-                      </div>
-                      <div>
-                        <label className="font-bold text-[#4A3E2D] uppercase block mb-1 text-[10px]">Mobile 4</label>
-                        <input
-                          type="text"
-                          value={editForm.additionalPhone2}
-                          onChange={(e) => setEditForm({ ...editForm, additionalPhone2: e.target.value })}
-                          className="w-full h-9 px-2 rounded-lg border border-[#EFE8D8] text-xs font-semibold text-[#111111]"
-                        />
-                      </div>
-                      <div>
-                        <label className="font-bold text-[#4A3E2D] uppercase block mb-1 text-[10px]">Mobile 5</label>
-                        <input
-                          type="text"
-                          value={editForm.additionalPhone3}
-                          onChange={(e) => setEditForm({ ...editForm, additionalPhone3: e.target.value })}
-                          className="w-full h-9 px-2 rounded-lg border border-[#EFE8D8] text-xs font-semibold text-[#111111]"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="font-bold text-[#4A3E2D] uppercase block mb-1">Father Name</label>
-                      <input
-                        type="text"
-                        value={editForm.fatherName}
-                        onChange={(e) => setEditForm({ ...editForm, fatherName: e.target.value })}
-                        className="w-full h-9 px-3 rounded-lg border border-[#EFE8D8] text-sm font-semibold text-[#111111]"
-                      />
-                    </div>
-                    <div>
-                      <label className="font-bold text-[#4A3E2D] uppercase block mb-1">Husband Name</label>
-                      <input
-                        type="text"
-                        value={editForm.husbandName}
-                        onChange={(e) => setEditForm({ ...editForm, husbandName: e.target.value })}
-                        className="w-full h-9 px-3 rounded-lg border border-[#EFE8D8] text-sm font-semibold text-[#111111]"
-                      />
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className="font-bold text-[#4A3E2D] uppercase block mb-1">Complete Address</label>
-                      <input
-                        type="text"
-                        value={editForm.fullAddress}
-                        onChange={(e) => setEditForm({ ...editForm, fullAddress: e.target.value })}
-                        placeholder="Door No, Street, Area, City, PIN Code"
-                        className="w-full h-9 px-3 rounded-lg border border-[#EFE8D8] text-sm font-semibold text-[#111111]"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EFE8D8]">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsEditingCustomer(false);
-                        setEditError(null);
-                      }}
-                      className="h-8 px-3 rounded-lg bg-[#F5EBD0] hover:bg-[#F5EBD0] text-[#111111] text-xs font-bold cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={isSavingEdit}
-                      className="h-8 px-4 rounded-lg bg-[#16834A] hover:bg-[#126C3C] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs cursor-pointer"
-                    >
-                      <Save className="w-3.5 h-3.5" />
-                      <span>{isSavingEdit ? 'Saving...' : 'Save Customer Changes'}</span>
-                    </button>
-                  </div>
-                </form>
-              ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-                  <div>
-                    <span className="text-xs font-bold text-[#4A3E2D] uppercase">Primary Mobile</span>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="font-black text-[#111111] text-base">{order.customer.primaryPhone || '—'}</p>
-                      {order.customer.primaryPhone && (
                         <button
                           type="button"
-                          onClick={handleToggleSelectedCustomerWaConsent}
-                          title="Click to toggle customer's WhatsApp transactional updates consent"
-                          className={`px-2 py-0.5 rounded text-[11px] font-bold border cursor-pointer ${
-                            selectedWaConsentState.consented
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                              : selectedWaConsentState.optedOut
-                                ? 'bg-rose-50 text-rose-800 border-rose-200'
-                                : 'bg-amber-50 text-amber-800 border-amber-200'
-                          }`}
+                          disabled={isUploadingThis}
+                          onClick={() => openLiveCamera(idx)}
+                          className="h-8 px-3.5 rounded-[6px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                         >
-                          {selectedWaConsentState.consented
-                            ? 'WhatsApp: Consented'
-                            : selectedWaConsentState.optedOut
-                              ? 'WhatsApp: Opted Out'
-                              : 'WhatsApp: No Consent'}
+                          {isUploadingThis ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
+                          <span>Open Camera</span>
                         </button>
+                      </div>
+
+                      {imgs.length > 0 ? (
+                        <div className="grid grid-cols-3 gap-2">
+                          {imgs.map((im) => {
+                            const key = im.id || im.mediaId || im.url;
+                            return (
+                              <div key={key} className="relative group rounded-[6px] overflow-hidden border border-[#EFE8D8] bg-white aspect-square">
+                                <img src={im.url} alt={im.title || spec.title} className="w-full h-full object-cover" />
+                                <button
+                                  type="button"
+                                  title="Remove photo"
+                                  onClick={() => handleRemovePiecePhoto(idx, key)}
+                                  className="absolute top-1 right-1 p-1 rounded bg-[#080808]/80 text-white hover:bg-[#B42335] cursor-pointer"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="p-3 rounded-[6px] border border-dashed border-[#D6B66B]/60 bg-white text-center text-[11px] text-[#4A3E2D]">
+                          No photos added for {spec.title} yet.
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+
+          <div className="pt-4 border-t border-[#EFE8D8] flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setIntakeStep(2)}
+              className="px-5 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIntakeStep(4);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="px-6 py-2.5 rounded-[8px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <span>Continue to Design Assignment</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ══ STEP 4: DESIGN-FIRST MULTI-GARMENT ASSIGNMENT ══ */}
+      {intakeStep === 4 && (
+        <div className="bg-white border border-[#EFE8D8] rounded-[12px] p-5 sm:p-6 space-y-5 shadow-xs">
+          <div>
+            <h2 className="font-luxury-serif text-xl font-bold text-[#080808] flex items-center gap-2">
+              <Layers className="w-5 h-5 text-[#8F702E]" />
+              <span>Design &amp; Requirement Assignment</span>
+            </h2>
+            <p className="text-xs text-[#4A3E2D] mt-0.5">
+              Select a design option first, then select all garment pieces that should receive that design and click Apply.
+            </p>
+          </div>
+
+          <DesignFirstAssignmentPanel
+            garmentSpecs={order.garmentSpecs}
+            adminDesigns={adminDesigns}
+            onApplyBatchUpdate={handleBatchApplyDesigns}
+          />
+
+          <div className="pt-4 border-t border-[#EFE8D8] flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setIntakeStep(3)}
+              className="px-5 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIntakeStep(5);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="px-6 py-2.5 rounded-[8px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <span>Review Complete Intake</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ══ STEP 5: REVIEW & CONFIRMATION ══ */}
+      {intakeStep === 5 && (
+        <div className="bg-white border border-[#EFE8D8] rounded-[12px] p-5 sm:p-6 space-y-5 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] pb-3">
+            <div>
+              <h2 className="font-luxury-serif text-xl font-bold text-[#080808] flex items-center gap-2">
+                <FileText className="w-5 h-5 text-[#8F702E]" />
+                <span>Review &amp; Confirmation</span>
+              </h2>
+              <p className="text-xs text-[#4A3E2D] mt-0.5">
+                Verify customer details, individual garment photos, and all assigned designs before continuing to Measurements &amp; Billing.
+              </p>
+            </div>
+          </div>
+
+          {/* Customer Summary */}
+          <div className="p-4 rounded-[10px] bg-[#FFFDF7] border border-[#EFE8D8] flex flex-wrap items-start justify-between gap-3 text-xs">
+            <div className="space-y-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#8F702E]">Customer Summary</span>
+              <p className="text-sm font-bold text-[#080808]">
+                {order.customer.customerName || nameInput} · {order.customer.primaryPhone || phoneInput}
+              </p>
+              {order.customer.customerId && (
+                <p className="text-[#4A3E2D]">Customer ID: <strong>{order.customer.customerId}</strong></p>
+              )}
+              {(order.customer.fullAddress || doorNoInput || streetInput || areaInput || localityInput || districtInput || pinCodeInput) && (
+                <p className="text-[#4A3E2D]">
+                  {order.customer.fullAddress ||
+                    [doorNoInput ? `No. ${doorNoInput}` : '', streetInput, areaInput, localityInput, districtInput, pinCodeInput ? `PIN: ${pinCodeInput}` : '']
+                      .filter(Boolean)
+                      .join(', ')}
+                </p>
+              )}
+              {order.billing?.dueDate && (
+                <p className="text-[#4A3E2D]">Due Date: <strong>{order.billing.dueDate}</strong></p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setIntakeStep(1)}
+              className="px-3 py-1 rounded-[6px] border border-[#EFE8D8] bg-white font-semibold cursor-pointer"
+            >
+              Edit Customer
+            </button>
+          </div>
+
+          {/* Garment Pieces + Photos + Specifications */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[#080808]">
+                Individual Garment Pieces ({totalGarments})
+              </h3>
+              <div className="flex gap-2 text-xs">
+                <button type="button" onClick={() => setIntakeStep(2)} className="underline font-semibold cursor-pointer">
+                  Edit Quantities
+                </button>
+                <button type="button" onClick={() => setIntakeStep(4)} className="underline font-semibold text-[#8F702E] cursor-pointer">
+                  Edit Designs
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {order.garmentSpecs.map((spec, idx) => {
+                const imgs = Array.isArray(spec.referenceImages) ? spec.referenceImages : [];
+                const badges = getGarmentSpecBadges(spec);
+                return (
+                  <div key={spec.id || idx} className="p-4 rounded-[10px] border border-[#EFE8D8] bg-[#FFFDF7] space-y-2.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold text-sm text-[#080808]">{spec.title}</span>
+                      <span className="text-[11px] font-semibold text-[#8F702E]">
+                        {imgs.length} photo(s)
+                      </span>
+                    </div>
+                    {imgs.length > 0 && (
+                      <div className="flex gap-2 overflow-x-auto pb-1">
+                        {imgs.map((im) => (
+                          <img
+                            key={im.id || im.mediaId || im.url}
+                            src={im.url}
+                            alt={spec.title}
+                            className="w-14 h-14 rounded object-cover border border-[#EFE8D8] shrink-0"
+                          />
+                        ))}
+                      </div>
+                    )}
+                    <div className="flex flex-wrap gap-1.5">
+                      {badges.length > 0 ? (
+                        badges.map((b, bIdx) => (
+                          <span key={`${b.label}-${bIdx}`} className="px-2 py-0.5 rounded bg-white border border-[#EFE8D8] text-[11px] font-medium text-[#080808]">
+                            {b.value ? `${b.label}: ${b.value}` : b.label}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-[#4A3E2D]">Standard tailoring specifications</span>
                       )}
                     </div>
                   </div>
-                  <div>
-                    <span className="text-xs font-bold text-[#4A3E2D] uppercase">Additional Mobiles</span>
-                    <p className="font-semibold text-[#111111]">
-                      {[
-                        order.customer.secondaryPhone,
-                        ...(Array.isArray(order.customer.additionalPhones) ? order.customer.additionalPhones : []),
-                      ]
-                        .map((p) => String(p || '').trim())
-                        .filter(Boolean)
-                        .join(' · ') || '—'}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-xs font-bold text-[#4A3E2D] uppercase">Father / Husband Name</span>
-                    <p className="font-semibold text-[#111111]">{[order.customer.fatherName, order.customer.husbandName].filter(Boolean).join(' / ') || '—'}</p>
-                  </div>
-                  <div>
-                    <span className="text-xs font-bold text-[#4A3E2D] uppercase">Address</span>
-                    <p className="font-semibold text-[#111111]">{order.customer.fullAddress || '—'}</p>
-                  </div>
-                </div>
-              )}
-
-              {/* Select Dress Type (Phase 1: Category Selection & Quantity Management) */}
-              <div className="space-y-2.5">
-              <OrderIntakeGarmentSelector
-                cuttingOrderType={order.cuttingOrderType}
-                garmentQuantities={order.garmentQuantities}
-                onUpdateQuantity={updateGarmentQuantity}
-                onAddOrActivateGarment={(label, meta) => addCustomGarmentCategory(label, meta)}
-              />
-              </div>
-
-              {/* Second Folder: Dynamic Garment-Wise Dress Specifications */}
-              <GarmentSpecificationPanel
-                garmentSpecs={order.garmentSpecs}
-                onUpdateSpec={updateGarmentSpec}
-                orderId={order.id}
-                customerId={order.customer?.customerId}
-                branchId={order.branchId}
-              />
-
+                );
+              })}
             </div>
-          ) : (
-            <div className="bg-[#FFFDF7]/60 border-2 border-dashed border-amber-300 rounded-[10px] p-8 text-center">
-              <User className="w-10 h-10 text-amber-500 mx-auto mb-2" />
-              <p className="text-base font-black text-[#1A1710]">No Customer Selected</p>
-              <p className="text-sm text-[#4A3E2D] mt-1">Search above to select a registered customer, or register one in Customer Details.</p>
+          </div>
+
+          <div className="pt-4 border-t border-[#EFE8D8] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setIntakeStep(4)}
+                className="px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Back</span>
+              </button>
+              <button
+                type="button"
+                disabled={savingDraft}
+                onClick={() => void handleSaveDraftClick()}
+                className="px-4 py-2.5 rounded-[8px] border border-[#D6B66B] bg-[#FFFDF7] text-xs font-bold text-[#080808] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Save className="w-3.5 h-3.5 text-[#8F702E]" />
+                <span>{savingDraft ? 'Saving...' : 'Save Draft'}</span>
+              </button>
             </div>
-          )}
+
+            <button
+              type="button"
+              onClick={() => void handleStaffConfirmAndProceed()}
+              className="px-6 py-2.5 rounded-[8px] bg-[#168451] text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>Staff Confirm &amp; Continue to Measurements</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
         </div>
+      )}
 
-        {/* Right Column: Due Date Calendar (5 Cols on desktop) */}
-        <div className="lg:col-span-5 bg-white rounded-[10px] border border-[#EFE8D8] shadow-xs p-4 sm:p-5 flex flex-col gap-3.5">
-          <CustomDueDateCalendar
-            value={order.billing.dueDate}
-            onChange={(dueDate) => updateBillingMeta({ dueDate })}
-          />
-        </div>
-
-      </div>
-
-      {/* Inline Quick Register Customer Modal (keeps current order draft intact) */}
-      {showQuickRegisterModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-[12px] max-w-md w-full border border-[#EFE8D8] shadow-2xl overflow-hidden">
-            <div className="bg-[#111111] text-white px-5 py-4 flex items-center justify-between">
+      {/* Live Camera Capture Modal */}
+      {cameraPieceIdx !== null && (
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="bg-[#080808] border border-[#D6B66B] rounded-[14px] max-w-lg w-full p-4 sm:p-5 space-y-4 text-white shadow-2xl">
+            <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-base font-bold">Quick Register Customer</h3>
-                <p className="text-xs text-[#F5EBD0] mt-0.5">Preserves your active Front Desk order draft</p>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#D6B66B]">Live Camera Capture</span>
+                <h3 className="font-luxury-serif text-lg font-bold">
+                  {order.garmentSpecs[cameraPieceIdx]?.title || 'Garment Photo'}
+                </h3>
               </div>
               <button
                 type="button"
-                onClick={() => setShowQuickRegisterModal(false)}
-                className="p-1 text-[#F5EBD0] hover:text-white cursor-pointer"
-                aria-label="Close quick register modal"
+                onClick={closeLiveCamera}
+                className="p-1.5 rounded-[6px] border border-[#D6B66B]/40 text-white hover:bg-[#1A160B] cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleQuickRegisterSubmit} className="p-5 space-y-3.5 text-sm">
-              {quickRegError && (
-                <div className="p-3 rounded-[8px] bg-red-50 border border-red-200 text-red-800 text-xs space-y-2">
-                  <p className="font-semibold">{quickRegError}</p>
-                  {quickRegDuplicate && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        selectRegisteredCustomerForOrder(quickRegDuplicate);
-                        setShowQuickRegisterModal(false);
-                      }}
-                      className="px-2.5 py-1 rounded bg-[#111111] text-white font-bold text-xs cursor-pointer"
-                    >
-                      Select Existing: {quickRegDuplicate.customerName} ({quickRegDuplicate.customerId})
-                    </button>
-                  )}
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-bold text-[#111111] mb-1">Customer Full Name *</label>
-                <input
-                  type="text"
-                  value={quickRegName}
-                  onChange={(e) => setQuickRegName(e.target.value)}
-                  placeholder="e.g. Kavitha Devi"
-                  required
-                  className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] text-sm font-medium focus:outline-none focus:border-[#B89545]"
+            {cameraError ? (
+              <div className="p-4 rounded-[8px] border border-[#B42335] bg-[#1A0D10] text-xs text-red-200">
+                {cameraError}
+              </div>
+            ) : (
+              <div className="relative rounded-[10px] overflow-hidden bg-black border border-[#D6B66B]/30 aspect-video flex items-center justify-center">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className="w-full h-full object-cover"
                 />
               </div>
+            )}
 
-              <div>
-                <label className="block text-xs font-bold text-[#111111] mb-1">Primary Mobile Number *</label>
-                <input
-                  type="tel"
-                  value={quickRegPhone}
-                  onChange={(e) => setQuickRegPhone(e.target.value)}
-                  placeholder="e.g. 9876543210"
-                  required
-                  className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] text-sm font-medium focus:outline-none focus:border-[#B89545]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#111111] mb-1">City / Area (Optional)</label>
-                <input
-                  type="text"
-                  value={quickRegCity}
-                  onChange={(e) => setQuickRegCity(e.target.value)}
-                  placeholder="e.g. Anna Nagar, Chennai"
-                  className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] text-sm font-medium focus:outline-none focus:border-[#B89545]"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#111111] mb-1">Full Address (Optional)</label>
-                <textarea
-                  rows={2}
-                  value={quickRegAddress}
-                  onChange={(e) => setQuickRegAddress(e.target.value)}
-                  placeholder="Door No, Street, Area, PIN..."
-                  className="w-full px-3 py-2 rounded-[8px] border border-[#EFE8D8] text-sm font-medium focus:outline-none focus:border-[#B89545]"
-                />
-              </div>
-
-              <label className="flex items-start gap-2.5 p-2.5 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={quickRegWaConsent}
-                  onChange={(e) => setQuickRegWaConsent(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-[#B89545]"
-                />
-                <span className="text-xs text-[#4A3E2D]">
-                  <strong>Optional WhatsApp Updates Consent:</strong> Customer agreed to receive order confirmation, payment receipts, and pickup alerts on WhatsApp.
-                </span>
-              </label>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#EFE8D8]">
-                <button
-                  type="button"
-                  onClick={() => setShowQuickRegisterModal(false)}
-                  className="h-9 px-3.5 rounded-[8px] border border-[#EFE8D8] text-xs font-semibold text-[#111111] cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isQuickRegistering}
-                  className="h-9 px-4 rounded-[8px] bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-bold cursor-pointer disabled:opacity-60"
-                >
-                  {isQuickRegistering ? 'Saving...' : 'Register & Select Customer'}
-                </button>
-              </div>
-            </form>
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = cameraFacing === 'environment' ? 'user' : 'environment';
+                  setCameraFacing(next);
+                  void startCameraStream(next);
+                }}
+                className="px-3.5 py-2 rounded-[8px] border border-[#D6B66B]/40 text-xs font-semibold text-[#D6B66B] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Switch Camera</span>
+              </button>
+              <button
+                type="button"
+                disabled={Boolean(cameraError)}
+                onClick={() => void captureFromLiveCamera()}
+                className="px-5 py-2.5 rounded-[8px] bg-[#D6B66B] text-[#080808] text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer disabled:opacity-40"
+              >
+                <Camera className="w-4 h-4" />
+                <span>Capture Photo</span>
+              </button>
+            </div>
           </div>
         </div>
       )}
-
     </div>
   );
 };

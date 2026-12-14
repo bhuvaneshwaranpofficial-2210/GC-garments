@@ -1184,7 +1184,109 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     }
   });
 
-  // ── 8. PUBLIC TAILORING OPTIONS, QUOTES & ORDERS ───────────────────────
+  const VALID_FABRIC_AVAILABILITIES = ['AVAILABLE', 'OUT_OF_STOCK', 'TEMPORARILY_UNAVAILABLE', 'DISCONTINUED'] as const;
+  const VALID_FABRIC_UNITS = ['per_metre', 'per_yard', 'per_piece'] as const;
+
+  const parseFabricMeta = (raw: any) => {
+    if (Array.isArray(raw)) {
+      return {
+        colors: raw.map(String),
+        primaryColor: raw[0] ? String(raw[0]) : '',
+        pattern: '',
+        composition: '',
+        width: '',
+        galleryImages: [] as string[],
+        pricingUnit: 'per_metre' as const,
+        priceConfigured: true,
+        additionalCharge: 0,
+        taxRate: 0,
+        availability: 'AVAILABLE' as const,
+        stockQuantity: null as number | null,
+        isArchived: false,
+      };
+    }
+    const obj = raw && typeof raw === 'object' ? raw : {};
+    const colors = Array.isArray(obj.colors)
+      ? obj.colors.map(String).filter(Boolean)
+      : obj.primaryColor
+        ? [String(obj.primaryColor)]
+        : [];
+    const availability = VALID_FABRIC_AVAILABILITIES.includes(obj.availability)
+      ? obj.availability
+      : 'AVAILABLE';
+    const pricingUnit = VALID_FABRIC_UNITS.includes(obj.pricingUnit) ? obj.pricingUnit : 'per_metre';
+    return {
+      colors,
+      primaryColor: String(obj.primaryColor || colors[0] || ''),
+      pattern: String(obj.pattern || ''),
+      composition: String(obj.composition || ''),
+      width: String(obj.width || ''),
+      galleryImages: Array.isArray(obj.galleryImages) ? obj.galleryImages.map(String).filter(Boolean) : [],
+      pricingUnit,
+      priceConfigured: obj.priceConfigured !== false,
+      additionalCharge: Number(obj.additionalCharge || 0),
+      taxRate: Number(obj.taxRate || 0),
+      availability,
+      stockQuantity:
+        obj.stockQuantity !== null && obj.stockQuantity !== undefined && obj.stockQuantity !== ''
+          ? Number(obj.stockQuantity)
+          : null,
+      isArchived: Boolean(obj.isArchived),
+    };
+  };
+
+  const serializeTailoringFabric = (f: any) => {
+    const meta = parseFabricMeta(f.colorsJson);
+    const rawPrice = Number(f.pricePerMetre || 0);
+    const hasPrice = meta.priceConfigured && rawPrice > 0;
+    return {
+      id: f.fabricId,
+      fabricId: f.fabricId,
+      name: f.name,
+      code: f.code || '',
+      category: f.category || 'Silk',
+      imageUrl: f.imageUrl || '',
+      galleryImages: meta.galleryImages,
+      description: f.description || '',
+      composition: meta.composition,
+      color: meta.primaryColor,
+      colors: meta.colors,
+      pattern: meta.pattern,
+      width: meta.width,
+      pricingUnit: meta.pricingUnit,
+      pricePerMetre: rawPrice,
+      pricePerUnit: hasPrice ? rawPrice : null,
+      priceConfigured: hasPrice,
+      additionalCharge: meta.additionalCharge,
+      taxRate: meta.taxRate,
+      defaultMetres: Number(f.defaultMetres || 2),
+      availability: meta.availability,
+      stockQuantity: meta.stockQuantity,
+      isArchived: meta.isArchived,
+      isActive: Boolean(f.isActive) && !meta.isArchived,
+      compatibleGarments: f.compatibleGarmentsJson || [],
+      createdAt: f.createdAt,
+      updatedAt: f.updatedAt,
+    };
+  };
+
+  // ── 8. PUBLIC TAILORING OPTIONS, FABRICS, QUOTES & ORDERS ──────────────
+  router.get('/public/tailoring/fabrics', async (_req: Request, res: Response) => {
+    if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
+    try {
+      const rows = await prisma.tailoringFabric.findMany({
+        where: { isActive: true },
+        orderBy: { name: 'asc' },
+      });
+      const serialized = rows
+        .map(serializeTailoringFabric)
+        .filter((f) => !f.isArchived && f.isActive);
+      res.json({ ok: true, fabrics: serialized });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   router.get('/public/tailoring/options', async (_req: Request, res: Response) => {
     if (!getDbConnected()) return res.status(503).json({ error: 'Database disconnected' });
     try {
@@ -1197,13 +1299,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       ]);
       res.json({
         garments: garments.map((g) => ({ ...g, basePrice: Number(g.basePrice) })),
-        fabrics: fabrics.map((f) => ({
-          ...f,
-          colors: f.colorsJson || [],
-          compatibleGarments: f.compatibleGarmentsJson || [],
-          pricePerMetre: Number(f.pricePerMetre),
-          defaultMetres: Number(f.defaultMetres),
-        })),
+        fabrics: fabrics.map(serializeTailoringFabric).filter((f) => !f.isArchived && f.isActive),
         designs: designs.map((d) => ({
           ...d,
           additionalPrice: Number(d.additionalPrice),
@@ -1696,27 +1792,72 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
 
   router.get('/admin/tailoring/fabrics', requireCommerceOrErpStaff, async (_req: AuthenticatedRequest, res: Response) => {
     const rows = await prisma.tailoringFabric.findMany({ orderBy: { createdAt: 'desc' } });
-    res.json(rows.map((f) => ({ ...f, pricePerMetre: Number(f.pricePerMetre), defaultMetres: Number(f.defaultMetres), colors: f.colorsJson || [], compatibleGarments: f.compatibleGarmentsJson || [] })));
+    res.json(rows.map(serializeTailoringFabric));
   });
   router.post('/admin/tailoring/fabrics', requireCommerceOrErpStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
-      const b = req.body;
+      const b = req.body || {};
+      const name = String(b.name || '').trim();
+      if (!name) return res.status(400).json({ error: 'Fabric name is required.' });
+      const code = String(b.code || '').trim().toUpperCase();
+      if (code) {
+        const dup = await prisma.tailoringFabric.findFirst({ where: { code } });
+        if (dup) return res.status(409).json({ error: `Fabric code "${code}" already exists.` });
+      }
+      const priceVal = b.pricePerUnit !== undefined && b.pricePerUnit !== '' && b.pricePerUnit !== null
+        ? Number(b.pricePerUnit)
+        : b.pricePerMetre !== undefined && b.pricePerMetre !== '' && b.pricePerMetre !== null
+          ? Number(b.pricePerMetre)
+          : 0;
+      if (!Number.isFinite(priceVal) || priceVal < 0) {
+        return res.status(400).json({ error: 'Price per unit must be a non-negative number.' });
+      }
+      const availability = VALID_FABRIC_AVAILABILITIES.includes(b.availability) ? b.availability : 'AVAILABLE';
+      const pricingUnit = VALID_FABRIC_UNITS.includes(b.pricingUnit) ? b.pricingUnit : 'per_metre';
+      const primaryColor = String(b.color || b.primaryColor || '').trim();
+      const colorsArr = Array.isArray(b.colors)
+        ? b.colors.map((c: any) => String(c).trim()).filter(Boolean)
+        : primaryColor
+          ? [primaryColor]
+          : [];
+      const galleryImages = Array.isArray(b.galleryImages)
+        ? b.galleryImages.map((u: any) => String(u).trim()).filter(Boolean)
+        : [];
+      const metaPayload = {
+        colors: colorsArr,
+        primaryColor: primaryColor || colorsArr[0] || '',
+        pattern: String(b.pattern || '').trim(),
+        composition: String(b.composition || '').trim(),
+        width: String(b.width || '').trim(),
+        galleryImages,
+        pricingUnit,
+        priceConfigured: priceVal > 0,
+        additionalCharge: Math.max(0, Number(b.additionalCharge || 0)),
+        taxRate: Math.max(0, Number(b.taxRate || 0)),
+        availability,
+        stockQuantity:
+          b.stockQuantity !== null && b.stockQuantity !== undefined && b.stockQuantity !== ''
+            ? Math.max(0, Number(b.stockQuantity))
+            : null,
+        isArchived: false,
+      };
       const doc = await prisma.tailoringFabric.create({
         data: {
-          fabricId: b.fabricId || `TF-${Date.now()}`,
-          name: b.name,
-          code: b.code || '',
-          category: b.category || 'Silk',
-          imageUrl: b.imageUrl || '',
-          description: b.description || '',
-          colorsJson: b.colors || [],
-          pricePerMetre: Number(b.pricePerMetre || 0),
-          defaultMetres: Number(b.defaultMetres || 2),
-          compatibleGarmentsJson: b.compatibleGarments || [],
+          fabricId: b.fabricId || `TF-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`,
+          name,
+          code: code || `FAB-${Date.now().toString().slice(-6)}`,
+          category: String(b.category || 'Silk').trim(),
+          imageUrl: String(b.imageUrl || galleryImages[0] || '').trim(),
+          description: String(b.description || '').trim(),
+          colorsJson: metaPayload as any,
+          pricePerMetre: priceVal,
+          defaultMetres: Math.max(0.5, Number(b.defaultMetres || 2)),
+          compatibleGarmentsJson: Array.isArray(b.compatibleGarments) ? b.compatibleGarments : [],
           isActive: b.isActive !== false,
         },
       });
-      res.status(201).json({ ...doc, pricePerMetre: Number(doc.pricePerMetre), defaultMetres: Number(doc.defaultMetres) });
+      await writeErpAudit(req, 'TAILORING_FABRIC', doc.fabricId, 'CREATE', 'ALL', { name: doc.name, code: doc.code, availability });
+      res.status(201).json(serializeTailoringFabric(doc));
     } catch (e: any) {
       res.status(400).json({ error: e.message });
     }
@@ -1724,23 +1865,91 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
   router.patch('/admin/tailoring/fabrics/:fabricId', requireCommerceOrErpStaff, async (req: AuthenticatedRequest, res: Response) => {
     const existing = await prisma.tailoringFabric.findUnique({ where: { fabricId: String(req.params.fabricId) } });
     if (!existing) return res.status(404).json({ error: 'Fabric not found' });
-    const b = req.body;
+    const b = req.body || {};
+    const nextCode = b.code !== undefined ? String(b.code).trim().toUpperCase() : undefined;
+    if (nextCode && nextCode !== existing.code) {
+      const dup = await prisma.tailoringFabric.findFirst({ where: { code: nextCode, NOT: { fabricId: existing.fabricId } } });
+      if (dup) return res.status(409).json({ error: `Fabric code "${nextCode}" already exists.` });
+    }
+    const prevMeta = parseFabricMeta(existing.colorsJson);
+    const priceInput = b.pricePerUnit !== undefined ? b.pricePerUnit : b.pricePerMetre;
+    const nextPrice =
+      priceInput !== undefined
+        ? priceInput === '' || priceInput === null
+          ? 0
+          : Number(priceInput)
+        : Number(existing.pricePerMetre || 0);
+    if (!Number.isFinite(nextPrice) || nextPrice < 0) {
+      return res.status(400).json({ error: 'Price per unit must be a non-negative number.' });
+    }
+    const nextPrimaryColor =
+      b.color !== undefined
+        ? String(b.color).trim()
+        : b.primaryColor !== undefined
+          ? String(b.primaryColor).trim()
+          : prevMeta.primaryColor;
+    const nextColors = Array.isArray(b.colors)
+      ? b.colors.map((c: any) => String(c).trim()).filter(Boolean)
+      : nextPrimaryColor
+        ? Array.from(new Set([nextPrimaryColor, ...prevMeta.colors.filter(Boolean)]))
+        : prevMeta.colors;
+    const nextIsArchived = b.isArchived !== undefined ? Boolean(b.isArchived) : prevMeta.isArchived;
+    const nextMeta = {
+      ...prevMeta,
+      colors: nextColors,
+      primaryColor: nextPrimaryColor,
+      pattern: b.pattern !== undefined ? String(b.pattern).trim() : prevMeta.pattern,
+      composition: b.composition !== undefined ? String(b.composition).trim() : prevMeta.composition,
+      width: b.width !== undefined ? String(b.width).trim() : prevMeta.width,
+      galleryImages: Array.isArray(b.galleryImages)
+        ? b.galleryImages.map((u: any) => String(u).trim()).filter(Boolean)
+        : prevMeta.galleryImages,
+      pricingUnit: VALID_FABRIC_UNITS.includes(b.pricingUnit) ? b.pricingUnit : prevMeta.pricingUnit,
+      priceConfigured: nextPrice > 0,
+      additionalCharge: b.additionalCharge !== undefined ? Math.max(0, Number(b.additionalCharge || 0)) : prevMeta.additionalCharge,
+      taxRate: b.taxRate !== undefined ? Math.max(0, Number(b.taxRate || 0)) : prevMeta.taxRate,
+      availability: VALID_FABRIC_AVAILABILITIES.includes(b.availability) ? b.availability : prevMeta.availability,
+      stockQuantity:
+        b.stockQuantity !== undefined
+          ? b.stockQuantity === '' || b.stockQuantity === null
+            ? null
+            : Math.max(0, Number(b.stockQuantity))
+          : prevMeta.stockQuantity,
+      isArchived: nextIsArchived,
+    };
     const doc = await prisma.tailoringFabric.update({
       where: { fabricId: existing.fabricId },
       data: {
-        ...(b.name !== undefined && { name: b.name }),
-        ...(b.code !== undefined && { code: b.code }),
-        ...(b.category !== undefined && { category: b.category }),
-        ...(b.imageUrl !== undefined && { imageUrl: b.imageUrl }),
-        ...(b.description !== undefined && { description: b.description }),
-        ...(b.colors !== undefined && { colorsJson: b.colors }),
-        ...(b.pricePerMetre !== undefined && { pricePerMetre: Number(b.pricePerMetre) }),
-        ...(b.defaultMetres !== undefined && { defaultMetres: Number(b.defaultMetres) }),
+        ...(b.name !== undefined && { name: String(b.name).trim() }),
+        ...(nextCode !== undefined && { code: nextCode }),
+        ...(b.category !== undefined && { category: String(b.category).trim() }),
+        ...(b.imageUrl !== undefined && { imageUrl: String(b.imageUrl).trim() }),
+        ...(b.description !== undefined && { description: String(b.description).trim() }),
+        colorsJson: nextMeta as any,
+        pricePerMetre: nextPrice,
+        ...(b.defaultMetres !== undefined && { defaultMetres: Math.max(0.5, Number(b.defaultMetres)) }),
         ...(b.compatibleGarments !== undefined && { compatibleGarmentsJson: b.compatibleGarments }),
-        ...(b.isActive !== undefined && { isActive: Boolean(b.isActive) }),
+        isActive: nextIsArchived ? false : b.isActive !== undefined ? Boolean(b.isActive) : existing.isActive,
       },
     });
-    res.json({ ...doc, pricePerMetre: Number(doc.pricePerMetre), defaultMetres: Number(doc.defaultMetres) });
+    await writeErpAudit(req, 'TAILORING_FABRIC', doc.fabricId, nextIsArchived ? 'ARCHIVE' : 'UPDATE', 'ALL', {
+      name: doc.name,
+      availability: nextMeta.availability,
+      isActive: doc.isActive,
+    });
+    res.json(serializeTailoringFabric(doc));
+  });
+  router.delete('/admin/tailoring/fabrics/:fabricId', requireCommerceOrErpStaff, async (req: AuthenticatedRequest, res: Response) => {
+    const existing = await prisma.tailoringFabric.findUnique({ where: { fabricId: String(req.params.fabricId) } });
+    if (!existing) return res.status(404).json({ error: 'Fabric not found' });
+    const prevMeta = parseFabricMeta(existing.colorsJson);
+    const archivedMeta = { ...prevMeta, isArchived: true, availability: 'DISCONTINUED' };
+    const doc = await prisma.tailoringFabric.update({
+      where: { fabricId: existing.fabricId },
+      data: { isActive: false, colorsJson: archivedMeta as any },
+    });
+    await writeErpAudit(req, 'TAILORING_FABRIC', doc.fabricId, 'ARCHIVE', 'ALL', { name: doc.name });
+    res.json({ ok: true, fabric: serializeTailoringFabric(doc) });
   });
 
   router.get('/admin/tailoring/designs', requireCommerceOrErpStaff, async (_req: AuthenticatedRequest, res: Response) => {

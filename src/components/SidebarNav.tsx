@@ -268,12 +268,16 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         />
 
         {/* Brand Header */}
-        <div className="h-12 px-3 flex items-center justify-between border-b border-[#D6B66B]/25 bg-[#080808]">
-          <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="w-7 h-7 rounded-[6px] bg-[#D6B66B] text-[#080808] flex items-center justify-center font-bold text-[11px] flex-shrink-0 shadow-2xs">
-              GCG
-            </div>
-            {(!isCollapsed || isMobileOpen) && (
+        <div
+          className={`h-12 flex items-center border-b border-[#D6B66B]/25 bg-[#080808] ${
+            isCollapsed && !isMobileOpen ? 'px-0 justify-center' : 'px-3 justify-between'
+          }`}
+        >
+          {(!isCollapsed || isMobileOpen) && (
+            <div className="flex items-center gap-2.5 overflow-hidden">
+              <div className="w-7 h-7 rounded-[6px] bg-[#D6B66B] text-[#080808] flex items-center justify-center font-bold text-[11px] flex-shrink-0 shadow-2xs">
+                GCG
+              </div>
               <div className="flex flex-col min-w-0">
                 <span className="text-[12px] font-bold text-white tracking-tight leading-tight truncate">
                   GIRIRAJ CITY GARMENTS
@@ -282,17 +286,21 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                   {staffRole ? `${staffRole} · ERP` : 'Enterprise ERP'}
                 </span>
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
-          {/* Desktop Collapse Toggle Button */}
+          {/* Desktop Collapse / Expand Toggle Button */}
           <button
             type="button"
             onClick={toggleCollapse}
-            className="hidden lg:flex w-7 h-7 rounded-[6px] bg-[#111111] hover:bg-[#1E190C] text-[#D6B66B] border border-[#D6B66B]/35 items-center justify-center transition-all cursor-pointer"
+            className={`hidden lg:flex items-center justify-center transition-all cursor-pointer ${
+              isCollapsed && !isMobileOpen
+                ? 'w-9 h-9 rounded-[8px] bg-[#14120A] hover:bg-[#1E190C] text-[#D6B66B] border border-[#D6B66B]/45'
+                : 'w-7 h-7 rounded-[6px] bg-[#111111] hover:bg-[#1E190C] text-[#D6B66B] border border-[#D6B66B]/35'
+            }`}
             title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
           >
-            {isCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
+            {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-3.5 h-3.5" />}
           </button>
 
           {/* Mobile Close Button */}
@@ -307,7 +315,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
         {/* Quick Action: New Order Booking (Role-gated) */}
         {(!staffRole || isModuleAllowedForRole(staffRole, 'FRONT_DESK', staffTabPermissions)) && (
-          <div className="p-2 border-b border-[#D6B66B]/20 bg-[#080808]">
+          <div className="p-2 border-b border-[#D6B66B]/20 bg-[#080808] flex justify-center">
             <button
               type="button"
               onClick={() => {
@@ -315,19 +323,21 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 setActiveModule('FRONT_DESK');
                 onCloseMobile();
               }}
-              className={`w-full h-8 rounded-[6px] bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs ${
-                isCollapsed && !isMobileOpen ? 'px-0' : 'px-2.5'
+              className={`bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs ${
+                isCollapsed && !isMobileOpen
+                  ? 'w-9 h-9 rounded-[8px] px-0'
+                  : 'w-full h-8 rounded-[6px] px-2.5'
               }`}
               title="Book New Customer Order"
             >
-              <PlusCircle className="w-3.5 h-3.5 flex-shrink-0" />
+              <PlusCircle className="w-4 h-4 flex-shrink-0" />
               {(!isCollapsed || isMobileOpen) && <span>New Order</span>}
             </button>
           </div>
         )}
 
         {/* Main Navigation List */}
-        <nav className="flex-1 overflow-y-auto px-2 py-1.5 space-y-0.5 bg-[#080808]">
+        <nav className="flex-1 overflow-y-auto px-2 py-2 space-y-1 bg-[#080808]">
           {NAV_ITEMS.filter((item) => !staffRole || isModuleAllowedForRole(staffRole, item.id, staffTabPermissions)).map((item) => {
             const Icon = item.icon;
             const isActive = activeModule === item.id;
@@ -342,11 +352,19 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 <button
                   type="button"
                   onClick={() => handleNavClick(item.id)}
-                  className={`w-full h-8 flex items-center gap-2 px-2 rounded-[6px] text-[12px] transition-all group relative cursor-pointer ${
-                    isActive
-                      ? 'bg-[#1A160B] text-[#D6B66B] font-semibold border-l-2 border-[#D6B66B] shadow-2xs'
-                      : 'text-white/90 hover:bg-[#14120A] hover:text-[#D6B66B] font-medium border-l-2 border-transparent'
-                  } ${isCollapsed && !isMobileOpen ? 'justify-center px-0' : ''}`}
+                  className={`flex items-center transition-all group relative cursor-pointer ${
+                    isCollapsed && !isMobileOpen
+                      ? `w-10 h-9 mx-auto justify-center rounded-[8px] px-0 border ${
+                          isActive
+                            ? 'bg-[#1A160B] text-[#D6B66B] border-[#D6B66B]/60 shadow-2xs'
+                            : 'text-white/80 hover:bg-[#14120A] hover:text-[#D6B66B] border-transparent'
+                        }`
+                      : `w-full h-8 gap-2 px-2 rounded-[6px] text-[12px] border-l-2 ${
+                          isActive
+                            ? 'bg-[#1A160B] text-[#D6B66B] font-semibold border-[#D6B66B] shadow-2xs'
+                            : 'text-white/90 hover:bg-[#14120A] hover:text-[#D6B66B] font-medium border-transparent'
+                        }`
+                  }`}
                   title={isCollapsed ? item.label : undefined}
                 >
                 <Icon 
@@ -386,7 +404,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
         </nav>
 
         {/* Bottom Section: Database & Public Site */}
-        <div className="p-2.5 border-t border-[#D6B66B]/25 bg-[#080808] space-y-1.5">
+        <div className="p-2 border-t border-[#D6B66B]/25 bg-[#080808] space-y-1.5 flex flex-col items-center">
           {/* Staff Sign Out Button */}
           {onLogout && (
             <button
@@ -395,8 +413,8 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 onLogout();
                 onCloseMobile();
               }}
-              className={`w-full h-8 rounded-[7px] bg-[#111111] hover:bg-[#1A160B] text-white border border-[#D6B66B]/30 hover:border-[#D6B66B] font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                isCollapsed && !isMobileOpen ? 'px-0' : 'px-3'
+              className={`bg-[#111111] hover:bg-[#1A160B] text-white border border-[#D6B66B]/30 hover:border-[#D6B66B] font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                isCollapsed && !isMobileOpen ? 'w-10 h-8 rounded-[8px] px-0' : 'w-full h-8 rounded-[7px] px-3'
               }`}
               title="Sign Out of ERP"
             >
@@ -413,8 +431,8 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                 onOpenPublicWebsite();
                 onCloseMobile();
               }}
-              className={`w-full h-8 rounded-[7px] bg-[#111111] border border-[#D6B66B]/30 hover:border-[#D6B66B] hover:bg-[#1A160B] text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
-                isCollapsed && !isMobileOpen ? 'px-0' : 'px-3'
+              className={`bg-[#111111] border border-[#D6B66B]/30 hover:border-[#D6B66B] hover:bg-[#1A160B] text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                isCollapsed && !isMobileOpen ? 'w-10 h-8 rounded-[8px] px-0' : 'w-full h-8 rounded-[7px] px-3'
               }`}
               title="View Public Website"
             >
@@ -425,11 +443,11 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
           {/* Database Health Pill */}
           <div 
-            className={`flex items-center gap-2 px-2.5 py-1.5 rounded-[7px] border text-xs font-semibold ${
+            className={`flex items-center gap-1.5 border text-xs font-semibold ${
               isConnected
                 ? 'bg-[#0C261A] border-[#168451]/60 text-[#6EE7B7]'
                 : 'bg-[#2B1D0A] border-[#D58A24]/60 text-[#FCD34D]'
-            } ${isCollapsed && !isMobileOpen ? 'justify-center px-0' : ''}`}
+            } ${isCollapsed && !isMobileOpen ? 'w-10 h-8 rounded-[8px] justify-center px-0' : 'w-full px-2.5 py-1.5 rounded-[7px]'}`}
             title={isConnected ? `Connected to MySQL: ${dbStatus?.name}` : 'Storage: Offline'}
           >
             <Database className="w-3.5 h-3.5 flex-shrink-0" />

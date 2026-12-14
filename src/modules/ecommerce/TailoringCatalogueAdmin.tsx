@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Save, RefreshCw } from 'lucide-react';
+import { FabricCatalogueAdminPanel } from './FabricCatalogueAdminPanel';
 
-type SubTab = 'GARMENTS' | 'FABRICS' | 'DESIGNS' | 'WORKS' | 'SETTINGS';
+type SubTab = 'FABRICS' | 'REQUESTS' | 'DESIGNS' | 'GARMENTS' | 'WORKS' | 'SETTINGS';
 
 export const TailoringCatalogueAdmin: React.FC = () => {
-  const [tab, setTab] = useState<SubTab>('GARMENTS');
+  const [tab, setTab] = useState<SubTab>('FABRICS');
   const [garments, setGarments] = useState<any[]>([]);
-  const [fabrics, setFabrics] = useState<any[]>([]);
+  const [requests, setRequests] = useState<any[]>([]);
   const [designs, setDesigns] = useState<any[]>([]);
   const [works, setWorks] = useState<any[]>([]);
   const [advancePercentage, setAdvancePercentage] = useState<number>(50);
@@ -30,15 +31,15 @@ export const TailoringCatalogueAdmin: React.FC = () => {
   const loadAll = async () => {
     try {
       const headers = getAuthHeaders();
-      const [g, f, d, w, pub] = await Promise.all([
+      const [g, reqs, d, w, pub] = await Promise.all([
         fetch('/api/admin/tailoring/garments', { credentials: 'include', headers }).then((r) => (r.ok ? r.json() : [])),
-        fetch('/api/admin/tailoring/fabrics', { credentials: 'include', headers }).then((r) => (r.ok ? r.json() : [])),
+        fetch('/api/commerce/admin/tailoring-requests', { credentials: 'include', headers }).then((r) => (r.ok ? r.json() : { requests: [] })),
         fetch('/api/admin/tailoring/designs', { credentials: 'include', headers }).then((r) => (r.ok ? r.json() : [])),
         fetch('/api/admin/tailoring/works', { credentials: 'include', headers }).then((r) => (r.ok ? r.json() : [])),
-        fetch('/api/public/tailoring/catalogue').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch('/api/public/tailoring/options').then((r) => (r.ok ? r.json() : null)).catch(() => null),
       ]);
       setGarments(Array.isArray(g) ? g : []);
-      setFabrics(Array.isArray(f) ? f : []);
+      setRequests(Array.isArray(reqs?.requests) ? reqs.requests : []);
       setDesigns(Array.isArray(d) ? d : []);
       setWorks(Array.isArray(w) ? w : []);
       if (pub?.settings) {
@@ -115,16 +116,23 @@ export const TailoringCatalogueAdmin: React.FC = () => {
       </div>
 
       <div className="flex flex-wrap gap-2">
-        {(['GARMENTS', 'FABRICS', 'DESIGNS', 'WORKS', 'SETTINGS'] as SubTab[]).map((t) => (
+        {([
+          { id: 'FABRICS', label: 'Fabric Catalogue' },
+          { id: 'REQUESTS', label: `Tailoring Requests (${requests.length})` },
+          { id: 'DESIGNS', label: 'Design Catalogue' },
+          { id: 'GARMENTS', label: 'Garments' },
+          { id: 'WORKS', label: 'Embroidery & Works' },
+          { id: 'SETTINGS', label: 'Tailoring Settings' },
+        ] as { id: SubTab; label: string }[]).map((t) => (
           <button
-            key={t}
+            key={t.id}
             type="button"
-            onClick={() => setTab(t)}
+            onClick={() => setTab(t.id)}
             className={`px-3.5 py-1.5 rounded-[6px] text-xs font-bold cursor-pointer ${
-              tab === t ? 'bg-[#1A1710] text-white' : 'bg-[#FFFDF7] text-[#111111] border border-[#EFE8D8]'
+              tab === t.id ? 'bg-[#080808] text-[#D6B66B] border border-[#D6B66B]' : 'bg-[#FFFDF7] text-[#111111] border border-[#EFE8D8]'
             }`}
           >
-            {t}
+            {t.label}
           </button>
         ))}
       </div>
@@ -135,7 +143,41 @@ export const TailoringCatalogueAdmin: React.FC = () => {
         </div>
       )}
 
-      {tab === 'SETTINGS' ? (
+      {tab === 'FABRICS' ? (
+        <FabricCatalogueAdminPanel />
+      ) : tab === 'REQUESTS' ? (
+        <div className="space-y-3">
+          {requests.length === 0 ? (
+            <p className="text-xs text-[#4A3E2D]">No custom tailoring requests submitted yet.</p>
+          ) : (
+            requests.map((tr) => (
+              <div key={tr.requestId} className="p-3.5 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-xs flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-bold text-[#080808]">
+                    {tr.requestId} · {tr.garmentType} · {tr.customerName} ({tr.phone})
+                  </p>
+                  <p className="text-[11px] text-[#4A3E2D]">
+                    Status: <strong>{tr.status}</strong> · Fabric:{' '}
+                    <strong>
+                      {tr.fabricSelection?.fabricSnapshot?.name ||
+                        tr.fabricSelection?.fabricName ||
+                        tr.fabricSelection?.mode ||
+                        'Own Fabric'}
+                    </strong>
+                    {tr.fabricSelection?.fabricSnapshot?.code ? ` (${tr.fabricSelection.fabricSnapshot.code})` : ''}
+                    {tr.fabricSelection?.fabricSnapshot?.estimatedFabricCost
+                      ? ` · Est. Fabric ₹${tr.fabricSelection.fabricSnapshot.estimatedFabricCost}`
+                      : ''}
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded bg-white border border-[#EFE8D8] font-semibold text-[#080808]">
+                  {tr.activeQuotation ? `Quote v${tr.activeQuotation.version}: ₹${tr.activeQuotation.totalQuotation}` : 'Awaiting Quote'}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+      ) : tab === 'SETTINGS' ? (
         <form onSubmit={handleSaveSettings} className="max-w-md space-y-4">
           <div>
             <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">
@@ -221,7 +263,7 @@ export const TailoringCatalogueAdmin: React.FC = () => {
           </form>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {(tab === 'GARMENTS' ? garments : tab === 'FABRICS' ? fabrics : tab === 'DESIGNS' ? designs : works).map(
+            {(tab === 'GARMENTS' ? garments : tab === 'DESIGNS' ? designs : works).map(
               (item, idx) => (
                 <div key={idx} className="p-3.5 rounded-[8px] border border-[#EFE8D8] bg-white flex justify-between items-center">
                   <div>

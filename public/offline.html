@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#080808" />
+    <title>Offline | Giriraj City Garments</title>
+    <style>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body {
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #FFFDF7;
+        color: #080808;
+        font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      }
+      .card {
+        max-width: 440px;
+        width: 100%;
+        background: #FFFFFF;
+        border: 1px solid #D6B66B;
+        border-radius: 16px;
+        padding: 36px 28px;
+        text-align: center;
+        box-shadow: 0 20px 48px -24px rgba(8, 8, 8, 0.22);
+      }
+      .logo {
+        width: 72px;
+        height: 72px;
+        object-fit: contain;
+        margin: 0 auto 18px;
+        display: block;
+      }
+      .eyebrow {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: #8F702E;
+        margin-bottom: 10px;
+      }
+      h1 {
+        font-family: 'Cormorant Garamond', Georgia, serif;
+        font-size: 28px;
+        font-weight: 600;
+        color: #080808;
+        margin-bottom: 12px;
+      }
+      p {
+        font-size: 14px;
+        line-height: 1.6;
+        color: #4A3E2D;
+        margin-bottom: 24px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px 26px;
+        border-radius: 8px;
+        border: none;
+        background: #D6B66B;
+        color: #080808;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        cursor: pointer;
+        text-decoration: none;
+      }
+      .btn:hover { background: #B89545; }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <img src="/icons/icon-192x192.png" alt="Giriraj City Garments" class="logo" />
+      <div class="eyebrow">Giriraj City Garments</div>
+      <h1>You Are Currently Offline</h1>
+      <p>
+        Please check your internet connection to browse live collections, place orders, or track your bespoke garments.
+      </p>
+      <button type="button" class="btn" onclick="window.location.reload()">Try Again</button>
+    </main>
+  </body>
+</html>

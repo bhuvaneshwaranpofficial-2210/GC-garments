@@ -67,7 +67,7 @@ const PUBLICATION_STATES: PublicationStatus[] = [
 export const EcommerceManagementView: React.FC = () => {
   const [products, setProducts] = useState<CatalogueProduct[]>([]);
   const [enquiries, setEnquiries] = useState<any[]>([]);
-  const [activeTab, setActiveTab] = useState<'PRODUCTS' | 'WEBSITE'>('PRODUCTS');
+  const [activeTab, setActiveTab] = useState<'PRODUCTS' | 'TAILORING' | 'WEBSITE'>('PRODUCTS');
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -358,6 +358,17 @@ export const EcommerceManagementView: React.FC = () => {
         </button>
         <button
           type="button"
+          onClick={() => setActiveTab('TAILORING')}
+          className={`h-9 px-4 text-xs font-semibold uppercase tracking-wider rounded-[8px] cursor-pointer transition-colors ${
+            activeTab === 'TAILORING'
+              ? 'bg-[#D6B66B] text-[#080808]'
+              : 'bg-white border border-[#EFE8D8] text-[#111111] hover:bg-[#FFFDF7]'
+          }`}
+        >
+          Custom Tailoring (Fabric &amp; Design Catalogue)
+        </button>
+        <button
+          type="button"
           onClick={() => setActiveTab('WEBSITE')}
           className={`h-9 px-4 text-xs font-semibold uppercase tracking-wider rounded-[8px] cursor-pointer transition-colors ${
             activeTab === 'WEBSITE'
@@ -369,7 +380,9 @@ export const EcommerceManagementView: React.FC = () => {
         </button>
       </div>
 
-      {activeTab === 'WEBSITE' ? (
+      {activeTab === 'TAILORING' ? (
+        <TailoringCatalogueAdmin />
+      ) : activeTab === 'WEBSITE' ? (
         <StorefrontControlPanel />
       ) : (
         <>

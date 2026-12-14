@@ -436,12 +436,19 @@ export function sanitizeDynamicSpecs(
     }
   }
 
-  if (family === 'LONG_TOP') {
+  if (family === 'LONG_TOP' || family === 'OTHER_TOP') {
     if (raw.longTopSlit && LONG_TOP_SLIT_OPTIONS.includes(raw.longTopSlit)) {
       base.longTopSlit = raw.longTopSlit;
     }
     if (raw.longTopFlare && LONG_TOP_FLARE_OPTIONS.includes(raw.longTopFlare)) {
       base.longTopFlare = raw.longTopFlare;
+    }
+    return base;
+  }
+
+  if (family === 'BOTTOM') {
+    if (raw.offSareeSkirtModel && OFF_SAREE_SKIRT_MODEL_OPTIONS.includes(raw.offSareeSkirtModel)) {
+      base.offSareeSkirtModel = raw.offSareeSkirtModel;
     }
     return base;
   }

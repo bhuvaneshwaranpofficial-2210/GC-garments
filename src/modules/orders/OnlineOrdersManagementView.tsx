@@ -18,6 +18,11 @@ const ONLINE_TABS = [
 
 export const OnlineOrdersManagementView: React.FC = () => {
   const [orders, setOrders] = useState<any[]>([]);
+  const [tailoringRequests, setTailoringRequests] = useState<any[]>([]);
+  const [trMsg, setTrMsg] = useState<string | null>(null);
+  const [quotingReqId, setQuotingReqId] = useState<string | null>(null);
+  const [quoteForm, setQuoteForm] = useState({ stitchingCharge: '1200', fabricCharge: '0', customisationCharge: '0', taxAmount: '0' });
+  const [sendingErpId, setSendingErpId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<string>('ALL');
@@ -37,10 +42,16 @@ export const OnlineOrdersManagementView: React.FC = () => {
     setErrorMsg(null);
     try {
       const headers = getAuthHeaders();
-      const [commerceRes, erpRes] = await Promise.all([
+      const [commerceRes, erpRes, trRes] = await Promise.all([
         fetch('/api/commerce/admin/orders', { credentials: 'include', headers }).catch(() => null),
         fetch('/api/orders', { credentials: 'include', headers }).catch(() => null),
+        fetch('/api/commerce/admin/tailoring-requests', { credentials: 'include', headers }).catch(() => null),
       ]);
+
+      if (trRes && trRes.ok) {
+        const trData = await trRes.json().catch(() => ({}));
+        if (Array.isArray(trData?.requests)) setTailoringRequests(trData.requests);
+      }
 
       const merged: any[] = [];
       const seenIds = new Set<string>();
@@ -334,6 +345,170 @@ export const OnlineOrdersManagementView: React.FC = () => {
           />
         );
       })()}
+
+      {/* Custom Tailoring Requests — Quotation & Authorized Manual Send to ERP */}
+      <div className="mt-6 bg-white border border-[#EFE8D8] rounded-[10px] p-4 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-[#080808]">
+              Custom Tailoring Requests ({tailoringRequests.length})
+            </h2>
+            <p className="text-[11px] text-[#4A3E2D]">
+              Review customer designs &amp; measurements, send itemized quotations, and manually trigger Send to ERP only after approval &amp; advance payment.
+            </p>
+          </div>
+        </div>
+        {trMsg && (
+          <div className="p-2.5 rounded-[6px] bg-[#FFFDF7] border border-[#D6B66B] text-xs font-semibold text-[#080808]">
+            {trMsg}
+          </div>
+        )}
+        {tailoringRequests.length === 0 ? (
+          <p className="text-xs text-[#4A3E2D]">No custom tailoring requests submitted yet.</p>
+        ) : (
+          <div className="space-y-2.5">
+            {tailoringRequests.map((tr) => {
+              const isQuoting = quotingReqId === tr.requestId;
+              const canSendToErp = tr.status === 'ADVANCE_PAID_READY_FOR_ERP';
+              return (
+                <div key={tr.requestId} className="p-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] space-y-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-bold text-[#080808]">
+                        {tr.requestId} · {tr.garmentType} · {tr.customerName} ({tr.phone})
+                      </p>
+                      <p className="text-[11px] text-[#4A3E2D]">
+                        Status: <strong>{tr.status}</strong> · Payment: <strong>{tr.paymentStatus}</strong>
+                        {tr.activeQuotation ? ` · Quote v${tr.activeQuotation.version}: ₹${tr.activeQuotation.totalQuotation}` : ''}
+                        {tr.erpReference ? ` · ERP Ref: ${tr.erpReference}` : ''}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {tr.status !== 'SENT_TO_ERP' && tr.status !== 'REJECTED' && (
+                        <button
+                          type="button"
+                          onClick={() => setQuotingReqId(isQuoting ? null : tr.requestId)}
+                          className="h-7 px-3 rounded-[5px] border border-[#D6B66B] bg-white text-[#080808] font-semibold cursor-pointer"
+                        >
+                          {tr.activeQuotation ? 'Revise Quote' : 'Send Quotation'}
+                        </button>
+                      )}
+                      {canSendToErp && (
+                        <button
+                          type="button"
+                          disabled={sendingErpId === tr.requestId}
+                          onClick={async () => {
+                            setSendingErpId(tr.requestId);
+                            setTrMsg(null);
+                            try {
+                              const r = await fetch(
+                                `/api/commerce/admin/tailoring-requests/${encodeURIComponent(tr.requestId)}/send-to-erp`,
+                                {
+                                  method: 'POST',
+                                  credentials: 'include',
+                                  headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+                                  body: JSON.stringify({}),
+                                }
+                              );
+                              const d = await r.json().catch(() => ({}));
+                              if (r.ok && d?.ok && d.request) {
+                                setTailoringRequests((prev) =>
+                                  prev.map((item) => (item.requestId === tr.requestId ? d.request : item))
+                                );
+                                setTrMsg(`Sent ${tr.requestId} to ERP Production (${d.erpReference}).`);
+                              } else {
+                                setTrMsg(d?.error || 'Could not send tailoring request to ERP.');
+                              }
+                            } finally {
+                              setSendingErpId(null);
+                            }
+                          }}
+                          className="h-7 px-3 rounded-[5px] bg-[#168451] text-white font-semibold cursor-pointer disabled:opacity-50"
+                        >
+                          {sendingErpId === tr.requestId ? 'Sending...' : 'Send to ERP'}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  {isQuoting && (
+                    <div className="pt-2 border-t border-[#EFE8D8] grid grid-cols-2 sm:grid-cols-5 gap-2 items-end">
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase text-[#4A3E2D]">Stitching (₹)</label>
+                        <input
+                          type="number"
+                          value={quoteForm.stitchingCharge}
+                          onChange={(e) => setQuoteForm((f) => ({ ...f, stitchingCharge: e.target.value }))}
+                          className="w-full px-2 py-1 rounded border border-[#EFE8D8] bg-white text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase text-[#4A3E2D]">Fabric (₹)</label>
+                        <input
+                          type="number"
+                          value={quoteForm.fabricCharge}
+                          onChange={(e) => setQuoteForm((f) => ({ ...f, fabricCharge: e.target.value }))}
+                          className="w-full px-2 py-1 rounded border border-[#EFE8D8] bg-white text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase text-[#4A3E2D]">Custom (₹)</label>
+                        <input
+                          type="number"
+                          value={quoteForm.customisationCharge}
+                          onChange={(e) => setQuoteForm((f) => ({ ...f, customisationCharge: e.target.value }))}
+                          className="w-full px-2 py-1 rounded border border-[#EFE8D8] bg-white text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase text-[#4A3E2D]">GST / Tax (₹)</label>
+                        <input
+                          type="number"
+                          value={quoteForm.taxAmount}
+                          onChange={(e) => setQuoteForm((f) => ({ ...f, taxAmount: e.target.value }))}
+                          className="w-full px-2 py-1 rounded border border-[#EFE8D8] bg-white text-xs"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setTrMsg(null);
+                          const r = await fetch(
+                            `/api/commerce/admin/tailoring-requests/${encodeURIComponent(tr.requestId)}/quotation`,
+                            {
+                              method: 'PATCH',
+                              credentials: 'include',
+                              headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+                              body: JSON.stringify({
+                                stitchingCharge: Number(quoteForm.stitchingCharge || 0),
+                                fabricCharge: Number(quoteForm.fabricCharge || 0),
+                                customisationCharge: Number(quoteForm.customisationCharge || 0),
+                                taxAmount: Number(quoteForm.taxAmount || 0),
+                              }),
+                            }
+                          );
+                          const d = await r.json().catch(() => ({}));
+                          if (r.ok && d?.ok && d.request) {
+                            setTailoringRequests((prev) =>
+                              prev.map((item) => (item.requestId === tr.requestId ? d.request : item))
+                            );
+                            setQuotingReqId(null);
+                            setTrMsg(`Quotation v${d.request.activeQuotation?.version} sent for ${tr.requestId}.`);
+                          } else {
+                            setTrMsg(d?.error || 'Could not send quotation.');
+                          }
+                        }}
+                        className="h-7 px-3 rounded-[5px] bg-[#080808] text-[#D6B66B] font-semibold cursor-pointer"
+                      >
+                        Publish Quote
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 };
