@@ -57,6 +57,9 @@ export function markPwaInstalled(): void {
   try {
     localStorage.setItem(PWA_INSTALLED_KEY, '1');
     localStorage.removeItem(PWA_DISMISSED_UNTIL_KEY);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('gcg:pwa-installed'));
+    }
   } catch {
     // ignore storage errors
   }

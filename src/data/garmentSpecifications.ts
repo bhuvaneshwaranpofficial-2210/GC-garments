@@ -11,7 +11,7 @@ export type BlouseSleeveOption =
   | 'Elbow Sleeves'
   | '3×4 Sleeves'
   | 'Full Sleeves';
-export type SareeFinishingOption = 'Falls' | 'Zigzag';
+export type SareeFinishingOption = 'Falls' | 'Zigzag' | 'Falls & Zigzag';
 export type BlouseDesignOption =
   | 'Round Neck'
   | 'Square Neck'
@@ -67,7 +67,7 @@ export const BLOUSE_SLEEVE_OPTIONS: readonly BlouseSleeveOption[] = [
   '3×4 Sleeves',
   'Full Sleeves',
 ] as const;
-export const SAREE_FINISHING_OPTIONS: readonly SareeFinishingOption[] = ['Falls', 'Zigzag'] as const;
+export const SAREE_FINISHING_OPTIONS: readonly SareeFinishingOption[] = ['Falls', 'Zigzag', 'Falls & Zigzag'] as const;
 export const BLOUSE_DESIGN_OPTIONS: readonly BlouseDesignOption[] = [
   'Round Neck',
   'Square Neck',
@@ -398,6 +398,32 @@ export function sanitizeDynamicSpecs(
   }
 
   if (family === 'SAREE') {
+    if (raw.lining === 'No Lining' || raw.lining === 'Lining') {
+      base.lining = raw.lining;
+      if (
+        raw.lining === 'Lining' &&
+        (raw.liningMaterial === 'Synthetic' || raw.liningMaterial === 'Cotton')
+      ) {
+        base.liningMaterial = raw.liningMaterial;
+      }
+    }
+    if (raw.blouseType && String(raw.blouseType).trim() !== '') {
+      base.blouseType = String(raw.blouseType).trim();
+    }
+    if (raw.sleeveType && BLOUSE_SLEEVE_OPTIONS.includes(raw.sleeveType)) {
+      base.sleeveType = raw.sleeveType;
+    }
+    if (raw.neckShapeId) base.neckShapeId = String(raw.neckShapeId).trim();
+    if (raw.neckShapeLabel) base.neckShapeLabel = String(raw.neckShapeLabel).trim();
+    if (raw.blouseDesign && String(raw.blouseDesign).trim() !== '') {
+      base.blouseDesign = String(raw.blouseDesign).trim();
+      if (base.blouseDesign === 'Catalogue Design') {
+        copyCatalogueDesignFields(base, raw);
+      }
+      if (base.blouseDesign === 'WhatsApp Design' && raw.whatsappDesignImageUrl) {
+        base.whatsappDesignImageUrl = String(raw.whatsappDesignImageUrl).trim();
+      }
+    }
     if (Array.isArray(raw.sareeFinishing)) {
       const validFin = Array.from(
         new Set(raw.sareeFinishing.filter((f) => SAREE_FINISHING_OPTIONS.includes(f)))
@@ -570,8 +596,17 @@ export function buildGarmentSpecPatchFromDynamic(
     if (clean.neckShapeLabel !== undefined) patch.frontNeckDesign = clean.neckShapeLabel;
     if (clean.blouseDesign) patch.regionalStyle = clean.blouseDesign;
   } else if (clean.family === 'SAREE') {
+    if (clean.lining) patch.lining = clean.lining === 'Lining' ? 'Yes' : 'No';
+    if (clean.sleeveType) patch.sleeveType = clean.sleeveType;
+    if (clean.neckShapeLabel !== undefined) patch.frontNeckDesign = clean.neckShapeLabel;
+    if (clean.blouseDesign) patch.regionalStyle = clean.blouseDesign;
+    const sareeParts: string[] = [];
+    if (clean.blouseType) sareeParts.push(clean.blouseType);
     if (clean.sareeFinishing && clean.sareeFinishing.length > 0) {
-      patch.garmentType = clean.sareeFinishing.join(' + ');
+      sareeParts.push(clean.sareeFinishing.join(' + '));
+    }
+    if (sareeParts.length > 0) {
+      patch.garmentType = sareeParts.join(' | ');
     }
   }
 
@@ -694,6 +729,29 @@ export function getGarmentSpecBadges(spec: GarmentSpecification): ProductionSpec
     }
 
     if (clean.family === 'SAREE') {
+      if (clean.lining) {
+        out.push({
+          label: 'Lining',
+          value:
+            clean.lining === 'Lining' && clean.liningMaterial
+              ? `Lining (${clean.liningMaterial})`
+              : clean.lining,
+        });
+      }
+      if (clean.blouseType) out.push({ label: 'Blouse Type', value: clean.blouseType });
+      if (clean.sleeveType) out.push({ label: 'Sleeve', value: clean.sleeveType });
+      if (clean.neckShapeLabel) out.push({ label: 'Neck Shape', value: clean.neckShapeLabel });
+      if (clean.blouseDesign) {
+        out.push({
+          label: 'Neck Design',
+          value:
+            clean.blouseDesign === 'Catalogue Design' && clean.catalogueDesignCode
+              ? `Catalogue (${clean.catalogueDesignCode})`
+              : clean.blouseDesign === 'WhatsApp Design' && clean.whatsappDesignImageUrl
+                ? 'WhatsApp Design (Image)'
+                : clean.blouseDesign,
+        });
+      }
       if (clean.sareeFinishing && clean.sareeFinishing.length > 0) {
         out.push({ label: 'Saree Finishing', value: clean.sareeFinishing.join(' + ') });
       }

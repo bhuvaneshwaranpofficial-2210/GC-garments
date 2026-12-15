@@ -39,6 +39,19 @@ interface OrderIntakeGarmentSelectorProps {
   ) => void;
 }
 
+function resolveKioskGarmentImage(opt: PredefinedGarmentOption): string {
+  const lower = opt.label.toLowerCase();
+  if (lower.includes('gagra')) return '/assets/fashion/categories/cat-gagra-top.webp';
+  if (lower.includes('jean')) return '/assets/fashion/categories/cat-jean-top.webp';
+  if (lower.includes('short top')) return '/assets/fashion/categories/cat-short-top.webp';
+  if (lower.includes('long top')) return '/assets/fashion/categories/cat-long-top.webp';
+  if (lower.includes('anarkali') || lower.includes('frock')) return '/assets/fashion/categories/cat-anarkali.webp';
+  if (lower.includes('skirt')) return '/assets/fashion/categories/cat-skirt-top.webp';
+  if (lower.includes('saree') || lower.includes('blouse')) return '/assets/fashion/categories/cat-saree.webp';
+  if (opt.section === 'BOTTOM_WEAR') return '/assets/fashion/categories/cat-skirt-top.webp';
+  return '/assets/fashion/categories/cat-kurthi.webp';
+}
+
 export const OrderIntakeGarmentSelector: React.FC<OrderIntakeGarmentSelectorProps> = ({
   cuttingOrderType,
   garmentQuantities,
@@ -224,79 +237,106 @@ export const OrderIntakeGarmentSelector: React.FC<OrderIntakeGarmentSelectorProp
     const existing = findExisting(opt);
     const qty = existing ? Math.max(0, Math.floor(Number(existing.quantity) || 0)) : 0;
     const isSelected = qty > 0;
+    const imgUrl = resolveKioskGarmentImage(opt);
 
     return (
       <div
         key={opt.id}
         data-garment-option={opt.label}
-        className={`p-2.5 rounded-[8px] border transition-all flex items-center justify-between gap-2 ${
+        className={`rounded-[16px] border-2 transition-all overflow-hidden flex flex-col justify-between ${
           isSelected
-            ? 'bg-white border-[#1A1710] shadow-xs'
-            : 'bg-white/75 border-[#EFE8D8] hover:border-[#D6B66B]'
+            ? 'bg-[#080808] border-[#D6B66B] text-white shadow-xl ring-2 ring-[#D6B66B]/60'
+            : 'bg-white border-[#D6B66B]/50 text-[#080808] hover:border-[#D6B66B] shadow-xs'
         }`}
       >
         <button
           type="button"
           onClick={() => toggleOption(opt, isCustom)}
-          className="flex items-center gap-2 text-left cursor-pointer flex-1 min-w-0"
+          className="w-full text-left cursor-pointer flex flex-col"
         >
-          <span
-            className={`w-4 h-4 rounded flex items-center justify-center border text-[10px] font-black shrink-0 ${
-              isSelected
-                ? 'bg-[#1A1710] border-[#1A1710] text-white'
-                : 'bg-white border-[#EFE8D8] text-transparent'
-            }`}
-          >
-            <Check className="w-3 h-3 stroke-[3]" />
-          </span>
-          <span className={`text-xs font-bold truncate ${isSelected ? 'text-[#111111]' : 'text-[#4A3E2D]'}`}>
-            {opt.label}
-          </span>
-          {isCustom && (
-            <span className="px-1.5 py-0.5 rounded bg-[#F5EBD0] border border-[#EFE8D8] text-[9px] font-bold uppercase text-[#8F702E] shrink-0">
-              Custom
+          <div className="relative w-full aspect-[4/5] max-h-56 bg-[#FFFDF7] overflow-hidden border-b border-[#EFE8D8]/60">
+            <img
+              src={imgUrl}
+              alt={opt.label}
+              className="w-full h-full object-cover object-top"
+              loading="lazy"
+            />
+            <span
+              className={`absolute top-2.5 right-2.5 w-9 h-9 rounded-full flex items-center justify-center border-2 shadow-md ${
+                isSelected
+                  ? 'bg-emerald-500 border-white text-white'
+                  : 'bg-white/95 border-[#D6B66B] text-transparent'
+              }`}
+            >
+              <Check className="w-5 h-5 stroke-[3]" />
             </span>
-          )}
+            {isCustom && (
+              <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#080808]/90 border border-[#D6B66B] text-xs font-bold uppercase text-[#D6B66B]">
+                Custom
+              </span>
+            )}
+          </div>
+          <div className="px-3 pt-2.5 pb-1.5 flex items-center justify-between gap-2">
+            <span className={`text-xl sm:text-2xl font-extrabold leading-tight ${isSelected ? 'text-white' : 'text-[#080808]'}`}>
+              {opt.label}
+            </span>
+            {isSelected && (
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500 text-white text-sm font-extrabold tabular-nums">
+                × {qty}
+              </span>
+            )}
+          </div>
         </button>
 
-        {isSelected && (
-          <div className="flex items-center gap-1 shrink-0">
+        <div className="px-3 pb-3 pt-1">
+          {isSelected ? (
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setOptionQuantity(opt, Math.max(0, qty - 1), isCustom)}
+                className="w-12 h-12 flex items-center justify-center rounded-[10px] border-2 border-[#D6B66B] bg-[#1A160B] hover:bg-[#2A2312] text-[#D6B66B] cursor-pointer active:scale-95 transition-transform"
+                aria-label={`Decrease ${opt.label} quantity`}
+              >
+                <Minus className="w-6 h-6 stroke-[2.5]" />
+              </button>
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                value={String(qty)}
+                onChange={(e) => {
+                  const raw = e.target.value.replace(/[^0-9]/g, '');
+                  const parsed = parseInt(raw, 10);
+                  if (raw === '' || Number.isNaN(parsed) || parsed < 1) {
+                    setQtyWarning(`${opt.label}: Selected garments must have quantity >= 1 (tap minus to remove).`);
+                    return;
+                  }
+                  setQtyWarning(null);
+                  setOptionQuantity(opt, parsed, isCustom);
+                }}
+                aria-label={`${opt.label} quantity`}
+                className="w-16 h-12 !px-1 !py-0 text-center tabular-nums rounded-[10px] border-2 border-[#D6B66B] text-2xl font-black text-white bg-[#1A160B] focus:outline-none"
+              />
+              <button
+                type="button"
+                onClick={() => setOptionQuantity(opt, qty + 1, isCustom)}
+                className="w-12 h-12 flex items-center justify-center rounded-[10px] bg-[#D6B66B] hover:bg-[#E5C880] text-[#080808] cursor-pointer active:scale-95 transition-transform"
+                aria-label={`Increase ${opt.label} quantity`}
+              >
+                <Plus className="w-6 h-6 stroke-[2.5]" />
+              </button>
+            </div>
+          ) : (
             <button
               type="button"
-              onClick={() => setOptionQuantity(opt, Math.max(0, qty - 1), isCustom)}
-              className="w-6 h-7 flex items-center justify-center rounded-md border border-[#EFE8D8] bg-[#F5EBD0] hover:bg-[#F5EBD0] text-xs font-black text-[#1A1710] cursor-pointer"
-              aria-label={`Decrease ${opt.label} quantity`}
+              onClick={() => toggleOption(opt, isCustom)}
+              className="w-full h-12 rounded-[10px] border-2 border-[#D6B66B] bg-[#F5EBD0] hover:bg-[#EFE4D4] text-base font-extrabold uppercase tracking-wider text-[#080808] flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Minus className="w-3 h-3" />
+              <Plus className="w-5 h-5 stroke-[2.5]" />
+              <span>Tap to Add</span>
             </button>
-            <input
-              type="text"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              value={String(qty)}
-              onChange={(e) => {
-                const raw = e.target.value.replace(/[^0-9]/g, '');
-                const parsed = parseInt(raw, 10);
-                if (raw === '' || Number.isNaN(parsed) || parsed < 1) {
-                  setQtyWarning(`${opt.label}: Selected garments must have quantity >= 1 (uncheck to remove).`);
-                  return;
-                }
-                setQtyWarning(null);
-                setOptionQuantity(opt, parsed, isCustom);
-              }}
-              aria-label={`${opt.label} quantity`}
-              className="w-12 h-7 !px-1 !py-0 text-center tabular-nums rounded-md border border-[#EFE8D8] text-xs font-black text-[#111111] bg-[#FFFDF7] focus:outline-none focus:border-[#B89545]"
-            />
-            <button
-              type="button"
-              onClick={() => setOptionQuantity(opt, qty + 1, isCustom)}
-              className="w-6 h-7 flex items-center justify-center rounded-md border border-[#EFE8D8] bg-[#F5EBD0] hover:bg-[#F5EBD0] text-xs font-black text-[#1A1710] cursor-pointer"
-              aria-label={`Increase ${opt.label} quantity`}
-            >
-              <Plus className="w-3 h-3" />
-            </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     );
   };
@@ -458,27 +498,27 @@ export const OrderIntakeGarmentSelector: React.FC<OrderIntakeGarmentSelectorProp
                 }, 0)}
               </span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
               {PREDEFINED_BLOUSE_MODELS.map((opt) => renderGarmentRow(opt, false))}
               {customBlouses.map((opt) => renderGarmentRow(opt, true))}
             </div>
           </div>
 
-          {/* 2. SAREE / HALF SAREE */}
-          <div className="p-3 rounded-[10px] border border-[#EFE8D8] bg-[#F7F5F2] space-y-2.5">
+          {/* 2. BLOUSE & SAREE / HALF SAREE */}
+          <div className="p-3.5 rounded-[12px] border border-[#EFE8D8] bg-[#F7F5F2] space-y-2.5">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-black uppercase tracking-wider text-[#111111]">
-                2. Saree / Half Saree
+              <h4 className="text-base font-black uppercase tracking-wider text-[#111111]">
+                2. Blouse &amp; Saree / Half Saree
               </h4>
-              <span className="text-[11px] font-bold text-[#8F702E]">
-                Saree Qty:{' '}
+              <span className="text-sm font-bold text-[#8F702E]">
+                Qty:{' '}
                 {PREDEFINED_SAREE_WORKS.reduce((sum, opt) => {
                   const ex = findExisting(opt);
                   return sum + (ex ? Math.max(0, Math.floor(Number(ex.quantity) || 0)) : 0);
                 }, 0)}
               </span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
               {PREDEFINED_SAREE_WORKS.map((opt) => renderGarmentRow(opt, false))}
             </div>
           </div>
@@ -486,47 +526,47 @@ export const OrderIntakeGarmentSelector: React.FC<OrderIntakeGarmentSelectorProp
       ) : (
         <div className="space-y-4">
           {/* 1. TOP WEAR */}
-          <div className="p-3 rounded-[10px] border border-[#EFE8D8] bg-[#F7F5F2] space-y-2.5">
+          <div className="p-3.5 rounded-[12px] border border-[#EFE8D8] bg-[#F7F5F2] space-y-2.5">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-black uppercase tracking-wider text-[#111111]">
+              <h4 className="text-base font-black uppercase tracking-wider text-[#111111]">
                 1. Top Wear (Predefined + Custom)
               </h4>
-              <span className="text-[11px] font-bold text-[#8F702E]">
+              <span className="text-sm font-bold text-[#8F702E]">
                 Top Qty: {summary.totalTopQty}
               </span>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
               {PREDEFINED_TOP_WEAR.map((opt) => renderGarmentRow(opt, false))}
               {customTops.map((opt) => renderGarmentRow(opt, true))}
             </div>
           </div>
 
           {/* 2. BOTTOM WEAR */}
-          <div className="p-3 rounded-[10px] border border-[#EFE8D8] bg-[#F7F5F2] space-y-3">
+          <div className="p-3.5 rounded-[12px] border border-[#EFE8D8] bg-[#F7F5F2] space-y-2.5">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-black uppercase tracking-wider text-[#111111]">
+              <h4 className="text-base font-black uppercase tracking-wider text-[#111111]">
                 2. Bottom Wear (Skirts &amp; Other Bottoms)
               </h4>
-              <span className="text-[11px] font-bold text-[#8F702E]">
+              <span className="text-sm font-bold text-[#8F702E]">
                 Bottom Qty: {summary.totalBottomQty}
               </span>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#4A3E2D]">
+            <div className="space-y-2">
+              <div className="text-sm font-bold uppercase tracking-wider text-[#4A3E2D]">
                 A. Skirt Types
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
                 {PREDEFINED_BOTTOM_SKIRTS.map((opt) => renderGarmentRow(opt, false))}
                 {customBottomSkirts.map((opt) => renderGarmentRow(opt, true))}
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <div className="text-[10.5px] font-bold uppercase tracking-wider text-[#4A3E2D]">
+            <div className="space-y-2">
+              <div className="text-sm font-bold uppercase tracking-wider text-[#4A3E2D]">
                 B. Other Bottom Wear
               </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
                 {PREDEFINED_BOTTOM_OTHERS.map((opt) => renderGarmentRow(opt, false))}
                 {customBottomOthers.map((opt) => renderGarmentRow(opt, true))}
               </div>

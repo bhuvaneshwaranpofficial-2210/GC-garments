@@ -1,4 +1,4 @@
-export type RelationshipType = 'D/O' | 'W/O';
+export type RelationshipType = 'D/O' | 'S/O' | 'W/O';
 
 export type GarmentSection = 'BLOUSE' | 'TOP_WEAR' | 'BOTTOM_WEAR';
 export type GarmentSubGroup = 'BLOUSE' | 'TOP' | 'SKIRT' | 'OTHER_BOTTOM';

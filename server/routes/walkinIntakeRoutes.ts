@@ -177,7 +177,6 @@ export function createWalkinIntakeRouter(isDbConnected: () => boolean): Router {
         customerId: true,
         customerName: true,
         primaryPhone: true,
-        city: true,
         areaLocation: true,
       },
       take: 5,

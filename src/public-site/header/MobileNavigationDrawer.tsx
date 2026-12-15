@@ -9,8 +9,11 @@ import {
   User,
   Heart,
   Package,
+  Download,
+  CheckCircle2,
 } from 'lucide-react';
 import { BrandLogo } from '../../components/BrandLogo';
+import { isPwaMarkedInstalled } from '../../utils/pwaInstall';
 import { MegaCategoryItem, PrimaryNavLink, PublicPage } from './types';
 
 interface MobileNavigationDrawerProps {
@@ -39,6 +42,17 @@ export const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
   onOpenAdmin,
 }) => {
   const [shopExpanded, setShopExpanded] = useState(false);
+  const [isAppDownloaded, setIsAppDownloaded] = useState<boolean>(() => isPwaMarkedInstalled());
+
+  useEffect(() => {
+    const syncInstalled = () => setIsAppDownloaded(isPwaMarkedInstalled());
+    window.addEventListener('gcg:pwa-installed', syncInstalled);
+    window.addEventListener('appinstalled', syncInstalled);
+    return () => {
+      window.removeEventListener('gcg:pwa-installed', syncInstalled);
+      window.removeEventListener('appinstalled', syncInstalled);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -209,6 +223,25 @@ export const MobileNavigationDrawer: React.FC<MobileNavigationDrawerProps> = ({
                 <span>Track Order</span>
               </button>
             </div>
+
+            {isAppDownloaded ? (
+              <div className="w-full min-h-[44px] px-3.5 py-2 rounded-[8px] bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700 flex items-center justify-center gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>App Downloaded</span>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  window.dispatchEvent(new CustomEvent('gcg:trigger-pwa-install'));
+                }}
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-[8px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B]/60 hover:bg-[#1A160B] text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              >
+                <Download className="w-4 h-4 shrink-0" />
+                <span>Download App</span>
+              </button>
+            )}
           </div>
 
           {/* Business Contact */}

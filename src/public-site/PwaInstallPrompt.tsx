@@ -109,13 +109,47 @@ export const PwaInstallPrompt: React.FC<PwaInstallPromptProps> = ({
     };
   }, []);
 
-  // Support explicit user-triggered open (e.g. from footer "Install App" button)
+  // Support explicit user-triggered open (e.g. from footer, header, or mobile sidebar "Download App" button)
   useEffect(() => {
     if (forceOpenSignal > 0 && !isPwaMarkedInstalled()) {
       setVisible(true);
       if (platform === 'IOS_SAFARI') setShowIosGuide(true);
     }
   }, [forceOpenSignal, platform]);
+
+  useEffect(() => {
+    const onTriggerInstall = () => {
+      if (isPwaMarkedInstalled()) return;
+      if (deferredPrompt) {
+        void (async () => {
+          setInstalling(true);
+          try {
+            await deferredPrompt.prompt();
+            const choice = await deferredPrompt.userChoice;
+            if (choice.outcome === 'accepted') {
+              markPwaInstalled();
+              setVisible(false);
+              setDeferredPrompt(null);
+              setInstalledToast(true);
+              recordPwaAnalyticsEvent('installed', 'NATIVE_PROMPT');
+              setTimeout(() => setInstalledToast(false), 4500);
+            } else {
+              setVisible(true);
+            }
+          } catch {
+            setVisible(true);
+          } finally {
+            setInstalling(false);
+          }
+        })();
+        return;
+      }
+      setVisible(true);
+      if (platform === 'IOS_SAFARI') setShowIosGuide(true);
+    };
+    window.addEventListener('gcg:trigger-pwa-install', onTriggerInstall);
+    return () => window.removeEventListener('gcg:trigger-pwa-install', onTriggerInstall);
+  }, [deferredPrompt, platform]);
 
   const handleDismiss = () => {
     snoozePwaPrompt();

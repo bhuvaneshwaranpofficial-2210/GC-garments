@@ -1,17 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Check,
   Sparkles,
   Layers,
-  AlertTriangle,
   BookOpen,
-  CheckSquare,
   Square,
   Edit3,
   Upload,
   Loader2,
   CheckCircle2,
-  Lock,
   ArrowRight,
 } from 'lucide-react';
 import { api } from '../services/api';
@@ -66,6 +62,7 @@ export interface AssignmentOptionItem {
 export interface AssignmentCategoryDef {
   key: AssignmentCategoryKey;
   label: string;
+  required?: boolean;
   applicableFamilies: GarmentSpecFamily[];
   options: AssignmentOptionItem[];
 }
@@ -122,31 +119,47 @@ export function buildAssignmentCategories(
 
   const allDefs: AssignmentCategoryDef[] = [
     {
-      key: 'neckDesign',
-      label: 'Neck Design',
-      applicableFamilies: ['BLOUSE', 'OFF_SAREE', 'LONG_TOP', 'ANARKALI', 'FROCK', 'NIGHTY', 'OTHER_TOP'],
-      options: [...NECK_OPTIONS_BASE, ...extraAdminNeckOptions],
-    },
-    {
-      key: 'sleeveType',
-      label: 'Sleeve Design',
-      applicableFamilies: ['BLOUSE', 'OFF_SAREE', 'LONG_TOP', 'ANARKALI', 'FROCK', 'NIGHTY', 'OTHER_TOP'],
-      options: BLOUSE_SLEEVE_OPTIONS.map((s) => ({ value: s, label: s })),
-    },
-    {
-      key: 'blouseType',
-      label: 'Blouse Cut / Type',
-      applicableFamilies: ['BLOUSE', 'OFF_SAREE'],
-      options: BLOUSE_TYPE_OPTIONS.map((t) => ({ value: t, label: t })),
-    },
-    {
       key: 'lining',
       label: 'Lining',
-      applicableFamilies: ['BLOUSE', 'OFF_SAREE', 'LONG_TOP', 'ANARKALI', 'FROCK', 'NIGHTY', 'OTHER_TOP', 'BOTTOM'],
+      required: true,
+      applicableFamilies: ['BLOUSE', 'SAREE', 'OFF_SAREE', 'LONG_TOP', 'ANARKALI', 'FROCK', 'NIGHTY', 'OTHER_TOP', 'BOTTOM'],
       options: [
         { value: 'Lining', label: 'With Lining', sublabel: 'Choose Cotton / Synthetic below' },
         { value: 'No Lining', label: 'No Lining' },
       ],
+    },
+    {
+      key: 'sleeveType',
+      label: 'Sleeve Design',
+      required: true,
+      applicableFamilies: ['BLOUSE', 'SAREE', 'OFF_SAREE', 'LONG_TOP', 'ANARKALI', 'FROCK', 'NIGHTY', 'OTHER_TOP'],
+      options: BLOUSE_SLEEVE_OPTIONS.map((s) => ({ value: s, label: s })),
+    },
+    {
+      key: 'neckDesign',
+      label: 'Neck Design',
+      required: true,
+      applicableFamilies: ['BLOUSE', 'SAREE', 'OFF_SAREE', 'LONG_TOP', 'ANARKALI', 'FROCK', 'NIGHTY', 'OTHER_TOP'],
+      options: [...NECK_OPTIONS_BASE, ...extraAdminNeckOptions],
+    },
+    {
+      key: 'blouseType',
+      label: 'Blouse Cut / Type',
+      required: false,
+      applicableFamilies: ['BLOUSE', 'SAREE', 'OFF_SAREE'],
+      options: BLOUSE_TYPE_OPTIONS.map((t) => ({ value: t, label: t })),
+    },
+    {
+      key: 'sareeFinishing',
+      label: 'Saree Finishing',
+      applicableFamilies: ['SAREE', 'OFF_SAREE'],
+      options: SAREE_FINISHING_OPTIONS.map((o) => ({ value: o, label: o })),
+    },
+    {
+      key: 'offSareeSkirtModel',
+      label: 'Skirt / Pleat Model',
+      applicableFamilies: ['OFF_SAREE', 'BOTTOM'],
+      options: OFF_SAREE_SKIRT_MODEL_OPTIONS.map((o) => ({ value: o, label: o })),
     },
     {
       key: 'materialSource',
@@ -180,18 +193,6 @@ export function buildAssignmentCategories(
       label: 'Frock Length',
       applicableFamilies: ['FROCK'],
       options: FROCK_LENGTH_OPTIONS.map((o) => ({ value: o, label: o })),
-    },
-    {
-      key: 'offSareeSkirtModel',
-      label: 'Skirt / Pleat Model',
-      applicableFamilies: ['OFF_SAREE', 'BOTTOM'],
-      options: OFF_SAREE_SKIRT_MODEL_OPTIONS.map((o) => ({ value: o, label: o })),
-    },
-    {
-      key: 'sareeFinishing',
-      label: 'Saree Finishing',
-      applicableFamilies: ['SAREE', 'OFF_SAREE'],
-      options: SAREE_FINISHING_OPTIONS.map((o) => ({ value: o, label: o })),
     },
   ];
 
@@ -332,6 +333,115 @@ interface DesignFirstAssignmentPanelProps {
   onApplyBatchUpdate: (updatedSpecs: GarmentSpecification[]) => void;
 }
 
+function renderOptionSymbol(
+  categoryKey: AssignmentCategoryKey,
+  value: string,
+  isSelected: boolean
+): React.ReactNode {
+  const boxCls = `w-12 h-12 rounded-[12px] flex items-center justify-center shrink-0 text-sm font-extrabold border-2 transition-colors ${
+    isSelected
+      ? 'bg-[#080808] text-[#D6B66B] border-[#080808]'
+      : 'bg-white text-[#8F702E] border-[#D6B66B]/60'
+  }`;
+
+  if (categoryKey === 'lining') {
+    if (value === 'Lining') {
+      return (
+        <span className={`${boxCls} ${!isSelected ? 'text-[#168451] bg-[#168451]/10 border-[#168451]/30' : ''}`}>
+          <Layers className="w-3.5 h-3.5" />
+        </span>
+      );
+    }
+    return <span className={boxCls}>✕</span>;
+  }
+
+  if (categoryKey === 'sleeveType') {
+    const badgeMap: Record<string, string> = {
+      Sleeveless: '0"',
+      'Cap Sleeves': 'CAP',
+      'Mega Sleeves': 'MGA',
+      '1×2 Sleeves': '1×2',
+      'Elbow Sleeves': 'ELB',
+      '3×4 Sleeves': '3/4',
+      'Full Sleeves': 'FUL',
+    };
+    return <span className={boxCls}>{badgeMap[value] || 'SLV'}</span>;
+  }
+
+  if (categoryKey === 'neckDesign') {
+    if (value === 'Boat Neck') {
+      return (
+        <span className={boxCls}>
+          <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2">
+            <path d="M3 8c4 4 14 4 18 0" strokeLinecap="round" />
+          </svg>
+        </span>
+      );
+    }
+    if (value === 'U Neck') {
+      return (
+        <span className={boxCls}>
+          <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2">
+            <path d="M6 6v6a6 6 0 0 0 12 0V6" strokeLinecap="round" />
+          </svg>
+        </span>
+      );
+    }
+    if (value === 'Square Neck') {
+      return (
+        <span className={boxCls}>
+          <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2">
+            <path d="M6 6v10h12V6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </span>
+      );
+    }
+    if (value === 'WhatsApp Design') {
+      return (
+        <span className={`${boxCls} ${!isSelected ? 'text-[#168451] bg-[#168451]/10 border-[#168451]/30' : ''}`}>
+          <Upload className="w-3.5 h-3.5" />
+        </span>
+      );
+    }
+    if (value === 'Shop Design') {
+      return <span className={boxCls}>★</span>;
+    }
+    if (value === 'Fancy Neck' || value === 'Design Neck' || value === 'New Neck') {
+      return (
+        <span className={boxCls}>
+          <Sparkles className="w-3.5 h-3.5" />
+        </span>
+      );
+    }
+    return <span className={boxCls}>✦</span>;
+  }
+
+  if (categoryKey === 'blouseType') {
+    const cutMap: Record<string, string> = {
+      '3-Dot': '3•',
+      'Princess Cut': 'PC',
+      'Princess Seam': 'PS',
+      Katori: 'KT',
+    };
+    return <span className={boxCls}>{cutMap[value] || 'CUT'}</span>;
+  }
+
+  if (categoryKey === 'sareeFinishing') {
+    const finMap: Record<string, string> = {
+      Falls: '▬',
+      Zigzag: '〰',
+      'Falls & Zigzag': '▬〰',
+    };
+    return <span className={boxCls}>{finMap[value] || '✦'}</span>;
+  }
+
+  if (categoryKey === 'materialSource') {
+    return <span className={boxCls}>{value === 'Self' ? 'SELF' : 'GCG'}</span>;
+  }
+
+  return <span className={boxCls}>◆</span>;
+}
+
 export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProps> = ({
   garmentSpecs,
   adminDesigns = [],
@@ -342,13 +452,8 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
     [garmentSpecs, adminDesigns]
   );
 
-  const [activeCategoryKey, setActiveCategoryKey] = useState<AssignmentCategoryKey>('neckDesign');
+  const [activeCategoryKey, setActiveCategoryKey] = useState<AssignmentCategoryKey>('lining');
   const [selectedOption, setSelectedOption] = useState<AssignmentOptionItem | null>(null);
-  const [selectedPieceIndices, setSelectedPieceIndices] = useState<number[]>([]);
-  const [unlockedPieceIndices, setUnlockedPieceIndices] = useState<number[]>([]);
-  const [confirmOverwrite, setConfirmOverwrite] = useState<{
-    conflicts: { title: string; existingValue: string }[];
-  } | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [catalogueOpen, setCatalogueOpen] = useState(false);
   const [waDesignUrl, setWaDesignUrl] = useState<string>('');
@@ -407,19 +512,6 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
     return compat.every((s) => Boolean(getAssignedValueForCategory(s, cat.key)));
   };
 
-  // Highest unlocked step index: sequential gating so user cannot skip ahead without completing prior steps
-  const highestUnlockedIndex = useMemo(() => {
-    let unlocked = 0;
-    for (let i = 0; i < categories.length; i++) {
-      if (isCategoryComplete(categories[i])) {
-        unlocked = Math.min(categories.length - 1, i + 1);
-      } else {
-        break;
-      }
-    }
-    return unlocked;
-  }, [categories, garmentSpecs]);
-
   const activeCategoryComplete = activeCategory ? isCategoryComplete(activeCategory) : false;
   const hasNextCategory = activeCategoryIndex < categories.length - 1;
 
@@ -431,47 +523,23 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
       .map((x) => x.idx);
   }, [garmentSpecs, activeCategory]);
 
-  const togglePiece = (idx: number) => {
-    setConfirmOverwrite(null);
-    setSelectedPieceIndices((prev) =>
-      prev.includes(idx) ? prev.filter((i) => i !== idx) : [...prev, idx]
-    );
-  };
-
-  const executeApply = (skipConfirm = false) => {
-    if (!activeCategory || !selectedOption || selectedPieceIndices.length === 0) return;
-
-    if (!skipConfirm) {
-      const conflicts = selectedPieceIndices
-        .filter((idx) => !unlockedPieceIndices.includes(idx))
-        .map((idx) => ({
-          title: garmentSpecs[idx]?.title || `Garment ${idx + 1}`,
-          existingValue: getAssignedValueForCategory(garmentSpecs[idx], activeCategory.key),
-        }))
-        .filter((c) => c.existingValue && c.existingValue !== selectedOption.value);
-
-      if (conflicts.length > 0) {
-        setConfirmOverwrite({ conflicts });
-        return;
-      }
-    }
+  const applyOptionNow = (indices: number[], optionOverride?: AssignmentOptionItem | null) => {
+    const opt = optionOverride ?? selectedOption;
+    if (!activeCategory || !opt || indices.length === 0) return;
 
     const updated = applyDesignOptionToPieces(
       garmentSpecs,
-      selectedPieceIndices,
+      indices,
       activeCategory.key,
-      selectedOption.value,
-      selectedOption.extraDynamic
+      opt.value,
+      opt.extraDynamic
     );
     onApplyBatchUpdate(updated);
 
-    const appliedNames = selectedPieceIndices
-      .map((i) => garmentSpecs[i]?.title || `Piece ${i + 1}`)
+    const appliedNames = indices
+      .map((i) => garmentSpecs[i]?.title || `Garment ${i + 1}`)
       .join(', ');
-    setStatusMsg(`Applied "${selectedOption.label}" (${activeCategory.label}) to ${appliedNames}.`);
-    setConfirmOverwrite(null);
-    setSelectedPieceIndices([]);
-    setUnlockedPieceIndices([]);
+    setStatusMsg(`Saved "${opt.label}" for ${appliedNames}.`);
   };
 
   // Group garment pieces by category label for display
@@ -526,75 +594,82 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
         </div>
       </div>
 
-      {/* 8.2 Vertical Step-by-Step Configuration + Design-First Assignment */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* Left Vertical Stepper */}
-        <div className="lg:col-span-3 space-y-2">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-[#8F702E] px-1">
-            Design Steps (Complete in Order)
+      {/* 8.2 Category Stepper + Design-First Assignment */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* Left Category Navigation (touch-friendly colorful kiosk pills) */}
+        <div className="lg:col-span-3 space-y-2.5">
+          <p className="text-sm font-extrabold uppercase tracking-wider text-[#8F702E] px-1">
+            Customization Categories
           </p>
-          {categories.map((cat, idx) => {
-            const completed = isCategoryComplete(cat);
-            const unlocked = idx <= highestUnlockedIndex;
-            const isActive = activeCategory.key === cat.key;
-            return (
-              <button
-                key={cat.key}
-                type="button"
-                disabled={!unlocked}
-                onClick={() => {
-                  if (!unlocked) return;
-                  setActiveCategoryKey(cat.key);
-                  setSelectedOption(null);
-                  setSelectedPieceIndices([]);
-                  setConfirmOverwrite(null);
-                  setStatusMsg(null);
-                }}
-                className={`w-full px-3 py-2.5 rounded-[8px] border text-left text-xs font-semibold flex items-center justify-between gap-2 transition-all ${
-                  isActive
-                    ? 'bg-[#080808] text-[#D6B66B] border-[#080808] shadow-xs cursor-pointer'
-                    : completed
-                      ? 'bg-[#FFFDF7] text-[#105C3B] border-[#168451]/40 hover:border-[#168451] cursor-pointer'
-                      : unlocked
-                        ? 'bg-white text-[#080808] border-[#EFE8D8] hover:border-[#D6B66B] cursor-pointer'
-                        : 'bg-[#FFFDF7]/60 text-[#4A3E2D]/50 border-[#EFE8D8] cursor-not-allowed'
-                }`}
-              >
-                <span className="truncate">
-                  {idx + 1}. {cat.label}
-                </span>
-                {completed ? (
-                  <CheckCircle2 className="w-4 h-4 text-[#168451] shrink-0" />
-                ) : !unlocked ? (
-                  <Lock className="w-3.5 h-3.5 text-[#4A3E2D]/50 shrink-0" />
-                ) : null}
-              </button>
-            );
-          })}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-2.5">
+            {categories.map((cat, idx) => {
+              const completed = isCategoryComplete(cat);
+              const isActive = activeCategory.key === cat.key;
+              const statusText = completed ? 'Completed' : cat.required ? 'Pending' : 'Optional';
+              return (
+                <button
+                  key={cat.key}
+                  type="button"
+                  onClick={() => {
+                    setActiveCategoryKey(cat.key);
+                    setSelectedOption(null);
+                    setStatusMsg(null);
+                  }}
+                  className={`w-full min-h-[56px] px-3.5 py-2.5 rounded-[12px] border-2 text-left text-base sm:text-lg font-extrabold flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                    isActive
+                      ? 'bg-[#080808] text-[#D6B66B] border-[#D6B66B] shadow-md'
+                      : completed
+                        ? 'bg-emerald-50 text-emerald-950 border-emerald-500 hover:bg-emerald-100/70'
+                        : cat.required
+                          ? 'bg-amber-50/70 text-[#080808] border-amber-300 hover:border-[#D6B66B]'
+                          : 'bg-white text-[#080808] border-[#EFE8D8] hover:border-[#D6B66B]'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <span className="block truncate">
+                      {idx + 1}. {cat.label}
+                    </span>
+                    <span
+                      className={`block text-xs sm:text-sm font-bold ${
+                        isActive ? 'text-[#D6B66B]/90' : completed ? 'text-emerald-700' : cat.required ? 'text-amber-700' : 'text-[#8F702E]'
+                      }`}
+                    >
+                      {statusText}
+                    </span>
+                  </div>
+                  {completed && (
+                    <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Right Workspace: Design Option First + Multi-Select Pieces */}
-        <div className="lg:col-span-9 space-y-4">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        {/* Right Workspace: Design Option First + Instant-Apply Pieces */}
+        <div className="lg:col-span-9 space-y-5">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             {/* Step A: Select Design Option First */}
-            <div className="lg:col-span-6 p-4 rounded-[10px] border border-[#EFE8D8] bg-white space-y-3">
+            <div className="lg:col-span-6 p-5 rounded-[16px] border-2 border-[#EFE8D8] bg-white space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#080808]">
+            <p className="text-base sm:text-lg font-extrabold uppercase tracking-wider text-[#080808]">
               1. Select {activeCategory.label} First
             </p>
             {activeCategory.key === 'neckDesign' && (
               <button
                 type="button"
                 onClick={() => setCatalogueOpen(true)}
-                className="px-3 py-1 rounded-[6px] bg-[#080808] text-[#D6B66B] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                className="min-h-[48px] px-4 py-2 rounded-[10px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B] text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
               >
-                <BookOpen className="w-3 h-3" />
+                <BookOpen className="w-4 h-4" />
                 <span>168 Neck Catalogue</span>
               </button>
             )}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {activeCategory.options.map((opt) => {
               const isSelected = selectedOption?.value === opt.value;
               return (
@@ -603,19 +678,25 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
                   type="button"
                   onClick={() => {
                     setSelectedOption(opt);
-                    setSelectedPieceIndices([]);
-                    setUnlockedPieceIndices([]);
-                    setConfirmOverwrite(null);
+                    setStatusMsg(null);
                   }}
-                  className={`p-2.5 rounded-[8px] border text-left text-xs font-semibold cursor-pointer transition-all ${
+                  className={`min-h-[62px] p-3 rounded-[12px] border-2 text-left text-lg sm:text-xl font-extrabold cursor-pointer transition-all flex items-center gap-2.5 ${
                     isSelected
-                      ? 'border-[#080808] bg-[#F5EBD0] text-[#080808] ring-1 ring-[#D6B66B]'
-                      : 'border-[#EFE8D8] bg-[#FFFDF7] text-[#080808] hover:border-[#D6B66B]'
+                      ? 'border-[#080808] bg-[#F5EBD0] text-[#080808] ring-2 ring-[#D6B66B] shadow-md'
+                      : 'border-[#D6B66B]/40 bg-[#FFFDF7] text-[#080808] hover:border-[#D6B66B] hover:bg-white'
                   }`}
                 >
-                  <span className="block">{opt.label}</span>
-                  {opt.sublabel && (
-                    <span className="block text-[10px] font-normal text-[#8F702E]">{opt.sublabel}</span>
+                  {renderOptionSymbol(activeCategory.key, opt.value, isSelected)}
+                  <div className="min-w-0 flex-1">
+                    <span className="block truncate">{opt.label}</span>
+                    {opt.sublabel && (
+                      <span className="block text-xs sm:text-sm font-semibold text-[#8F702E] truncate">{opt.sublabel}</span>
+                    )}
+                  </div>
+                  {isSelected && (
+                    <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
+                    </span>
                   )}
                 </button>
               );
@@ -684,201 +765,177 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
           )}
         </div>
 
-        {/* Step B: Select Multiple Garment Pieces & Apply Simultaneously */}
-        <div className="lg:col-span-6 p-4 rounded-[10px] border border-[#D6B66B] bg-[#FFFDF7] space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#080808]">
-              2. Apply {selectedOption ? `"${selectedOption.label}"` : activeCategory.label} to Which Pieces?
-            </p>
-            <div className="flex items-center gap-2 text-[11px]">
-              <button
-                type="button"
-                onClick={() => {
-                  const unlockedIndices = compatibleIndices.filter((idx) => {
-                    const existingVal = getAssignedValueForCategory(garmentSpecs[idx], activeCategory.key);
-                    return !existingVal || unlockedPieceIndices.includes(idx);
-                  });
-                  setSelectedPieceIndices(unlockedIndices);
-                }}
-                className="font-semibold text-[#8F702E] underline cursor-pointer"
-              >
-                Select All
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedPieceIndices([])}
-                className="font-semibold text-[#4A3E2D] underline cursor-pointer"
-              >
-                Clear
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            {compatibleIndices.map((idx) => {
-              const spec = garmentSpecs[idx];
-              const existingVal = getAssignedValueForCategory(spec, activeCategory.key);
-              const isLockedByOtherDesign =
-                Boolean(existingVal) && !unlockedPieceIndices.includes(idx);
-              const checked = !isLockedByOtherDesign && selectedPieceIndices.includes(idx);
-              const thumbUrl = Array.isArray(spec.referenceImages) && spec.referenceImages[0]?.url
-                ? spec.referenceImages[0].url
-                : '';
-              return (
-                <div
-                  key={spec.id || idx}
-                  className={`w-full p-2.5 rounded-[8px] border text-left text-xs transition-all flex items-center justify-between gap-2 ${
-                    isLockedByOtherDesign
-                      ? 'border-[#EFE8D8] bg-[#FFFDF7]/60 text-[#4A3E2D]/70'
-                      : checked
-                        ? 'border-[#080808] bg-[#080808] text-white'
-                        : 'border-[#EFE8D8] bg-white text-[#080808] hover:border-[#D6B66B]'
-                  }`}
-                >
-                  <button
-                    type="button"
-                    disabled={isLockedByOtherDesign}
-                    onClick={() => {
-                      if (!isLockedByOtherDesign) togglePiece(idx);
-                    }}
-                    className={`flex-1 flex items-center gap-2.5 min-w-0 text-left ${
-                      isLockedByOtherDesign ? 'cursor-not-allowed' : 'cursor-pointer'
-                    }`}
-                  >
-                    {isLockedByOtherDesign ? (
-                      <Lock className="w-4 h-4 text-[#8F702E] shrink-0" />
-                    ) : checked ? (
-                      <CheckSquare className="w-4 h-4 text-[#D6B66B] shrink-0" />
-                    ) : (
-                      <Square className="w-4 h-4 text-[#4A3E2D] shrink-0" />
-                    )}
-                    {thumbUrl ? (
-                      <img
-                        src={thumbUrl}
-                        alt={spec.title}
-                        className="w-10 h-10 rounded-[6px] object-cover border border-[#EFE8D8] shrink-0 bg-white"
-                      />
-                    ) : (
-                      <div
-                        className={`w-10 h-10 rounded-[6px] flex items-center justify-center text-[10px] font-bold shrink-0 border ${
-                          checked
-                            ? 'bg-[#1A160B] border-[#D6B66B]/40 text-[#D6B66B]'
-                            : 'bg-[#FFFDF7] border-[#EFE8D8] text-[#8F702E]'
-                        }`}
-                      >
-                        No Img
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <p className="font-bold truncate">{spec.title}</p>
-                      <p
-                        className={`text-[11px] truncate ${
-                          isLockedByOtherDesign
-                            ? 'text-[#8F702E] font-semibold'
-                            : checked
-                              ? 'text-[#D6B66B]'
-                              : !existingVal
-                                ? 'text-[#B42335] font-semibold'
-                                : 'text-[#105C3B] font-semibold'
-                        }`}
-                      >
-                        {isLockedByOtherDesign
-                          ? `Locked: ${existingVal}`
-                          : checked && selectedOption
-                            ? existingVal && existingVal !== selectedOption.value
-                              ? `${existingVal} → ${selectedOption.label} (click Apply)`
-                              : `${selectedOption.label} (click Apply)`
-                            : existingVal || 'Not assigned'}
-                      </p>
+        {/* Step B: Instant-Apply Garment List (No separate Apply button needed) */}
+        <div className="lg:col-span-6 p-5 rounded-[14px] border-2 border-[#D6B66B] bg-[#FFFDF7] space-y-4">
+          {(() => {
+            const unassignedIndices = compatibleIndices.filter(
+              (idx) => !getAssignedValueForCategory(garmentSpecs[idx], activeCategory.key)
+            );
+            return (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-base sm:text-lg font-extrabold uppercase tracking-wider text-[#080808] leading-snug">
+                    {selectedOption
+                      ? `2. Tap garments for "${selectedOption.label}"`
+                      : `2. Garments (${activeCategory.label})`}
+                  </p>
+                  {selectedOption && (
+                    <div className="flex items-center gap-2 text-sm shrink-0 whitespace-nowrap">
+                      {unassignedIndices.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => applyOptionNow(unassignedIndices)}
+                          className="min-h-[46px] px-4 py-2 rounded-[10px] bg-[#D6B66B] border-2 border-[#080808] font-extrabold text-[#080808] hover:bg-[#E5C880] cursor-pointer whitespace-nowrap"
+                        >
+                          Apply to Remaining
+                        </button>
+                      )}
+                      {compatibleIndices.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => applyOptionNow(compatibleIndices)}
+                          className="min-h-[46px] px-4 py-2 rounded-[10px] bg-white border-2 border-[#D6B66B] font-extrabold text-[#080808] hover:bg-[#F5EBD0] cursor-pointer whitespace-nowrap"
+                        >
+                          Apply to All
+                        </button>
+                      )}
                     </div>
-                  </button>
-                  {isLockedByOtherDesign && (
-                    <button
-                      type="button"
-                      onClick={() => setUnlockedPieceIndices((prev) => [...prev, idx])}
-                      className="px-2 py-1 rounded-[5px] border border-[#D6B66B] bg-white text-[10px] font-bold text-[#8F702E] hover:bg-[#F5EBD0] cursor-pointer shrink-0"
-                    >
-                      Unlock
-                    </button>
                   )}
                 </div>
-              );
-            })}
-          </div>
 
-          {confirmOverwrite && (
-            <div className="p-3 rounded-[8px] border border-[#D58A24] bg-white text-xs space-y-2">
-              <p className="font-bold text-[#8F702E] flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                <span>Confirm Replacement</span>
-              </p>
-              <p className="text-[#4A3E2D]">
-                {confirmOverwrite.conflicts.map((c) => `${c.title} (${c.existingValue})`).join(', ')} already have a{' '}
-                {activeCategory.label} assigned. Replace with <strong>{selectedOption?.label}</strong>?
-              </p>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => executeApply(true)}
-                  className="px-3 py-1.5 rounded-[6px] bg-[#080808] text-[#D6B66B] font-bold cursor-pointer"
-                >
-                  Confirm &amp; Replace
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmOverwrite(null)}
-                  className="px-3 py-1.5 rounded-[6px] border border-[#EFE8D8] text-[#4A3E2D] font-semibold cursor-pointer"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          )}
+                <div className="space-y-3">
+                  {compatibleIndices.map((idx) => {
+                    const spec = garmentSpecs[idx];
+                    const existingVal = getAssignedValueForCategory(spec, activeCategory.key);
+                    const isSameAsSelected = Boolean(
+                      selectedOption &&
+                        (existingVal === selectedOption.value || existingVal === selectedOption.label)
+                    );
+                    const thumbUrl =
+                      Array.isArray(spec.referenceImages) && spec.referenceImages[0]?.url
+                        ? spec.referenceImages[0].url
+                        : '';
+                    return (
+                      <button
+                        key={spec.id || idx}
+                        type="button"
+                        onClick={() => {
+                          if (!selectedOption) {
+                            setStatusMsg(`Please select a ${activeCategory.label} option on the left first.`);
+                            return;
+                          }
+                          applyOptionNow([idx]);
+                        }}
+                        className={`w-full min-h-[68px] p-3 rounded-[12px] border-2 text-left transition-all flex items-center justify-between gap-3 cursor-pointer ${
+                          isSameAsSelected
+                            ? 'border-[#D6B66B] bg-[#080808] text-white shadow-md'
+                            : existingVal
+                              ? 'border-emerald-500 bg-emerald-50/70 text-[#080808] hover:bg-emerald-100/60'
+                              : 'border-rose-400 bg-rose-50/60 text-[#080808] hover:border-[#D6B66B]'
+                        }`}
+                      >
+                        <div className="flex-1 flex items-center gap-3.5 min-w-0">
+                          {isSameAsSelected ? (
+                            <span className="w-8 h-8 rounded-full bg-[#D6B66B] text-[#080808] flex items-center justify-center shrink-0">
+                              <CheckCircle2 className="w-5 h-5 stroke-[2.5]" />
+                            </span>
+                          ) : existingVal ? (
+                            <span className="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                              <CheckCircle2 className="w-5 h-5 stroke-[2.5]" />
+                            </span>
+                          ) : (
+                            <span className="w-8 h-8 rounded-[8px] bg-white border-2 border-rose-500 text-rose-600 flex items-center justify-center shrink-0">
+                              <Square className="w-5 h-5" />
+                            </span>
+                          )}
+                          {thumbUrl ? (
+                            <img
+                              src={thumbUrl}
+                              alt={spec.title}
+                              className="w-16 h-16 rounded-[10px] object-cover border-2 border-[#EFE8D8] shrink-0 bg-white"
+                            />
+                          ) : (
+                            <div
+                              className={`w-16 h-16 rounded-[10px] flex items-center justify-center text-xs font-bold shrink-0 border-2 ${
+                                isSameAsSelected
+                                  ? 'bg-[#1A160B] border-[#D6B66B]/60 text-[#D6B66B]'
+                                  : 'bg-white border-[#EFE8D8] text-[#8F702E]'
+                              }`}
+                            >
+                              No Photo
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="font-extrabold text-lg sm:text-xl truncate">{spec.title}</p>
+                            <p
+                              className={`text-sm sm:text-base truncate ${
+                                isSameAsSelected
+                                  ? 'text-[#D6B66B] font-bold'
+                                  : !existingVal
+                                    ? 'text-rose-700 font-bold'
+                                    : 'text-emerald-800 font-bold'
+                              }`}
+                            >
+                              {existingVal || 'Not selected yet'}
+                            </p>
+                          </div>
+                        </div>
+                        {selectedOption && !isSameAsSelected && (
+                          <span
+                            className={`px-4 py-2 rounded-[10px] text-sm font-extrabold shrink-0 whitespace-nowrap border-2 ${
+                              existingVal
+                                ? 'bg-[#080808] text-[#D6B66B] border-[#080808]'
+                                : 'bg-[#D6B66B] text-[#080808] border-[#080808]'
+                            }`}
+                          >
+                            {existingVal ? 'Switch' : 'Apply'}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
 
-          <button
-            type="button"
-            disabled={!selectedOption || selectedPieceIndices.length === 0}
-            onClick={() => executeApply(false)}
-            className="w-full py-2.5 rounded-[8px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B] text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-          >
-            <Check className="w-4 h-4" />
-            <span>
-              Apply {selectedOption ? selectedOption.label : 'Option'} to {selectedPieceIndices.length} Selected Piece(s)
-            </span>
-          </button>
+                {!selectedOption && (
+                  <div className="p-4 rounded-[12px] border-2 border-dashed border-[#D6B66B] bg-white text-center text-base font-semibold text-[#4A3E2D]">
+                    Select a {activeCategory.label} option on the left, then tap any garment above to save it immediately.
+                  </div>
+                )}
 
-          {statusMsg && (
-            <p className="text-xs font-semibold text-[#105C3B] bg-[#168451]/10 border border-[#168451]/30 rounded-[6px] px-3 py-2">
-              {statusMsg}
-            </p>
-          )}
+                {statusMsg && (
+                  <p className="text-base font-bold text-emerald-900 bg-emerald-100 border-2 border-emerald-500 rounded-[12px] px-4 py-3">
+                    {statusMsg}
+                  </p>
+                )}
 
-          {hasNextCategory && (
-            <div className="pt-2 border-t border-[#EFE8D8] flex items-center justify-between gap-2 text-xs">
-              <span className="text-[11px] text-[#4A3E2D]">
-                {activeCategoryComplete
-                  ? `${activeCategory.label} completed for all pieces!`
-                  : `Assign ${activeCategory.label} to all pieces above to unlock next step.`}
-              </span>
-              <button
-                type="button"
-                disabled={!activeCategoryComplete}
-                onClick={() => {
-                  const nextCat = categories[activeCategoryIndex + 1];
-                  if (!nextCat) return;
-                  setActiveCategoryKey(nextCat.key);
-                  setSelectedOption(null);
-                  setSelectedPieceIndices([]);
-                  setConfirmOverwrite(null);
-                  setStatusMsg(null);
-                }}
-                className="px-3.5 py-1.5 rounded-[6px] bg-[#168451] text-white font-bold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <span>Next Step</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
+                {hasNextCategory && (
+                  <div className="pt-3 border-t border-[#EFE8D8] flex flex-wrap items-center justify-between gap-3 text-base">
+                    <span className={`text-base font-bold ${activeCategoryComplete ? 'text-emerald-700' : 'text-[#4A3E2D]'}`}>
+                      {activeCategoryComplete
+                        ? `✓ ${activeCategory.label} completed for all ${compatibleIndices.length} garments`
+                        : activeCategory.required
+                          ? `Select remaining garments above or continue`
+                          : `Optional — customize if needed or skip`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextCat = categories[activeCategoryIndex + 1];
+                        if (!nextCat) return;
+                        setActiveCategoryKey(nextCat.key);
+                        setSelectedOption(null);
+                        setStatusMsg(null);
+                      }}
+                      className="min-h-[62px] px-7 py-3.5 rounded-[12px] bg-emerald-600 hover:bg-emerald-700 text-white text-lg font-extrabold inline-flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap shadow-md"
+                    >
+                      <span>Next: {categories[activeCategoryIndex + 1]?.label}</span>
+                      <ArrowRight className="w-5 h-5 stroke-[2.5]" />
+                    </button>
+                  </div>
+                )}
+              </>
+            );
+          })()}
         </div>
       </div>
         </div>

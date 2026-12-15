@@ -56,8 +56,8 @@ export function buildBookingFormHTML(
     c?.state, c?.pinCode ? `PIN ${c.pinCode}` : ''
   ].filter(Boolean).join(', ');
 
-  const fatherName  = c ? (c.relationshipType === 'D/O' ? (c.fatherName  || '') : (c.fatherName || '')) : '';
-  const husbandName = c ? (c.relationshipType === 'W/O' ? (c.husbandName || '') : (c.husbandName || '')) : '';
+  const fatherName  = c ? (c.fatherName || '') : '';
+  const husbandName = c ? (c.husbandName || (c.relationshipType === 'W/O' ? c.fatherName || '' : '')) : '';
 
   const rNo         = c?.customerId || '';
   const dueDate     = order?.billing?.dueDate ? formatDateDDMMYYYY(order.billing.dueDate, '') : '';
@@ -182,15 +182,17 @@ export function buildBookingFormHTML(
   const bottomInstructionNotes = collectSpecNotes((sp) => classifyGarmentItem(sp).isBottomItem);
 
   const relationLabel =
-    c?.relationshipType === 'W/O' || (husbandName && !fatherName)
-      ? 'W/O'
-      : c?.relationshipType === 'D/O' || fatherName
-        ? 'D/O'
-        : 'D/O / W/O';
+    c?.relationshipType === 'S/O'
+      ? 'S/O'
+      : c?.relationshipType === 'W/O' || (husbandName && !fatherName)
+        ? 'W/O'
+        : c?.relationshipType === 'D/O' || fatherName
+          ? 'D/O'
+          : 'D/O / S/O / W/O';
   const relationValue =
     relationLabel === 'W/O'
-      ? husbandName
-      : relationLabel === 'D/O'
+      ? husbandName || fatherName
+      : relationLabel === 'S/O' || relationLabel === 'D/O'
         ? fatherName
         : husbandName || fatherName || '';
   const formattedDate = date ? formatDateDDMMYYYY(date, date) : '';
@@ -746,7 +748,7 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
         <td class="lbl" style="width:16mm;">R.NO&nbsp;:</td>
         <td style="width:35mm;"><span class="val-block highlight-red">${rNo}</span></td>
         <td class="lbl" style="width:15mm;">DATE&nbsp;:</td>
-        <td><span class="val-block">${formattedDate}</span></td>
+        <td><span class="val-block">${formattedDate}${dueDate ? ` <span style="color:#dc2626;font-size:8.5pt;">(DUE: ${dueDate})</span>` : ''}</span></td>
       </tr>
 
       <!-- ROW 2: NAME (Full Width, no duplicate R.NO) -->
@@ -1029,6 +1031,7 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                 const hasV2BlouseSpecs = decodedSpecs.some(
                   ({ fam, dyn }) =>
                     fam === 'BLOUSE' ||
+                    fam === 'SAREE' ||
                     (fam === 'OFF_SAREE' &&
                       Array.isArray(dyn?.offSareeComponents) &&
                       dyn.offSareeComponents.includes('Half Saree Blouse'))
@@ -1037,7 +1040,7 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                 if (hasV2BlouseSpecs) {
                   for (const { sp, dyn, fam } of decodedSpecs) {
                     const pieceTitle = String(sp?.title || sp?.category || 'Blouse').trim();
-                    if (fam === 'BLOUSE') {
+                    if (fam === 'BLOUSE' || fam === 'SAREE') {
                       const lining =
                         dyn?.lining === 'Lining'
                           ? dyn?.liningMaterial || 'Lining'
@@ -1045,9 +1048,19 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                       const sleeveRaw =
                         dyn?.sleeveType ||
                         (sp?.sleeveType && sp.sleeveType !== 'Custom Sleeve' ? String(sp.sleeveType) : '');
+                      const catSummary =
+                        dyn?.blouseDesign === 'Catalogue Design'
+                          ? [
+                              dyn?.catalogueFrontDesignCode ? `F:${dyn.catalogueFrontDesignCode}` : '',
+                              dyn?.catalogueBackDesignCode ? `B:${dyn.catalogueBackDesignCode}` : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' ') || 'Catalogue'
+                          : dyn?.blouseDesign || '';
                       const designParts = [
-                        dyn?.blouseDesign || '',
+                        catSummary,
                         dyn?.neckShapeLabel || '',
+                        dyn?.materialSource === 'Shop' ? 'Shop Mat' : '',
                       ].filter(Boolean);
                       fold2Rows.push({
                         piece: pieceTitle,
@@ -1066,9 +1079,19 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                           ? dyn?.liningMaterial || 'Lining'
                           : dyn?.lining || '';
                       const sleeveRaw = dyn?.sleeveType || '';
+                      const catSummary =
+                        dyn?.blouseDesign === 'Catalogue Design'
+                          ? [
+                              dyn?.catalogueFrontDesignCode ? `F:${dyn.catalogueFrontDesignCode}` : '',
+                              dyn?.catalogueBackDesignCode ? `B:${dyn.catalogueBackDesignCode}` : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' ') || 'Catalogue'
+                          : dyn?.blouseDesign || '';
                       const designParts = [
-                        dyn?.blouseDesign || '',
+                        catSummary,
                         dyn?.neckShapeLabel || '',
+                        dyn?.materialSource === 'Shop' ? 'Shop Mat' : '',
                       ].filter(Boolean);
                       fold2Rows.push({
                         piece: `${pieceTitle} (Blouse)`,
@@ -1080,7 +1103,9 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                     }
                   }
                 } else {
-                  const blouseFallback = fold2Garments.filter((x) => !x.isSareeItem);
+                  const blouseFallback = fold2Garments.filter(
+                    (x) => !x.isSareeItem || String(x.g?.label || '').toLowerCase().includes('blouse')
+                  );
                   for (const { g } of blouseFallback) {
                     const lbl = String(g.label || g.category || 'Blouse').trim();
                     const qty = Math.max(1, Math.floor(Number(g.quantity) || 0));

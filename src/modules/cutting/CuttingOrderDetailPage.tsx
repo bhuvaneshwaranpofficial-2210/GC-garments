@@ -2427,155 +2427,125 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
             </span>
           </div>
 
-          <div className="space-y-4">
-            {order.garmentSpecs.map((spec: GarmentSpecification, idx: number) => {
-              const itemTitle = spec.title || `${spec.category} #${spec.garmentNumber}`;
-              const garmentStatus = spec.cuttingStatus || 'Pending';
+          <div className="bg-white rounded-[10px] border border-[#EFE8D8] shadow-2xs overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-[#FFFDF7] border-b border-[#EFE8D8] text-[10.5px] font-extrabold uppercase tracking-wider text-[#8F702E]">
+                  <th className="py-2.5 px-3 whitespace-nowrap"># / Garment</th>
+                  <th className="py-2.5 px-3">Specifications</th>
+                  <th className="py-2.5 px-3 text-right whitespace-nowrap">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EFE8D8]">
+                {order.garmentSpecs.map((spec: GarmentSpecification, idx: number) => {
+                  const itemTitle = spec.title || `${spec.category} #${spec.garmentNumber}`;
+                  const garmentStatus = spec.cuttingStatus || 'Pending';
+                  const specBadges = getGarmentSpecBadges(spec);
+                  const thumbUrl = Array.isArray(spec.referenceImages) && spec.referenceImages[0]?.url
+                    ? spec.referenceImages[0].url
+                    : '';
 
-              return (
-                <div
-                  key={spec.id || idx}
-                  className={`bg-white rounded-[10px] border p-5 shadow-2xs space-y-4 transition-all ${
-                    garmentStatus === 'Completed' ? 'border-emerald-300' :
-                    garmentStatus === 'In Progress' ? 'border-[#B89545]' :
-                    garmentStatus === 'On Hold' ? 'border-red-300' :
-                    'border-[#EFE8D8]'
-                  }`}
-                >
-                  {/* Garment Header with Status Toggles */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EFE8D8] pb-3">
-                    <div className="flex items-center gap-3">
-                      <span className={`w-8 h-8 rounded-[6px] flex items-center justify-center font-black text-sm ${
-                        garmentStatus === 'Completed' ? 'bg-[#16834A] text-white' :
-                        garmentStatus === 'In Progress' ? 'bg-[#1A1710] text-white' :
-                        'bg-[#1A1710] text-white'
-                      }`}>
-                        {idx + 1}
-                      </span>
-                      <div>
-                        <div className="text-xl font-black text-[#1A1710]">{itemTitle}</div>
-                        <span className="text-xs font-bold text-[#4A3E2D]">{spec.category}</span>
-                      </div>
-                    </div>
+                  return (
+                    <tr
+                      key={spec.id || idx}
+                      className={`align-top transition-colors ${
+                        garmentStatus === 'Completed' ? 'bg-emerald-50/30' :
+                        garmentStatus === 'In Progress' ? 'bg-[#FFFDF7]' :
+                        garmentStatus === 'On Hold' ? 'bg-red-50/30' :
+                        'bg-white hover:bg-[#FFFDF7]/60'
+                      }`}
+                    >
+                      {/* # / Garment + Thumb */}
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        <div className="flex items-center gap-2.5">
+                          <span className={`w-6 h-6 rounded-[5px] flex items-center justify-center font-black text-[11px] shrink-0 ${
+                            garmentStatus === 'Completed' ? 'bg-[#16834A] text-white' : 'bg-[#1A1710] text-white'
+                          }`}>
+                            {idx + 1}
+                          </span>
+                          {thumbUrl && (
+                            <img
+                              src={thumbUrl}
+                              alt={itemTitle}
+                              className="w-20 h-20 rounded-[8px] object-cover border border-[#D6B66B]/60 shrink-0 shadow-xs"
+                            />
+                          )}
+                          <div>
+                            <div className="font-extrabold text-sm text-[#111111]">{itemTitle}</div>
+                            <div className="text-[11px] font-semibold text-[#4A3E2D]">{spec.category}</div>
+                          </div>
+                        </div>
+                      </td>
 
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedPrintGarmentIndex(idx);
-                          setIsPrintOpen(true);
-                        }}
-                        className="px-3 py-1.5 bg-[#1A1710]/10 hover:bg-[#1A1710] hover:text-white text-[#1A1710] rounded-[8px] text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer shadow-xs"
-                        title={`Print 1-Page A4 Worksheet for ${itemTitle}`}
-                      >
-                        <Printer className="w-3.5 h-3.5" />
-                        <span>Print Dress A4</span>
-                      </button>
+                      {/* Compact Specifications */}
+                      <td className="py-2.5 px-3 min-w-[200px]">
+                        {specBadges.length > 0 ? (
+                          <div className="flex flex-wrap gap-1">
+                            {specBadges.map((sb, sbIdx) => (
+                              <span
+                                key={sbIdx}
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#FFFDF7] border border-[#EFE8D8] text-[11px]"
+                              >
+                                <span className="font-bold text-[#8F702E]">{sb.label}:</span>
+                                <span className="font-extrabold text-[#111111]">{sb.value}</span>
+                              </span>
+                            ))}
+                          </div>
+                        ) : (
+                          <span className="text-[#4A3E2D]">—</span>
+                        )}
+                        {(spec.tailorInstructions || spec.customerInstructions) && (
+                          <div className="mt-1 space-y-0.5 text-[11px]">
+                            {spec.tailorInstructions && (
+                              <div className="text-amber-900 font-semibold">Directive: {spec.tailorInstructions}</div>
+                            )}
+                            {spec.customerInstructions && (
+                              <div className="text-[#4A3E2D]">Note: {spec.customerInstructions}</div>
+                            )}
+                          </div>
+                        )}
+                      </td>
 
-                      {/* Simple status buttons */}
-                      <div className="flex items-center gap-1.5 bg-[#F5EBD0] p-1 rounded-[8px] border border-[#EFE8D8]">
-                      {(['Pending', 'In Progress', 'Completed', 'On Hold'] as const).map(st => (
-                        <button
-                          key={st}
-                          type="button"
-                          onClick={() => {
-                            if (garmentStatus === st) return;
-                            const targetCuttingStatus: CuttingStatus = 
-                              st === 'Completed' ? 'CUTTING_COMPLETED' :
-                              st === 'In Progress' ? 'IN_CUTTING' :
-                              st === 'On Hold' ? 'ON_HOLD' : 'READY_FOR_CUTTING';
+                      {/* Compact Status Toggles */}
+                      <td className="py-2.5 px-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1 bg-[#F5EBD0] p-0.5 rounded-[7px] border border-[#EFE8D8]">
+                          {(['Pending', 'In Progress', 'Completed', 'On Hold'] as const).map(st => (
+                            <button
+                              key={st}
+                              type="button"
+                              onClick={() => {
+                                if (garmentStatus === st) return;
+                                const targetCuttingStatus: CuttingStatus =
+                                  st === 'Completed' ? 'CUTTING_COMPLETED' :
+                                  st === 'In Progress' ? 'IN_CUTTING' :
+                                  st === 'On Hold' ? 'ON_HOLD' : 'READY_FOR_CUTTING';
 
-                            setStatusModalConfig({
-                              isOpen: true,
-                              targetStatus: targetCuttingStatus,
-                              targetGarmentStatus: st,
-                              garmentIndex: idx,
-                              defaultRemarks: `${itemTitle} (${spec.category}) marked as ${st}.`
-                            });
-                          }}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-black transition-all cursor-pointer ${
-                            garmentStatus === st
-                              ? st === 'Completed' ? 'bg-[#16834A] text-white shadow' :
-                                st === 'In Progress' ? 'bg-[#1A1710] text-white shadow' :
-                                st === 'On Hold' ? 'bg-red-600 text-white shadow' :
-                                'bg-[#1A1710] text-white shadow'
-                              : 'text-[#4A3E2D] hover:bg-[#F5EBD0]'
-                          }`}
-                        >
-                          {st}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                  {/* GARMENT-WISE DRESS SPECIFICATIONS (FROM ORDER INTAKE SECOND FOLDER) */}
-                  {(() => {
-                    const specBadges = getGarmentSpecBadges(spec);
-                    if (specBadges.length === 0) return null;
-                    return (
-                      <div>
-                        <span className="text-xs font-bold text-[#4A3E2D] uppercase tracking-wider block mb-2">
-                          Dress Specifications ({spec.title || spec.category})
-                        </span>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-                          {specBadges.map((sb, sbIdx) => (
-                            <div key={sbIdx} className="bg-[#FFFDF7] border border-[#EFE8D8] rounded-[8px] px-3 py-2">
-                              <div className="text-[10px] uppercase font-bold text-[#8F702E] truncate">{sb.label}</div>
-                              <div className="text-xs font-black text-[#111111] mt-0.5 break-words">{sb.value}</div>
-                            </div>
+                                setStatusModalConfig({
+                                  isOpen: true,
+                                  targetStatus: targetCuttingStatus,
+                                  targetGarmentStatus: st,
+                                  garmentIndex: idx,
+                                  defaultRemarks: `${itemTitle} (${spec.category}) marked as ${st}.`
+                                });
+                              }}
+                              className={`px-2 py-1 rounded-[5px] text-[11px] font-bold transition-all cursor-pointer ${
+                                garmentStatus === st
+                                  ? st === 'Completed' ? 'bg-[#16834A] text-white shadow-xs' :
+                                    st === 'On Hold' ? 'bg-red-600 text-white shadow-xs' :
+                                    'bg-[#1A1710] text-white shadow-xs'
+                                  : 'text-[#4A3E2D] hover:bg-white/60'
+                              }`}
+                            >
+                              {st}
+                            </button>
                           ))}
                         </div>
-                      </div>
-                    );
-                  })()}
-
-                  {/* ESSENTIAL MEASUREMENTS (HUGE NUMBERS FOR SCISSOR OPERATOR) */}
-                  <div>
-                    <span className="text-xs font-bold text-[#4A3E2D] uppercase tracking-wider block mb-2">
-                      Master Measurements ({order.measurements.unit})
-                    </span>
-
-                    <div className="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-8 gap-2.5 text-center">
-                      {getGarmentSpecificMeasurementChips(order, spec.category)
-                        .map((m, mIdx) => (
-                          <div key={mIdx} className="bg-[#FFFDF7] border border-[#EFE8D8] rounded-[8px] p-2.5">
-                            <div className="text-[10px] uppercase font-bold text-[#4A3E2D] truncate">{m.label}</div>
-                            <div className="text-lg font-black text-[#1A1710] mt-0.5">{m.val}</div>
-                          </div>
-                        ))}
-                    </div>
-                  </div>
-
-                  {/* MASTER TAILOR DIRECTIVE IF ANY */}
-                  {spec.tailorInstructions && (
-                    <div className="p-3 rounded-[8px] bg-[#FFFDF7] border border-[#4A3E2D] text-xs">
-                      <strong className="text-amber-900 uppercase font-black">Cutting Table Directive:</strong>{' '}
-                      <span className="text-[#111111] font-bold">{spec.tailorInstructions}</span>
-                    </div>
-                  )}
-
-                  {/* Customer Notes if any */}
-                  {spec.customerInstructions && (
-                    <div className="p-2.5 rounded-[8px] bg-[#FFFDF7]/70 border border-[#D58A24]/40 text-xs text-[#111111]">
-                      <strong>Customer Wish:</strong> {spec.customerInstructions}
-                    </div>
-                  )}
-
-                  {/* Reference Image Thumbnails if attached */}
-                  {spec.referenceImages && spec.referenceImages.length > 0 && (
-                    <div className="flex items-center gap-3 overflow-x-auto pt-1">
-                      {spec.referenceImages.map((img, imgIdx) => (
-                        <div key={img.id || imgIdx} className="w-20 h-20 rounded-[8px] border border-[#EFE8D8] overflow-hidden bg-[#F5EBD0] flex-shrink-0">
-                          <img src={img.url} alt={img.title || 'Ref'} className="w-full h-full object-cover" />
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                </div>
-              );
-            })}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         </div>
 

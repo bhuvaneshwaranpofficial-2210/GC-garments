@@ -42,6 +42,7 @@ export const Page3BillingPayment: React.FC = () => {
     prevStep,
     saveDraft,
     submitOrder,
+    createNewOrder,
     showToast,
   } = useOrder();
 
@@ -175,6 +176,9 @@ export const Page3BillingPayment: React.FC = () => {
           printCustomerReceipt(printableOrder);
         }, 120);
       }
+      setTimeout(() => {
+        createNewOrder();
+      }, andPrint ? 350 : 100);
     } finally {
       setIsSubmitting(false);
     }

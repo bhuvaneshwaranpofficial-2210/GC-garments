@@ -615,7 +615,7 @@ export const GarmentSpecificationPanel: React.FC<GarmentSpecificationPanelProps>
         </div>
 
         {/* ── BLOUSE SPECIFICATIONS ── */}
-        {family === 'BLOUSE' && (
+        {(family === 'BLOUSE' || family === 'SAREE') && (
           <div className="space-y-3.5">
             {/* A. Lining + Conditional Lining Material */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

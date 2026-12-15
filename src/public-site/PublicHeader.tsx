@@ -7,7 +7,10 @@ import {
   Heart,
   User,
   Home,
+  Download,
+  CheckCircle2,
 } from 'lucide-react';
+import { isPwaMarkedInstalled } from '../utils/pwaInstall';
 import { BrandLogo } from '../components/BrandLogo';
 import { ShopMegaMenu } from './header/ShopMegaMenu';
 import { CollectionsMegaMenu } from './header/CollectionsMegaMenu';
@@ -58,6 +61,17 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
   onOpenAdmin,
 }) => {
   const headerRef = useRef<HTMLElement>(null);
+  const [isAppDownloaded, setIsAppDownloaded] = useState<boolean>(() => isPwaMarkedInstalled());
+
+  useEffect(() => {
+    const syncInstalled = () => setIsAppDownloaded(isPwaMarkedInstalled());
+    window.addEventListener('gcg:pwa-installed', syncInstalled);
+    window.addEventListener('appinstalled', syncInstalled);
+    return () => {
+      window.removeEventListener('gcg:pwa-installed', syncInstalled);
+      window.removeEventListener('appinstalled', syncInstalled);
+    };
+  }, []);
   const hoverCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [isScrolled, setIsScrolled] = useState(false);
@@ -389,6 +403,22 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                   >
                     Contact
                   </button>
+                  <span aria-hidden="true" className="h-3.5 w-px bg-[#D6B66B]/80" />
+                  {isAppDownloaded ? (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11.5px] font-semibold whitespace-nowrap">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Downloaded</span>
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => window.dispatchEvent(new CustomEvent('gcg:trigger-pwa-install'))}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#080808] text-[#D6B66B] border border-[#D6B66B]/60 hover:bg-[#1A160B] text-[11.5px] font-semibold whitespace-nowrap transition-colors cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download App</span>
+                    </button>
+                  )}
                 </div>
 
                 <span aria-hidden="true" className="h-6 w-px bg-[#D6B66B] flex-shrink-0" />

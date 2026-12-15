@@ -1192,6 +1192,9 @@ const OrderProviderInner: React.FC<{
     setLastSaveError(null);
     try {
       localStorage.removeItem(CURRENT_ORDER_KEY);
+      sessionStorage.removeItem('gcg_walkin_intake_step_v1');
+      sessionStorage.setItem('gcg_walkin_show_welcome_v1', '1');
+      window.dispatchEvent(new CustomEvent('gcg:walkin-reset-kiosk'));
     } catch (e) {
       console.error(e);
     }
@@ -1220,6 +1223,9 @@ const OrderProviderInner: React.FC<{
     setLastSaveError(null);
     try {
       localStorage.removeItem(CURRENT_ORDER_KEY);
+      sessionStorage.removeItem('gcg_walkin_intake_step_v1');
+      sessionStorage.setItem('gcg_walkin_show_welcome_v1', '1');
+      window.dispatchEvent(new CustomEvent('gcg:walkin-reset-kiosk'));
     } catch (e) {
       console.error(e);
     }

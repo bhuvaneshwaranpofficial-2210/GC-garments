@@ -31,7 +31,7 @@ export const PREDEFINED_BLOUSE_MODELS: readonly PredefinedGarmentOption[] = [
 ] as const;
 
 export const PREDEFINED_SAREE_WORKS: readonly PredefinedGarmentOption[] = [
-  { id: 'saree_standard', label: 'Saree', section: 'BLOUSE', subGroup: 'BLOUSE' },
+  { id: 'saree_standard', label: 'Blouse & Saree', section: 'BLOUSE', subGroup: 'BLOUSE' },
   { id: 'saree_half_saree', label: 'Half Saree', section: 'BLOUSE', subGroup: 'BLOUSE' },
 ] as const;
 

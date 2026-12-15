@@ -4,7 +4,7 @@ import { Header } from './components/Header';
 import { SidebarNav } from './components/SidebarNav';
 import { StepIndicator } from './components/StepIndicator';
 import { BottomNav } from './components/BottomNav';
-import { CheckCircle, Info, AlertTriangle } from 'lucide-react';
+import { CheckCircle, Info, AlertTriangle, Lock, X } from 'lucide-react';
 import { Order, WhatsAppNotificationRecord } from './types/order';
 
 const Page1Customer = lazy(() => import('./pages/Page1Customer').then(m => ({ default: m.Page1Customer })));
@@ -63,8 +63,10 @@ const MainLayout: React.FC<{
   onOpenPublicWebsite,
 }) => {
   const { 
-    currentStep, 
-    toastMessage, 
+    currentStep,
+    setCurrentStep,
+    toastMessage,
+    showToast,
     activeModule, 
     selectedDetailOrder, 
     setSelectedDetailOrder,
@@ -93,6 +95,64 @@ const MainLayout: React.FC<{
   const [isOrdersOpen, setIsOrdersOpen] = useState(false);
   const [isDemoOpen, setIsDemoOpen] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isKioskLocked, setIsKioskLocked] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('gcg_erp_kiosk_locked_v1') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [showUnlockModal, setShowUnlockModal] = useState(false);
+  const [unlockIdentifier, setUnlockIdentifier] = useState(staffUser.email || '');
+  const [unlockPassword, setUnlockPassword] = useState('');
+  const [unlockError, setUnlockError] = useState<string | null>(null);
+  const [unlocking, setUnlocking] = useState(false);
+
+  const handleToggleKioskLock = () => {
+    if (isKioskLocked) {
+      setUnlockIdentifier(staffUser.email || '');
+      setUnlockPassword('');
+      setUnlockError(null);
+      setShowUnlockModal(true);
+      return;
+    }
+    try {
+      localStorage.setItem('gcg_erp_kiosk_locked_v1', '1');
+      sessionStorage.removeItem('gcg_walkin_intake_step_v1');
+      sessionStorage.setItem('gcg_walkin_show_welcome_v1', '1');
+      window.dispatchEvent(new CustomEvent('gcg:walkin-reset-kiosk'));
+    } catch {}
+    setIsKioskLocked(true);
+    setActiveModule('FRONT_DESK');
+    setCurrentStep(1);
+    setIsMobileSidebarOpen(false);
+  };
+
+  const handleUnlockSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!unlockIdentifier.trim() || !unlockPassword) {
+      setUnlockError('Enter staff email/username and password to unlock.');
+      return;
+    }
+    setUnlocking(true);
+    setUnlockError(null);
+    try {
+      const res = await api.loginStaff(unlockIdentifier.trim(), unlockPassword);
+      if (!res.ok || !res.user) {
+        setUnlockError(res.error || 'Invalid staff credentials.');
+        return;
+      }
+      try {
+        localStorage.removeItem('gcg_erp_kiosk_locked_v1');
+      } catch {}
+      setIsKioskLocked(false);
+      setShowUnlockModal(false);
+      setUnlockPassword('');
+      showToast('Kiosk unlocked for staff.', 'success');
+    } finally {
+      setUnlocking(false);
+    }
+  };
 
   // Reactive desktop detection so sidebar offset updates on window resize
   const [isDesktop, setIsDesktop] = useState(() => window.innerWidth >= 1024);
@@ -136,8 +196,8 @@ const MainLayout: React.FC<{
   // Only show modal when explicitly triggered (sidebar/header Orders now opens dedicated page)
   const isOrdersModalVisible = isOrdersOpen;
 
-  // Reactive sidebar offset: user-resized width (190-420px) when expanded, 64px collapsed (desktop only)
-  const sidebarWidth = isDesktop ? (isSidebarCollapsed ? 64 : erpSidebarWidth) : 0;
+  // Reactive sidebar offset: 0 when kiosk-locked; user-resized width when expanded, 64px collapsed (desktop only)
+  const sidebarWidth = isKioskLocked ? 0 : isDesktop ? (isSidebarCollapsed ? 64 : erpSidebarWidth) : 0;
   const defaultModule = getDefaultModuleForRole(staffUser.role);
 
   return (
@@ -161,17 +221,19 @@ const MainLayout: React.FC<{
         </div>
       )}
 
-      {/* Sticky / Fixed Side Navigation Bar */}
-      <SidebarNav
-        isMobileOpen={isMobileSidebarOpen}
-        onCloseMobile={() => setIsMobileSidebarOpen(false)}
-        onOpenDemo={() => setIsDemoOpen(true)}
-        onOpenOrdersModal={() => setActiveModule('ORDERS')}
-        onOpenPublicWebsite={onOpenPublicWebsite}
-        staffRole={staffUser.role}
-        staffTabPermissions={staffUser.tabPermissions}
-        onLogout={onLogout}
-      />
+      {/* Sticky / Fixed Side Navigation Bar (hidden when kiosk-locked) */}
+      {!isKioskLocked && (
+        <SidebarNav
+          isMobileOpen={isMobileSidebarOpen}
+          onCloseMobile={() => setIsMobileSidebarOpen(false)}
+          onOpenDemo={() => setIsDemoOpen(true)}
+          onOpenOrdersModal={() => setActiveModule('ORDERS')}
+          onOpenPublicWebsite={onOpenPublicWebsite}
+          staffRole={staffUser.role}
+          staffTabPermissions={staffUser.tabPermissions}
+          onLogout={onLogout}
+        />
+      )}
 
       {/* Main Content Area — reactive to sidebar collapse & drag-resize state */}
       <div
@@ -179,7 +241,7 @@ const MainLayout: React.FC<{
         style={sidebarWidth > 0 ? { paddingLeft: `${sidebarWidth}px` } : undefined}
       >
         
-        {/* Top Header with Hamburger, Back Button and Department Switcher */}
+        {/* Top Header with Hamburger, Back Button, Lock Button and Department Switcher */}
         <Header 
           onOpenSearch={() => setIsSearchOpen(true)} 
           onOpenOrders={() => setActiveModule('ORDERS')}
@@ -187,6 +249,8 @@ const MainLayout: React.FC<{
           onToggleMobileMenu={() => setIsMobileSidebarOpen(prev => !prev)}
           canGoBack={canGoBack || activeModule !== defaultModule}
           onBack={() => goBack(defaultModule)}
+          isKioskLocked={isKioskLocked}
+          onToggleKioskLock={handleToggleKioskLock}
         />
 
         {/* Content Container */}
@@ -353,6 +417,82 @@ const MainLayout: React.FC<{
           />
         )}
       </Suspense>
+
+      {/* Staff Sign-In Modal to Unlock Kiosk */}
+      {showUnlockModal && (
+        <div className="fixed inset-0 z-[120] bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-white border-2 border-[#D6B66B] rounded-[16px] p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-3">
+              <div className="flex items-center gap-2">
+                <span className="w-9 h-9 rounded-[8px] bg-[#080808] text-[#D6B66B] flex items-center justify-center">
+                  <Lock className="w-4 h-4" />
+                </span>
+                <div>
+                  <h3 className="text-base font-extrabold text-[#080808]">Unlock Staff ERP</h3>
+                  <p className="text-xs text-[#4A3E2D]">Sign in with your staff account to exit Kiosk Lock.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowUnlockModal(false)}
+                className="p-1.5 rounded-[8px] border border-[#EFE8D8] text-[#4A3E2D] hover:text-[#080808] cursor-pointer"
+                aria-label="Close unlock dialog"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={(e) => void handleUnlockSubmit(e)} className="space-y-3">
+              {unlockError && (
+                <div className="p-3 rounded-[8px] bg-rose-50 border border-rose-300 text-xs font-semibold text-rose-700">
+                  {unlockError}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">
+                  Staff Email / Username
+                </label>
+                <input
+                  type="text"
+                  autoFocus
+                  value={unlockIdentifier}
+                  onChange={(e) => setUnlockIdentifier(e.target.value)}
+                  placeholder="staff@girirajcitygarments.com"
+                  className="w-full h-11 px-3.5 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-sm font-semibold"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">
+                  Password
+                </label>
+                <input
+                  type="password"
+                  value={unlockPassword}
+                  onChange={(e) => setUnlockPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="w-full h-11 px-3.5 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-sm font-semibold"
+                />
+              </div>
+              <div className="pt-2 flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowUnlockModal(false)}
+                  className="h-10 px-4 rounded-[8px] border border-[#EFE8D8] text-xs font-bold text-[#4A3E2D] cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={unlocking}
+                  className="h-10 px-5 rounded-[8px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B] text-xs font-extrabold uppercase tracking-wider cursor-pointer disabled:opacity-50"
+                >
+                  {unlocking ? 'Verifying...' : 'Sign In & Unlock'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
     </div>
   );

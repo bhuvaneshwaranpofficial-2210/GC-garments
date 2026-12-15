@@ -10,7 +10,8 @@ import {
   Bell,
   HelpCircle,
   Menu,
-  ChevronRight
+  ChevronRight,
+  Lock,
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -20,6 +21,8 @@ interface HeaderProps {
   onToggleMobileMenu?: () => void;
   onBack?: () => void;
   canGoBack?: boolean;
+  isKioskLocked?: boolean;
+  onToggleKioskLock?: () => void;
 }
 
 const MODULE_TITLES: Record<AppModule, { title: string; subtitle: string }> = {
@@ -51,6 +54,8 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleMobileMenu,
   onBack,
   canGoBack = false,
+  isKioskLocked = false,
+  onToggleKioskLock,
 }) => {
   const { 
     activeModule,
@@ -71,9 +76,9 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6">
         <div className="h-[52px] flex items-center justify-between gap-2 sm:gap-4">
           
-          {/* Left: Mobile Hamburger, Persistent Back Button & Breadcrumb Identity */}
+          {/* Left: Mobile Hamburger, Persistent Back Button, Lock Button & Breadcrumb Identity */}
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 sm:flex-initial">
-            {onToggleMobileMenu && (
+            {onToggleMobileMenu && !isKioskLocked && (
               <button
                 type="button"
                 onClick={onToggleMobileMenu}
@@ -84,7 +89,7 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             )}
 
-            {onBack && (
+            {onBack && !isKioskLocked && (
               <button
                 type="button"
                 onClick={onBack}
@@ -95,6 +100,20 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
                 <span className="hidden sm:inline">Back</span>
+              </button>
+            )}
+
+            {onToggleKioskLock && (
+              <button
+                type="button"
+                onClick={onToggleKioskLock}
+                aria-label={isKioskLocked ? 'Unlock Kiosk (Staff Sign In)' : 'Lock to Customer Kiosk Mode'}
+                title={isKioskLocked ? 'Staff Sign-In required to unlock' : 'Lock tablet to Customer Kiosk Mode'}
+                style={{ backgroundColor: '#080808', color: '#D6B66B', padding: '0 12px' }}
+                className="h-8 rounded-[7px] border border-[#D6B66B] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+              >
+                <Lock className="w-3.5 h-3.5 shrink-0" />
+                <span>{isKioskLocked ? 'Unlock' : 'Lock'}</span>
               </button>
             )}
 
@@ -111,7 +130,8 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </div>
 
-          {/* Center: Global Search Bar */}
+          {/* Center: Global Search Bar (hidden when kiosk-locked) */}
+          {!isKioskLocked && (
           <div className="flex-1 max-w-sm lg:max-w-md mx-2 hidden md:block min-w-0">
             <button
               type="button"
@@ -128,8 +148,10 @@ export const Header: React.FC<HeaderProps> = ({
               </kbd>
             </button>
           </div>
+          )}
 
-          {/* Right: Actions, Help & Profile */}
+          {/* Right: Actions, Help & Profile (hidden when kiosk-locked) */}
+          {!isKioskLocked && (
           <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
             
             {/* Mobile search button */}
@@ -243,6 +265,7 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
 
           </div>
+          )}
 
         </div>
       </div>

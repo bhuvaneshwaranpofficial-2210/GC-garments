@@ -11,7 +11,24 @@ const STEP_NAMES = [
 
 export const BottomNav: React.FC = () => {
   const { currentStep, prevStep, nextStep, saveDraft, submitOrder, syncStatus, isSidebarCollapsed } = useOrder();
+  const [walkinStep, setWalkinStep] = useState<number>(() => {
+    try {
+      const saved = Number(sessionStorage.getItem('gcg_walkin_intake_step_v1'));
+      return saved >= 1 && saved <= 5 ? saved : 1;
+    } catch {
+      return 1;
+    }
+  });
   const [isSavingDraft, setIsSavingDraft] = useState(false);
+
+  useEffect(() => {
+    const onWalkinStep = (ev: Event) => {
+      const next = Number((ev as CustomEvent).detail);
+      if (next >= 1 && next <= 5) setWalkinStep(next);
+    };
+    window.addEventListener('gcg:walkin-intake-step', onWalkinStep);
+    return () => window.removeEventListener('gcg:walkin-intake-step', onWalkinStep);
+  }, []);
   const [draftPopup, setDraftPopup] = useState<{
     orderId: string;
     customerName: string;
@@ -81,6 +98,11 @@ export const BottomNav: React.FC = () => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleSaveDraft, prevStep]);
+
+  // Hide the bottom bar during Walk-In Steps 1-4; show it only at Step 5 (Review) and on Measurements / Billing
+  if (currentStep === 1 && walkinStep !== 5) {
+    return null;
+  }
 
   return (
     <>
