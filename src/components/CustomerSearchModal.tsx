@@ -10,7 +10,7 @@ interface CustomerSearchModalProps {
 }
 
 export const CustomerSearchModal: React.FC<CustomerSearchModalProps> = ({ isOpen, onClose }) => {
-  const { searchCustomers, selectCustomerFromHistory, createNewOrder, setCurrentStep } = useOrder();
+  const { customers, searchCustomers, selectCustomerFromHistory, createNewOrder, setCurrentStep } = useOrder();
   const [searchTerm, setSearchTerm] = useState('');
 
   if (!isOpen) return null;
@@ -169,7 +169,9 @@ export const CustomerSearchModal: React.FC<CustomerSearchModalProps> = ({ isOpen
         {/* Modal Footer */}
         <div className="px-6 py-3.5 bg-[#F5EBD0] border-t border-[#EFE8D8] flex items-center justify-between">
           <span className="text-[14px] text-[#4A3E2D]">
-            Showing {results.length} record{results.length === 1 ? '' : 's'}
+            {searchTerm.trim()
+              ? `Found ${results.length.toLocaleString()} matching record${results.length === 1 ? '' : 's'} (out of ${customers.length.toLocaleString()} customers)`
+              : `Showing ${results.length.toLocaleString()} of ${customers.length.toLocaleString()} customer records`}
           </span>
           <button
             type="button"

@@ -68,6 +68,8 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
     selectRegisteredCustomerForOrder,
     registerCustomer,
     saveDraft,
+    submitOrder,
+    createNewOrder,
     nextStep,
     clearOrder,
     showToast,
@@ -127,6 +129,15 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
     order.garmentQuantities.some((g) => Math.floor(Number(g.quantity) || 0) > 0)
   );
   const [savingDraft, setSavingDraft] = useState(false);
+  const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
+  const [submittedReceipt, setSubmittedReceipt] = useState<{
+    orderId: string;
+    customerName: string;
+    submittedAt: string;
+    totalGarments: number;
+    items: { label: string; quantity: number }[];
+  } | null>(null);
+  const [autoResetSeconds, setAutoResetSeconds] = useState<number>(30);
 
   // Admin shared catalogue (designs from TailoringDesign so new admin designs appear automatically)
   const [adminDesigns, setAdminDesigns] = useState<CatalogueAdminDesignItem[]>([]);
@@ -554,18 +565,114 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
     }
   };
 
-  const handleStaffConfirmAndProceed = async () => {
+  const handleFinishAndResetKiosk = () => {
+    setSubmittedReceipt(null);
+    setWalkinSessionId(null);
+    setWalkinSessionToken(null);
+    setNameInput('');
+    setPhoneInput('');
+    setRelationshipTypeInput('D/O');
+    setFatherNameInput('');
+    setAltPhoneInput('');
+    setEmailInput('');
+    setDoorNoInput('');
+    setStreetInput('');
+    setAreaInput('');
+    setLocalityInput('');
+    setDistrictInput('');
+    setPinCodeInput('');
+    setNotesInput('');
+    setSelectedExistingId('');
+    setLookupMatches([]);
+    setCustomerTypeMode('NEW');
+    setHasChosenGarmentGroup(false);
     setStepError(null);
-    if (walkinSessionId) {
-      await fetch(`/api/erp/walkin-intake/sessions/${encodeURIComponent(walkinSessionId)}/confirm`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify({ erpOrderId: order.id || '' }),
-      }).catch(() => {});
+    setIntakeStep(1);
+    setShowWelcome(true);
+    try {
+      sessionStorage.removeItem(INTAKE_STEP_STORAGE_KEY);
+      sessionStorage.setItem('gcg_walkin_show_welcome_v1', '1');
+    } catch {}
+    createNewOrder();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // Automatic kiosk reset after 30s on the Order Success Screen
+  useEffect(() => {
+    if (!submittedReceipt) return;
+    setAutoResetSeconds(30);
+    const interval = window.setInterval(() => {
+      setAutoResetSeconds((prev) => {
+        if (prev <= 1) {
+          window.clearInterval(interval);
+          handleFinishAndResetKiosk();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(interval);
+  }, [submittedReceipt]);
+
+  const handleDirectSubmitOrder = async () => {
+    if (isSubmittingOrder) return;
+    setStepError(null);
+
+    const customerName = (nameInput.trim() || order.customer.customerName || '').trim();
+    const cleanPhone = (phoneInput || order.customer.primaryPhone || '').replace(/\D/g, '').slice(-10);
+    if (!customerName || cleanPhone.length < 10) {
+      setStepError('Please enter your name and 10-digit mobile number in Step 1 before submitting.');
+      return;
     }
-    setCustomerMode(false);
-    nextStep();
+    if (order.garmentSpecs.length === 0) {
+      setStepError('Please select at least one garment in Step 2 before submitting.');
+      return;
+    }
+
+    setIsSubmittingOrder(true);
+    try {
+      const persisted = await submitOrder();
+      if (!persisted) {
+        setStepError('Unable to save your order right now. Your details and photos are preserved — please tap Confirm & Submit Order to retry.');
+        return;
+      }
+
+      if (walkinSessionId) {
+        await fetch(`/api/erp/walkin-intake/sessions/${encodeURIComponent(walkinSessionId)}/confirm`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+            ...getAuthHeaders(),
+            ...(walkinSessionToken ? { 'X-Intake-Token': walkinSessionToken } : {}),
+          },
+          body: JSON.stringify({ erpOrderId: persisted.id || order.id || '' }),
+        }).catch(() => {});
+      }
+
+      const activeItems = (persisted.garmentQuantities || order.garmentQuantities || [])
+        .filter((g) => Math.floor(Number(g.quantity) || 0) > 0)
+        .map((g) => ({ label: g.label, quantity: Math.floor(Number(g.quantity) || 0) }));
+
+      setSubmittedReceipt({
+        orderId: persisted.id || persisted.customer?.billNumber || order.id,
+        customerName: persisted.customer?.customerName || customerName,
+        submittedAt: new Date().toLocaleString('en-IN', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+        totalGarments: (persisted.garmentSpecs || order.garmentSpecs || []).length,
+        items: activeItems,
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch {
+      setStepError('Network error while submitting. Your details and photos are safe — please tap Confirm & Submit Order to retry.');
+    } finally {
+      setIsSubmittingOrder(false);
+    }
   };
 
   // Group garmentSpecs by category for Step 3 & Step 5
@@ -591,7 +698,74 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
 
   return (
     <div className="w-full max-w-none py-3 space-y-4">
-      {showWelcome ? (
+      {submittedReceipt ? (
+        <div className="min-h-[calc(100vh-150px)] rounded-[22px] border-2 border-[#D6B66B] bg-[#080808] text-white p-6 sm:p-12 flex flex-col items-center justify-center text-center shadow-2xl space-y-6">
+          <div className="w-20 h-20 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-[0_0_32px_rgba(16,185,129,0.45)]">
+            <CheckCircle2 className="w-12 h-12 stroke-[2.5]" />
+          </div>
+
+          <div className="space-y-2 max-w-2xl">
+            <span className="inline-block px-4 py-1 rounded-full bg-[#D6B66B]/20 border border-[#D6B66B]/60 text-xs sm:text-sm font-extrabold uppercase tracking-[0.2em] text-[#D6B66B]">
+              Order Confirmed &amp; Saved
+            </span>
+            <h1 className="font-luxury-serif text-4xl sm:text-5xl font-bold text-white">
+              YOUR ORDER HAS BEEN SUBMITTED!
+            </h1>
+            <p className="text-lg sm:text-xl text-[#EFE8D8]">
+              Thank you for choosing Giriraj City Garments, <strong>{submittedReceipt.customerName}</strong>.
+            </p>
+          </div>
+
+          <div className="w-full max-w-xl rounded-[16px] bg-white/5 border-2 border-[#D6B66B]/60 p-6 space-y-4 text-left">
+            <div className="grid grid-cols-2 gap-4 border-b border-white/15 pb-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#D6B66B]">Order Number</p>
+                <p className="text-2xl sm:text-3xl font-black text-white mt-0.5">{submittedReceipt.orderId}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#D6B66B]">Total Garments</p>
+                <p className="text-2xl sm:text-3xl font-black text-emerald-400 mt-0.5">{submittedReceipt.totalGarments}</p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-sm text-[#EFE8D8]/85">
+              <span>Submitted</span>
+              <strong className="text-white">{submittedReceipt.submittedAt}</strong>
+            </div>
+
+            {submittedReceipt.items.length > 0 && (
+              <div className="space-y-1.5 pt-2 border-t border-white/10">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#D6B66B]">Garment Summary</p>
+                <div className="flex flex-wrap gap-2">
+                  {submittedReceipt.items.map((it) => (
+                    <span
+                      key={it.label}
+                      className="px-3 py-1 rounded-full bg-[#1A160B] border border-[#D6B66B]/40 text-sm font-bold text-white"
+                    >
+                      {it.quantity} × {it.label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-col items-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={handleFinishAndResetKiosk}
+              style={{ backgroundColor: '#D6B66B', color: '#080808', padding: '18px 48px' }}
+              className="min-h-[76px] rounded-[16px] border-2 border-[#FFFDF7] text-2xl font-black uppercase tracking-wider inline-flex items-center gap-3 shadow-xl cursor-pointer hover:brightness-105"
+            >
+              <span>Finish &amp; Start New Order</span>
+              <ArrowRight className="w-7 h-7 stroke-[2.75]" />
+            </button>
+            <p className="text-xs sm:text-sm text-[#EFE8D8]/70">
+              Automatically returning to the Welcome Screen in <strong>{autoResetSeconds}s</strong> for the next customer.
+            </p>
+          </div>
+        </div>
+      ) : showWelcome ? (
         <div className="relative min-h-[calc(100vh-140px)] rounded-[22px] border-2 border-[#D6B66B] bg-[#080808] text-white overflow-hidden shadow-2xl flex flex-col justify-between">
           {/* Full-Bleed Dynamic Atelier Background (Portrait vs Landscape) */}
           <picture className="contents">
@@ -1552,21 +1726,34 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
             </div>
           </div>
 
+          {/* Final Customer Confirmation Banner */}
+          <div className="p-4 sm:p-5 rounded-[12px] bg-[#FFFDF7] border-2 border-[#D6B66B] flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-base sm:text-lg font-extrabold text-[#080808]">
+                Please check your order details carefully before submitting.
+              </p>
+              <p className="text-xs sm:text-sm text-[#4A3E2D] mt-0.5">
+                Your order will be sent directly to Giriraj City Garments Order Book with all {totalGarments} garment(s), photos, and design selections.
+              </p>
+            </div>
+          </div>
+
           <div className="pt-4 border-t border-[#EFE8D8] flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <button
                 type="button"
+                disabled={isSubmittingOrder}
                 onClick={() => setIntakeStep(4)}
-                className="min-h-[58px] px-6 py-3 rounded-[10px] border-2 border-[#EFE8D8] text-base font-bold inline-flex items-center gap-2 cursor-pointer"
+                className="min-h-[58px] px-6 py-3 rounded-[10px] border-2 border-[#EFE8D8] text-base font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 <ArrowLeft className="w-5 h-5" />
-                <span>Back</span>
+                <span>Go Back &amp; Edit</span>
               </button>
               <button
                 type="button"
-                disabled={savingDraft}
+                disabled={savingDraft || isSubmittingOrder}
                 onClick={() => void handleSaveDraftClick()}
-                className="min-h-[58px] px-5 py-3 rounded-[10px] border-2 border-[#D6B66B] bg-[#FFFDF7] text-sm font-bold text-[#080808] inline-flex items-center gap-2 cursor-pointer"
+                className="min-h-[58px] px-5 py-3 rounded-[10px] border-2 border-[#D6B66B] bg-[#FFFDF7] text-sm font-bold text-[#080808] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 <Save className="w-4 h-4 text-[#8F702E]" />
                 <span>{savingDraft ? 'Saving...' : 'Save Draft'}</span>
@@ -1575,12 +1762,17 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
 
             <button
               type="button"
-              onClick={() => void handleStaffConfirmAndProceed()}
-              className="min-h-[72px] px-9 py-4 rounded-[14px] bg-emerald-600 hover:bg-emerald-700 text-white text-xl font-extrabold uppercase tracking-wider inline-flex items-center gap-3 cursor-pointer shadow-lg"
+              disabled={isSubmittingOrder}
+              onClick={() => void handleDirectSubmitOrder()}
+              className="min-h-[72px] px-9 py-4 rounded-[14px] bg-emerald-600 hover:bg-emerald-700 text-white text-xl font-extrabold uppercase tracking-wider inline-flex items-center gap-3 cursor-pointer shadow-lg disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              <CheckCircle2 className="w-7 h-7 stroke-[2.5]" />
-              <span>Confirm &amp; Submit Order</span>
-              <ArrowRight className="w-6 h-6 stroke-[2.5]" />
+              {isSubmittingOrder ? (
+                <Loader2 className="w-7 h-7 animate-spin" />
+              ) : (
+                <CheckCircle2 className="w-7 h-7 stroke-[2.5]" />
+              )}
+              <span>{isSubmittingOrder ? 'Submitting Order...' : 'Confirm & Submit Order'}</span>
+              {!isSubmittingOrder && <ArrowRight className="w-6 h-6 stroke-[2.5]" />}
             </button>
           </div>
         </div>

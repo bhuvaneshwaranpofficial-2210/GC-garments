@@ -52,7 +52,8 @@ function decryptSnapshotPayload(payload: string, key: Buffer): string {
   const decipher = crypto.createDecipheriv(
     'aes-256-gcm',
     key,
-    Buffer.from(String(parsed.iv || ''), 'hex')
+    Buffer.from(String(parsed.iv || ''), 'hex'),
+    { authTagLength: 16 }
   );
   decipher.setAuthTag(Buffer.from(String(parsed.tag || ''), 'hex'));
   return Buffer.concat([

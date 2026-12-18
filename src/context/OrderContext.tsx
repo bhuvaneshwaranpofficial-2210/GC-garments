@@ -76,7 +76,7 @@ interface OrderContextType {
   nextStep: () => boolean;
   prevStep: () => void;
   saveDraft: (options?: { silent?: boolean }) => Promise<Order | null>;
-  submitOrder: () => Promise<void>;
+  submitOrder: () => Promise<Order | null>;
   createNewOrder: () => void;
   clearOrder: () => void;
   loadOrder: (orderId: string) => void;
@@ -1029,10 +1029,10 @@ const OrderProviderInner: React.FC<{
   };
 
   // Submit Order from Front Desk -> MySQL first -> Appears across all authorized devices
-  const submitOrder = async () => {
+  const submitOrder = async (): Promise<Order | null> => {
     if (!order.cuttingOrderType) {
       showToast('Please select Order Type (BLOUSE or KURTHI) before submitting the order', 'warning');
-      return;
+      return null;
     }
     const now = new Date().toISOString();
     const existingCutting = order.cuttingDetails || {
@@ -1116,7 +1116,9 @@ const OrderProviderInner: React.FC<{
       setOrder(persisted);
       showToast(`✓ Order #${persisted.id} saved in MySQL & synced to Cutting / Admin Panel!`, 'success');
       refreshOrders(true);
+      return persisted;
     }
+    return null;
   };
 
   // Non-destructive controlled recovery of device-local unsynced orders to MySQL
@@ -2834,13 +2836,13 @@ const OrderProviderInner: React.FC<{
       localStorage.removeItem('giriraj_garments_customers_v3');
     } catch {}
 
-    const paged = await api.getCustomersPaginated({ page: 1, limit: 50 });
-    if (paged && Array.isArray(paged.data)) {
-      setCustomers(paged.data);
+    const remote = await api.getCustomers();
+    if (remote && Array.isArray(remote)) {
+      setCustomers(remote);
     } else {
-      const remote = await api.getCustomers();
-      if (remote && Array.isArray(remote)) {
-        setCustomers(remote.slice(0, 50));
+      const paged = await api.getCustomersPaginated({ page: 1, limit: 100 });
+      if (paged && Array.isArray(paged.data)) {
+        setCustomers(paged.data);
       } else {
         // Unauthenticated or API unavailable: never fall back to static bundled PII
         setCustomers([]);

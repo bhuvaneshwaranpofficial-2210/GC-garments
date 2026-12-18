@@ -1071,7 +1071,7 @@ app.get('/api/customers', requireAuth, requireStaff, requirePermission('read'), 
       return res.json({ data: customers, page, limit, total, totalPages: Math.ceil(total / limit) });
     }
 
-    const { customers } = await listCustomers({ q, includeArchived, limit: 5000 });
+    const { customers } = await listCustomers({ q, includeArchived, limit: 10000 });
     res.json(customers);
   } catch (error: any) {
     res.status(500).json({ error: error.message });

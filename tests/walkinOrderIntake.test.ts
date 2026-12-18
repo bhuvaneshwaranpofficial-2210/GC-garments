@@ -117,4 +117,34 @@ describe('Walk-In New Order Intake — Design-First Multi-Garment Assignment', (
     expect(routeSrc).toContain("router.post('/erp/walkin-intake/sessions/:sessionId/confirm', requireAuth, requireStaff");
     expect(routeSrc).toContain('deduplicated: true');
   });
+
+  it('supports 4 Blouses + 2 Kurtis with per-piece photos and direct kiosk submission without staff review', () => {
+    let specs: GarmentSpecification[] = [
+      { ...makeBlouseSpec(1), referenceImages: [{ id: 'img-b1', url: '/media/b1.jpg', garmentItemId: 'spec-blouse-1' }] },
+      { ...makeBlouseSpec(2), referenceImages: [{ id: 'img-b2', url: '/media/b2.jpg', garmentItemId: 'spec-blouse-2' }] },
+      { ...makeBlouseSpec(3), referenceImages: [{ id: 'img-b3', url: '/media/b3.jpg', garmentItemId: 'spec-blouse-3' }] },
+      { ...makeBlouseSpec(4), referenceImages: [{ id: 'img-b4', url: '/media/b4.jpg', garmentItemId: 'spec-blouse-4' }] },
+      { ...makeBlouseSpec(5), id: 'spec-kurti-1', category: 'Kurti', title: 'Kurti 01', referenceImages: [{ id: 'img-k1', url: '/media/k1.jpg', garmentItemId: 'spec-kurti-1' }] },
+      { ...makeBlouseSpec(6), id: 'spec-kurti-2', category: 'Kurti', title: 'Kurti 02', referenceImages: [{ id: 'img-k2', url: '/media/k2.jpg', garmentItemId: 'spec-kurti-2' }] },
+    ];
+
+    specs = applyDesignOptionToPieces(specs, [0, 2], 'neckDesign', 'Boat Neck');
+    specs = applyDesignOptionToPieces(specs, [1, 3], 'neckDesign', 'U Neck');
+    specs = applyDesignOptionToPieces(specs, [0, 2], 'sleeveType', '1×2 Sleeves');
+    specs = applyDesignOptionToPieces(specs, [1, 3], 'sleeveType', 'Full Sleeves');
+
+    expect(specs).toHaveLength(6);
+    expect(specs.every((s) => Array.isArray(s.referenceImages) && s.referenceImages.length === 1)).toBe(true);
+    expect(getAssignedValueForCategory(specs[0], 'neckDesign')).toBe('Boat Neck');
+    expect(getAssignedValueForCategory(specs[1], 'neckDesign')).toBe('U Neck');
+    expect(getAssignedValueForCategory(specs[2], 'sleeveType')).toBe('1×2 Sleeves');
+    expect(getAssignedValueForCategory(specs[3], 'sleeveType')).toBe('Full Sleeves');
+    expect(specs[4].referenceImages?.[0]?.id).toBe('img-k1');
+    expect(specs[5].referenceImages?.[0]?.id).toBe('img-k2');
+
+    const page1Src = fs.readFileSync(path.resolve(process.cwd(), 'src/pages/Page1Customer.tsx'), 'utf8');
+    expect(page1Src).toContain('handleDirectSubmitOrder');
+    expect(page1Src).toContain('YOUR ORDER HAS BEEN SUBMITTED!');
+    expect(page1Src).toContain('handleFinishAndResetKiosk');
+  });
 });

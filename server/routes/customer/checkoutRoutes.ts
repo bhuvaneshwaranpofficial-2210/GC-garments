@@ -88,7 +88,16 @@ export function registerCheckoutRoutes(router: Router, isDbConnected: () => bool
     const list = await readJson<any[]>('COMMERCE_SERVICEABLE_PINCODES', DEFAULT_PINCODES);
     const idx = list.findIndex((p) => String(p.pinCode) === pinCode);
     if (idx < 0) return res.status(404).json({ error: 'PIN code not found.' });
-    list[idx] = { ...list[idx], ...req.body, pinCode };
+    const { area, city, district, state, active } = req.body || {};
+    list[idx] = {
+      ...list[idx],
+      ...(area !== undefined ? { area: String(area).trim() } : {}),
+      ...(city !== undefined ? { city: String(city).trim() } : {}),
+      ...(district !== undefined ? { district: String(district).trim() } : {}),
+      ...(state !== undefined ? { state: String(state).trim() } : {}),
+      ...(active !== undefined ? { active: active !== false } : {}),
+      pinCode,
+    };
     await writeJson('COMMERCE_SERVICEABLE_PINCODES', 'SERVICEABILITY', 'Serviceable PIN Codes', list, 'COMMERCE_ADMIN');
     return res.json({ ok: true, pincode: list[idx] });
   });
@@ -108,7 +117,15 @@ export function registerCheckoutRoutes(router: Router, isDbConnected: () => bool
 
   router.put('/commerce/admin/cod-config', requireCommerceOrErpStaff, noCache, async (req, res) => {
     const current = await readJson('COMMERCE_COD_CONFIG', DEFAULT_COD_CONFIG);
-    const next = { ...current, ...(req.body || {}) };
+    const body = req.body || {};
+    const next = {
+      ...current,
+      ...(typeof body.enabled === 'boolean' ? { enabled: body.enabled } : {}),
+      ...(typeof body.minOrderAmount === 'number' && Number.isFinite(body.minOrderAmount) ? { minOrderAmount: body.minOrderAmount } : {}),
+      ...(typeof body.maxOrderAmount === 'number' && Number.isFinite(body.maxOrderAmount) ? { maxOrderAmount: body.maxOrderAmount } : {}),
+      ...(typeof body.codFee === 'number' && Number.isFinite(body.codFee) ? { codFee: body.codFee } : {}),
+      ...(typeof body.note === 'string' ? { note: body.note.trim() } : {}),
+    };
     await writeJson('COMMERCE_COD_CONFIG', 'SERVICEABILITY', 'COD Configuration', next, 'COMMERCE_ADMIN');
     return res.json({ ok: true, config: next });
   });
