@@ -44,6 +44,7 @@ interface SavedOrderView {
 export const OrdersManagementView: React.FC = () => {
   const {
     savedOrders,
+    customers,
     order: currentOrder,
     loadOrder,
     deleteOrder,
@@ -793,6 +794,83 @@ export const OrdersManagementView: React.FC = () => {
                 {workflowMap[ord.id]?.reworkActive && <StatusBadge status="OVERDUE" label="REWORK" />}
               </div>
             ),
+          },
+          {
+            key: 'measurementStatus',
+            header: 'Measurement',
+            sortable: true,
+            sortValue: (o) => {
+              const hasVal = (obj: any) => {
+                if (!obj || typeof obj !== 'object') return false;
+                return [
+                  obj.shoulder, obj.upperChest, obj.lowerChest, obj.upperHip, obj.waist, obj.blouseHeight, obj.armhole,
+                  ...Object.values(obj.values || {}),
+                  ...Object.values(obj.customValues || {}),
+                  ...Object.values(obj),
+                ].some((v) => {
+                  if (v === undefined || v === null || typeof v === 'object') return false;
+                  const s = String(v).trim();
+                  return s !== '' && s !== '0' && s !== 'in' && s !== 'cm' && s !== 'false';
+                });
+              };
+              if (hasVal(o.measurements)) return 2;
+              const cid = String(o.customer?.customerId || '').trim().toLowerCase();
+              const phone10 = String(o.customer?.primaryPhone || '').replace(/\D/g, '').slice(-10);
+              const cust = customers.find((c) =>
+                (cid && String(c.customerId || '').trim().toLowerCase() === cid) ||
+                (phone10.length === 10 && String(c.primaryPhone || '').replace(/\D/g, '').endsWith(phone10))
+              );
+              const custMeas = (cust as any)?.masterMeasurements || (cust as any)?.measurements;
+              return hasVal(custMeas) ? 1 : 0;
+            },
+            render: (ord) => {
+              const hasVal = (obj: any) => {
+                if (!obj || typeof obj !== 'object') return false;
+                return [
+                  obj.shoulder, obj.upperChest, obj.lowerChest, obj.upperHip, obj.waist, obj.blouseHeight, obj.armhole,
+                  ...Object.values(obj.values || {}),
+                  ...Object.values(obj.customValues || {}),
+                ].some((v) => v !== undefined && v !== null && String(v).trim() !== '' && String(v).trim() !== '0');
+              };
+              const orderHasMeas = hasVal(ord.measurements);
+              let customerHasSavedDb = false;
+              if (!orderHasMeas) {
+                const cid = String(ord.customer?.customerId || '').trim().toLowerCase();
+                const phone10 = String(ord.customer?.primaryPhone || '').replace(/\D/g, '').slice(-10);
+                const cust = customers.find((c) =>
+                  (cid && String(c.customerId || '').trim().toLowerCase() === cid) ||
+                  (phone10.length === 10 && String(c.primaryPhone || '').replace(/\D/g, '').endsWith(phone10))
+                );
+                const custMeas = (cust as any)?.masterMeasurements || (cust as any)?.measurements;
+                if (custMeas && typeof custMeas === 'object') {
+                  customerHasSavedDb = Object.entries(custMeas).some(([k, v]) => {
+                    if (['unit', 'notes', 'updatedAt', 'createdAt', 'id', 'customerId'].includes(k)) return false;
+                    if (v && typeof v === 'object') return Object.values(v).some((nv) => nv !== undefined && nv !== null && String(nv).trim() !== '' && String(nv).trim() !== '0');
+                    const s = String(v ?? '').trim();
+                    return s !== '' && s !== '0' && s !== 'in' && s !== 'cm';
+                  });
+                }
+              }
+              const isDone = orderHasMeas || customerHasSavedDb;
+              return (
+                <span
+                  title={
+                    orderHasMeas
+                      ? 'Measurements recorded on this order'
+                      : customerHasSavedDb
+                        ? 'Customer already has saved measurements in database'
+                        : 'Measurement entry pending'
+                  }
+                  className={`inline-flex items-center px-2 py-0.5 rounded-[5px] text-[11px] font-extrabold uppercase whitespace-nowrap border ${
+                    isDone
+                      ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                      : 'bg-amber-50 text-amber-800 border-amber-300'
+                  }`}
+                >
+                  {orderHasMeas ? 'Done' : customerHasSavedDb ? 'Done (Saved)' : 'Pending'}
+                </span>
+              );
+            },
           },
           {
             key: 'payment',
