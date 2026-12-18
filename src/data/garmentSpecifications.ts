@@ -120,6 +120,7 @@ export type GarmentSpecFamily =
   | 'FROCK'
   | 'NIGHTY'
   | 'OTHER_TOP'
+  | 'SKIRT'
   | 'BOTTOM';
 
 export interface DynamicGarmentSpecData {
@@ -205,8 +206,10 @@ export function resolveGarmentSpecFamily(categoryOrLabel: string): GarmentSpecFa
   ) {
     return 'OTHER_TOP';
   }
+  if (lower.includes('skirt')) {
+    return 'SKIRT';
+  }
   if (
-    lower.includes('skirt') ||
     lower.includes('salwar') ||
     lower.includes('pattela') ||
     lower.includes('punjabi') ||
@@ -503,10 +506,14 @@ export function sanitizeDynamicSpecs(
     return base;
   }
 
-  if (family === 'BOTTOM') {
+  if (family === 'SKIRT') {
     if (raw.offSareeSkirtModel && OFF_SAREE_SKIRT_MODEL_OPTIONS.includes(raw.offSareeSkirtModel)) {
       base.offSareeSkirtModel = raw.offSareeSkirtModel;
     }
+    return base;
+  }
+
+  if (family === 'BOTTOM') {
     return base;
   }
 

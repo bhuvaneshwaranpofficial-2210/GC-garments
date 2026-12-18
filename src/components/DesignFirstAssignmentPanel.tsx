@@ -123,7 +123,7 @@ export function buildAssignmentCategories(
       key: 'lining',
       label: 'Lining',
       required: true,
-      applicableFamilies: ['BLOUSE', 'SAREE', 'OFF_SAREE', 'LONG_TOP', 'ANARKALI', 'FROCK', 'NIGHTY', 'OTHER_TOP', 'BOTTOM'],
+      applicableFamilies: ['BLOUSE', 'SAREE', 'OFF_SAREE', 'LONG_TOP', 'ANARKALI', 'FROCK', 'NIGHTY', 'OTHER_TOP', 'SKIRT', 'BOTTOM'],
       options: [
         { value: 'Lining', label: 'With Lining', sublabel: 'Choose Cotton / Synthetic below' },
         { value: 'No Lining', label: 'No Lining' },
@@ -170,13 +170,13 @@ export function buildAssignmentCategories(
     {
       key: 'offSareeSkirtModel',
       label: 'Skirt / Pleat Model',
-      applicableFamilies: ['OFF_SAREE', 'BOTTOM'],
+      applicableFamilies: ['OFF_SAREE', 'SKIRT'],
       options: OFF_SAREE_SKIRT_MODEL_OPTIONS.map((o) => ({ value: o, label: o })),
     },
     {
       key: 'materialSource',
       label: 'Material Source',
-      applicableFamilies: ['BLOUSE', 'OFF_SAREE', 'SAREE', 'LONG_TOP', 'ANARKALI', 'FROCK', 'NIGHTY', 'OTHER_TOP', 'BOTTOM'],
+      applicableFamilies: ['BLOUSE', 'OFF_SAREE', 'SAREE', 'LONG_TOP', 'ANARKALI', 'FROCK', 'NIGHTY', 'OTHER_TOP', 'SKIRT', 'BOTTOM'],
       options: MATERIAL_SOURCE_OPTIONS.map((m) => ({
         value: m,
         label: m === 'Self' ? 'Self (Customer Material)' : 'Shop Material',
