@@ -32,6 +32,7 @@ export interface CustomerDetails {
   primaryPhone: string;
   secondaryPhone: string;
   additionalPhones?: string[]; // Up to 3 additional contact numbers (5 total)
+  customerIntakeType?: 'NEW' | 'EXISTING';
   fullAddress: string;
   areaLocation: string;
   doorNo?: string;

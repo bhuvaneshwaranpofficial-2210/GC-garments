@@ -691,6 +691,45 @@ export const OrdersManagementView: React.FC = () => {
             ),
           },
           {
+            key: 'customerType',
+            header: 'Customer Type',
+            sortable: true,
+            sortValue: (o) => {
+              const explicit = o.customer?.customerIntakeType;
+              if (explicit) return explicit;
+              const custRec = customers.find((c) => c.customerId === o.customer?.customerId);
+              const isExisting = Boolean(
+                custRec?.oldRNo ||
+                (custRec?.longDressMeasurements && Object.keys(custRec.longDressMeasurements).length > 0)
+              );
+              return isExisting ? 'EXISTING' : 'NEW';
+            },
+            render: (ord) => {
+              const explicit = ord.customer?.customerIntakeType;
+              const custRec = customers.find((c) => c.customerId === ord.customer?.customerId);
+              const isExisting =
+                explicit === 'EXISTING'
+                  ? true
+                  : explicit === 'NEW'
+                    ? false
+                    : Boolean(
+                        custRec?.oldRNo ||
+                        (custRec?.longDressMeasurements && Object.keys(custRec.longDressMeasurements).length > 0)
+                      );
+              return (
+                <span
+                  className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider whitespace-nowrap border ${
+                    isExisting
+                      ? 'bg-[#EEF2FF] text-[#1E3A8A] border-[#C7D2FE]'
+                      : 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                  }`}
+                >
+                  {isExisting ? 'Existing' : 'New'}
+                </span>
+              );
+            },
+          },
+          {
             key: 'orderDate',
             header: 'Date',
             sortable: true,

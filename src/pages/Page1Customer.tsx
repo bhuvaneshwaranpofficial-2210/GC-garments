@@ -429,11 +429,13 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
 
       if (res && 'ok' in res && res.ok && res.customer) {
         selectRegisteredCustomerForOrder(res.customer);
+        updateCustomer({ customerIntakeType: 'NEW' });
         setSelectedExistingId(res.customer.customerId);
       } else if (res && 'existingCustomer' in res && res.existingCustomer) {
         // Never auto-merge silently if ambiguous; link explicit match returned by backend for this phone
         const existingId = res.existingCustomer.customerId;
         selectRegisteredCustomerForOrder(res.existingCustomer);
+        updateCustomer({ customerIntakeType: 'EXISTING' });
         setSelectedExistingId(existingId);
         // Persist any newly entered address/details to the customer record in MariaDB
         if (assembledAddress || altPhoneInput.trim() || fatherNameInput.trim()) {
@@ -455,6 +457,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
           fatherName: fatherNameInput.trim(),
           primaryPhone: cleanPhone,
           secondaryPhone: altPhoneInput.trim(),
+          customerIntakeType: 'NEW',
           ...addressFields,
         });
         updateMeasurementField('notes', [notesInput.trim(), emailInput.trim() ? `Email: ${emailInput.trim()}` : ''].filter(Boolean).join(' | '));
@@ -474,6 +477,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
         fatherName: fatherNameInput.trim(),
         primaryPhone: cleanPhone,
         secondaryPhone: altPhoneInput.trim(),
+        customerIntakeType: 'EXISTING',
         ...addressFields,
       });
       updateMeasurementField('notes', [notesInput.trim(), emailInput.trim() ? `Email: ${emailInput.trim()}` : ''].filter(Boolean).join(' | '));
