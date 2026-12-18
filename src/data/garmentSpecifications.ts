@@ -7,10 +7,11 @@ export type BlouseSleeveOption =
   | 'Sleeveless'
   | 'Cap Sleeves'
   | 'Mega Sleeves'
-  | '1×2 Sleeves'
+  | '1/4 Sleeves'
   | 'Elbow Sleeves'
-  | '3×4 Sleeves'
+  | '3/4 Sleeves'
   | 'Full Sleeves';
+export type KnotOption = 'Knot' | 'Design Knot' | 'Not Selected';
 export type SareeFinishingOption = 'Falls' | 'Zigzag' | 'Falls & Zigzag';
 export type BlouseDesignOption =
   | 'Round Neck'
@@ -62,11 +63,12 @@ export const BLOUSE_SLEEVE_OPTIONS: readonly BlouseSleeveOption[] = [
   'Sleeveless',
   'Cap Sleeves',
   'Mega Sleeves',
-  '1×2 Sleeves',
+  '1/4 Sleeves',
   'Elbow Sleeves',
-  '3×4 Sleeves',
+  '3/4 Sleeves',
   'Full Sleeves',
 ] as const;
+export const KNOT_OPTIONS: readonly KnotOption[] = ['Knot', 'Design Knot', 'Not Selected'] as const;
 export const SAREE_FINISHING_OPTIONS: readonly SareeFinishingOption[] = ['Falls', 'Zigzag', 'Falls & Zigzag'] as const;
 export const BLOUSE_DESIGN_OPTIONS: readonly BlouseDesignOption[] = [
   'Round Neck',
@@ -138,6 +140,8 @@ export interface DynamicGarmentSpecData {
   neckShapeId?: string;
   neckShapeLabel?: string;
   blouseDesign?: BlouseDesignOption;
+  knotOption?: KnotOption;
+  categoryNotes?: Record<string, string>;
   catalogueDesignCode?: string;
   catalogueFrontDesignId?: string;
   catalogueFrontDesignCode?: string;
@@ -286,6 +290,30 @@ export function sanitizeDynamicSpecs(
     }
   }
 
+  if (raw.knotOption && KNOT_OPTIONS.includes(raw.knotOption)) {
+    base.knotOption = raw.knotOption;
+  }
+
+  if (raw.categoryNotes && typeof raw.categoryNotes === 'object') {
+    const cleanedNotes: Record<string, string> = {};
+    for (const [k, v] of Object.entries(raw.categoryNotes)) {
+      const trimmed = String(v || '').trim();
+      if (trimmed) cleanedNotes[k] = trimmed;
+    }
+    if (Object.keys(cleanedNotes).length > 0) {
+      base.categoryNotes = cleanedNotes;
+    }
+  }
+
+  const normalizeSleeve = (val: unknown): BlouseSleeveOption | undefined => {
+    const s = String(val || '').trim();
+    if (s === '1×2 Sleeves' || s === '1x2 Sleeves') return '1/4 Sleeves';
+    if (s === '3×4 Sleeves' || s === '3x4 Sleeves') return '3/4 Sleeves';
+    return BLOUSE_SLEEVE_OPTIONS.includes(s as BlouseSleeveOption)
+      ? (s as BlouseSleeveOption)
+      : undefined;
+  };
+
   if (family === 'BLOUSE') {
     if (raw.lining === 'No Lining' || raw.lining === 'Lining') {
       base.lining = raw.lining;
@@ -299,8 +327,9 @@ export function sanitizeDynamicSpecs(
     if (raw.blouseType && String(raw.blouseType).trim() !== '') {
       base.blouseType = String(raw.blouseType).trim();
     }
-    if (raw.sleeveType && BLOUSE_SLEEVE_OPTIONS.includes(raw.sleeveType)) {
-      base.sleeveType = raw.sleeveType;
+    const normSleeve = normalizeSleeve(raw.sleeveType);
+    if (normSleeve) {
+      base.sleeveType = normSleeve;
     }
     if (raw.neckShapeId) base.neckShapeId = String(raw.neckShapeId).trim();
     if (raw.neckShapeLabel) base.neckShapeLabel = String(raw.neckShapeLabel).trim();
@@ -410,8 +439,9 @@ export function sanitizeDynamicSpecs(
     if (raw.blouseType && String(raw.blouseType).trim() !== '') {
       base.blouseType = String(raw.blouseType).trim();
     }
-    if (raw.sleeveType && BLOUSE_SLEEVE_OPTIONS.includes(raw.sleeveType)) {
-      base.sleeveType = raw.sleeveType;
+    const normSleeve = normalizeSleeve(raw.sleeveType);
+    if (normSleeve) {
+      base.sleeveType = normSleeve;
     }
     if (raw.neckShapeId) base.neckShapeId = String(raw.neckShapeId).trim();
     if (raw.neckShapeLabel) base.neckShapeLabel = String(raw.neckShapeLabel).trim();
@@ -446,8 +476,9 @@ export function sanitizeDynamicSpecs(
 
   // Sleeve Type, Neck Shape Catalog & Neck Design apply to all Kurthi Tops (reused from Blouse options)
   if (['LONG_TOP', 'ANARKALI', 'FROCK', 'NIGHTY', 'OTHER_TOP'].includes(family)) {
-    if (raw.sleeveType && BLOUSE_SLEEVE_OPTIONS.includes(raw.sleeveType)) {
-      base.sleeveType = raw.sleeveType;
+    const normSleeve = normalizeSleeve(raw.sleeveType);
+    if (normSleeve) {
+      base.sleeveType = normSleeve;
     }
     if (raw.neckShapeId) base.neckShapeId = String(raw.neckShapeId).trim();
     if (raw.neckShapeLabel) base.neckShapeLabel = String(raw.neckShapeLabel).trim();
@@ -674,6 +705,14 @@ export function getGarmentSpecBadges(spec: GarmentSpecification): ProductionSpec
                 : clean.blouseDesign,
         });
       }
+      if (clean.knotOption) {
+        out.push({ label: 'Knot', value: clean.knotOption });
+      }
+      if (clean.categoryNotes) {
+        for (const [k, v] of Object.entries(clean.categoryNotes)) {
+          if (v) out.push({ label: `Note (${k})`, value: v });
+        }
+      }
       if (clean.offSareeEnabled) {
         out.push({
           label: 'Half Saree',
@@ -719,6 +758,14 @@ export function getGarmentSpecBadges(spec: GarmentSpecification): ProductionSpec
                 : clean.blouseDesign,
         });
       }
+      if (clean.knotOption) {
+        out.push({ label: 'Knot', value: clean.knotOption });
+      }
+      if (clean.categoryNotes) {
+        for (const [k, v] of Object.entries(clean.categoryNotes)) {
+          if (v) out.push({ label: `Note (${k})`, value: v });
+        }
+      }
       if (clean.offSareeSkirtModel) {
         out.push({ label: 'Skirt Work / Model', value: clean.offSareeSkirtModel });
       }
@@ -751,6 +798,14 @@ export function getGarmentSpecBadges(spec: GarmentSpecification): ProductionSpec
                 ? 'WhatsApp Design (Image)'
                 : clean.blouseDesign,
         });
+      }
+      if (clean.knotOption) {
+        out.push({ label: 'Knot', value: clean.knotOption });
+      }
+      if (clean.categoryNotes) {
+        for (const [k, v] of Object.entries(clean.categoryNotes)) {
+          if (v) out.push({ label: `Note (${k})`, value: v });
+        }
       }
       if (clean.sareeFinishing && clean.sareeFinishing.length > 0) {
         out.push({ label: 'Saree Finishing', value: clean.sareeFinishing.join(' + ') });

@@ -40,6 +40,7 @@ import { formatCatalogueDisplayCode } from '../data/neckDesignCatalog';
 
 export type AssignmentCategoryKey =
   | 'neckDesign'
+  | 'knot'
   | 'sleeveType'
   | 'blouseType'
   | 'lining'
@@ -143,6 +144,17 @@ export function buildAssignmentCategories(
       options: [...NECK_OPTIONS_BASE, ...extraAdminNeckOptions],
     },
     {
+      key: 'knot',
+      label: 'Knot',
+      required: false,
+      applicableFamilies: ['BLOUSE', 'SAREE', 'OFF_SAREE', 'LONG_TOP', 'ANARKALI', 'FROCK', 'NIGHTY', 'OTHER_TOP'],
+      options: [
+        { value: 'Knot', label: 'Knot', sublabel: 'Standard tie knot' },
+        { value: 'Design Knot', label: 'Design Knot', sublabel: 'Decorative / tassel knot' },
+        { value: 'Not Selected', label: 'Not Selected', sublabel: 'No knot' },
+      ],
+    },
+    {
       key: 'blouseType',
       label: 'Blouse Cut / Type',
       required: false,
@@ -212,6 +224,8 @@ export function getAssignedValueForCategory(
         return dyn.catalogueFrontDesignName || dyn.catalogueDesignCode || 'Catalogue Design';
       }
       return dyn.blouseDesign || (spec.neckType && spec.neckType !== 'Standard' ? spec.neckType : '');
+    case 'knot':
+      return dyn.knotOption || '';
     case 'sleeveType':
       return dyn.sleeveType || spec.sleeveType || '';
     case 'blouseType':
@@ -252,7 +266,8 @@ export function applyDesignOptionToPieces(
   selectedIndices: number[],
   categoryKey: AssignmentCategoryKey,
   optionValue: string,
-  extraDynamic?: Partial<DynamicGarmentSpecData>
+  extraDynamic?: Partial<DynamicGarmentSpecData>,
+  categoryNote?: string
 ): GarmentSpecification[] {
   const selectedSet = new Set(selectedIndices);
   return garmentSpecs.map((spec, idx) => {
@@ -288,6 +303,8 @@ export function applyDesignOptionToPieces(
 
     if (categoryKey === 'neckDesign') {
       nextPartial.blouseDesign = optionValue as any;
+    } else if (categoryKey === 'knot') {
+      nextPartial.knotOption = optionValue as any;
     } else if (categoryKey === 'sleeveType') {
       nextPartial.sleeveType = optionValue as any;
     } else if (categoryKey === 'blouseType') {
@@ -312,6 +329,17 @@ export function applyDesignOptionToPieces(
       nextPartial.offSareeSkirtModel = optionValue as any;
     } else if (categoryKey === 'sareeFinishing') {
       nextPartial.sareeFinishing = [optionValue as any];
+    }
+
+    if (categoryNote !== undefined) {
+      const nextNotes = { ...(curDyn.categoryNotes || {}) };
+      const trimmed = categoryNote.trim();
+      if (trimmed) {
+        nextNotes[categoryKey] = trimmed;
+      } else {
+        delete nextNotes[categoryKey];
+      }
+      nextPartial.categoryNotes = Object.keys(nextNotes).length > 0 ? nextNotes : undefined;
     }
 
     const patch = buildGarmentSpecPatchFromDynamic(spec.category || spec.title, nextPartial);
@@ -360,12 +388,18 @@ function renderOptionSymbol(
       Sleeveless: '0"',
       'Cap Sleeves': 'CAP',
       'Mega Sleeves': 'MGA',
-      '1×2 Sleeves': '1×2',
+      '1/4 Sleeves': '1/4',
       'Elbow Sleeves': 'ELB',
-      '3×4 Sleeves': '3/4',
+      '3/4 Sleeves': '3/4',
       'Full Sleeves': 'FUL',
     };
     return <span className={boxCls}>{badgeMap[value] || 'SLV'}</span>;
+  }
+
+  if (categoryKey === 'knot') {
+    if (value === 'Design Knot') return <span className={boxCls}>DK</span>;
+    if (value === 'Knot') return <span className={boxCls}>KN</span>;
+    return <span className={boxCls}>✕</span>;
   }
 
   if (categoryKey === 'neckDesign') {
@@ -454,6 +488,8 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
 
   const [activeCategoryKey, setActiveCategoryKey] = useState<AssignmentCategoryKey>('lining');
   const [selectedOption, setSelectedOption] = useState<AssignmentOptionItem | null>(null);
+  const [knotChoice, setKnotChoice] = useState<'yes' | 'no' | null>(null);
+  const [categoryNoteDraft, setCategoryNoteDraft] = useState<string>('');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [catalogueOpen, setCatalogueOpen] = useState(false);
   const [waDesignUrl, setWaDesignUrl] = useState<string>('');
@@ -532,7 +568,8 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
       indices,
       activeCategory.key,
       opt.value,
-      opt.extraDynamic
+      opt.extraDynamic,
+      categoryNoteDraft.trim() ? categoryNoteDraft : undefined
     );
     onApplyBatchUpdate(updated);
 
@@ -540,6 +577,40 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
       .map((i) => garmentSpecs[i]?.title || `Garment ${i + 1}`)
       .join(', ');
     setStatusMsg(`Saved "${opt.label}" for ${appliedNames}.`);
+  };
+
+  const applyNoteOnlyToCompatible = () => {
+    if (!activeCategory || compatibleIndices.length === 0) return;
+    const trimmed = categoryNoteDraft.trim();
+    const updated = garmentSpecs.map((spec, idx) => {
+      if (!compatibleIndices.includes(idx)) return spec;
+      const family = resolveGarmentSpecFamily(spec.category || spec.title);
+      const curDyn: DynamicGarmentSpecData =
+        spec.dynamicSpecs ||
+        decodeDynamicSpecsFromNeckDepthNotes(spec.neckDepthNotes).dynamicSpecs || {
+          specVersion: 2,
+          family,
+        };
+      const nextNotes = { ...(curDyn.categoryNotes || {}) };
+      if (trimmed) {
+        nextNotes[activeCategory.key] = trimmed;
+      } else {
+        delete nextNotes[activeCategory.key];
+      }
+      const patch = buildGarmentSpecPatchFromDynamic(spec.category || spec.title, {
+        ...curDyn,
+        specVersion: 2,
+        family,
+        categoryNotes: Object.keys(nextNotes).length > 0 ? nextNotes : undefined,
+      });
+      return { ...spec, ...patch };
+    });
+    onApplyBatchUpdate(updated);
+    setStatusMsg(
+      trimmed
+        ? `Saved note for ${activeCategory.label}.`
+        : `Cleared note for ${activeCategory.label}.`
+    );
   };
 
   // Group garment pieces by category label for display
@@ -613,6 +684,8 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
                   onClick={() => {
                     setActiveCategoryKey(cat.key);
                     setSelectedOption(null);
+                    setKnotChoice(null);
+                    setCategoryNoteDraft('');
                     setStatusMsg(null);
                   }}
                   className={`w-full min-h-[56px] px-3.5 py-2.5 rounded-[12px] border-2 text-left text-base sm:text-lg font-extrabold flex items-center justify-between gap-2 transition-all cursor-pointer ${
@@ -669,39 +742,120 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {activeCategory.options.map((opt) => {
-              const isSelected = selectedOption?.value === opt.value;
-              return (
+          {activeCategory.key === 'knot' ? (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
                 <button
-                  key={opt.value}
                   type="button"
                   onClick={() => {
-                    setSelectedOption(opt);
+                    setKnotChoice('yes');
+                    setSelectedOption(null);
                     setStatusMsg(null);
                   }}
-                  className={`min-h-[62px] p-3 rounded-[12px] border-2 text-left text-lg sm:text-xl font-extrabold cursor-pointer transition-all flex items-center gap-2.5 ${
-                    isSelected
-                      ? 'border-[#080808] bg-[#F5EBD0] text-[#080808] ring-2 ring-[#D6B66B] shadow-md'
-                      : 'border-[#D6B66B]/40 bg-[#FFFDF7] text-[#080808] hover:border-[#D6B66B] hover:bg-white'
+                  className={`min-h-[62px] p-3 rounded-[12px] border-2 text-center text-lg sm:text-xl font-extrabold cursor-pointer transition-all ${
+                    knotChoice === 'yes'
+                      ? 'border-[#080808] bg-[#080808] text-[#D6B66B] shadow-md'
+                      : 'border-[#D6B66B]/40 bg-[#FFFDF7] text-[#080808] hover:border-[#D6B66B]'
                   }`}
                 >
-                  {renderOptionSymbol(activeCategory.key, opt.value, isSelected)}
-                  <div className="min-w-0 flex-1">
-                    <span className="block truncate">{opt.label}</span>
-                    {opt.sublabel && (
-                      <span className="block text-xs sm:text-sm font-semibold text-[#8F702E] truncate">{opt.sublabel}</span>
-                    )}
-                  </div>
-                  {isSelected && (
-                    <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
-                      <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
-                    </span>
-                  )}
+                  Yes
                 </button>
-              );
-            })}
-          </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setKnotChoice('no');
+                    setSelectedOption({ value: 'Not Selected', label: 'Not Selected', sublabel: 'No knot' });
+                    setStatusMsg(null);
+                  }}
+                  className={`min-h-[62px] p-3 rounded-[12px] border-2 text-center text-lg sm:text-xl font-extrabold cursor-pointer transition-all ${
+                    knotChoice === 'no'
+                      ? 'border-[#080808] bg-[#080808] text-[#D6B66B] shadow-md'
+                      : 'border-[#D6B66B]/40 bg-[#FFFDF7] text-[#080808] hover:border-[#D6B66B]'
+                  }`}
+                >
+                  No
+                </button>
+              </div>
+
+              {knotChoice === 'yes' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {activeCategory.options
+                    .filter((opt) => opt.value === 'Knot' || opt.value === 'Design Knot')
+                    .map((opt) => {
+                      const isSelected = selectedOption?.value === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => {
+                            setSelectedOption(opt);
+                            setStatusMsg(null);
+                          }}
+                          className={`min-h-[62px] p-3 rounded-[12px] border-2 text-left text-lg sm:text-xl font-extrabold cursor-pointer transition-all flex items-center gap-2.5 ${
+                            isSelected
+                              ? 'border-[#080808] bg-[#F5EBD0] text-[#080808] ring-2 ring-[#D6B66B] shadow-md'
+                              : 'border-[#D6B66B]/40 bg-[#FFFDF7] text-[#080808] hover:border-[#D6B66B] hover:bg-white'
+                          }`}
+                        >
+                          {renderOptionSymbol(activeCategory.key, opt.value, isSelected)}
+                          <div className="min-w-0 flex-1">
+                            <span className="block truncate">{opt.label}</span>
+                            {opt.sublabel && (
+                              <span className="block text-xs sm:text-sm font-semibold text-[#8F702E] truncate">{opt.sublabel}</span>
+                            )}
+                          </div>
+                          {isSelected && (
+                            <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                              <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                </div>
+              )}
+
+              {knotChoice === 'no' && (
+                <p className="text-sm font-bold text-[#4A3E2D] bg-[#FFFDF7] border border-[#EFE8D8] rounded-[10px] px-3.5 py-2.5">
+                  Marked as <strong>Not Selected</strong> — tap garments on the right (or Apply to All) to save.
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {activeCategory.options.map((opt) => {
+                const isSelected = selectedOption?.value === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      setSelectedOption(opt);
+                      setStatusMsg(null);
+                    }}
+                    className={`min-h-[62px] p-3 rounded-[12px] border-2 text-left text-lg sm:text-xl font-extrabold cursor-pointer transition-all flex items-center gap-2.5 ${
+                      isSelected
+                        ? 'border-[#080808] bg-[#F5EBD0] text-[#080808] ring-2 ring-[#D6B66B] shadow-md'
+                        : 'border-[#D6B66B]/40 bg-[#FFFDF7] text-[#080808] hover:border-[#D6B66B] hover:bg-white'
+                    }`}
+                  >
+                    {renderOptionSymbol(activeCategory.key, opt.value, isSelected)}
+                    <div className="min-w-0 flex-1">
+                      <span className="block truncate">{opt.label}</span>
+                      {opt.sublabel && (
+                        <span className="block text-xs sm:text-sm font-semibold text-[#8F702E] truncate">{opt.sublabel}</span>
+                      )}
+                    </div>
+                    {isSelected && (
+                      <span className="w-7 h-7 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                        <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {activeCategory.key === 'lining' && selectedOption?.value === 'Lining' && (
             <div className="p-3 rounded-[8px] border border-[#D6B66B] bg-[#FFFDF7] space-y-2 text-xs">
@@ -763,6 +917,29 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
               </div>
             </div>
           )}
+
+          {/* Per-Design Note (at the last of every design category) */}
+          <div className="pt-3 border-t border-[#EFE8D8] space-y-2">
+            <label className="block text-sm font-extrabold uppercase tracking-wider text-[#4A3E2D]">
+              Note for {activeCategory.label} (Optional)
+            </label>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="text"
+                value={categoryNoteDraft}
+                onChange={(e) => setCategoryNoteDraft(e.target.value)}
+                placeholder={`Add note for ${activeCategory.label}...`}
+                className="flex-1 min-h-[48px] px-3.5 py-2 rounded-[10px] border-2 border-[#D6B66B]/60 bg-[#FFFDF7] text-base font-medium text-[#080808] placeholder:text-[#8F702E]/70 focus:outline-none focus:border-[#080808]"
+              />
+              <button
+                type="button"
+                onClick={applyNoteOnlyToCompatible}
+                className="min-h-[48px] px-4 py-2 rounded-[10px] bg-[#080808] text-[#D6B66B] border-2 border-[#080808] text-sm font-extrabold hover:bg-[#1A160B] cursor-pointer whitespace-nowrap"
+              >
+                Save Note
+              </button>
+            </div>
+          </div>
         </div>
 
         {/* Step B: Instant-Apply Garment List (No separate Apply button needed) */}
@@ -878,6 +1055,22 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
                             >
                               {existingVal || 'Not selected yet'}
                             </p>
+                            {(() => {
+                              const dyn =
+                                spec.dynamicSpecs ||
+                                decodeDynamicSpecsFromNeckDepthNotes(spec.neckDepthNotes).dynamicSpecs;
+                              const noteVal = dyn?.categoryNotes?.[activeCategory.key];
+                              if (!noteVal) return null;
+                              return (
+                                <p
+                                  className={`text-xs sm:text-sm truncate mt-0.5 ${
+                                    isSameAsSelected ? 'text-white/80' : 'text-[#5A4B32]'
+                                  }`}
+                                >
+                                  Note: {noteVal}
+                                </p>
+                              );
+                            })()}
                           </div>
                         </div>
                         {selectedOption && !isSameAsSelected && (
@@ -924,6 +1117,8 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
                         if (!nextCat) return;
                         setActiveCategoryKey(nextCat.key);
                         setSelectedOption(null);
+                        setKnotChoice(null);
+                        setCategoryNoteDraft('');
                         setStatusMsg(null);
                       }}
                       className="min-h-[62px] px-7 py-3.5 rounded-[12px] bg-emerald-600 hover:bg-emerald-700 text-white text-lg font-extrabold inline-flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap shadow-md"
