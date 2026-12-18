@@ -264,7 +264,7 @@ export async function upsertCustomerRecord(customerId: string, data: Record<stri
           street: String(data.street || ''),
           areaLocation: String(data.areaLocation || ''),
           city: String(data.city || ''),
-          district: '',
+          district: String(data.district || data.state || ''),
           state: String(data.state || ''),
           pinCode: String(data.pinCode || ''),
           fullAddress: String(data.fullAddress || ''),

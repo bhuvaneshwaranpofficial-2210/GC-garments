@@ -67,6 +67,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
     syncGarmentSpecsFromQuantities,
     selectRegisteredCustomerForOrder,
     registerCustomer,
+    updateCustomerRecord,
     saveDraft,
     submitOrder,
     createNewOrder,
@@ -431,8 +432,22 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
         setSelectedExistingId(res.customer.customerId);
       } else if (res && 'existingCustomer' in res && res.existingCustomer) {
         // Never auto-merge silently if ambiguous; link explicit match returned by backend for this phone
+        const existingId = res.existingCustomer.customerId;
         selectRegisteredCustomerForOrder(res.existingCustomer);
-        setSelectedExistingId(res.existingCustomer.customerId);
+        setSelectedExistingId(existingId);
+        // Persist any newly entered address/details to the customer record in MariaDB
+        if (assembledAddress || altPhoneInput.trim() || fatherNameInput.trim()) {
+          await updateCustomerRecord(existingId, {
+            customerName: trimmedName || res.existingCustomer.customerName,
+            relationshipType: relationshipTypeInput,
+            fatherName: fatherNameInput.trim() || res.existingCustomer.fatherName,
+            secondaryPhone: altPhoneInput.trim() || res.existingCustomer.secondaryPhone,
+            ...(assembledAddress ? addressFields : {}),
+          }).catch(() => {});
+          if (assembledAddress) {
+            updateCustomer(addressFields);
+          }
+        }
       } else {
         updateCustomer({
           customerName: trimmedName,
@@ -445,6 +460,14 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
         updateMeasurementField('notes', [notesInput.trim(), emailInput.trim() ? `Email: ${emailInput.trim()}` : ''].filter(Boolean).join(' | '));
       }
     } else {
+      // Persist updated customer details & address to MariaDB for the selected existing customer
+      await updateCustomerRecord(selectedExistingId, {
+        customerName: trimmedName,
+        relationshipType: relationshipTypeInput,
+        fatherName: fatherNameInput.trim(),
+        secondaryPhone: altPhoneInput.trim(),
+        ...addressFields,
+      }).catch(() => {});
       updateCustomer({
         customerName: trimmedName,
         relationshipType: relationshipTypeInput,
