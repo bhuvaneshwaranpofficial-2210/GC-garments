@@ -490,6 +490,7 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
   const [selectedOption, setSelectedOption] = useState<AssignmentOptionItem | null>(null);
   const [knotChoice, setKnotChoice] = useState<'yes' | 'no' | null>(null);
   const [categoryNoteDraft, setCategoryNoteDraft] = useState<string>('');
+  const [skippedCategories, setSkippedCategories] = useState<Set<AssignmentCategoryKey>>(new Set());
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [catalogueOpen, setCatalogueOpen] = useState(false);
   const [waDesignUrl, setWaDesignUrl] = useState<string>('');
@@ -675,10 +676,13 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-2.5">
             {categories.map((cat, idx) => {
               const completed = isCategoryComplete(cat);
+              const isSkipped = !completed && skippedCategories.has(cat.key);
               const isActive = activeCategory.key === cat.key;
-              const allPriorCompleted = categories.slice(0, idx).every((c) => isCategoryComplete(c));
-              const canOpen = isActive || completed || allPriorCompleted;
-              const statusText = completed ? 'Completed' : canOpen ? 'Pending' : 'Locked';
+              const allPriorPassed = categories
+                .slice(0, idx)
+                .every((c) => isCategoryComplete(c) || skippedCategories.has(c.key));
+              const canOpen = isActive || completed || isSkipped || allPriorPassed;
+              const statusText = completed ? 'Completed' : isSkipped ? 'Skipped' : canOpen ? 'Pending' : 'Locked';
               return (
                 <button
                   key={cat.key}
@@ -1118,28 +1122,50 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
                         ? `✓ ${activeCategory.label} completed for all ${compatibleIndices.length} garments`
                         : `Select ${activeCategory.label} for all ${compatibleIndices.length} garments to continue`}
                     </span>
-                    <button
-                      type="button"
-                      disabled={!activeCategoryComplete}
-                      onClick={() => {
-                        if (!activeCategoryComplete) return;
-                        const nextCat = categories[activeCategoryIndex + 1];
-                        if (!nextCat) return;
-                        setActiveCategoryKey(nextCat.key);
-                        setSelectedOption(null);
-                        setKnotChoice(null);
-                        setCategoryNoteDraft('');
-                        setStatusMsg(null);
-                      }}
-                      className={`min-h-[62px] px-7 py-3.5 rounded-[12px] text-lg font-extrabold inline-flex items-center gap-2 shrink-0 whitespace-nowrap shadow-md transition-all ${
-                        activeCategoryComplete
-                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer'
-                          : 'bg-[#E5DFD3] text-[#8A7E6B] cursor-not-allowed opacity-75'
-                      }`}
-                    >
-                      <span>Next: {categories[activeCategoryIndex + 1]?.label}</span>
-                      <ArrowRight className="w-5 h-5 stroke-[2.5]" />
-                    </button>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextCat = categories[activeCategoryIndex + 1];
+                          if (!nextCat) return;
+                          setSkippedCategories((prev) => {
+                            const next = new Set(prev);
+                            next.add(activeCategory.key);
+                            return next;
+                          });
+                          setActiveCategoryKey(nextCat.key);
+                          setSelectedOption(null);
+                          setKnotChoice(null);
+                          setCategoryNoteDraft('');
+                          setStatusMsg(null);
+                        }}
+                        className="min-h-[62px] px-5 py-3.5 rounded-[12px] bg-white hover:bg-[#F5EBD0] text-[#4A3E2D] border-2 border-[#D6B66B] text-base font-extrabold inline-flex items-center gap-1.5 cursor-pointer shrink-0 whitespace-nowrap"
+                      >
+                        <span>Skip</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!activeCategoryComplete}
+                        onClick={() => {
+                          if (!activeCategoryComplete) return;
+                          const nextCat = categories[activeCategoryIndex + 1];
+                          if (!nextCat) return;
+                          setActiveCategoryKey(nextCat.key);
+                          setSelectedOption(null);
+                          setKnotChoice(null);
+                          setCategoryNoteDraft('');
+                          setStatusMsg(null);
+                        }}
+                        className={`min-h-[62px] px-7 py-3.5 rounded-[12px] text-lg font-extrabold inline-flex items-center gap-2 shrink-0 whitespace-nowrap shadow-md transition-all ${
+                          activeCategoryComplete
+                            ? 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer'
+                            : 'bg-[#E5DFD3] text-[#8A7E6B] cursor-not-allowed opacity-75'
+                        }`}
+                      >
+                        <span>Next: {categories[activeCategoryIndex + 1]?.label}</span>
+                        <ArrowRight className="w-5 h-5 stroke-[2.5]" />
+                      </button>
+                    </div>
                   </div>
                 )}
               </>
