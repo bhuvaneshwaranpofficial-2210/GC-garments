@@ -26,6 +26,7 @@ export interface CustomerDetails {
   billNumber: string;
   date: string;
   customerName: string;
+  nickname?: string;
   relationshipType: RelationshipType;
   fatherName: string;
   husbandName: string;

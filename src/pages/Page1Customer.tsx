@@ -107,6 +107,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
   // Step 1 Customer Form State
   const [phoneInput, setPhoneInput] = useState<string>(order.customer.primaryPhone || '');
   const [nameInput, setNameInput] = useState<string>(order.customer.customerName || '');
+  const [nicknameInput, setNicknameInput] = useState<string>(order.customer.nickname || '');
   const [relationshipTypeInput, setRelationshipTypeInput] = useState<RelationshipType>(
     order.customer.relationshipType || 'D/O'
   );
@@ -429,13 +430,13 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
 
       if (res && 'ok' in res && res.ok && res.customer) {
         selectRegisteredCustomerForOrder(res.customer);
-        updateCustomer({ customerIntakeType: 'NEW' });
+        updateCustomer({ customerIntakeType: 'NEW', nickname: nicknameInput.trim() });
         setSelectedExistingId(res.customer.customerId);
       } else if (res && 'existingCustomer' in res && res.existingCustomer) {
         // Never auto-merge silently if ambiguous; link explicit match returned by backend for this phone
         const existingId = res.existingCustomer.customerId;
         selectRegisteredCustomerForOrder(res.existingCustomer);
-        updateCustomer({ customerIntakeType: 'EXISTING' });
+        updateCustomer({ customerIntakeType: 'EXISTING', nickname: nicknameInput.trim() });
         setSelectedExistingId(existingId);
         // Persist any newly entered address/details to the customer record in MariaDB
         if (assembledAddress || altPhoneInput.trim() || fatherNameInput.trim()) {
@@ -453,6 +454,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
       } else {
         updateCustomer({
           customerName: trimmedName,
+          nickname: nicknameInput.trim(),
           relationshipType: relationshipTypeInput,
           fatherName: fatherNameInput.trim(),
           primaryPhone: cleanPhone,
@@ -473,6 +475,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
       }).catch(() => {});
       updateCustomer({
         customerName: trimmedName,
+        nickname: nicknameInput.trim(),
         relationshipType: relationshipTypeInput,
         fatherName: fatherNameInput.trim(),
         primaryPhone: cleanPhone,
@@ -1118,17 +1121,31 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
               </div>
             </div>
 
-            <div>
-              <label className="block text-base sm:text-lg font-extrabold uppercase text-[#080808] mb-1.5">
-                Customer Name *
-              </label>
-              <input
-                type="text"
-                value={nameInput}
-                onChange={(e) => setNameInput(e.target.value)}
-                placeholder="Full name"
-                className="w-full h-[64px] px-4 rounded-[12px] border-2 border-[#D6B66B]/60 focus:border-[#080808] bg-[#FFFDF7] text-xl font-bold"
-              />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-base sm:text-lg font-extrabold uppercase text-[#080808] mb-1.5">
+                  Customer Name *
+                </label>
+                <input
+                  type="text"
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
+                  placeholder="Full name"
+                  className="w-full h-[64px] px-4 rounded-[12px] border-2 border-[#D6B66B]/60 focus:border-[#080808] bg-[#FFFDF7] text-xl font-bold"
+                />
+              </div>
+              <div>
+                <label className="block text-base sm:text-lg font-extrabold uppercase text-[#080808] mb-1.5">
+                  Nickname (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={nicknameInput}
+                  onChange={(e) => setNicknameInput(e.target.value)}
+                  placeholder="Optional nickname"
+                  className="w-full h-[64px] px-4 rounded-[12px] border-2 border-[#D6B66B]/60 focus:border-[#080808] bg-[#FFFDF7] text-xl font-bold"
+                />
+              </div>
             </div>
 
             {/* Surname / Relation (D/O, S/O, W/O) */}
@@ -1329,26 +1346,14 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
               <Save className="w-4 h-4 text-[#8F702E]" />
               <span>{savingDraft ? 'Saving...' : 'Save Draft'}</span>
             </button>
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setIntakeStep(2);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="min-h-[64px] px-6 py-3.5 rounded-[12px] bg-white hover:bg-[#F5EBD0] text-[#4A3E2D] border-2 border-[#D6B66B] text-base font-extrabold uppercase tracking-wider cursor-pointer"
-              >
-                Skip
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleStep1Continue()}
-                className="min-h-[64px] px-8 py-3.5 rounded-[12px] bg-[#080808] text-[#D6B66B] border-2 border-[#D6B66B] text-base font-extrabold uppercase tracking-wider inline-flex items-center gap-2.5 cursor-pointer shadow-sm"
-              >
-                <span>Continue to Garments</span>
-                <ArrowRight className="w-5 h-5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => void handleStep1Continue()}
+              className="min-h-[64px] px-8 py-3.5 rounded-[12px] bg-[#080808] text-[#D6B66B] border-2 border-[#D6B66B] text-base font-extrabold uppercase tracking-wider inline-flex items-center gap-2.5 cursor-pointer shadow-sm"
+            >
+              <span>Continue to Garments</span>
+              <ArrowRight className="w-5 h-5" />
+            </button>
           </div>
         </div>
       )}
@@ -1450,27 +1455,14 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
               <ArrowLeft className="w-5 h-5" />
               <span>Back</span>
             </button>
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  syncGarmentSpecsFromQuantities();
-                  setIntakeStep(3);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="min-h-[64px] px-6 py-3.5 rounded-[12px] bg-white hover:bg-[#F5EBD0] text-[#4A3E2D] border-2 border-[#D6B66B] text-base font-extrabold uppercase tracking-wider cursor-pointer"
-              >
-                Skip
-              </button>
-              <button
-                type="button"
-                onClick={handleStep2Continue}
-                className="min-h-[64px] px-8 py-3.5 rounded-[12px] bg-[#080808] text-[#D6B66B] border-2 border-[#D6B66B] text-base font-extrabold uppercase tracking-wider inline-flex items-center gap-2.5 cursor-pointer shadow-sm"
-              >
-                <span>Continue to Garment Photos</span>
-                <ArrowRight className="w-5 h-5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleStep2Continue}
+              className="min-h-[64px] px-8 py-3.5 rounded-[12px] bg-[#080808] text-[#D6B66B] border-2 border-[#D6B66B] text-base font-extrabold uppercase tracking-wider inline-flex items-center gap-2.5 cursor-pointer shadow-sm"
+            >
+              <span>Continue to Garment Photos</span>
+              <ArrowRight className="w-5 h-5" />
+            </button>
           </div>
         </div>
       )}
@@ -1605,29 +1597,17 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
               <ArrowLeft className="w-5 h-5" />
               <span>Back</span>
             </button>
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setIntakeStep(4);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="min-h-[64px] px-6 py-3.5 rounded-[12px] bg-white hover:bg-[#F5EBD0] text-[#4A3E2D] border-2 border-[#D6B66B] text-base font-extrabold uppercase tracking-wider cursor-pointer"
-              >
-                Skip
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIntakeStep(4);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="min-h-[64px] px-8 py-3.5 rounded-[12px] bg-[#080808] text-[#D6B66B] border-2 border-[#D6B66B] text-base font-extrabold uppercase tracking-wider inline-flex items-center gap-2.5 cursor-pointer shadow-sm"
-              >
-                <span>Continue to Design Assignment</span>
-                <ArrowRight className="w-5 h-5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setIntakeStep(4);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="min-h-[64px] px-8 py-3.5 rounded-[12px] bg-[#080808] text-[#D6B66B] border-2 border-[#D6B66B] text-base font-extrabold uppercase tracking-wider inline-flex items-center gap-2.5 cursor-pointer shadow-sm"
+            >
+              <span>Continue to Design Assignment</span>
+              <ArrowRight className="w-5 h-5" />
+            </button>
           </div>
         </div>
       )}
@@ -1660,29 +1640,17 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
               <ArrowLeft className="w-5 h-5" />
               <span>Back</span>
             </button>
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setIntakeStep(5);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="min-h-[64px] px-6 py-3.5 rounded-[12px] bg-white hover:bg-[#F5EBD0] text-[#4A3E2D] border-2 border-[#D6B66B] text-base font-extrabold uppercase tracking-wider cursor-pointer"
-              >
-                Skip
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIntakeStep(5);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="min-h-[64px] px-8 py-3.5 rounded-[12px] bg-[#080808] text-[#D6B66B] border-2 border-[#D6B66B] text-base font-extrabold uppercase tracking-wider inline-flex items-center gap-2.5 cursor-pointer shadow-sm"
-              >
-                <span>Review Complete Intake</span>
-                <ArrowRight className="w-5 h-5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setIntakeStep(5);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              className="min-h-[64px] px-8 py-3.5 rounded-[12px] bg-[#080808] text-[#D6B66B] border-2 border-[#D6B66B] text-base font-extrabold uppercase tracking-wider inline-flex items-center gap-2.5 cursor-pointer shadow-sm"
+            >
+              <span>Review Complete Intake</span>
+              <ArrowRight className="w-5 h-5" />
+            </button>
           </div>
         </div>
       )}
