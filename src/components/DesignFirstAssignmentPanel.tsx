@@ -676,26 +676,30 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
             {categories.map((cat, idx) => {
               const completed = isCategoryComplete(cat);
               const isActive = activeCategory.key === cat.key;
-              const statusText = completed ? 'Completed' : cat.required ? 'Pending' : 'Optional';
+              const allPriorCompleted = categories.slice(0, idx).every((c) => isCategoryComplete(c));
+              const canOpen = isActive || completed || allPriorCompleted;
+              const statusText = completed ? 'Completed' : canOpen ? 'Pending' : 'Locked';
               return (
                 <button
                   key={cat.key}
                   type="button"
+                  disabled={!canOpen}
                   onClick={() => {
+                    if (!canOpen) return;
                     setActiveCategoryKey(cat.key);
                     setSelectedOption(null);
                     setKnotChoice(null);
                     setCategoryNoteDraft('');
                     setStatusMsg(null);
                   }}
-                  className={`w-full min-h-[56px] px-3.5 py-2.5 rounded-[12px] border-2 text-left text-base sm:text-lg font-extrabold flex items-center justify-between gap-2 transition-all cursor-pointer ${
-                    isActive
-                      ? 'bg-[#080808] text-[#D6B66B] border-[#D6B66B] shadow-md'
-                      : completed
-                        ? 'bg-emerald-50 text-emerald-950 border-emerald-500 hover:bg-emerald-100/70'
-                        : cat.required
-                          ? 'bg-amber-50/70 text-[#080808] border-amber-300 hover:border-[#D6B66B]'
-                          : 'bg-white text-[#080808] border-[#EFE8D8] hover:border-[#D6B66B]'
+                  className={`w-full min-h-[56px] px-3.5 py-2.5 rounded-[12px] border-2 text-left text-base sm:text-lg font-extrabold flex items-center justify-between gap-2 transition-all ${
+                    !canOpen
+                      ? 'bg-[#F8F5EE] text-[#9A8E7A] border-[#EFE8D8] opacity-65 cursor-not-allowed'
+                      : isActive
+                        ? 'bg-[#080808] text-[#D6B66B] border-[#D6B66B] shadow-md cursor-pointer'
+                        : completed
+                          ? 'bg-emerald-50 text-emerald-950 border-emerald-500 hover:bg-emerald-100/70 cursor-pointer'
+                          : 'bg-amber-50/70 text-[#080808] border-amber-300 hover:border-[#D6B66B] cursor-pointer'
                   }`}
                 >
                   <div className="min-w-0">
@@ -704,7 +708,13 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
                     </span>
                     <span
                       className={`block text-xs sm:text-sm font-bold ${
-                        isActive ? 'text-[#D6B66B]/90' : completed ? 'text-emerald-700' : cat.required ? 'text-amber-700' : 'text-[#8F702E]'
+                        !canOpen
+                          ? 'text-[#9A8E7A]'
+                          : isActive
+                            ? 'text-[#D6B66B]/90'
+                            : completed
+                              ? 'text-emerald-700'
+                              : 'text-amber-700'
                       }`}
                     >
                       {statusText}
@@ -1103,16 +1113,16 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
 
                 {hasNextCategory && (
                   <div className="pt-3 border-t border-[#EFE8D8] flex flex-wrap items-center justify-between gap-3 text-base">
-                    <span className={`text-base font-bold ${activeCategoryComplete ? 'text-emerald-700' : 'text-[#4A3E2D]'}`}>
+                    <span className={`text-base font-bold ${activeCategoryComplete ? 'text-emerald-700' : 'text-rose-700'}`}>
                       {activeCategoryComplete
                         ? `✓ ${activeCategory.label} completed for all ${compatibleIndices.length} garments`
-                        : activeCategory.required
-                          ? `Select remaining garments above or continue`
-                          : `Optional — customize if needed or skip`}
+                        : `Select ${activeCategory.label} for all ${compatibleIndices.length} garments to continue`}
                     </span>
                     <button
                       type="button"
+                      disabled={!activeCategoryComplete}
                       onClick={() => {
+                        if (!activeCategoryComplete) return;
                         const nextCat = categories[activeCategoryIndex + 1];
                         if (!nextCat) return;
                         setActiveCategoryKey(nextCat.key);
@@ -1121,7 +1131,11 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
                         setCategoryNoteDraft('');
                         setStatusMsg(null);
                       }}
-                      className="min-h-[62px] px-7 py-3.5 rounded-[12px] bg-emerald-600 hover:bg-emerald-700 text-white text-lg font-extrabold inline-flex items-center gap-2 cursor-pointer shrink-0 whitespace-nowrap shadow-md"
+                      className={`min-h-[62px] px-7 py-3.5 rounded-[12px] text-lg font-extrabold inline-flex items-center gap-2 shrink-0 whitespace-nowrap shadow-md transition-all ${
+                        activeCategoryComplete
+                          ? 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer'
+                          : 'bg-[#E5DFD3] text-[#8A7E6B] cursor-not-allowed opacity-75'
+                      }`}
                     >
                       <span>Next: {categories[activeCategoryIndex + 1]?.label}</span>
                       <ArrowRight className="w-5 h-5 stroke-[2.5]" />
