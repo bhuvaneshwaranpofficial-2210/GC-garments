@@ -351,20 +351,20 @@ const MainLayout: React.FC<{
               <SettingsView />
             </main>
           ) : (
-            /* FRONT_DESK: Customer Management, Order Entry & Measurement Entry */
+            /* FRONT_DESK: Step 1 = Dedicated Customer Kiosk (no Measurement/Billing chrome); Steps 2-3 = Staff Measurement & Billing Processing */
             <div className="flex-1 flex flex-col w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6">
-              {/* 3-Step Front Desk Pipeline Indicator */}
-              <StepIndicator />
+              {/* 3-Step Pipeline Indicator shown only during Staff Measurement & Billing processing (Steps 2-3) */}
+              {currentStep >= 2 && <StepIndicator />}
 
-              {/* Workflow Step Pages (Front Desk: Step 1 Customer & Order Details, Step 2 Measurements, Step 3 Billing & Payment) */}
-              <main className="flex-1 pb-24 pt-2 w-full">
+              {/* Workflow Step Pages (Step 1 = Customer Kiosk Intake, Step 2 = Measurements, Step 3 = Billing & Payment) */}
+              <main className={`flex-1 pt-2 w-full ${currentStep >= 2 ? 'pb-24' : 'pb-6'}`}>
                 {currentStep === 1 && <Page1Customer onOpenSearch={() => setIsSearchOpen(true)} />}
                 {currentStep === 2 && <Page2Measurements />}
                 {currentStep >= 3 && <Page3BillingPayment />}
               </main>
 
-              {/* Sticky Bottom Actions Bar */}
-              <BottomNav />
+              {/* Sticky Bottom Actions Bar shown only during Staff Measurement & Billing processing */}
+              {currentStep >= 2 && <BottomNav />}
             </div>
           )}
           </Suspense>

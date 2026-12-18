@@ -328,10 +328,10 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                   ? 'w-9 h-9 rounded-[8px] px-0'
                   : 'w-full h-8 rounded-[6px] px-2.5'
               }`}
-              title="Book New Customer Order"
+              title="Open Customer Self-Service Kiosk"
             >
               <PlusCircle className="w-4 h-4 flex-shrink-0" />
-              {(!isCollapsed || isMobileOpen) && <span>New Order</span>}
+              {(!isCollapsed || isMobileOpen) && <span>New Order (Kiosk)</span>}
             </button>
           </div>
         )}

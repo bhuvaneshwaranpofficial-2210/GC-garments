@@ -831,6 +831,30 @@ export const OrdersManagementView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
+                    loadOrder(ord.id);
+                    setCurrentStep(2);
+                    setActiveModule('FRONT_DESK');
+                  }}
+                  className="h-7 px-2 rounded-[5px] bg-[#FFFDF7] hover:bg-[#F5EBD0] text-[#080808] border border-[#D6B66B] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  title="Open in Measurement stage (Step 02)"
+                >
+                  <span>Measure</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    loadOrder(ord.id);
+                    setCurrentStep(3);
+                    setActiveModule('FRONT_DESK');
+                  }}
+                  className="h-7 px-2 rounded-[5px] bg-[#FFFDF7] hover:bg-[#F5EBD0] text-[#8F702E] border border-[#D6B66B] text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                  title="Open in Billing stage (Step 03)"
+                >
+                  <span>Bill</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
                     setQuickDrawerOrder(ord);
                     setCollectAmt(ord.billing?.balanceAmount > 0 ? String(ord.billing.balanceAmount) : '');
                     setCollectError(null);
