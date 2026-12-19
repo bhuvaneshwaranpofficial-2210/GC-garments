@@ -7,6 +7,7 @@ export type AppModule =
   | 'SHOP_DASHBOARD'
   | 'ORDER_INTAKE'
   | 'SHOP_ORDERS'
+  | 'SHOP_CUTTING_DEPT'
   | 'FRONT_DESK'
   | 'CUTTING_DEPT'
   | 'STITCHING_DEPT'

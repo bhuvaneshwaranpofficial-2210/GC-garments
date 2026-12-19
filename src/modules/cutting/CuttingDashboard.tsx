@@ -50,9 +50,13 @@ type FilterTab =
 type DateRangeFilter = 'ALL_DATES' | 'TODAY' | 'YESTERDAY' | 'THIS_WEEK' | 'THIS_MONTH' | 'CUSTOM';
 type SortField = 'fcfs' | 'dueDate' | 'priority' | 'orderDate';
 
-export const CuttingDashboard: React.FC = () => {
+interface CuttingDashboardProps {
+  orderScope?: 'SHOP' | 'ONLINE' | 'ALL';
+}
+
+export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope = 'ALL' }) => {
   const {
-    savedOrders,
+    savedOrders: allSavedOrders,
     checkDbHealth,
     refreshOrders,
     fetchOrderById,
@@ -60,6 +64,16 @@ export const CuttingDashboard: React.FC = () => {
     markOrderCuttingNoted,
     deleteOrder,
   } = useOrder();
+
+  const savedOrders = useMemo(() => {
+    if (orderScope === 'SHOP') {
+      return allSavedOrders.filter((o) => o.customer?.orderSource === 'SHOP_COUNTER');
+    }
+    if (orderScope === 'ONLINE') {
+      return allSavedOrders.filter((o) => o.customer?.orderSource !== 'SHOP_COUNTER');
+    }
+    return allSavedOrders;
+  }, [allSavedOrders, orderScope]);
 
   useEffect(() => {
     refreshOrders(true);

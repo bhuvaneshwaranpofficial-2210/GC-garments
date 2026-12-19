@@ -112,11 +112,11 @@ export const ShopDashboardView: React.FC<ShopDashboardViewProps> = ({ onOpenOrde
           </button>
           <button
             type="button"
-            onClick={() => setActiveModule('CUTTING_DEPT')}
+            onClick={() => setActiveModule('SHOP_CUTTING_DEPT')}
             className="h-10 px-4 rounded-[8px] bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
           >
             <Scissors className="w-4 h-4 text-[#D6B66B]" />
-            <span>Cutting Admin</span>
+            <span>Shop Cutting Admin</span>
           </button>
         </div>
       </div>

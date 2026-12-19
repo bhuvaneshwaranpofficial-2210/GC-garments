@@ -153,11 +153,20 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           : undefined,
     },
     {
-      id: 'CUTTING_DEPT',
-      label: 'Cutting Admin Panel',
-      shortLabel: 'Cutting',
+      id: 'SHOP_CUTTING_DEPT',
+      label: 'Shop Cutting Admin',
+      shortLabel: 'Shop Cut',
       icon: Scissors,
-      badge: cuttingCount > 0 ? String(cuttingCount) : undefined,
+      badge:
+        savedOrders.filter(
+          (o) => o.customer?.orderSource === 'SHOP_COUNTER' && getOrderPipelineBucket(o) === 'CUTTING'
+        ).length > 0
+          ? String(
+              savedOrders.filter(
+                (o) => o.customer?.orderSource === 'SHOP_COUNTER' && getOrderPipelineBucket(o) === 'CUTTING'
+              ).length
+            )
+          : undefined,
       badgeColor: 'bg-[#FFFDF7] text-[#111111]'
     },
     {
@@ -188,6 +197,23 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       shortLabel: 'Order Book',
       icon: BookOpen,
       badge: savedOrders.length > 0 ? String(savedOrders.length) : undefined
+    },
+    {
+      id: 'CUTTING_DEPT',
+      label: 'Online Cutting Admin',
+      shortLabel: 'Online Cut',
+      icon: Scissors,
+      badge:
+        savedOrders.filter(
+          (o) => o.customer?.orderSource !== 'SHOP_COUNTER' && getOrderPipelineBucket(o) === 'CUTTING'
+        ).length > 0
+          ? String(
+              savedOrders.filter(
+                (o) => o.customer?.orderSource !== 'SHOP_COUNTER' && getOrderPipelineBucket(o) === 'CUTTING'
+              ).length
+            )
+          : undefined,
+      badgeColor: 'bg-[#FFFDF7] text-[#111111]'
     },
     {
       id: 'CUSTOMERS',

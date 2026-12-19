@@ -292,9 +292,13 @@ const MainLayout: React.FC<{
             <main className="flex-1 w-full min-w-0">
               <ManagementOverviewDashboard onOpenOrder={(ord) => setSelectedDetailOrder(ord)} />
             </main>
+          ) : activeModule === 'SHOP_CUTTING_DEPT' ? (
+            <main className="flex-1 w-full min-w-0">
+              <CuttingDashboard orderScope="SHOP" />
+            </main>
           ) : activeModule === 'CUTTING_DEPT' ? (
             <main className="flex-1 w-full min-w-0">
-              <CuttingDashboard />
+              <CuttingDashboard orderScope="ONLINE" />
             </main>
           ) : activeModule === 'STITCHING_DEPT' ? (
             <main className="flex-1 w-full min-w-0">
