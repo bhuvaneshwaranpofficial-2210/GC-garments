@@ -462,7 +462,6 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
           customerIntakeType: 'NEW',
           ...addressFields,
         });
-        updateMeasurementField('notes', [notesInput.trim(), emailInput.trim() ? `Email: ${emailInput.trim()}` : ''].filter(Boolean).join(' | '));
       }
     } else {
       // Persist updated customer details & address to MariaDB for the selected existing customer
@@ -483,8 +482,16 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
         customerIntakeType: 'EXISTING',
         ...addressFields,
       });
-      updateMeasurementField('notes', [notesInput.trim(), emailInput.trim() ? `Email: ${emailInput.trim()}` : ''].filter(Boolean).join(' | '));
     }
+
+    // Always persist Step 1 Special Instructions & Email into order.measurements.notes
+    const combinedIntakeNotes = [
+      notesInput.trim(),
+      emailInput.trim() ? `Email: ${emailInput.trim()}` : '',
+    ]
+      .filter(Boolean)
+      .join(' | ');
+    updateMeasurementField('notes', combinedIntakeNotes);
 
     setIntakeStep(2);
     window.scrollTo({ top: 0, behavior: 'smooth' });
