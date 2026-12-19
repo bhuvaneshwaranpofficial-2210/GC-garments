@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Search,
   Camera,
@@ -10,6 +10,7 @@ import {
   Minus,
   RotateCcw,
   Loader2,
+  X,
 } from 'lucide-react';
 import { useOrder } from '../context/OrderContext';
 import { api } from '../services/api';
@@ -92,6 +93,109 @@ export const OrderIntakeQuickPage: React.FC = () => {
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    setCameraOpen(false);
+    setCameraError(null);
+  };
+
+  const openPortraitCamera = async () => {
+    setCameraError(null);
+    setCameraOpen(true);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1080 },
+          height: { ideal: 1440 },
+        },
+        audio: false,
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play().catch(() => {});
+      }
+    } catch (err: any) {
+      setCameraError(err?.message || 'Unable to access camera. Please allow camera permission.');
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+      }
+    };
+  }, []);
+
+  const capturePortraitPhoto = async () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) return;
+
+    // Strictly crop center to 3:4 Portrait aspect ratio (900x1200) — never square or landscape
+    const targetRatio = 3 / 4;
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    let sx = 0;
+    let sy = 0;
+    let sw = vw;
+    let sh = vh;
+
+    if (vw / vh > targetRatio) {
+      sw = Math.round(vh * targetRatio);
+      sx = Math.round((vw - sw) / 2);
+    } else {
+      sh = Math.round(vw / targetRatio);
+      sy = Math.round((vh - sh) / 2);
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 900;
+    canvas.height = 1200;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.9)
+    );
+    if (!blob) return;
+
+    const file = new File([blob], `order-photo-${Date.now()}.jpg`, { type: 'image/jpeg' });
+    setUploadingPhoto(true);
+    try {
+      const res = await api.uploadOrderReferenceImage({
+        file,
+        orderId: '',
+        garmentItemId: `intake-photo-${Date.now()}`,
+        garmentType: section === 'CHUDIDAR' ? 'Chudidar' : 'Blouse',
+        customerId: selectedExisting?.customerId || '',
+        branchId: 'BR-001',
+        title: `Portrait Photo ${photos.length + 1}`,
+        notes: 'Quick Order Intake Portrait Photo',
+      });
+      if (res.ok && res.media?.url) {
+        setPhotos((prev) => [
+          ...prev,
+          { id: res.media.id || `${Date.now()}-${Math.random()}`, url: res.media.url },
+        ]);
+        showToast(`Portrait photo #${photos.length + 1} captured!`, 'success');
+      }
+    } catch (err: any) {
+      setCameraError(err?.message || 'Upload failed.');
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
 
   const [saving, setSaving] = useState(false);
   const [savedOrderRef, setSavedOrderRef] = useState<{ billNumber: string; rNo: string } | null>(null);
@@ -791,22 +895,15 @@ export const OrderIntakeQuickPage: React.FC = () => {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <label className="h-11 px-4 rounded-[10px] bg-[#080808] text-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer">
+            <button
+              type="button"
+              disabled={uploadingPhoto}
+              onClick={() => void openPortraitCamera()}
+              className="h-11 px-4 rounded-[10px] bg-[#080808] text-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer"
+            >
               {uploadingPhoto ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
               <span>Take Photo</span>
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                multiple
-                className="hidden"
-                disabled={uploadingPhoto}
-                onChange={(e) => {
-                  void handlePhotoFiles(e.target.files);
-                  e.target.value = '';
-                }}
-              />
-            </label>
+            </button>
             <label className="h-11 px-4 rounded-[10px] bg-[#FFFDF7] border-2 border-[#D6B66B] text-[#080808] text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer">
               <ImageIcon className="w-4 h-4 text-[#8F702E]" />
               <span>Gallery</span>
@@ -898,6 +995,64 @@ export const OrderIntakeQuickPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* LIVE PORTRAIT (3:4) CAMERA CAPTURE MODAL */}
+      {cameraOpen && (
+        <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4">
+          <div className="bg-[#080808] border-2 border-[#D6B66B] rounded-[16px] w-full max-w-md overflow-hidden flex flex-col">
+            <div className="px-4 py-3 border-b border-[#D6B66B]/30 flex items-center justify-between text-white">
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-wider text-[#D6B66B]">
+                  Portrait Camera (3:4)
+                </p>
+                <p className="text-[11px] text-white/70">Captured photos: {photos.length}</p>
+              </div>
+              <button
+                type="button"
+                onClick={stopCamera}
+                className="w-8 h-8 rounded-[8px] bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {cameraError ? (
+              <div className="p-6 text-center text-rose-300 text-sm font-bold">{cameraError}</div>
+            ) : (
+              <div className="p-4 flex justify-center bg-black">
+                <div className="w-full max-w-[300px] aspect-[3/4] rounded-[12px] overflow-hidden border-2 border-[#D6B66B] bg-black relative">
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="p-4 border-t border-[#D6B66B]/30 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={stopCamera}
+                className="h-12 px-5 rounded-[10px] bg-white/10 hover:bg-white/20 text-white text-sm font-bold cursor-pointer"
+              >
+                Done
+              </button>
+              <button
+                type="button"
+                disabled={uploadingPhoto || Boolean(cameraError)}
+                onClick={() => void capturePortraitPhoto()}
+                className="flex-1 h-12 px-6 rounded-[10px] bg-[#D6B66B] hover:bg-[#E5C880] text-[#080808] text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer"
+              >
+                {uploadingPhoto ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
+                <span>{uploadingPhoto ? 'Saving...' : 'Capture Portrait Photo'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
