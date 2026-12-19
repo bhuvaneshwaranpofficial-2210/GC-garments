@@ -305,15 +305,15 @@ export function printOrderIntakePhotosSheet(data: QuickIntakePrintData): void {
   <style>
     @page { size: A4 portrait; margin: 8mm; }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #111; background: #fff; }
-    .photo-page { width: 194mm; height: 280mm; margin: 0 auto; display: flex; flex-direction: column; page-break-after: always; }
+    html, body { margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #111; background: #fff; }
+    .photo-page { width: 194mm; height: 266mm; max-height: 266mm; overflow: hidden; margin: 0 auto; display: flex; flex-direction: column; break-inside: avoid; page-break-inside: avoid; page-break-after: always; }
     .photo-page:last-child { page-break-after: auto; }
-    .page-hdr { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid #111; padding-bottom: 2mm; margin-bottom: 4mm; }
-    .photo-grid { flex: 1; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 5mm; }
-    .photo-card { border: 1.2px solid #222; border-radius: 3mm; overflow: hidden; display: flex; flex-direction: column; background: #fafafa; }
-    .photo-frame { flex: 1; width: 100%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #111; }
+    .page-hdr { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid #111; padding-bottom: 1.8mm; margin-bottom: 3mm; }
+    .photo-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 4mm; }
+    .photo-card { min-height: 0; border: 1.2px solid #222; border-radius: 3mm; overflow: hidden; display: flex; flex-direction: column; background: #fafafa; break-inside: avoid; page-break-inside: avoid; }
+    .photo-frame { flex: 1; min-height: 0; width: 100%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #111; }
     .photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .photo-cap { padding: 1.8mm 2.5mm; font-size: 9pt; font-weight: 800; text-align: center; border-top: 1px solid #ddd; background: #fff; }
+    .photo-cap { flex: 0 0 auto; padding: 1.4mm 2mm; font-size: 8.8pt; font-weight: 800; text-align: center; border-top: 1px solid #ddd; background: #fff; line-height: 1.2; }
   </style>
 </head>
 <body>
