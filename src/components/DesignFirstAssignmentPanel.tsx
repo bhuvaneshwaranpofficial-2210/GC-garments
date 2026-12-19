@@ -17,6 +17,7 @@ import {
   BLOUSE_DESIGN_OPTIONS,
   BLOUSE_LINING_MATERIAL_OPTIONS,
   BLOUSE_LINING_OPTIONS,
+  BLOUSE_LINING_SOURCE_OPTIONS,
   BLOUSE_SLEEVE_OPTIONS,
   BLOUSE_TYPE_OPTIONS,
   FROCK_LENGTH_OPTIONS,
@@ -78,10 +79,13 @@ export interface CatalogueAdminDesignItem {
 
 const NECK_OPTIONS_BASE: AssignmentOptionItem[] = [
   { value: 'Boat Neck', label: 'Boat Neck' },
+  { value: 'Boat Neck Design', label: 'Boat Neck Design' },
   { value: 'U Neck', label: 'U Neck' },
   { value: 'Square Neck', label: 'Square Neck' },
   { value: 'Design Neck', label: 'Design Neck' },
   { value: 'Fancy Neck', label: 'Fancy Neck' },
+  { value: 'Work Blouse', label: 'Work Blouse', sublabel: 'With price' },
+  { value: 'Hand Work Blouse', label: 'Hand Work Blouse', sublabel: 'With price' },
   { value: 'New Neck', label: 'New Neck' },
   { value: 'Shop Design', label: 'Shop Design' },
   { value: 'WhatsApp Design', label: 'WhatsApp Design', sublabel: 'Upload screenshot' },
@@ -219,11 +223,20 @@ export function getAssignedValueForCategory(
     spec.dynamicSpecs || decodeDynamicSpecsFromNeckDepthNotes(spec.neckDepthNotes).dynamicSpecs || { specVersion: 2 };
 
   switch (key) {
-    case 'neckDesign':
+    case 'neckDesign': {
       if (dyn.blouseDesign === 'Catalogue Design') {
         return dyn.catalogueFrontDesignName || dyn.catalogueDesignCode || 'Catalogue Design';
       }
-      return dyn.blouseDesign || (spec.neckType && spec.neckType !== 'Standard' ? spec.neckType : '');
+      const baseDesign = dyn.blouseDesign || (spec.neckType && spec.neckType !== 'Standard' ? spec.neckType : '');
+      if (
+        (baseDesign === 'Work Blouse' || baseDesign === 'Hand Work Blouse') &&
+        dyn.neckDesignPrice !== undefined &&
+        dyn.neckDesignPrice > 0
+      ) {
+        return `${baseDesign} (₹${dyn.neckDesignPrice.toLocaleString('en-IN')})`;
+      }
+      return baseDesign;
+    }
     case 'knot':
       return dyn.knotOption || '';
     case 'sleeveType':
@@ -231,7 +244,8 @@ export function getAssignedValueForCategory(
     case 'blouseType':
       return dyn.blouseType || spec.garmentType || '';
     case 'lining': {
-      const mat = dyn.liningMaterial ? ` (${dyn.liningMaterial})` : '';
+      const extras = [dyn.liningMaterial, dyn.liningSource].filter(Boolean).join(' · ');
+      const mat = extras ? ` (${extras})` : '';
       if (dyn.lining === 'Lining') return `Lining${mat}`;
       if (dyn.lining === 'No Lining') return 'No Lining';
       return spec.lining === 'No' ? 'No Lining' : spec.lining === 'Yes' ? 'Lining' : '';
@@ -303,6 +317,9 @@ export function applyDesignOptionToPieces(
 
     if (categoryKey === 'neckDesign') {
       nextPartial.blouseDesign = optionValue as any;
+      if (optionValue !== 'Work Blouse' && optionValue !== 'Hand Work Blouse') {
+        nextPartial.neckDesignPrice = undefined;
+      }
     } else if (categoryKey === 'knot') {
       nextPartial.knotOption = optionValue as any;
     } else if (categoryKey === 'sleeveType') {
@@ -311,7 +328,10 @@ export function applyDesignOptionToPieces(
       nextPartial.blouseType = optionValue;
     } else if (categoryKey === 'lining') {
       nextPartial.lining = optionValue as any;
-      if (optionValue === 'No Lining') nextPartial.liningMaterial = undefined;
+      if (optionValue === 'No Lining') {
+        nextPartial.liningMaterial = undefined;
+        nextPartial.liningSource = undefined;
+      }
     } else if (categoryKey === 'liningMaterial') {
       nextPartial.lining = 'Lining';
       nextPartial.liningMaterial = optionValue as any;
@@ -872,35 +892,116 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
           )}
 
           {activeCategory.key === 'lining' && selectedOption?.value === 'Lining' && (
-            <div className="p-3 rounded-[8px] border border-[#D6B66B] bg-[#FFFDF7] space-y-2 text-xs">
-              <p className="font-bold text-[#080808]">Select Lining Material</p>
-              <div className="grid grid-cols-2 gap-2">
-                {BLOUSE_LINING_MATERIAL_OPTIONS.map((mat) => {
-                  const matSelected = selectedOption.extraDynamic?.liningMaterial === mat;
-                  return (
-                    <button
-                      key={mat}
-                      type="button"
-                      onClick={() =>
-                        setSelectedOption({
-                          value: 'Lining',
-                          label: `Lining (${mat})`,
-                          extraDynamic: { lining: 'Lining', liningMaterial: mat },
-                        })
-                      }
-                      className={`p-2 rounded-[6px] border font-semibold cursor-pointer ${
-                        matSelected
-                          ? 'bg-[#080808] text-[#D6B66B] border-[#080808]'
-                          : 'bg-white text-[#080808] border-[#EFE8D8] hover:border-[#D6B66B]'
-                      }`}
-                    >
-                      {mat}
-                    </button>
-                  );
-                })}
+            <div className="p-3.5 rounded-[10px] border-2 border-[#D6B66B] bg-[#FFFDF7] space-y-3 text-xs">
+              <div className="space-y-2">
+                <p className="font-extrabold uppercase tracking-wider text-[#080808]">Select Lining Material</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {BLOUSE_LINING_MATERIAL_OPTIONS.map((mat) => {
+                    const matSelected = selectedOption.extraDynamic?.liningMaterial === mat;
+                    const curSource = selectedOption.extraDynamic?.liningSource;
+                    const extras = [mat, curSource].filter(Boolean).join(' · ');
+                    return (
+                      <button
+                        key={mat}
+                        type="button"
+                        onClick={() =>
+                          setSelectedOption({
+                            value: 'Lining',
+                            label: `Lining (${extras})`,
+                            extraDynamic: {
+                              lining: 'Lining',
+                              liningMaterial: mat,
+                              ...(curSource ? { liningSource: curSource } : {}),
+                            },
+                          })
+                        }
+                        className={`min-h-[44px] p-2.5 rounded-[8px] border-2 text-sm font-extrabold cursor-pointer ${
+                          matSelected
+                            ? 'bg-[#080808] text-[#D6B66B] border-[#080808]'
+                            : 'bg-white text-[#080808] border-[#EFE8D8] hover:border-[#D6B66B]'
+                        }`}
+                      >
+                        {mat}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-2 pt-2 border-t border-[#EFE8D8]">
+                <p className="font-extrabold uppercase tracking-wider text-[#080808]">Lining Source (Shop / Given)</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {BLOUSE_LINING_SOURCE_OPTIONS.map((src) => {
+                    const srcSelected = selectedOption.extraDynamic?.liningSource === src;
+                    const curMat = selectedOption.extraDynamic?.liningMaterial;
+                    const extras = [curMat, src].filter(Boolean).join(' · ');
+                    return (
+                      <button
+                        key={src}
+                        type="button"
+                        onClick={() =>
+                          setSelectedOption({
+                            value: 'Lining',
+                            label: `Lining (${extras})`,
+                            extraDynamic: {
+                              lining: 'Lining',
+                              ...(curMat ? { liningMaterial: curMat } : {}),
+                              liningSource: src,
+                            },
+                          })
+                        }
+                        className={`min-h-[44px] p-2.5 rounded-[8px] border-2 text-sm font-extrabold cursor-pointer ${
+                          srcSelected
+                            ? 'bg-[#080808] text-[#D6B66B] border-[#080808]'
+                            : 'bg-white text-[#080808] border-[#EFE8D8] hover:border-[#D6B66B]'
+                        }`}
+                      >
+                        {src}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           )}
+
+          {activeCategory.key === 'neckDesign' &&
+            (selectedOption?.value === 'Work Blouse' || selectedOption?.value === 'Hand Work Blouse') && (
+              <div className="p-3.5 rounded-[10px] border-2 border-[#D6B66B] bg-[#FFFDF7] space-y-2">
+                <label className="block text-sm font-extrabold uppercase tracking-wider text-[#080808]">
+                  {selectedOption.value} Price (₹)
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  value={
+                    selectedOption.extraDynamic?.neckDesignPrice !== undefined
+                      ? String(selectedOption.extraDynamic.neckDesignPrice)
+                      : ''
+                  }
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    const num = raw === '' ? undefined : Math.max(0, Number(raw));
+                    const validNum = num !== undefined && Number.isFinite(num) ? num : undefined;
+                    setSelectedOption({
+                      value: selectedOption.value,
+                      label:
+                        validNum && validNum > 0
+                          ? `${selectedOption.value} (₹${validNum.toLocaleString('en-IN')})`
+                          : selectedOption.value,
+                      sublabel: 'With price',
+                      extraDynamic: {
+                        blouseDesign: selectedOption.value,
+                        neckDesignPrice: validNum,
+                      },
+                    });
+                  }}
+                  placeholder={`Enter ${selectedOption.value} price in ₹`}
+                  className="w-full min-h-[50px] px-3.5 py-2 rounded-[10px] border-2 border-[#D6B66B]/60 bg-white text-lg font-extrabold text-[#080808] focus:outline-none focus:border-[#080808]"
+                />
+              </div>
+            )}
 
           {activeCategory.key === 'neckDesign' && selectedOption?.value === 'WhatsApp Design' && (
             <div className="p-3 rounded-[8px] border border-[#D6B66B] bg-[#FFFDF7] space-y-2 text-xs">

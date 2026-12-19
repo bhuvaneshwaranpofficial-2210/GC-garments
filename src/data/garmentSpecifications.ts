@@ -2,6 +2,7 @@ import type { GarmentSpecification } from '../types/order';
 
 export type BlouseLiningOption = 'No Lining' | 'Lining';
 export type BlouseLiningMaterialOption = 'Synthetic' | 'Cotton';
+export type BlouseLiningSourceOption = 'Shop' | 'Given';
 export type BlouseTypeOption = '3-Dot' | 'Princess Cut' | 'Princess Seam' | 'Katori' | string;
 export type BlouseSleeveOption =
   | 'Sleeveless'
@@ -53,6 +54,7 @@ export const NECK_SHAPE_CATALOG: readonly NeckShapeCatalogEntry[] = [] as const;
 
 export const BLOUSE_LINING_OPTIONS: readonly BlouseLiningOption[] = ['No Lining', 'Lining'] as const;
 export const BLOUSE_LINING_MATERIAL_OPTIONS: readonly BlouseLiningMaterialOption[] = ['Synthetic', 'Cotton'] as const;
+export const BLOUSE_LINING_SOURCE_OPTIONS: readonly BlouseLiningSourceOption[] = ['Shop', 'Given'] as const;
 export const BLOUSE_TYPE_OPTIONS: readonly string[] = [
   '3-Dot',
   'Princess Cut',
@@ -136,11 +138,13 @@ export interface DynamicGarmentSpecData {
   // Blouse specifications
   lining?: BlouseLiningOption;
   liningMaterial?: BlouseLiningMaterialOption;
+  liningSource?: BlouseLiningSourceOption;
   blouseType?: BlouseTypeOption;
   sleeveType?: BlouseSleeveOption;
   neckShapeId?: string;
   neckShapeLabel?: string;
   blouseDesign?: BlouseDesignOption;
+  neckDesignPrice?: number;
   knotOption?: KnotOption;
   categoryNotes?: Record<string, string>;
   catalogueDesignCode?: string;
@@ -293,6 +297,17 @@ export function sanitizeDynamicSpecs(
     }
   }
 
+  if (raw.liningSource === 'Shop' || raw.liningSource === 'Given') {
+    base.liningSource = raw.liningSource;
+  }
+  if (
+    raw.neckDesignPrice !== undefined &&
+    raw.neckDesignPrice !== null &&
+    Number.isFinite(Number(raw.neckDesignPrice)) &&
+    Number(raw.neckDesignPrice) >= 0
+  ) {
+    base.neckDesignPrice = Number(raw.neckDesignPrice);
+  }
   if (raw.knotOption && KNOT_OPTIONS.includes(raw.knotOption)) {
     base.knotOption = raw.knotOption;
   }
@@ -690,18 +705,22 @@ export function getGarmentSpecBadges(spec: GarmentSpecification): ProductionSpec
 
     if (clean.family === 'BLOUSE') {
       if (clean.lining) {
+        const liningExtras = [clean.liningMaterial, clean.liningSource].filter(Boolean).join(' · ');
         out.push({
           label: 'Lining',
-          value:
-            clean.lining === 'Lining' && clean.liningMaterial
-              ? `Lining (${clean.liningMaterial})`
-              : clean.lining,
+          value: clean.lining === 'Lining' && liningExtras ? `Lining (${liningExtras})` : clean.lining,
         });
       }
       if (clean.blouseType) out.push({ label: 'Blouse Type', value: clean.blouseType });
       if (clean.sleeveType) out.push({ label: 'Sleeve', value: clean.sleeveType });
       if (clean.neckShapeLabel) out.push({ label: 'Neck Shape', value: clean.neckShapeLabel });
       if (clean.blouseDesign) {
+        const priceSuffix =
+          (clean.blouseDesign === 'Work Blouse' || clean.blouseDesign === 'Hand Work Blouse') &&
+          clean.neckDesignPrice !== undefined &&
+          clean.neckDesignPrice > 0
+            ? ` (₹${clean.neckDesignPrice.toLocaleString('en-IN')})`
+            : '';
         out.push({
           label: 'Neck Design',
           value:
@@ -709,7 +728,7 @@ export function getGarmentSpecBadges(spec: GarmentSpecification): ProductionSpec
               ? `Catalogue (${clean.catalogueDesignCode})`
               : clean.blouseDesign === 'WhatsApp Design' && clean.whatsappDesignImageUrl
                 ? 'WhatsApp Design (Image)'
-                : clean.blouseDesign,
+                : `${clean.blouseDesign}${priceSuffix}`,
         });
       }
       if (clean.knotOption) {
@@ -755,6 +774,12 @@ export function getGarmentSpecBadges(spec: GarmentSpecification): ProductionSpec
       if (clean.sleeveType) out.push({ label: 'Blouse Sleeve', value: clean.sleeveType });
       if (clean.neckShapeLabel) out.push({ label: 'Neck Shape', value: clean.neckShapeLabel });
       if (clean.blouseDesign) {
+        const priceSuffix =
+          (clean.blouseDesign === 'Work Blouse' || clean.blouseDesign === 'Hand Work Blouse') &&
+          clean.neckDesignPrice !== undefined &&
+          clean.neckDesignPrice > 0
+            ? ` (₹${clean.neckDesignPrice.toLocaleString('en-IN')})`
+            : '';
         out.push({
           label: 'Neck Design',
           value:
@@ -762,7 +787,7 @@ export function getGarmentSpecBadges(spec: GarmentSpecification): ProductionSpec
               ? `Catalogue (${clean.catalogueDesignCode})`
               : clean.blouseDesign === 'WhatsApp Design' && clean.whatsappDesignImageUrl
                 ? 'WhatsApp Design (Image)'
-                : clean.blouseDesign,
+                : `${clean.blouseDesign}${priceSuffix}`,
         });
       }
       if (clean.knotOption) {
@@ -784,18 +809,22 @@ export function getGarmentSpecBadges(spec: GarmentSpecification): ProductionSpec
 
     if (clean.family === 'SAREE') {
       if (clean.lining) {
+        const liningExtras = [clean.liningMaterial, clean.liningSource].filter(Boolean).join(' · ');
         out.push({
           label: 'Lining',
-          value:
-            clean.lining === 'Lining' && clean.liningMaterial
-              ? `Lining (${clean.liningMaterial})`
-              : clean.lining,
+          value: clean.lining === 'Lining' && liningExtras ? `Lining (${liningExtras})` : clean.lining,
         });
       }
       if (clean.blouseType) out.push({ label: 'Blouse Type', value: clean.blouseType });
       if (clean.sleeveType) out.push({ label: 'Sleeve', value: clean.sleeveType });
       if (clean.neckShapeLabel) out.push({ label: 'Neck Shape', value: clean.neckShapeLabel });
       if (clean.blouseDesign) {
+        const priceSuffix =
+          (clean.blouseDesign === 'Work Blouse' || clean.blouseDesign === 'Hand Work Blouse') &&
+          clean.neckDesignPrice !== undefined &&
+          clean.neckDesignPrice > 0
+            ? ` (₹${clean.neckDesignPrice.toLocaleString('en-IN')})`
+            : '';
         out.push({
           label: 'Neck Design',
           value:
@@ -803,7 +832,7 @@ export function getGarmentSpecBadges(spec: GarmentSpecification): ProductionSpec
               ? `Catalogue (${clean.catalogueDesignCode})`
               : clean.blouseDesign === 'WhatsApp Design' && clean.whatsappDesignImageUrl
                 ? 'WhatsApp Design (Image)'
-                : clean.blouseDesign,
+                : `${clean.blouseDesign}${priceSuffix}`,
         });
       }
       if (clean.knotOption) {
