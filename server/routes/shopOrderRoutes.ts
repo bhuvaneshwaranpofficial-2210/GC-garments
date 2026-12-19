@@ -49,14 +49,14 @@ async function allocateNextShopCustomerId(customerName: string): Promise<string>
   return `${prefix}${String(maxNum + 1).padStart(3, '0')}`;
 }
 
-// GET /api/shop/customers
+// GET /api/shop/customers (searches shop_customers AND existing 4,000+ legacy shop customers)
 router.get('/customers', async (req: Request, res: Response) => {
   try {
     const prisma = getPrisma();
     const q = String(req.query.q || '').trim();
     const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
 
-    const where = q
+    const shopWhere = q
       ? {
           OR: [
             { customerName: { contains: q } },
@@ -68,14 +68,74 @@ router.get('/customers', async (req: Request, res: Response) => {
         }
       : {};
 
-    const rows = await prisma.shopCustomer.findMany({
-      where,
-      include: { measurements: true },
-      orderBy: { updatedAt: 'desc' },
-      take: limit,
-    });
+    const legacyWhere = q
+      ? {
+          isArchived: false,
+          OR: [
+            { customerName: { contains: q } },
+            { primaryPhone: { contains: q } },
+            { secondaryPhone: { contains: q } },
+            { customerId: { contains: q } },
+            { oldRNo: { contains: q } },
+          ],
+        }
+      : { isArchived: false };
 
-    res.json({ ok: true, customers: rows });
+    const [shopRows, legacyRows] = await Promise.all([
+      prisma.shopCustomer.findMany({
+        where: shopWhere,
+        include: { measurements: true },
+        orderBy: { updatedAt: 'desc' },
+        take: limit,
+      }),
+      prisma.customer.findMany({
+        where: legacyWhere,
+        include: { addresses: true, masterMeasurements: true },
+        orderBy: { customerId: 'asc' },
+        take: limit,
+      }),
+    ]);
+
+    const seenIds = new Set(shopRows.map((r) => r.shopCustomerId));
+    const seenPhones = new Set(shopRows.map((r) => r.primaryPhone).filter(Boolean));
+
+    const mappedLegacy = legacyRows
+      .filter((c) => !seenIds.has(c.customerId) && (!c.primaryPhone || !seenPhones.has(c.primaryPhone)))
+      .map((c) => {
+        const addr = c.addresses?.[0];
+        const masterJson =
+          c.masterMeasurements?.longDressJson && typeof c.masterMeasurements.longDressJson === 'object'
+            ? (c.masterMeasurements.longDressJson as Record<string, string>)
+            : null;
+        return {
+          shopCustomerId: c.customerId,
+          oldRNo: c.oldRNo || '',
+          customerName: c.customerName,
+          identification: '',
+          relationshipType: String(c.relationshipType || 'D/O'),
+          relationName: c.fatherName || c.husbandName || '',
+          primaryPhone: c.primaryPhone || '',
+          secondaryPhone: c.secondaryPhone || '',
+          doorNo: addr?.doorNo || '',
+          street: addr?.street || '',
+          areaLocation: addr?.areaLocation || '',
+          city: addr?.city || '',
+          district: addr?.district || addr?.state || '',
+          pinCode: addr?.pinCode || '',
+          fullAddress: addr?.fullAddress || '',
+          measurements: masterJson
+            ? {
+                shopCustomerId: c.customerId,
+                unit: String(c.measurementUnit || 'in'),
+                measurementsJson: masterJson,
+                updatedAt: c.updatedAt,
+              }
+            : null,
+        };
+      });
+
+    const combined = [...shopRows, ...mappedLegacy].slice(0, limit);
+    res.json({ ok: true, customers: combined });
   } catch (err: any) {
     res.status(500).json({ ok: false, error: err?.message || 'Failed to load shop customers' });
   }
