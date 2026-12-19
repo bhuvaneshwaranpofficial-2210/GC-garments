@@ -34,6 +34,7 @@ export interface CustomerDetails {
   secondaryPhone: string;
   additionalPhones?: string[]; // Up to 3 additional contact numbers (5 total)
   customerIntakeType?: 'NEW' | 'EXISTING';
+  orderSource?: 'SHOP_COUNTER' | 'KIOSK' | 'ONLINE';
   fullAddress: string;
   areaLocation: string;
   doorNo?: string;

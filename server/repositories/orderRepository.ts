@@ -76,6 +76,7 @@ export function toOrderDTO(row: any): Record<string, any> {
     customerName: row.customerNameSnap || custSnap.customerName || 'Walk-in',
     nickname: custSnap.nickname || '',
     customerIntakeType: custSnap.customerIntakeType || undefined,
+    orderSource: custSnap.orderSource || undefined,
     relationshipType: custSnap.relationshipType || 'D/O',
     fatherName: custSnap.fatherName || '',
     husbandName: custSnap.husbandName || '',

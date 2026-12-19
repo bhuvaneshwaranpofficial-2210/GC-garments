@@ -156,11 +156,21 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       section: 'CUSTOMERS'
     },
     {
+      id: 'SHOP_ORDERS',
+      label: 'Shop Orders',
+      shortLabel: 'Shop Orders',
+      icon: ShoppingBag,
+      section: 'ORDER MANAGEMENT',
+      badge:
+        savedOrders.filter((o) => o.customer?.orderSource === 'SHOP_COUNTER').length > 0
+          ? String(savedOrders.filter((o) => o.customer?.orderSource === 'SHOP_COUNTER').length)
+          : undefined,
+    },
+    {
       id: 'ORDERS',
       label: 'Existing Order Book',
       shortLabel: 'Order Book',
       icon: BookOpen,
-      section: 'ORDER MANAGEMENT',
       badge: savedOrders.length > 0 ? String(savedOrders.length) : undefined
     },
     {

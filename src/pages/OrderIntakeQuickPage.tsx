@@ -414,6 +414,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
           customerName: name.trim(),
           nickname: nickname.trim(),
           customerIntakeType: finalIntakeType,
+          orderSource: 'SHOP_COUNTER',
           relationshipType: relationType,
           fatherName: relationName.trim(),
           primaryPhone: cleanPhone,

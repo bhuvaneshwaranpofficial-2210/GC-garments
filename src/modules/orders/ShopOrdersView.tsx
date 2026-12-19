@@ -1,0 +1,469 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Search,
+  Ruler,
+  Printer,
+  Eye,
+  CheckCircle2,
+  X,
+  Save,
+  Loader2,
+  Image as ImageIcon,
+  Store,
+} from 'lucide-react';
+import { useOrder } from '../../context/OrderContext';
+import { Order } from '../../types/order';
+import { api } from '../../services/api';
+import { formatDateDDMMYYYY } from '../../utils/dateFormat';
+import {
+  printOrderIntakeThreeFold,
+  printOrderIntakePhotosSheet,
+  type QuickIntakePrintData,
+} from '../../components/print/OrderIntakeThreeFoldPrint';
+
+interface ShopOrdersViewProps {
+  onOpenOrder?: (order: Order) => void;
+}
+
+const BLOUSE_MEAS_FIELDS = [
+  { key: '01', label: 'Shoulder' },
+  { key: '02', label: 'Upper Chest' },
+  { key: '03', label: 'Lower Chest' },
+  { key: '04', label: 'Upper Hip' },
+  { key: 'BH', label: 'Blouse Height' },
+  { key: 'SC', label: 'Sh to Centre' },
+  { key: 'SLC', label: 'Sh to Lower Chest' },
+  { key: '20', label: 'Armhole' },
+  { key: 'SL1', label: 'Sleeve Length' },
+  { key: 'SLR', label: 'Sleeve Round' },
+  { key: '22', label: 'Front Neck' },
+  { key: '23', label: 'Back Neck' },
+] as const;
+
+const CHUDIDAR_MEAS_FIELDS = [
+  { key: '01', label: 'Shoulder' },
+  { key: '02', label: 'Upper Chest' },
+  { key: '03', label: 'Lower Chest' },
+  { key: '06', label: 'Waist' },
+  { key: '05', label: 'Lower Hip' },
+  { key: '07', label: 'Seat' },
+  { key: 'HT', label: 'Top Height' },
+  { key: 'SLIT', label: 'Slit Height' },
+  { key: '20', label: 'Armhole' },
+  { key: 'SL1', label: 'Sleeve Length' },
+  { key: 'SLR', label: 'Sleeve Round' },
+  { key: '22', label: 'Front Neck' },
+  { key: '23', label: 'Back Neck' },
+  { key: '19', label: 'Bottom Height' },
+  { key: 'BR', label: 'Bottom Round' },
+] as const;
+
+export const ShopOrdersView: React.FC<ShopOrdersViewProps> = ({ onOpenOrder }) => {
+  const { savedOrders, customers, updateCustomerRecord, showToast } = useOrder();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sectionFilter, setSectionFilter] = useState<'ALL' | 'BLOUSE' | 'KURTHI'>('ALL');
+  const [measModalOrder, setMeasModalOrder] = useState<Order | null>(null);
+  const [measValues, setMeasValues] = useState<Record<string, string>>({});
+  const [measLoadedFromDb, setMeasLoadedFromDb] = useState(false);
+  const [savingMeas, setSavingMeas] = useState(false);
+
+  const shopOrders = useMemo(() => {
+    return (savedOrders || [])
+      .filter((o) => o.customer?.orderSource === 'SHOP_COUNTER')
+      .filter((o) => {
+        if (sectionFilter === 'BLOUSE') return o.cuttingOrderType !== 'KURTHI';
+        if (sectionFilter === 'KURTHI') return o.cuttingOrderType === 'KURTHI';
+        return true;
+      })
+      .filter((o) => {
+        const q = searchQuery.trim().toLowerCase();
+        if (!q) return true;
+        const custRec = customers.find((c) => c.customerId === o.customer?.customerId);
+        return (
+          String(o.id || '').toLowerCase().includes(q) ||
+          String(o.customer?.billNumber || '').toLowerCase().includes(q) ||
+          String(o.customer?.customerName || '').toLowerCase().includes(q) ||
+          String(o.customer?.nickname || '').toLowerCase().includes(q) ||
+          String(o.customer?.primaryPhone || '').toLowerCase().includes(q) ||
+          String(o.customer?.customerId || '').toLowerCase().includes(q) ||
+          String(custRec?.oldRNo || '').toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+  }, [savedOrders, customers, searchQuery, sectionFilter]);
+
+  const getCustomerMeasurementsFromDb = (ord: Order): Record<string, string> => {
+    const out: Record<string, string> = {};
+    const custRec = customers.find((c) => c.customerId === ord.customer?.customerId);
+    if (custRec?.longDressMeasurements && typeof custRec.longDressMeasurements === 'object') {
+      for (const [k, v] of Object.entries(custRec.longDressMeasurements)) {
+        if (v !== undefined && v !== null && String(v).trim() !== '') {
+          out[k] = String(v).trim();
+        }
+      }
+    }
+    const cfs = ord.measurements?.customFields || [];
+    for (const cf of cfs) {
+      const k = cf.code || cf.id;
+      const v = cf.note !== undefined && cf.note !== '' ? cf.note : cf.value;
+      if (k && v !== undefined && v !== null && String(v).trim() !== '') {
+        out[k] = String(v).trim();
+      }
+    }
+    return out;
+  };
+
+  const openMeasurementsModal = (ord: Order) => {
+    const existing = getCustomerMeasurementsFromDb(ord);
+    setMeasValues(existing);
+    setMeasLoadedFromDb(Object.keys(existing).length > 0);
+    setMeasModalOrder(ord);
+  };
+
+  const handleSaveMeasurements = async () => {
+    if (!measModalOrder) return;
+    setSavingMeas(true);
+    try {
+      const cleaned: Record<string, string> = {};
+      for (const [k, v] of Object.entries(measValues)) {
+        const trimmed = String(v || '').trim();
+        if (trimmed) cleaned[k] = trimmed;
+      }
+
+      const custId = measModalOrder.customer?.customerId;
+      if (custId) {
+        const existingCust = customers.find((c) => c.customerId === custId);
+        const mergedMaster = {
+          ...(existingCust?.longDressMeasurements || {}),
+          ...cleaned,
+        };
+        await updateCustomerRecord(custId, { longDressMeasurements: mergedMaster });
+      }
+
+      const fieldsList =
+        measModalOrder.cuttingOrderType === 'KURTHI' ? CHUDIDAR_MEAS_FIELDS : BLOUSE_MEAS_FIELDS;
+      const updatedOrder: any = {
+        ...measModalOrder,
+        measurements: {
+          ...measModalOrder.measurements,
+          customFields: fieldsList
+            .filter((f) => Boolean(cleaned[f.key]))
+            .map((f) => ({
+              id: f.key,
+              code: f.key,
+              label: f.label,
+              value: Number(cleaned[f.key]) || 0,
+              note: cleaned[f.key],
+            })),
+        },
+      };
+      await api.saveOrder(updatedOrder);
+      showToast(`Measurements saved to database for ${measModalOrder.customer?.customerName}.`, 'success');
+      setMeasModalOrder(null);
+    } catch (err: any) {
+      showToast(err?.message || 'Could not save measurements.', 'warning');
+    } finally {
+      setSavingMeas(false);
+    }
+  };
+
+  const toPrintData = (ord: Order): QuickIntakePrintData => {
+    const custRec = customers.find((c) => c.customerId === ord.customer?.customerId);
+    return {
+      billNumber: ord.customer?.billNumber || ord.id,
+      rNo: ord.customer?.customerId || '',
+      oldRNo: custRec?.oldRNo || '',
+      customerIntakeType: ord.customer?.customerIntakeType === 'EXISTING' ? 'EXISTING' : 'NEW',
+      date: ord.customer?.date ? formatDateDDMMYYYY(ord.customer.date) : formatDateDDMMYYYY(ord.createdAt?.slice(0, 10) || ''),
+      dueDate: ord.billing?.dueDate ? formatDateDDMMYYYY(ord.billing.dueDate) : '',
+      customerName: ord.customer?.customerName || 'Customer',
+      nickname: ord.customer?.nickname || undefined,
+      relationshipType: ord.customer?.relationshipType,
+      relationName: ord.customer?.fatherName || ord.customer?.husbandName || undefined,
+      phones: [ord.customer?.primaryPhone || '', ord.customer?.secondaryPhone || ''].filter(Boolean),
+      address: ord.customer?.fullAddress || '',
+      section: ord.cuttingOrderType === 'KURTHI' ? 'CHUDIDAR' : 'BLOUSE',
+      items: (ord.garmentQuantities || []).map((g) => ({
+        label: g.label || g.category,
+        quantity: Number(g.quantity) || 0,
+      })),
+      photos: ((ord as any).referenceImages || []).map((img: any) => ({
+        url: img.url,
+        label: img.title,
+      })),
+    };
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-5">
+      {/* Header */}
+      <div className="bg-white rounded-[12px] border border-[#EFE8D8] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-[10px] bg-[#080808] text-[#D6B66B] flex items-center justify-center">
+            <Store className="w-5 h-5" />
+          </div>
+          <div>
+            <h1 className="text-lg sm:text-xl font-black text-[#080808]">Shop Orders</h1>
+            <p className="text-xs font-semibold text-[#5A4B32]">
+              Orders created from Quick Order Intake ({shopOrders.length} orders)
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex rounded-[8px] border border-[#EFE8D8] p-0.5 bg-[#FFFDF7] text-xs font-extrabold">
+            {(['ALL', 'BLOUSE', 'KURTHI'] as const).map((tab) => (
+              <button
+                key={tab}
+                type="button"
+                onClick={() => setSectionFilter(tab)}
+                className={`px-3 py-1.5 rounded-[6px] cursor-pointer ${
+                  sectionFilter === tab ? 'bg-[#080808] text-[#D6B66B]' : 'text-[#4A3E2D]'
+                }`}
+              >
+                {tab === 'ALL' ? 'All' : tab === 'BLOUSE' ? 'Blouse' : 'Chudidar'}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-64">
+            <Search className="w-4 h-4 text-[#8F702E] absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search Bill, Name, Phone, R.NO..."
+              className="w-full h-10 !pl-9 pr-3 rounded-[8px] border border-[#D6B66B]/60 bg-[#FFFDF7] text-xs font-bold"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Orders Table */}
+      <div className="bg-white rounded-[12px] border border-[#EFE8D8] overflow-x-auto shadow-xs">
+        <table className="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr className="bg-[#080808] text-[#D6B66B] uppercase text-[11px] font-extrabold">
+              <th className="py-3 px-3.5">Bill No</th>
+              <th className="py-3 px-3.5">Customer</th>
+              <th className="py-3 px-3.5">Type</th>
+              <th className="py-3 px-3.5">R.NO / Old R.No</th>
+              <th className="py-3 px-3.5">Section &amp; Items</th>
+              <th className="py-3 px-3.5">Due Date</th>
+              <th className="py-3 px-3.5">Measurements</th>
+              <th className="py-3 px-3.5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#EFE8D8]">
+            {shopOrders.length === 0 ? (
+              <tr>
+                <td colSpan={8} className="py-10 text-center text-sm font-semibold text-[#5A4B32]">
+                  No Shop Orders yet. Use <strong>+ Order Intake</strong> in the sidebar to create one.
+                </td>
+              </tr>
+            ) : (
+              shopOrders.map((ord) => {
+                const custRec = customers.find((c) => c.customerId === ord.customer?.customerId);
+                const dbMeas = getCustomerMeasurementsFromDb(ord);
+                const hasMeas = Object.keys(dbMeas).length > 0;
+                const photoCount = ((ord as any).referenceImages || []).length;
+                const itemsSummary = (ord.garmentQuantities || [])
+                  .filter((g) => (Number(g.quantity) || 0) > 0)
+                  .map((g) => `${g.label || g.category} ×${g.quantity}`)
+                  .join(', ');
+
+                return (
+                  <tr key={ord.id} className="hover:bg-[#FFFDF7]">
+                    <td className="py-3 px-3.5 font-black text-[#080808] whitespace-nowrap">
+                      #{ord.customer?.billNumber || ord.id}
+                    </td>
+                    <td className="py-3 px-3.5">
+                      <div className="font-extrabold text-[#080808]">
+                        {ord.customer?.customerName || 'Customer'}
+                        {ord.customer?.nickname ? (
+                          <span className="text-[#8F702E] ml-1">({ord.customer.nickname})</span>
+                        ) : null}
+                      </div>
+                      <div className="text-[11px] text-[#5A4B32]">{ord.customer?.primaryPhone}</div>
+                    </td>
+                    <td className="py-3 px-3.5">
+                      <span
+                        className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${
+                          ord.customer?.customerIntakeType === 'EXISTING'
+                            ? 'bg-[#EEF2FF] text-[#1E3A8A] border-[#C7D2FE]'
+                            : 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
+                        }`}
+                      >
+                        {ord.customer?.customerIntakeType === 'EXISTING' ? 'Existing' : 'New'}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3.5 font-bold text-[#080808] whitespace-nowrap">
+                      <div>{ord.customer?.customerId || '—'}</div>
+                      {custRec?.oldRNo && (
+                        <div className="text-[10px] text-[#8F702E]">Old: {custRec.oldRNo}</div>
+                      )}
+                    </td>
+                    <td className="py-3 px-3.5 max-w-[260px]">
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded text-[10px] font-extrabold uppercase mr-1.5 ${
+                          ord.cuttingOrderType === 'KURTHI'
+                            ? 'bg-blue-50 text-blue-800 border border-blue-200'
+                            : 'bg-rose-50 text-rose-800 border border-rose-200'
+                        }`}
+                      >
+                        {ord.cuttingOrderType === 'KURTHI' ? 'Chudidar' : 'Blouse'}
+                      </span>
+                      <span className="text-[#080808] font-semibold">{itemsSummary || '—'}</span>
+                    </td>
+                    <td className="py-3 px-3.5 font-bold text-[#080808] whitespace-nowrap">
+                      {ord.billing?.dueDate ? formatDateDDMMYYYY(ord.billing.dueDate) : '—'}
+                    </td>
+                    <td className="py-3 px-3.5 whitespace-nowrap">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase border ${
+                          hasMeas
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                            : 'bg-amber-50 text-amber-800 border-amber-300'
+                        }`}
+                      >
+                        {hasMeas ? 'Done (Saved)' : 'Pending'}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3.5 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => openMeasurementsModal(ord)}
+                          className="h-8 px-2.5 rounded-[6px] bg-[#080808] text-[#D6B66B] text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Ruler className="w-3.5 h-3.5" />
+                          <span>Measurements</span>
+                        </button>
+                        {onOpenOrder && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenOrder(ord)}
+                            className="h-8 px-2.5 rounded-[6px] border border-[#D6B66B] bg-[#FFFDF7] text-[#080808] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            title="View full order details"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>View</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => printOrderIntakeThreeFold(toPrintData(ord))}
+                          className="h-8 px-2.5 rounded-[6px] border border-[#EFE8D8] bg-white hover:bg-[#FAF4EB] text-[#080808] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                          title="Print Three-Fold Form"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                          <span>3-Fold</span>
+                        </button>
+                        {photoCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => printOrderIntakePhotosSheet(toPrintData(ord))}
+                            className="h-8 px-2.5 rounded-[6px] border border-[#EFE8D8] bg-white hover:bg-[#FAF4EB] text-[#080808] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            title="Print Photos (4/Page)"
+                          >
+                            <ImageIcon className="w-3.5 h-3.5" />
+                            <span>{photoCount}</span>
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* MEASUREMENTS ENTRY / DB VIEW MODAL */}
+      {measModalOrder && (
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+          <div className="bg-white rounded-[14px] border-2 border-[#D6B66B] w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="bg-[#080808] text-white px-5 py-4 flex items-center justify-between">
+              <div>
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#D6B66B]">
+                  {measModalOrder.cuttingOrderType === 'KURTHI' ? 'Chudidar' : 'Blouse'} Measurements — #
+                  {measModalOrder.customer?.billNumber || measModalOrder.id}
+                </p>
+                <h3 className="text-base font-black">
+                  {measModalOrder.customer?.customerName} ({measModalOrder.customer?.customerId})
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMeasModalOrder(null)}
+                className="w-8 h-8 rounded-[8px] bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 overflow-y-auto space-y-4">
+              {measLoadedFromDb ? (
+                <div className="px-3.5 py-2.5 rounded-[8px] bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>Loaded existing saved measurements from database. You can review or update them below.</span>
+                </div>
+              ) : (
+                <div className="px-3.5 py-2.5 rounded-[8px] bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">
+                  No saved measurements in database yet. Enter measurements below and click Save.
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                {(measModalOrder.cuttingOrderType === 'KURTHI'
+                  ? CHUDIDAR_MEAS_FIELDS
+                  : BLOUSE_MEAS_FIELDS
+                ).map((field) => (
+                  <div
+                    key={field.key}
+                    className="p-2.5 rounded-[10px] border border-[#EFE8D8] bg-[#FFFDF7] space-y-1"
+                  >
+                    <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] text-center">
+                      {field.label}
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="decimal"
+                      value={measValues[field.key] || ''}
+                      onChange={(e) =>
+                        setMeasValues((prev) => ({ ...prev, [field.key]: e.target.value }))
+                      }
+                      placeholder="—"
+                      className="w-full h-10 px-2 rounded-[8px] border border-[#D6B66B]/70 bg-white text-center text-base font-extrabold text-[#080808] focus:outline-none focus:border-[#080808]"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="px-5 py-3.5 border-t border-[#EFE8D8] bg-[#FFFDF7] flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMeasModalOrder(null)}
+                className="h-10 px-4 rounded-[8px] border border-[#EFE8D8] bg-white text-xs font-bold text-[#4A3E2D] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={savingMeas}
+                onClick={() => void handleSaveMeasurements()}
+                className="h-10 px-5 rounded-[8px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                {savingMeas ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                <span>{savingMeas ? 'Saving...' : 'Save Measurements'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
