@@ -1292,6 +1292,43 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
         </div>
       </div>
 
+      {/* Per-Dress Individual Notes (Every Dress Has Its Own Note) */}
+      <div className="p-4 sm:p-5 rounded-[14px] border-2 border-[#D6B66B] bg-[#FFFDF7] space-y-3">
+        <div>
+          <h3 className="text-sm sm:text-base font-extrabold uppercase tracking-wider text-[#080808]">
+            Notes for Every Dress (Optional)
+          </h3>
+          <p className="text-xs font-semibold text-[#5A4B32]">
+            Add specific instructions for each individual dress (saved to database, View Order, and Printout).
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {garmentSpecs.map((spec, idx) => (
+            <div
+              key={spec.id || idx}
+              className="p-3 rounded-[10px] border border-[#EFE8D8] bg-white space-y-1.5"
+            >
+              <label className="block text-sm font-extrabold text-[#080808]">
+                {idx + 1}. {spec.title || `${spec.category} 0${idx + 1}`}
+              </label>
+              <input
+                type="text"
+                value={spec.customerInstructions || ''}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const updated = garmentSpecs.map((item, i) =>
+                    i === idx ? { ...item, customerInstructions: val } : item
+                  );
+                  onApplyBatchUpdate(updated);
+                }}
+                placeholder={`Enter note for ${spec.title || spec.category}...`}
+                className="w-full min-h-[46px] px-3.5 py-2 rounded-[8px] border-2 border-[#D6B66B]/60 bg-[#FFFDF7] text-sm sm:text-base font-medium text-[#080808] placeholder:text-[#8F702E]/70 focus:outline-none focus:border-[#080808]"
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* 8.5 Live Assignment Summary Grouped by Category + Per-Piece Badges */}
       <div className="p-4 rounded-[10px] border border-[#EFE8D8] bg-white space-y-4">
         <div className="flex items-center justify-between">

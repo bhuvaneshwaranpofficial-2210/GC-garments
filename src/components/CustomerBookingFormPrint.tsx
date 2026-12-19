@@ -1042,20 +1042,27 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                       dyn.offSareeComponents.includes('Half Saree Blouse'))
                 );
 
-                const formatBlouseNotes = (dyn: any): string => {
-                  if (!dyn?.categoryNotes) return '';
-                  const labelMap: Record<string, string> = {
-                    lining: 'Lining',
-                    sleeveType: 'Sleeve',
-                    neckDesign: 'Neck',
-                    knot: 'Knot',
-                    blouseType: 'Cut',
-                    materialSource: 'Material',
-                  };
-                  return Object.entries(dyn.categoryNotes)
-                    .filter(([k, v]) => k !== 'sareeFinishing' && k !== 'offSareeSkirtModel' && Boolean(String(v || '').trim()))
-                    .map(([k, v]) => `${labelMap[k] || k}: ${String(v).trim()}`)
-                    .join(' | ');
+                const formatBlouseNotes = (dyn: any, sp?: any): string => {
+                  const parts: string[] = [];
+                  const dressNote = String(sp?.customerInstructions || '').trim();
+                  if (dressNote) parts.push(dressNote);
+                  if (dyn?.categoryNotes) {
+                    const labelMap: Record<string, string> = {
+                      lining: 'Lining',
+                      sleeveType: 'Sleeve',
+                      neckDesign: 'Neck',
+                      knot: 'Knot',
+                      blouseType: 'Cut',
+                      materialSource: 'Material',
+                    };
+                    for (const [k, v] of Object.entries(dyn.categoryNotes)) {
+                      const trimmed = String(v || '').trim();
+                      if (k !== 'sareeFinishing' && k !== 'offSareeSkirtModel' && trimmed) {
+                        parts.push(`${labelMap[k] || k}: ${trimmed}`);
+                      }
+                    }
+                  }
+                  return parts.join(' | ');
                 };
 
                 if (hasV2BlouseSpecs) {
@@ -1099,7 +1106,7 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                         blouseType: dyn?.blouseType || '',
                         sleeve: shortenSleeve(sleeveRaw),
                         designNeck: designParts.join(' · '),
-                        notes: formatBlouseNotes(dyn),
+                        notes: formatBlouseNotes(dyn, sp),
                       });
                     } else if (
                       fam === 'OFF_SAREE' &&
@@ -1141,7 +1148,7 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                         blouseType: dyn?.blouseType || '',
                         sleeve: shortenSleeve(sleeveRaw),
                         designNeck: designParts.join(' · '),
-                        notes: formatBlouseNotes(dyn),
+                        notes: formatBlouseNotes(dyn, sp),
                       });
                     }
                   }
