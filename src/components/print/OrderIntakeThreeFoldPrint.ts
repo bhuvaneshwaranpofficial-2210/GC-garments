@@ -64,14 +64,28 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
   const accent = data.section === 'CHUDIDAR' ? '#1d4ed8' : '#b91c1c';
   const softBg = data.section === 'CHUDIDAR' ? '#eff6ff' : '#fef2f2';
 
-  const pairCols = activeItems.length <= 1 ? 1 : activeItems.length <= 4 ? 2 : 3;
+  const pairCols =
+    activeItems.length <= 1
+      ? 1
+      : activeItems.length <= 4
+        ? 2
+        : activeItems.length <= 9
+          ? 3
+          : 4;
   const totalCols = pairCols * 2;
   const rowCount = Math.max(1, Math.ceil(activeItems.length / pairCols));
+  const isDense = activeItems.length >= 10;
+  const hdrFont = isDense ? '7.2pt' : pairCols === 3 ? '7.8pt' : '8.4pt';
+  const itemFont = isDense ? '7.8pt' : pairCols === 3 ? '8.5pt' : '9.2pt';
+  const qtyFont = isDense ? '8.4pt' : pairCols === 3 ? '9.2pt' : '9.8pt';
+  const cellPad = isDense ? '0.6mm 1.1mm' : '0.9mm 1.6mm';
+  const qtyWidth = isDense ? '9mm' : pairCols === 3 ? '11mm' : '14mm';
+
   const itemHeaderHtml = Array.from({ length: pairCols })
     .map(
       () => `
-        <th style="border:1px solid #111;padding:1mm 1.8mm;text-align:left;font-size:8.4pt;font-weight:900;color:${accent};">DRESS TYPE / ITEM</th>
-        <th style="border:1px solid #111;padding:1mm 1.2mm;text-align:center;font-size:8.4pt;font-weight:900;color:${accent};width:14mm;">QTY</th>`
+        <th style="border:1px solid #111;padding:${cellPad};text-align:left;font-size:${hdrFont};font-weight:900;color:${accent};">ITEM</th>
+        <th style="border:1px solid #111;padding:${cellPad};text-align:center;font-size:${hdrFont};font-weight:900;color:${accent};width:${qtyWidth};">QTY</th>`
     )
     .join('');
 
@@ -83,11 +97,11 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
               .map((__, cIdx) => {
                 const item = activeItems[rIdx * pairCols + cIdx];
                 if (!item) {
-                  return `<td style="border:1px solid #111;padding:0.9mm 1.8mm;"></td><td style="border:1px solid #111;padding:0.9mm 1.2mm;"></td>`;
+                  return `<td style="border:1px solid #111;padding:${cellPad};"></td><td style="border:1px solid #111;padding:${cellPad};"></td>`;
                 }
                 return `
-                  <td style="border:1px solid #111;padding:0.9mm 1.8mm;font-size:9.2pt;font-weight:700;">${esc(item.label)}</td>
-                  <td style="border:1px solid #111;padding:0.9mm 1.2mm;font-size:9.8pt;font-weight:900;text-align:center;width:14mm;">${item.quantity}</td>`;
+                  <td style="border:1px solid #111;padding:${cellPad};font-size:${itemFont};font-weight:700;word-break:break-word;">${esc(item.label)}</td>
+                  <td style="border:1px solid #111;padding:${cellPad};font-size:${qtyFont};font-weight:900;text-align:center;width:${qtyWidth};">${item.quantity}</td>`;
               })
               .join('');
             return `<tr>${cells}</tr>`;
