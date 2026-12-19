@@ -205,15 +205,32 @@ export const OrderIntakeQuickPage: React.FC = () => {
   const [savedOrderRef, setSavedOrderRef] = useState<{ billNumber: string; rNo: string } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Live search existing shop customers from isolated shop_customers table
+  // Live search existing shop customers from /api/shop/customers with instant fallback to loaded customers
   useEffect(() => {
     if (customerMode !== 'EXISTING') return;
     const q = searchQuery.trim();
+    const ql = q.toLowerCase();
+
+    // Instant local results from already-loaded customers while server search runs
+    const localMatches = (customers || [])
+      .filter((c) => {
+        if (!ql) return true;
+        return (
+          String(c.customerName || '').toLowerCase().includes(ql) ||
+          String(c.primaryPhone || '').toLowerCase().includes(ql) ||
+          String(c.secondaryPhone || '').toLowerCase().includes(ql) ||
+          String(c.customerId || '').toLowerCase().includes(ql) ||
+          String(c.oldRNo || '').toLowerCase().includes(ql)
+        );
+      })
+      .slice(0, 30);
+    setSearchResults(localMatches);
+
     const timer = setTimeout(async () => {
       setSearching(true);
       try {
         const res = await shopApi.searchCustomers(q, 30);
-        if (res.ok && Array.isArray(res.customers)) {
+        if (res.ok && Array.isArray(res.customers) && res.customers.length > 0) {
           setSearchResults(
             res.customers.map((c) => ({
               ...c,
@@ -225,13 +242,13 @@ export const OrderIntakeQuickPage: React.FC = () => {
           );
         }
       } catch {
-        // Ignore transient search errors
+        // Keep localMatches on transient error
       } finally {
         setSearching(false);
       }
     }, 180);
     return () => clearTimeout(timer);
-  }, [searchQuery, customerMode]);
+  }, [searchQuery, customerMode, customers]);
 
   const handlePickExisting = (c: any) => {
     setSelectedExisting(c);

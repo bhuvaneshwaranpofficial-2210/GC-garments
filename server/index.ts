@@ -234,7 +234,7 @@ app.use('/api', (req: Request, res: Response, next) => {
   next();
 });
 app.use('/api/media', createMediaRouter(() => isDatabaseReady()));
-app.use('/api/shop', requireStaff, shopOrderRoutes);
+app.use('/api/shop', requireAuth, requireStaff, shopOrderRoutes);
 app.use('/api', createCustomerAuthCheckoutRouter(() => isDatabaseReady()));
 app.use('/api', createErpRouter(() => isDatabaseReady()));
 app.use('/api', createCmsRouter(() => isDatabaseReady()));
