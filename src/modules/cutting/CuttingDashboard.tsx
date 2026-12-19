@@ -3,7 +3,6 @@ import { useOrder } from '../../context/OrderContext';
 import { Order, CuttingStatus } from '../../types/order';
 import { CuttingOrderDetailPage } from './CuttingOrderDetailPage';
 import { CuttingWorksheetPrint } from './CuttingWorksheetPrint';
-import { ProductionJobsPanel } from '../../components/ProductionJobsPanel';
 import { OrderTypeBadge } from '../../components/OrderTypeBadge';
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
 import { computeSlaAging } from '../../utils/pipelineStage';
@@ -701,8 +700,6 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
             </div>
           </button>
         </div>
-
-        <ProductionJobsPanel department="CUTTING" title="Cutting / Admin Panel — Active Garment Jobs" />
 
         {/* SECTION 2: SEARCH, FILTERS & SORT CONTROLS */}
         <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-4 sm:p-5 shadow-xs space-y-4">
