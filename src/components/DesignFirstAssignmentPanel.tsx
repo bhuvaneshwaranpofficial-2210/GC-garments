@@ -348,7 +348,17 @@ export function applyDesignOptionToPieces(
     } else if (categoryKey === 'offSareeSkirtModel') {
       nextPartial.offSareeSkirtModel = optionValue as any;
     } else if (categoryKey === 'sareeFinishing') {
-      nextPartial.sareeFinishing = [optionValue as any];
+      const prevFin = Array.isArray(curDyn.sareeFinishing) ? curDyn.sareeFinishing : [];
+      if (optionValue === 'Falls & Zigzag') {
+        nextPartial.sareeFinishing = ['Falls & Zigzag'];
+      } else if (
+        (optionValue === 'Falls' && prevFin.includes('Zigzag')) ||
+        (optionValue === 'Zigzag' && prevFin.includes('Falls'))
+      ) {
+        nextPartial.sareeFinishing = ['Falls & Zigzag'];
+      } else {
+        nextPartial.sareeFinishing = [optionValue as any];
+      }
     }
 
     if (categoryNote !== undefined) {
