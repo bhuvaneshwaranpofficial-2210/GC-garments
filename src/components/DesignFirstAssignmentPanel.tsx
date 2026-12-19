@@ -1226,6 +1226,7 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
                     <button
                       type="button"
                       onClick={() => {
+                        if (categoryNoteDraft.trim()) applyNoteOnlyToCompatible();
                         setSkippedCategories((prev) => {
                           const next = new Set(prev);
                           next.add(activeCategory.key);
@@ -1252,6 +1253,7 @@ export const DesignFirstAssignmentPanel: React.FC<DesignFirstAssignmentPanelProp
                         disabled={!activeCategoryComplete}
                         onClick={() => {
                           if (!activeCategoryComplete) return;
+                          if (categoryNoteDraft.trim()) applyNoteOnlyToCompatible();
                           const nextCat = categories[activeCategoryIndex + 1];
                           if (!nextCat) return;
                           setActiveCategoryKey(nextCat.key);

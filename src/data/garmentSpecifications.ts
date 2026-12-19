@@ -850,12 +850,10 @@ export function getGarmentSpecBadges(spec: GarmentSpecification): ProductionSpec
     }
 
     if (clean.lining) {
+      const liningExtras = [clean.liningMaterial, clean.liningSource].filter(Boolean).join(' · ');
       out.push({
         label: 'Lining',
-        value:
-          clean.lining === 'Lining' && clean.liningMaterial
-            ? `Lining (${clean.liningMaterial})`
-            : clean.lining,
+        value: clean.lining === 'Lining' && liningExtras ? `Lining (${liningExtras})` : clean.lining,
       });
     }
     if (clean.sleeveType) out.push({ label: 'Sleeve', value: clean.sleeveType });
@@ -870,6 +868,14 @@ export function getGarmentSpecBadges(spec: GarmentSpecification): ProductionSpec
               ? 'WhatsApp Design (Image)'
               : clean.blouseDesign,
       });
+    }
+    if (clean.knotOption) {
+      out.push({ label: 'Knot', value: clean.knotOption });
+    }
+    if (clean.categoryNotes) {
+      for (const [k, v] of Object.entries(clean.categoryNotes)) {
+        if (v) out.push({ label: `Note (${k})`, value: v });
+      }
     }
 
     if (clean.family === 'LONG_TOP') {
