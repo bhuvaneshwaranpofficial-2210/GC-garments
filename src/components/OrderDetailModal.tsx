@@ -252,8 +252,26 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
               {/* Top Summary Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                 <div className="bg-[#FFFDF7] p-4 rounded-[8px] border border-[#EFE8D8]">
-                  <span className="text-[#4A3E2D] font-bold uppercase text-[10px] block">Customer</span>
-                  <strong className="text-base font-black text-[#111111] block mt-0.5">{customer.customerName}</strong>
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="text-[#4A3E2D] font-bold uppercase text-[10px] block">Customer</span>
+                    {customer.customerIntakeType && (
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase ${
+                          customer.customerIntakeType === 'EXISTING'
+                            ? 'bg-[#EEF2FF] text-[#1E3A8A]'
+                            : 'bg-[#ECFDF5] text-[#065F46]'
+                        }`}
+                      >
+                        {customer.customerIntakeType === 'EXISTING' ? 'Existing' : 'New'}
+                      </span>
+                    )}
+                  </div>
+                  <strong className="text-base font-black text-[#111111] block mt-0.5">
+                    {customer.customerName}
+                    {customer.nickname ? (
+                      <span className="text-xs font-bold text-[#8F702E] ml-1.5">({customer.nickname})</span>
+                    ) : null}
+                  </strong>
                   <span className="text-xs text-[#4A3E2D] font-semibold">{customer.relationshipType} {customer.fatherName || customer.husbandName || 'N/A'}</span>
                 </div>
 
@@ -282,10 +300,22 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 <div>
                   <strong className="text-sm font-black text-[#111111] block">Delivery Address:</strong>
                   <p className="text-xs text-[#4A3E2D] font-medium mt-0.5">
-                    {customer.fullAddress} • {customer.areaLocation}
+                    {customer.fullAddress || 'Not provided'}{customer.areaLocation ? ` • ${customer.areaLocation}` : ''}
                   </p>
                 </div>
               </div>
+
+              {/* Order Special Instructions / Notes */}
+              {order.measurements?.notes && String(order.measurements.notes).trim() !== '' && (
+                <div className="bg-[#FFFDF7] p-4 rounded-[8px] border border-[#D6B66B]/60">
+                  <strong className="text-xs font-black uppercase tracking-wider text-[#8F702E] block">
+                    Special Instructions / Intake Notes:
+                  </strong>
+                  <p className="text-xs text-[#111111] font-semibold mt-1 whitespace-pre-wrap">
+                    {order.measurements.notes}
+                  </p>
+                </div>
+              )}
 
               {/* Ordered Garments Summary (Grouped by Garment Type) */}
               {(() => {
@@ -612,6 +642,12 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                       </div>
                     ))}
                   </div>
+
+                  {spec.customerInstructions && (
+                    <div className="p-3 rounded-[8px] bg-[#FAF4EB] border border-[#D6B66B]/60 text-xs text-[#4A3E2D] font-bold">
+                      Customer Note: {spec.customerInstructions}
+                    </div>
+                  )}
 
                   {spec.tailorInstructions && (
                     <div className="p-3 rounded-[8px] bg-[#FFFDF7] border border-[#4A3E2D] text-xs text-amber-900 font-bold">

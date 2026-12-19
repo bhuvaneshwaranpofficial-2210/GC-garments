@@ -751,10 +751,12 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
         <td><span class="val-block">${formattedDate}${dueDate ? ` <span style="color:#dc2626;font-size:8.5pt;">(DUE: ${dueDate})</span>` : ''}</span></td>
       </tr>
 
-      <!-- ROW 2: NAME (Full Width, no duplicate R.NO) -->
+      <!-- ROW 2: NAME (Full Width, with optional Nickname & Customer Type) -->
       <tr>
         <td class="lbl">NAME&nbsp;:</td>
-        <td colspan="5"><span class="val-block highlight-red">${name}</span></td>
+        <td colspan="5">
+          <span class="val-block highlight-red">${name}${order?.customer?.nickname ? ` <span style="color:#444;font-weight:700;font-size:9.5pt;">(${order.customer.nickname})</span>` : ''}${order?.customer?.customerIntakeType ? ` <span style="display:inline-block;margin-left:4px;padding:0.5px 5px;border:1px solid #8F702E;border-radius:3px;font-size:7.5pt;font-weight:800;color:#111;background:#FAF4EB;vertical-align:middle;">${order.customer.customerIntakeType === 'EXISTING' ? 'EXISTING' : 'NEW'}</span>` : ''}</span>
+        </td>
       </tr>
 
       <!-- ROW 3: DYNAMIC D/O OR W/O ROW (ONLY WHEN PROVIDED) -->
@@ -933,7 +935,9 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
 
                 // KURTHI FOLD 2: Clear piece-wise specification & instruction table using exact Page 1 V2 specs (no measurements/heights here)
                 if (isKurthi) {
-                  const topSpecEntries = decodedSpecs.filter(({ fam }) => TOP_SPEC_FAMILIES.has(fam));
+                  const topSpecEntries = decodedSpecs.filter(
+                    ({ fam }) => TOP_SPEC_FAMILIES.has(fam) || fam === 'SKIRT' || fam === 'BOTTOM'
+                  );
 
                   type KurthiFold2Row = {
                     piece: string;
@@ -1041,13 +1045,20 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                   for (const { sp, dyn, fam } of decodedSpecs) {
                     const pieceTitle = String(sp?.title || sp?.category || 'Blouse').trim();
                     if (fam === 'BLOUSE' || fam === 'SAREE') {
+                      const liningExtras = [dyn?.liningMaterial, dyn?.liningSource].filter(Boolean).join(' · ');
                       const lining =
                         dyn?.lining === 'Lining'
-                          ? dyn?.liningMaterial || 'Lining'
+                          ? liningExtras || 'Lining'
                           : dyn?.lining || (sp?.lining ? 'Lining' : '');
                       const sleeveRaw =
                         dyn?.sleeveType ||
                         (sp?.sleeveType && sp.sleeveType !== 'Custom Sleeve' ? String(sp.sleeveType) : '');
+                      const neckPriceSuffix =
+                        (dyn?.blouseDesign === 'Work Blouse' || dyn?.blouseDesign === 'Hand Work Blouse') &&
+                        dyn?.neckDesignPrice &&
+                        dyn.neckDesignPrice > 0
+                          ? ` (₹${Number(dyn.neckDesignPrice).toLocaleString('en-IN')})`
+                          : '';
                       const catSummary =
                         dyn?.blouseDesign === 'Catalogue Design'
                           ? [
@@ -1056,11 +1067,23 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                             ]
                               .filter(Boolean)
                               .join(' ') || 'Catalogue'
-                          : dyn?.blouseDesign || '';
+                          : dyn?.blouseDesign
+                            ? `${dyn.blouseDesign}${neckPriceSuffix}`
+                            : '';
+                      const catNotesList = dyn?.categoryNotes
+                        ? Object.entries(dyn.categoryNotes)
+                            .filter(([, v]) => Boolean(String(v || '').trim()))
+                            .map(([k, v]) => `Note(${k}): ${String(v).trim()}`)
+                        : [];
                       const designParts = [
                         catSummary,
+                        dyn?.knotOption ? `Knot: ${dyn.knotOption}` : '',
                         dyn?.neckShapeLabel || '',
+                        Array.isArray(dyn?.sareeFinishing) && dyn.sareeFinishing.length > 0
+                          ? `Saree: ${dyn.sareeFinishing.join(', ')}`
+                          : '',
                         dyn?.materialSource === 'Shop' ? 'Shop Mat' : '',
+                        ...catNotesList,
                       ].filter(Boolean);
                       fold2Rows.push({
                         piece: pieceTitle,
@@ -1074,11 +1097,18 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                       Array.isArray(dyn?.offSareeComponents) &&
                       dyn.offSareeComponents.includes('Half Saree Blouse')
                     ) {
+                      const liningExtras = [dyn?.liningMaterial, dyn?.liningSource].filter(Boolean).join(' · ');
                       const lining =
                         dyn?.lining === 'Lining'
-                          ? dyn?.liningMaterial || 'Lining'
+                          ? liningExtras || 'Lining'
                           : dyn?.lining || '';
                       const sleeveRaw = dyn?.sleeveType || '';
+                      const neckPriceSuffix =
+                        (dyn?.blouseDesign === 'Work Blouse' || dyn?.blouseDesign === 'Hand Work Blouse') &&
+                        dyn?.neckDesignPrice &&
+                        dyn.neckDesignPrice > 0
+                          ? ` (₹${Number(dyn.neckDesignPrice).toLocaleString('en-IN')})`
+                          : '';
                       const catSummary =
                         dyn?.blouseDesign === 'Catalogue Design'
                           ? [
@@ -1087,11 +1117,24 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                             ]
                               .filter(Boolean)
                               .join(' ') || 'Catalogue'
-                          : dyn?.blouseDesign || '';
+                          : dyn?.blouseDesign
+                            ? `${dyn.blouseDesign}${neckPriceSuffix}`
+                            : '';
+                      const catNotesList = dyn?.categoryNotes
+                        ? Object.entries(dyn.categoryNotes)
+                            .filter(([, v]) => Boolean(String(v || '').trim()))
+                            .map(([k, v]) => `Note(${k}): ${String(v).trim()}`)
+                        : [];
                       const designParts = [
                         catSummary,
+                        dyn?.knotOption ? `Knot: ${dyn.knotOption}` : '',
                         dyn?.neckShapeLabel || '',
+                        dyn?.offSareeSkirtModel ? `Skirt: ${dyn.offSareeSkirtModel}` : '',
+                        Array.isArray(dyn?.sareeFinishing) && dyn.sareeFinishing.length > 0
+                          ? `Saree: ${dyn.sareeFinishing.join(', ')}`
+                          : '',
                         dyn?.materialSource === 'Shop' ? 'Shop Mat' : '',
+                        ...catNotesList,
                       ].filter(Boolean);
                       fold2Rows.push({
                         piece: `${pieceTitle} (Blouse)`,
