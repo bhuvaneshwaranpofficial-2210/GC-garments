@@ -11,13 +11,12 @@ async function allocateNextShopBillNumber(): Promise<string> {
   const yy = String(now.getFullYear()).slice(-2);
   const prefix = `${dd}${mm}${yy}`;
 
-  const existing = await prisma.shopOrder.findMany({
-    where: { billNumber: { startsWith: prefix } },
-    select: { billNumber: true },
-  });
+  const existing = await prisma.$queryRaw<Array<{ bill_number: string }>>`
+    SELECT bill_number FROM shop_orders WHERE LEFT(bill_number, ${prefix.length}) = ${prefix}
+  `;
   let maxSeq = 0;
   for (const row of existing) {
-    const suffix = String(row.billNumber || '').slice(prefix.length);
+    const suffix = String(row.bill_number || '').slice(prefix.length);
     if (/^\d+$/.test(suffix)) {
       const n = Number(suffix);
       if (n > maxSeq) maxSeq = n;
@@ -34,13 +33,12 @@ async function allocateNextShopCustomerId(customerName: string): Promise<string>
     .replace(/[^A-Z]/g, '')
     .slice(0, 1) || 'S';
   const prefix = `S${firstLetter}`;
-  const existing = await prisma.shopCustomer.findMany({
-    where: { shopCustomerId: { startsWith: prefix } },
-    select: { shopCustomerId: true },
-  });
+  const existing = await prisma.$queryRaw<Array<{ shop_customer_id: string }>>`
+    SELECT shop_customer_id FROM shop_customers WHERE LEFT(shop_customer_id, ${prefix.length}) = ${prefix}
+  `;
   let maxNum = 0;
   for (const row of existing) {
-    const suffix = row.shopCustomerId.slice(prefix.length);
+    const suffix = String(row.shop_customer_id || '').slice(prefix.length);
     if (/^\d+$/.test(suffix)) {
       const n = Number(suffix);
       if (n > maxNum) maxNum = n;
@@ -53,48 +51,44 @@ async function allocateNextShopCustomerId(customerName: string): Promise<string>
 router.get('/customers', async (req: Request, res: Response) => {
   try {
     const prisma = getPrisma();
-    const q = String(req.query.q || '').trim();
+    const q = String(req.query.q || '').trim().toLowerCase();
     const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
 
-    const shopWhere = q
-      ? {
-          OR: [
-            { customerName: { contains: q } },
-            { identification: { contains: q } },
-            { primaryPhone: { contains: q } },
-            { shopCustomerId: { contains: q } },
-            { oldRNo: { contains: q } },
-          ],
-        }
-      : {};
-
-    const legacyWhere = q
-      ? {
-          isArchived: false,
-          OR: [
-            { customerName: { contains: q } },
-            { primaryPhone: { contains: q } },
-            { secondaryPhone: { contains: q } },
-            { customerId: { contains: q } },
-            { oldRNo: { contains: q } },
-          ],
-        }
-      : { isArchived: false };
-
-    const [shopRows, legacyRows] = await Promise.all([
+    const [allShopRows, allLegacyRows] = await Promise.all([
       prisma.shopCustomer.findMany({
-        where: shopWhere,
         include: { measurements: true },
         orderBy: { updatedAt: 'desc' },
-        take: limit,
+        take: 1000,
       }),
       prisma.customer.findMany({
-        where: legacyWhere,
+        where: { isArchived: false },
         include: { addresses: true, masterMeasurements: true },
         orderBy: { customerId: 'asc' },
-        take: limit,
+        take: 5000,
       }),
     ]);
+
+    const shopRows = q
+      ? allShopRows.filter(
+          (c) =>
+            String(c.customerName || '').toLowerCase().includes(q) ||
+            String(c.identification || '').toLowerCase().includes(q) ||
+            String(c.primaryPhone || '').toLowerCase().includes(q) ||
+            String(c.shopCustomerId || '').toLowerCase().includes(q) ||
+            String(c.oldRNo || '').toLowerCase().includes(q)
+        )
+      : allShopRows;
+
+    const legacyRows = q
+      ? allLegacyRows.filter(
+          (c) =>
+            String(c.customerName || '').toLowerCase().includes(q) ||
+            String(c.primaryPhone || '').toLowerCase().includes(q) ||
+            String(c.secondaryPhone || '').toLowerCase().includes(q) ||
+            String(c.customerId || '').toLowerCase().includes(q) ||
+            String(c.oldRNo || '').toLowerCase().includes(q)
+        )
+      : allLegacyRows;
 
     const seenIds = new Set(shopRows.map((r) => r.shopCustomerId));
     const seenPhones = new Set(shopRows.map((r) => r.primaryPhone).filter(Boolean));
