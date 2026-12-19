@@ -135,6 +135,13 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
   const NAV_ITEMS: NavItem[] = [
     {
+      id: 'FRONT_DESK',
+      label: 'Walk-in Customer',
+      shortLabel: 'Walk-in',
+      icon: Users,
+      section: 'WALK-IN KIOSK'
+    },
+    {
       id: 'OVERVIEW',
       label: 'Dashboard',
       shortLabel: 'Dashboard',
@@ -313,14 +320,14 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           </button>
         </div>
 
-        {/* Quick Action: New Order Booking (Role-gated) */}
-        {(!staffRole || isModuleAllowedForRole(staffRole, 'FRONT_DESK', staffTabPermissions)) && (
+        {/* Quick Action: Order Intake (Role-gated) */}
+        {(!staffRole || isModuleAllowedForRole(staffRole, 'ORDER_INTAKE', staffTabPermissions)) && (
           <div className="p-2 border-b border-[#D6B66B]/20 bg-[#080808] flex justify-center">
             <button
               type="button"
               onClick={() => {
                 createNewOrder();
-                setActiveModule('FRONT_DESK');
+                setActiveModule('ORDER_INTAKE');
                 onCloseMobile();
               }}
               className={`bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-2xs ${
@@ -328,10 +335,10 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
                   ? 'w-9 h-9 rounded-[8px] px-0'
                   : 'w-full h-8 rounded-[6px] px-2.5'
               }`}
-              title="Open Customer Self-Service Kiosk"
+              title="Open Quick Order Intake & Three-Fold Printout"
             >
               <PlusCircle className="w-4 h-4 flex-shrink-0" />
-              {(!isCollapsed || isMobileOpen) && <span>New Order (Kiosk)</span>}
+              {(!isCollapsed || isMobileOpen) && <span>Order Intake</span>}
             </button>
           </div>
         )}

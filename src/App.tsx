@@ -8,6 +8,7 @@ import { CheckCircle, Info, AlertTriangle, Lock, X } from 'lucide-react';
 import { Order, WhatsAppNotificationRecord } from './types/order';
 
 const Page1Customer = lazy(() => import('./pages/Page1Customer').then(m => ({ default: m.Page1Customer })));
+const OrderIntakeQuickPage = lazy(() => import('./pages/OrderIntakeQuickPage').then(m => ({ default: m.OrderIntakeQuickPage })));
 const Page2Measurements = lazy(() => import('./pages/Page2Measurements').then(m => ({ default: m.Page2Measurements })));
 const Page3BillingPayment = lazy(() => import('./pages/Page3BillingPayment').then(m => ({ default: m.Page3BillingPayment })));
 const CustomerSearchModal = lazy(() => import('./components/CustomerSearchModal').then(m => ({ default: m.CustomerSearchModal })));
@@ -272,6 +273,10 @@ const MainLayout: React.FC<{
                   Go to Permitted Workspace
                 </button>
               </div>
+            </main>
+          ) : activeModule === 'ORDER_INTAKE' ? (
+            <main className="flex-1 w-full min-w-0">
+              <OrderIntakeQuickPage />
             </main>
           ) : activeModule === 'OVERVIEW' ? (
             <main className="flex-1 w-full min-w-0">

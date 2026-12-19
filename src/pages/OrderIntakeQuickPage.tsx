@@ -1,0 +1,903 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Search,
+  Camera,
+  Image as ImageIcon,
+  Printer,
+  CheckCircle2,
+  Trash2,
+  Plus,
+  Minus,
+  RotateCcw,
+  Loader2,
+} from 'lucide-react';
+import { useOrder } from '../context/OrderContext';
+import { api } from '../services/api';
+import { RelationshipType } from '../types/order';
+import { formatDateDDMMYYYY } from '../utils/dateFormat';
+import {
+  printOrderIntakeThreeFold,
+  printOrderIntakePhotosSheet,
+  type QuickIntakePrintData,
+} from '../components/print/OrderIntakeThreeFoldPrint';
+
+type IntakeSection = 'BLOUSE' | 'CHUDIDAR';
+
+const BLOUSE_ITEMS = [
+  { key: 'blouse', label: 'Blouse' },
+  { key: 'saree', label: 'Saree' },
+  { key: 'falls', label: 'Falls' },
+  { key: 'zigzag', label: 'Zigzag' },
+  { key: 'shopLining', label: 'Shop Lining' },
+  { key: 'selfLining', label: 'Self Lining' },
+] as const;
+
+const CHUDIDAR_SET_ITEMS = [
+  { key: 'top', label: 'Top' },
+  { key: 'bottom', label: 'Bottom' },
+  { key: 'dupatta', label: 'Dupatta' },
+] as const;
+
+const CHUDIDAR_OTHER_ITEMS = [
+  { key: 'frock', label: 'Frock' },
+  { key: 'anarkali', label: 'Anarkali' },
+  { key: 'nighty', label: 'Nighty' },
+  { key: 'slip', label: 'Slip' },
+  { key: 'lehenga', label: 'Lehenga' },
+  { key: 'skirtTop', label: 'Skirt Top' },
+  { key: 'skirt', label: 'Skirt' },
+] as const;
+
+interface UploadedPhoto {
+  id: string;
+  url: string;
+  label?: string;
+}
+
+export const OrderIntakeQuickPage: React.FC = () => {
+  const {
+    order,
+    customers,
+    registerCustomer,
+    updateCustomerRecord,
+    selectRegisteredCustomerForOrder,
+    updateCustomer,
+    updateCuttingOrderType,
+    updateBillingMeta,
+    createNewOrder,
+    showToast,
+  } = useOrder();
+
+  const [customerMode, setCustomerMode] = useState<'NEW' | 'EXISTING'>('NEW');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [selectedExisting, setSelectedExisting] = useState<any | null>(null);
+
+  const [phone, setPhone] = useState('');
+  const [name, setName] = useState('');
+  const [nickname, setNickname] = useState('');
+  const [relationType, setRelationType] = useState<RelationshipType>('D/O');
+  const [relationName, setRelationName] = useState('');
+  const [altPhone, setAltPhone] = useState('');
+  const [doorNo, setDoorNo] = useState('');
+  const [street, setStreet] = useState('');
+  const [area, setArea] = useState('');
+  const [city, setCity] = useState('');
+  const [district, setDistrict] = useState('');
+  const [pinCode, setPinCode] = useState('');
+  const [dueDate, setDueDate] = useState('');
+
+  const [section, setSection] = useState<IntakeSection>('BLOUSE');
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+
+  const [saving, setSaving] = useState(false);
+  const [savedOrderRef, setSavedOrderRef] = useState<{ billNumber: string; rNo: string } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Live search existing customers across all loaded customers
+  useEffect(() => {
+    if (customerMode !== 'EXISTING') return;
+    const q = searchQuery.trim().toLowerCase();
+    setSearching(false);
+    const matches = (customers || [])
+      .filter((c) => {
+        if (!q) return true;
+        return (
+          String(c.customerName || '').toLowerCase().includes(q) ||
+          String(c.primaryPhone || '').toLowerCase().includes(q) ||
+          String(c.customerId || '').toLowerCase().includes(q) ||
+          String(c.oldRNo || '').toLowerCase().includes(q)
+        );
+      })
+      .slice(0, 25);
+    setSearchResults(matches);
+  }, [searchQuery, customerMode, customers]);
+
+  const handlePickExisting = (c: any) => {
+    setSelectedExisting(c);
+    setPhone(c.primaryPhone || '');
+    setName(c.customerName || '');
+    setNickname(c.nickname || '');
+    setRelationType((c.relationshipType as RelationshipType) || 'D/O');
+    setRelationName(c.fatherName || c.husbandName || '');
+    setAltPhone(c.secondaryPhone || '');
+    setDoorNo(c.doorNo || '');
+    setStreet(c.street || '');
+    setArea(c.areaLocation || '');
+    setCity(c.city || '');
+    setDistrict(c.state || '');
+    setPinCode(c.pinCode || '');
+    selectRegisteredCustomerForOrder(c);
+    setErrorMsg(null);
+  };
+
+  const adjustQty = (key: string, delta: number) => {
+    setQuantities((prev) => ({
+      ...prev,
+      [key]: Math.max(0, (prev[key] || 0) + delta),
+    }));
+  };
+
+  const handlePhotoFiles = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    setUploadingPhoto(true);
+    setErrorMsg(null);
+    try {
+      const files = Array.from(fileList);
+      for (const file of files) {
+        const res = await api.uploadOrderReferenceImage({
+          file,
+          orderId: '',
+          garmentItemId: `intake-photo-${Date.now()}`,
+          garmentType: section === 'CHUDIDAR' ? 'Chudidar' : 'Blouse',
+          customerId: selectedExisting?.customerId || '',
+          branchId: 'BR-001',
+          title: file.name || 'Order Intake Photo',
+          notes: 'Quick Order Intake Photo',
+        });
+        if (res.ok && res.media?.url) {
+          setPhotos((prev) => [
+            ...prev,
+            { id: res.media.id || `${Date.now()}-${Math.random()}`, url: res.media.url },
+          ]);
+        }
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to upload photo.');
+    } finally {
+      setUploadingPhoto(false);
+    }
+  };
+
+  const activeItemList =
+    section === 'BLOUSE'
+      ? BLOUSE_ITEMS.map((i) => ({ label: i.label, quantity: quantities[i.key] || 0 }))
+      : [...CHUDIDAR_SET_ITEMS, ...CHUDIDAR_OTHER_ITEMS].map((i) => ({
+          label: i.label,
+          quantity: quantities[i.key] || 0,
+        }));
+
+  const totalQty = activeItemList.reduce((sum, i) => sum + i.quantity, 0);
+
+  const buildPrintData = (overrideBill?: string, overrideRNo?: string): QuickIntakePrintData => {
+    const assembledAddress = [
+      doorNo.trim() ? `No. ${doorNo.trim()}` : '',
+      street.trim(),
+      area.trim(),
+      city.trim(),
+      district.trim(),
+      pinCode.trim() ? `PIN: ${pinCode.trim()}` : '',
+    ]
+      .filter(Boolean)
+      .join(', ');
+
+    const todayStr = formatDateDDMMYYYY(new Date().toISOString().slice(0, 10));
+    return {
+      billNumber: overrideBill || savedOrderRef?.billNumber || order.customer.billNumber || order.id,
+      rNo: overrideRNo || savedOrderRef?.rNo || selectedExisting?.customerId || order.customer.customerId || '',
+      oldRNo: selectedExisting?.oldRNo || '',
+      customerIntakeType: customerMode,
+      date: todayStr,
+      dueDate: dueDate ? formatDateDDMMYYYY(dueDate) : '',
+      customerName: name.trim() || 'Customer',
+      nickname: nickname.trim() || undefined,
+      relationshipType: relationType,
+      relationName: relationName.trim() || undefined,
+      phones: [phone.trim(), altPhone.trim()].filter(Boolean),
+      address: assembledAddress,
+      section,
+      items: activeItemList.filter((i) => i.quantity > 0),
+      photos,
+    };
+  };
+
+  const handleSaveOrder = async (): Promise<QuickIntakePrintData | null> => {
+    setErrorMsg(null);
+    const cleanPhone = phone.replace(/\D/g, '').slice(-10);
+    if (cleanPhone.length < 10) {
+      setErrorMsg('Please enter a valid 10-digit mobile number.');
+      return null;
+    }
+    if (!name.trim()) {
+      setErrorMsg('Please enter customer name.');
+      return null;
+    }
+    if (totalQty <= 0) {
+      setErrorMsg('Please select at least 1 dress item.');
+      return null;
+    }
+
+    setSaving(true);
+    try {
+      const assembledAddress = [
+        doorNo.trim() ? `No. ${doorNo.trim()}` : '',
+        street.trim(),
+        area.trim(),
+        city.trim(),
+        district.trim(),
+        pinCode.trim() ? `PIN: ${pinCode.trim()}` : '',
+      ]
+        .filter(Boolean)
+        .join(', ');
+
+      const addressFields = {
+        doorNo: doorNo.trim(),
+        street: street.trim(),
+        areaLocation: area.trim(),
+        city: city.trim(),
+        state: district.trim(),
+        pinCode: pinCode.trim(),
+        fullAddress: assembledAddress,
+      };
+
+      let finalCustomerId = selectedExisting?.customerId || '';
+      let finalIntakeType: 'NEW' | 'EXISTING' = customerMode;
+
+      if (!finalCustomerId) {
+        const res = await registerCustomer({
+          customerName: name.trim(),
+          relationshipType: relationType,
+          fatherName: relationName.trim(),
+          primaryPhone: cleanPhone,
+          secondaryPhone: altPhone.trim(),
+          ...addressFields,
+        }).catch(() => ({ ok: false as const }));
+
+        if (res && 'ok' in res && res.ok && res.customer) {
+          finalCustomerId = res.customer.customerId;
+          selectRegisteredCustomerForOrder(res.customer);
+        } else if (res && 'existingCustomer' in res && res.existingCustomer) {
+          finalCustomerId = res.existingCustomer.customerId;
+          finalIntakeType = 'EXISTING';
+          setSelectedExisting(res.existingCustomer);
+          selectRegisteredCustomerForOrder(res.existingCustomer);
+        }
+      } else {
+        await updateCustomerRecord(finalCustomerId, {
+          customerName: name.trim(),
+          relationshipType: relationType,
+          fatherName: relationName.trim(),
+          secondaryPhone: altPhone.trim(),
+          ...addressFields,
+        }).catch(() => {});
+      }
+
+      updateCuttingOrderType(section === 'CHUDIDAR' ? 'KURTHI' : 'BLOUSE');
+      if (dueDate) updateBillingMeta({ dueDate });
+      updateCustomer({
+        customerId: finalCustomerId || order.customer.customerId,
+        customerName: name.trim(),
+        nickname: nickname.trim(),
+        customerIntakeType: finalIntakeType,
+        relationshipType: relationType,
+        fatherName: relationName.trim(),
+        primaryPhone: cleanPhone,
+        secondaryPhone: altPhone.trim(),
+        ...addressFields,
+      });
+
+      const orderPayload: any = {
+        ...order,
+        id: '',
+        status: 'NEW',
+        cuttingOrderType: section === 'CHUDIDAR' ? 'KURTHI' : 'BLOUSE',
+        customer: {
+          ...order.customer,
+          customerId: finalCustomerId || order.customer.customerId,
+          customerName: name.trim(),
+          nickname: nickname.trim(),
+          customerIntakeType: finalIntakeType,
+          relationshipType: relationType,
+          fatherName: relationName.trim(),
+          primaryPhone: cleanPhone,
+          secondaryPhone: altPhone.trim(),
+          ...addressFields,
+        },
+        billing: {
+          ...order.billing,
+          ...(dueDate ? { dueDate } : {}),
+        },
+        garmentQuantities: activeItemList
+          .filter((i) => i.quantity > 0)
+          .map((i, idx) => ({
+            id: `qi-${idx}-${i.label.toLowerCase().replace(/\s+/g, '-')}`,
+            category: i.label,
+            label: i.label,
+            quantity: i.quantity,
+          })),
+        referenceImages: photos.map((p, idx) => ({
+          id: p.id,
+          url: p.url,
+          title: p.label || `Order Photo ${idx + 1}`,
+          uploadedAt: new Date().toISOString(),
+        })),
+      };
+
+      const savedRes: any = await api.saveOrder(orderPayload);
+      const finalBill =
+        savedRes?.order?.customer?.billNumber ||
+        savedRes?.order?.id ||
+        savedRes?.id ||
+        order.customer.billNumber ||
+        order.id;
+
+      const ref = {
+        billNumber: String(finalBill),
+        rNo: finalCustomerId || order.customer.customerId,
+      };
+      setSavedOrderRef(ref);
+      showToast(`Order #${ref.billNumber} saved! Ready to print.`, 'success');
+      return buildPrintData(ref.billNumber, ref.rNo);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Could not save order.');
+      return null;
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleReset = () => {
+    createNewOrder();
+    setCustomerMode('NEW');
+    setSearchQuery('');
+    setSelectedExisting(null);
+    setPhone('');
+    setName('');
+    setNickname('');
+    setRelationType('D/O');
+    setRelationName('');
+    setAltPhone('');
+    setDoorNo('');
+    setStreet('');
+    setArea('');
+    setCity('');
+    setDistrict('');
+    setPinCode('');
+    setDueDate('');
+    setQuantities({});
+    setPhotos([]);
+    setSavedOrderRef(null);
+    setErrorMsg(null);
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
+      {/* Header */}
+      <div className="bg-[#080808] text-white rounded-[14px] p-4 sm:p-5 border border-[#D6B66B]/40 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#D6B66B]">
+            Giriraj City Garments — Quick Counter Intake
+          </p>
+          <h1 className="text-xl sm:text-2xl font-black tracking-tight mt-0.5">
+            Order Intake &amp; Three-Fold Printout
+          </h1>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleReset}
+            className="h-10 px-4 rounded-[8px] bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <RotateCcw className="w-4 h-4" />
+            <span>New Order</span>
+          </button>
+        </div>
+      </div>
+
+      {errorMsg && (
+        <div className="p-3.5 rounded-[10px] bg-rose-50 border-2 border-rose-400 text-rose-900 text-sm font-bold">
+          {errorMsg}
+        </div>
+      )}
+
+      {/* 1. CUSTOMER SEARCH & DETAILS */}
+      <div className="bg-white rounded-[14px] border-2 border-[#EFE8D8] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] pb-3">
+          <h2 className="text-base font-black uppercase tracking-wider text-[#080808]">
+            1. Customer Details
+          </h2>
+          <div className="inline-flex rounded-[8px] border border-[#D6B66B] p-0.5 bg-[#FFFDF7] text-xs font-extrabold">
+            <button
+              type="button"
+              onClick={() => {
+                setCustomerMode('NEW');
+                setSelectedExisting(null);
+              }}
+              className={`px-4 py-1.5 rounded-[6px] cursor-pointer ${
+                customerMode === 'NEW' ? 'bg-[#080808] text-[#D6B66B]' : 'text-[#4A3E2D]'
+              }`}
+            >
+              New Customer
+            </button>
+            <button
+              type="button"
+              onClick={() => setCustomerMode('EXISTING')}
+              className={`px-4 py-1.5 rounded-[6px] cursor-pointer inline-flex items-center gap-1.5 ${
+                customerMode === 'EXISTING' ? 'bg-[#080808] text-[#D6B66B]' : 'text-[#4A3E2D]'
+              }`}
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span>Existing Customer</span>
+            </button>
+          </div>
+        </div>
+
+        {customerMode === 'EXISTING' && (
+          <div className="p-3.5 rounded-[10px] bg-[#FFFDF7] border border-[#D6B66B] space-y-2.5">
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#8F702E] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search by Name, Mobile, R.NO, or Old R.No..."
+                className="w-full h-11 !pl-10 pr-4 rounded-[8px] border border-[#D6B66B] bg-white text-sm font-bold"
+              />
+            </div>
+            {searching && <p className="text-xs text-[#8F702E] font-semibold">Searching customers...</p>}
+            {searchResults.length > 0 && (
+              <div className="max-h-48 overflow-y-auto divide-y divide-[#EFE8D8] border border-[#EFE8D8] rounded-[8px] bg-white">
+                {searchResults.map((c) => (
+                  <button
+                    key={c.customerId}
+                    type="button"
+                    onClick={() => handlePickExisting(c)}
+                    className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 hover:bg-[#FAF4EB] cursor-pointer ${
+                      selectedExisting?.customerId === c.customerId ? 'bg-[#F5EBD0]' : ''
+                    }`}
+                  >
+                    <div>
+                      <p className="text-sm font-extrabold text-[#080808]">
+                        {c.customerName}{' '}
+                        <span className="text-xs font-bold text-[#8F702E]">
+                          · R.NO: {c.customerId}
+                          {c.oldRNo ? ` (Old: ${c.oldRNo})` : ''}
+                        </span>
+                      </p>
+                      <p className="text-xs text-[#4A3E2D]">{c.primaryPhone}</p>
+                    </div>
+                    <span className="text-xs font-extrabold text-[#080808] px-2.5 py-1 rounded bg-[#D6B66B]/30">
+                      Select
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {selectedExisting && (
+          <div className="px-3.5 py-2 rounded-[8px] bg-[#EEF2FF] border border-[#C7D2FE] text-xs font-extrabold text-[#1E3A8A] flex flex-wrap items-center gap-3">
+            <span>EXISTING CUSTOMER</span>
+            <span>R.NO: {selectedExisting.customerId}</span>
+            {selectedExisting.oldRNo && <span>OLD R.NO: {selectedExisting.oldRNo}</span>}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div>
+            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">Mobile Number *</label>
+            <input
+              type="tel"
+              inputMode="numeric"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="10-digit mobile"
+              className="w-full h-11 px-3 rounded-[8px] border border-[#D6B66B]/70 bg-[#FFFDF7] text-sm font-bold"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">Customer Name *</label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Full name"
+              className="w-full h-11 px-3 rounded-[8px] border border-[#D6B66B]/70 bg-[#FFFDF7] text-sm font-bold"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">Nickname (Optional)</label>
+            <input
+              type="text"
+              value={nickname}
+              onChange={(e) => setNickname(e.target.value)}
+              placeholder="Optional nickname"
+              className="w-full h-11 px-3 rounded-[8px] border border-[#D6B66B]/70 bg-[#FFFDF7] text-sm font-bold"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">Relation</label>
+            <div className="grid grid-cols-3 gap-1.5">
+              {(['D/O', 'S/O', 'W/O'] as RelationshipType[]).map((rel) => (
+                <button
+                  key={rel}
+                  type="button"
+                  onClick={() => setRelationType(rel)}
+                  className={`h-11 rounded-[8px] border text-xs font-extrabold cursor-pointer ${
+                    relationType === rel
+                      ? 'bg-[#080808] text-[#D6B66B] border-[#080808]'
+                      : 'bg-[#FFFDF7] text-[#4A3E2D] border-[#EFE8D8]'
+                  }`}
+                >
+                  {rel}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">Father / Husband Name</label>
+            <input
+              type="text"
+              value={relationName}
+              onChange={(e) => setRelationName(e.target.value)}
+              placeholder="Surname / guardian"
+              className="w-full h-11 px-3 rounded-[8px] border border-[#D6B66B]/70 bg-[#FFFDF7] text-sm font-bold"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">Due Date</label>
+            <input
+              type="date"
+              value={dueDate}
+              onChange={(e) => setDueDate(e.target.value)}
+              className="w-full h-11 px-3 rounded-[8px] border border-[#D6B66B]/70 bg-[#FFFDF7] text-sm font-bold"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">Door No</label>
+            <input
+              type="text"
+              value={doorNo}
+              onChange={(e) => setDoorNo(e.target.value)}
+              placeholder="Door No"
+              className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-sm font-semibold"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">Street</label>
+            <input
+              type="text"
+              value={street}
+              onChange={(e) => setStreet(e.target.value)}
+              placeholder="Street"
+              className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-sm font-semibold"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">Area</label>
+            <input
+              type="text"
+              value={area}
+              onChange={(e) => setArea(e.target.value)}
+              placeholder="Area / Colony"
+              className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-sm font-semibold"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">Locality / City</label>
+            <input
+              type="text"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              placeholder="City"
+              className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-sm font-semibold"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">District</label>
+            <input
+              type="text"
+              value={district}
+              onChange={(e) => setDistrict(e.target.value)}
+              placeholder="District"
+              className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-sm font-semibold"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">Pincode</label>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={pinCode}
+              onChange={(e) => setPinCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+              placeholder="6-digit Pincode"
+              className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-sm font-semibold"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 2. DRESS SECTION (BLOUSE OR CHUDIDAR) */}
+      <div className="bg-white rounded-[14px] border-2 border-[#EFE8D8] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] pb-3">
+          <h2 className="text-base font-black uppercase tracking-wider text-[#080808]">
+            2. Select Dress Section &amp; Quantities
+          </h2>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setSection('BLOUSE')}
+              className={`h-11 px-6 rounded-[10px] border-2 text-sm font-extrabold cursor-pointer ${
+                section === 'BLOUSE'
+                  ? 'bg-[#080808] text-[#D6B66B] border-[#D6B66B]'
+                  : 'bg-[#FFFDF7] text-[#4A3E2D] border-[#EFE8D8]'
+              }`}
+            >
+              Blouse Section
+            </button>
+            <button
+              type="button"
+              onClick={() => setSection('CHUDIDAR')}
+              className={`h-11 px-6 rounded-[10px] border-2 text-sm font-extrabold cursor-pointer ${
+                section === 'CHUDIDAR'
+                  ? 'bg-[#080808] text-[#D6B66B] border-[#D6B66B]'
+                  : 'bg-[#FFFDF7] text-[#4A3E2D] border-[#EFE8D8]'
+              }`}
+            >
+              Chudidar Section
+            </button>
+          </div>
+        </div>
+
+        {section === 'BLOUSE' ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            {BLOUSE_ITEMS.map((item) => {
+              const qty = quantities[item.key] || 0;
+              return (
+                <div
+                  key={item.key}
+                  className={`p-3.5 rounded-[12px] border-2 flex items-center justify-between gap-2 ${
+                    qty > 0 ? 'border-[#080808] bg-[#FAF4EB]' : 'border-[#EFE8D8] bg-[#FFFDF7]'
+                  }`}
+                >
+                  <span className="text-sm sm:text-base font-extrabold text-[#080808]">{item.label}</span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => adjustQty(item.key, -1)}
+                      className="w-9 h-9 rounded-[8px] border border-[#D6B66B] bg-white flex items-center justify-center cursor-pointer"
+                    >
+                      <Minus className="w-4 h-4" />
+                    </button>
+                    <span className="w-6 text-center text-base font-black">{qty}</span>
+                    <button
+                      type="button"
+                      onClick={() => adjustQty(item.key, 1)}
+                      className="w-9 h-9 rounded-[8px] bg-[#080808] text-[#D6B66B] flex items-center justify-center cursor-pointer"
+                    >
+                      <Plus className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-wider text-[#8F702E] mb-2">
+                Chudidar Set (Top / Bottom / Dupatta)
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {CHUDIDAR_SET_ITEMS.map((item) => {
+                  const qty = quantities[item.key] || 0;
+                  return (
+                    <div
+                      key={item.key}
+                      className={`p-3.5 rounded-[12px] border-2 flex items-center justify-between gap-2 ${
+                        qty > 0 ? 'border-[#080808] bg-[#FAF4EB]' : 'border-[#EFE8D8] bg-[#FFFDF7]'
+                      }`}
+                    >
+                      <span className="text-sm sm:text-base font-extrabold text-[#080808]">{item.label}</span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => adjustQty(item.key, -1)}
+                          className="w-9 h-9 rounded-[8px] border border-[#D6B66B] bg-white flex items-center justify-center cursor-pointer"
+                        >
+                          <Minus className="w-4 h-4" />
+                        </button>
+                        <span className="w-6 text-center text-base font-black">{qty}</span>
+                        <button
+                          type="button"
+                          onClick={() => adjustQty(item.key, 1)}
+                          className="w-9 h-9 rounded-[8px] bg-[#080808] text-[#D6B66B] flex items-center justify-center cursor-pointer"
+                        >
+                          <Plus className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <p className="text-xs font-extrabold uppercase tracking-wider text-[#8F702E] mb-2">
+                Other Ethnic / Dress Types
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {CHUDIDAR_OTHER_ITEMS.map((item) => {
+                  const qty = quantities[item.key] || 0;
+                  return (
+                    <div
+                      key={item.key}
+                      className={`p-3.5 rounded-[12px] border-2 flex items-center justify-between gap-2 ${
+                        qty > 0 ? 'border-[#080808] bg-[#FAF4EB]' : 'border-[#EFE8D8] bg-[#FFFDF7]'
+                      }`}
+                    >
+                      <span className="text-sm font-extrabold text-[#080808]">{item.label}</span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => adjustQty(item.key, -1)}
+                          className="w-8 h-8 rounded-[8px] border border-[#D6B66B] bg-white flex items-center justify-center cursor-pointer"
+                        >
+                          <Minus className="w-3.5 h-3.5" />
+                        </button>
+                        <span className="w-5 text-center text-sm font-black">{qty}</span>
+                        <button
+                          type="button"
+                          onClick={() => adjustQty(item.key, 1)}
+                          className="w-8 h-8 rounded-[8px] bg-[#080808] text-[#D6B66B] flex items-center justify-center cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 3. MULTIPLE PHOTOS (BOTTOM — PORTRAIT 3:4, SEPARATE 4-PER-PAGE A4 PRINTOUT) */}
+      <div className="bg-white rounded-[14px] border-2 border-[#EFE8D8] p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-black uppercase tracking-wider text-[#080808]">
+              3. Order Photos ({photos.length})
+            </h2>
+            <p className="text-xs font-semibold text-[#5A4B32]">
+              Capture or upload multiple portrait photos. Prints separately on A4 Portrait (4 photos per page).
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <label className="h-11 px-4 rounded-[10px] bg-[#080808] text-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer">
+              {uploadingPhoto ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
+              <span>Take Photo</span>
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                multiple
+                className="hidden"
+                disabled={uploadingPhoto}
+                onChange={(e) => {
+                  void handlePhotoFiles(e.target.files);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            <label className="h-11 px-4 rounded-[10px] bg-[#FFFDF7] border-2 border-[#D6B66B] text-[#080808] text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer">
+              <ImageIcon className="w-4 h-4 text-[#8F702E]" />
+              <span>Gallery</span>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                disabled={uploadingPhoto}
+                onChange={(e) => {
+                  void handlePhotoFiles(e.target.files);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+          </div>
+        </div>
+
+        {photos.length > 0 && (
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {photos.map((ph, idx) => (
+              <div
+                key={ph.id}
+                className="relative rounded-[10px] overflow-hidden border-2 border-[#D6B66B]/60 bg-[#080808] aspect-[3/4]"
+              >
+                <img src={ph.url} alt={`Photo ${idx + 1}`} className="w-full h-full object-cover" />
+                <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/70 text-white text-[11px] font-bold">
+                  #{idx + 1}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPhotos((prev) => prev.filter((x) => x.id !== ph.id))}
+                  className="absolute top-2 right-2 w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center cursor-pointer"
+                  title="Remove photo"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* ACTION BAR: SAVE + PRINT THREE-FOLD + PRINT PHOTOS (SEPARATE) */}
+      <div className="bg-[#FFFDF7] rounded-[14px] border-2 border-[#D6B66B] p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="text-sm font-extrabold text-[#080808]">
+          Total Items: <span className="text-[#8F702E]">{totalQty}</span> · Photos:{' '}
+          <span className="text-[#8F702E]">{photos.length}</span>
+          {savedOrderRef && (
+            <span className="ml-3 text-emerald-700">✓ Saved Order #{savedOrderRef.billNumber}</span>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void handleSaveOrder()}
+            className="h-12 px-6 rounded-[10px] bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer"
+          >
+            {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+            <span>{saving ? 'Saving...' : 'Save Order'}</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={saving}
+            onClick={async () => {
+              const data = savedOrderRef ? buildPrintData() : await handleSaveOrder();
+              if (data) printOrderIntakeThreeFold(data);
+            }}
+            className="h-12 px-6 rounded-[10px] bg-[#080808] hover:bg-[#1A160B] text-[#D6B66B] border-2 border-[#D6B66B] text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer"
+          >
+            <Printer className="w-4 h-4" />
+            <span>Print Three-Fold</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={photos.length === 0}
+            onClick={() => printOrderIntakePhotosSheet(buildPrintData())}
+            className={`h-12 px-6 rounded-[10px] border-2 text-sm font-extrabold inline-flex items-center gap-2 ${
+              photos.length > 0
+                ? 'bg-white hover:bg-[#F5EBD0] text-[#080808] border-[#080808] cursor-pointer'
+                : 'bg-[#F3EFE6] text-[#9A8E7A] border-[#EFE8D8] cursor-not-allowed'
+            }`}
+          >
+            <Printer className="w-4 h-4" />
+            <span>Print Photos (4/Page)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

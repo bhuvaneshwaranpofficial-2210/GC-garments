@@ -4,6 +4,7 @@ import { clampSidebarWidth, readPersistedSidebarWidth } from '../hooks/useResiza
 
 export type AppModule =
   | 'OVERVIEW'
+  | 'ORDER_INTAKE'
   | 'FRONT_DESK'
   | 'CUTTING_DEPT'
   | 'STITCHING_DEPT'
