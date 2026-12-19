@@ -1,0 +1,263 @@
+import { Router, Request, Response } from 'express';
+import { getPrisma } from '../prisma';
+
+const router = Router();
+
+async function allocateNextShopBillNumber(): Promise<string> {
+  const prisma = getPrisma();
+  const now = new Date();
+  const dd = String(now.getDate()).padStart(2, '0');
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const yy = String(now.getFullYear()).slice(-2);
+  const prefix = `${dd}${mm}${yy}`;
+
+  const existing = await prisma.shopOrder.findMany({
+    where: { billNumber: { startsWith: prefix } },
+    select: { billNumber: true },
+  });
+  let maxSeq = 0;
+  for (const row of existing) {
+    const suffix = String(row.billNumber || '').slice(prefix.length);
+    if (/^\d+$/.test(suffix)) {
+      const n = Number(suffix);
+      if (n > maxSeq) maxSeq = n;
+    }
+  }
+  return `${prefix}${String(maxSeq + 1).padStart(3, '0')}`;
+}
+
+async function allocateNextShopCustomerId(customerName: string): Promise<string> {
+  const prisma = getPrisma();
+  const firstLetter = String(customerName || 'S')
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z]/g, '')
+    .slice(0, 1) || 'S';
+  const prefix = `S${firstLetter}`;
+  const existing = await prisma.shopCustomer.findMany({
+    where: { shopCustomerId: { startsWith: prefix } },
+    select: { shopCustomerId: true },
+  });
+  let maxNum = 0;
+  for (const row of existing) {
+    const suffix = row.shopCustomerId.slice(prefix.length);
+    if (/^\d+$/.test(suffix)) {
+      const n = Number(suffix);
+      if (n > maxNum) maxNum = n;
+    }
+  }
+  return `${prefix}${String(maxNum + 1).padStart(3, '0')}`;
+}
+
+// GET /api/shop/customers
+router.get('/customers', async (req: Request, res: Response) => {
+  try {
+    const prisma = getPrisma();
+    const q = String(req.query.q || '').trim();
+    const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
+
+    const where = q
+      ? {
+          OR: [
+            { customerName: { contains: q } },
+            { identification: { contains: q } },
+            { primaryPhone: { contains: q } },
+            { shopCustomerId: { contains: q } },
+            { oldRNo: { contains: q } },
+          ],
+        }
+      : {};
+
+    const rows = await prisma.shopCustomer.findMany({
+      where,
+      include: { measurements: true },
+      orderBy: { updatedAt: 'desc' },
+      take: limit,
+    });
+
+    res.json({ ok: true, customers: rows });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Failed to load shop customers' });
+  }
+});
+
+// POST /api/shop/customers (create or update by shopCustomerId / primaryPhone)
+router.post('/customers', async (req: Request, res: Response) => {
+  try {
+    const prisma = getPrisma();
+    const body = req.body || {};
+    const primaryPhone = String(body.primaryPhone || '').replace(/\D/g, '').slice(-10);
+    const customerName = String(body.customerName || '').trim();
+    if (!customerName || primaryPhone.length < 10) {
+      return res.status(400).json({ ok: false, error: 'Customer name and 10-digit phone are required.' });
+    }
+
+    let targetId = String(body.shopCustomerId || '').trim();
+    if (!targetId) {
+      const byPhone = await prisma.shopCustomer.findFirst({
+        where: { primaryPhone },
+        include: { measurements: true },
+      });
+      if (byPhone) {
+        targetId = byPhone.shopCustomerId;
+      } else {
+        targetId = await allocateNextShopCustomerId(customerName);
+      }
+    }
+
+    const saved = await prisma.shopCustomer.upsert({
+      where: { shopCustomerId: targetId },
+      update: {
+        customerName,
+        identification: String(body.identification || ''),
+        oldRNo: String(body.oldRNo || ''),
+        relationshipType: String(body.relationshipType || 'D/O'),
+        relationName: String(body.relationName || ''),
+        primaryPhone,
+        secondaryPhone: String(body.secondaryPhone || ''),
+        doorNo: String(body.doorNo || ''),
+        street: String(body.street || ''),
+        areaLocation: String(body.areaLocation || ''),
+        city: String(body.city || ''),
+        district: String(body.district || ''),
+        pinCode: String(body.pinCode || ''),
+        fullAddress: String(body.fullAddress || ''),
+      },
+      create: {
+        shopCustomerId: targetId,
+        oldRNo: String(body.oldRNo || ''),
+        customerName,
+        identification: String(body.identification || ''),
+        relationshipType: String(body.relationshipType || 'D/O'),
+        relationName: String(body.relationName || ''),
+        primaryPhone,
+        secondaryPhone: String(body.secondaryPhone || ''),
+        doorNo: String(body.doorNo || ''),
+        street: String(body.street || ''),
+        areaLocation: String(body.areaLocation || ''),
+        city: String(body.city || ''),
+        district: String(body.district || ''),
+        pinCode: String(body.pinCode || ''),
+        fullAddress: String(body.fullAddress || ''),
+      },
+      include: { measurements: true },
+    });
+
+    res.json({ ok: true, customer: saved });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Failed to save shop customer' });
+  }
+});
+
+// PUT /api/shop/customers/:id/measurements
+router.put('/customers/:id/measurements', async (req: Request, res: Response) => {
+  try {
+    const prisma = getPrisma();
+    const shopCustomerId = String(req.params.id || '').trim();
+    const measurementsJson = req.body?.measurements && typeof req.body.measurements === 'object'
+      ? req.body.measurements
+      : {};
+    const unit = req.body?.unit === 'cm' ? 'cm' : 'in';
+
+    const saved = await prisma.shopCustomerMeasurement.upsert({
+      where: { shopCustomerId },
+      update: { unit, measurementsJson },
+      create: { shopCustomerId, unit, measurementsJson },
+    });
+
+    res.json({ ok: true, measurements: saved });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Failed to save shop measurements' });
+  }
+});
+
+// GET /api/shop/orders
+router.get('/orders', async (_req: Request, res: Response) => {
+  try {
+    const prisma = getPrisma();
+    const orders = await prisma.shopOrder.findMany({
+      include: {
+        customer: {
+          include: { measurements: true },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 500,
+    });
+    res.json({ ok: true, orders });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Failed to load shop orders' });
+  }
+});
+
+// POST /api/shop/orders
+router.post('/orders', async (req: Request, res: Response) => {
+  try {
+    const prisma = getPrisma();
+    const body = req.body || {};
+    const shopCustomerId = String(body.shopCustomerId || '').trim();
+    if (!shopCustomerId) {
+      return res.status(400).json({ ok: false, error: 'shopCustomerId is required.' });
+    }
+
+    const billNumber = await allocateNextShopBillNumber();
+    const orderId = `SHOP-${billNumber}`;
+
+    const created = await prisma.shopOrder.create({
+      data: {
+        id: orderId,
+        billNumber,
+        shopCustomerId,
+        customerIntakeType: body.customerIntakeType === 'EXISTING' ? 'EXISTING' : 'NEW',
+        section: body.section === 'CHUDIDAR' ? 'CHUDIDAR' : 'BLOUSE',
+        status: String(body.status || 'NEW'),
+        priority: body.priority === 'Urgent' ? 'Urgent' : 'Normal',
+        dueDate: String(body.dueDate || ''),
+        itemsJson: Array.isArray(body.items) ? body.items : [],
+        photosJson: Array.isArray(body.photos) ? body.photos : [],
+        measurementsJson: body.measurements && typeof body.measurements === 'object' ? body.measurements : undefined,
+        notes: String(body.notes || ''),
+      },
+      include: {
+        customer: {
+          include: { measurements: true },
+        },
+      },
+    });
+
+    res.status(201).json({ ok: true, order: created });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Failed to create shop order' });
+  }
+});
+
+// PATCH /api/shop/orders/:id
+router.patch('/orders/:id', async (req: Request, res: Response) => {
+  try {
+    const prisma = getPrisma();
+    const id = String(req.params.id || '').trim();
+    const body = req.body || {};
+
+    const updated = await prisma.shopOrder.update({
+      where: { id },
+      data: {
+        ...(body.status !== undefined ? { status: String(body.status) } : {}),
+        ...(body.priority !== undefined ? { priority: body.priority === 'Urgent' ? 'Urgent' : 'Normal' } : {}),
+        ...(body.dueDate !== undefined ? { dueDate: String(body.dueDate) } : {}),
+        ...(body.notes !== undefined ? { notes: String(body.notes) } : {}),
+        ...(body.measurements !== undefined ? { measurementsJson: body.measurements } : {}),
+      },
+      include: {
+        customer: {
+          include: { measurements: true },
+        },
+      },
+    });
+
+    res.json({ ok: true, order: updated });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Failed to update shop order' });
+  }
+});
+
+export default router;

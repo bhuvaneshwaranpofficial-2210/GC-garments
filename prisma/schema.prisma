@@ -2126,3 +2126,69 @@ model WhatsAppMessageEvent {
   @@index([campaignId, status])
   @@map("whatsapp_message_events")
 }
+
+// ── ISOLATED SHOP COUNTER DATABASE TABLES (100% separate from Online / Kiosk) ──
+
+model ShopCustomer {
+  shopCustomerId   String   @id @map("shop_customer_id") @db.VarChar(48)
+  oldRNo           String   @default("") @map("old_r_no") @db.VarChar(48)
+  customerName     String   @map("customer_name") @db.VarChar(180)
+  identification   String   @default("") @db.VarChar(160)
+  relationshipType String   @default("D/O") @map("relationship_type") @db.VarChar(16)
+  relationName     String   @default("") @map("relation_name") @db.VarChar(160)
+  primaryPhone     String   @map("primary_phone") @db.VarChar(32)
+  secondaryPhone   String   @default("") @map("secondary_phone") @db.VarChar(32)
+  doorNo           String   @default("") @map("door_no") @db.VarChar(64)
+  street           String   @default("") @db.VarChar(160)
+  areaLocation     String   @default("") @map("area_location") @db.VarChar(160)
+  city             String   @default("") @db.VarChar(120)
+  district         String   @default("") @db.VarChar(120)
+  pinCode          String   @default("") @map("pin_code") @db.VarChar(16)
+  fullAddress      String   @default("") @map("full_address") @db.Text
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  measurements ShopCustomerMeasurement?
+  orders       ShopOrder[]
+
+  @@index([primaryPhone])
+  @@index([customerName])
+  @@index([oldRNo])
+  @@map("shop_customers")
+}
+
+model ShopCustomerMeasurement {
+  shopCustomerId   String   @id @map("shop_customer_id") @db.VarChar(48)
+  unit             String   @default("in") @db.VarChar(8)
+  measurementsJson Json     @map("measurements_json")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  customer ShopCustomer @relation(fields: [shopCustomerId], references: [shopCustomerId], onDelete: Cascade)
+
+  @@map("shop_customer_measurements")
+}
+
+model ShopOrder {
+  id                 String   @id @db.VarChar(48)
+  billNumber         String   @map("bill_number") @db.VarChar(48)
+  shopCustomerId     String   @map("shop_customer_id") @db.VarChar(48)
+  customerIntakeType String   @default("NEW") @map("customer_intake_type") @db.VarChar(16)
+  section            String   @default("BLOUSE") @db.VarChar(24)
+  status             String   @default("NEW") @db.VarChar(32)
+  priority           String   @default("Normal") @db.VarChar(16)
+  dueDate            String   @default("") @map("due_date") @db.VarChar(32)
+  itemsJson          Json     @map("items_json")
+  photosJson         Json?    @map("photos_json")
+  measurementsJson   Json?    @map("measurements_json")
+  notes              String   @default("") @db.Text
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  customer ShopCustomer @relation(fields: [shopCustomerId], references: [shopCustomerId], onDelete: Restrict)
+
+  @@index([shopCustomerId])
+  @@index([status])
+  @@index([section])
+  @@index([createdAt])
+  @@map("shop_orders")
+}

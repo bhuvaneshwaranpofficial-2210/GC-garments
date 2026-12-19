@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Store,
   Ruler,
@@ -10,23 +10,25 @@ import {
   PlusCircle,
 } from 'lucide-react';
 import { useOrder } from '../../context/OrderContext';
-import { Order } from '../../types/order';
+import { shopApi, type ShopOrderDTO } from '../../services/shopApi';
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
 
 interface ShopDashboardViewProps {
-  onOpenOrder?: (order: Order) => void;
+  onOpenOrder?: (order: any) => void;
 }
 
-export const ShopDashboardView: React.FC<ShopDashboardViewProps> = ({ onOpenOrder }) => {
-  const { savedOrders, customers, setActiveModule, createNewOrder } = useOrder();
+export const ShopDashboardView: React.FC<ShopDashboardViewProps> = () => {
+  const { setActiveModule, createNewOrder } = useOrder();
+  const [shopOrders, setShopOrders] = useState<ShopOrderDTO[]>([]);
 
-  const shopOrders = useMemo(
-    () =>
-      (savedOrders || [])
-        .filter((o) => o.customer?.orderSource === 'SHOP_COUNTER')
-        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))),
-    [savedOrders]
-  );
+  useEffect(() => {
+    shopApi
+      .listOrders()
+      .then((res) => {
+        if (res.ok && Array.isArray(res.orders)) setShopOrders(res.orders);
+      })
+      .catch(() => {});
+  }, []);
 
   const stats = useMemo(() => {
     const todayIso = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
@@ -39,28 +41,27 @@ export const ShopDashboardView: React.FC<ShopDashboardViewProps> = ({ onOpenOrde
     let p1Count = 0;
 
     for (const o of shopOrders) {
-      if (o.cuttingOrderType === 'KURTHI') chudidarCount++;
+      if (o.section === 'CHUDIDAR') chudidarCount++;
       else blouseCount++;
 
-      const custRec = customers.find((c) => c.customerId === o.customer?.customerId);
-      const hasMaster =
-        custRec?.longDressMeasurements && Object.keys(custRec.longDressMeasurements).length > 0;
-      const hasOrderMeas = (o.measurements?.customFields || []).length > 0;
-      if (!hasMaster && !hasOrderMeas) measPending++;
+      const hasCustMeas =
+        o.customer?.measurements?.measurementsJson &&
+        Object.keys(o.customer.measurements.measurementsJson).length > 0;
+      const hasOrdMeas =
+        o.measurementsJson && Object.keys(o.measurementsJson).length > 0;
+      if (!hasCustMeas && !hasOrdMeas) measPending++;
 
       if (o.status === 'IN_CUTTING' || o.status === 'IN_STITCHING') inProduction++;
       if (o.status === 'READY_FOR_TRIAL' || o.status === 'DELIVERED' || o.status === 'COMPLETED') {
         readyOrDelivered++;
       }
 
-      const due = String(o.billing?.dueDate || '').slice(0, 10);
+      const due = String(o.dueDate || '').slice(0, 10);
       if (due && due <= todayIso && o.status !== 'DELIVERED' && o.status !== 'COMPLETED') {
         overdueOrToday++;
       }
 
-      if (String(o.billing?.priority || '').toLowerCase() === 'urgent' || (o as any).priorityLevel === 'P1') {
-        p1Count++;
-      }
+      if (o.priority === 'Urgent') p1Count++;
     }
 
     return {
@@ -73,7 +74,7 @@ export const ShopDashboardView: React.FC<ShopDashboardViewProps> = ({ onOpenOrde
       overdueOrToday,
       p1Count,
     };
-  }, [shopOrders, customers]);
+  }, [shopOrders]);
 
   return (
     <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-5">
@@ -85,7 +86,7 @@ export const ShopDashboardView: React.FC<ShopDashboardViewProps> = ({ onOpenOrde
           </div>
           <div>
             <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#D6B66B]">
-              Shop Orders Workspace
+              Isolated Shop Database (`shop_orders` &amp; `shop_customers`)
             </p>
             <h1 className="text-xl sm:text-2xl font-black">Shop Orders Dashboard</h1>
           </div>
@@ -195,19 +196,19 @@ export const ShopDashboardView: React.FC<ShopDashboardViewProps> = ({ onOpenOrde
             shopOrders.slice(0, 10).map((ord) => (
               <div
                 key={ord.id}
-                onClick={() => onOpenOrder?.(ord)}
+                onClick={() => setActiveModule('SHOP_ORDERS')}
                 className="px-5 py-3 flex flex-wrap items-center justify-between gap-3 hover:bg-[#FFFDF7] cursor-pointer text-xs"
               >
                 <div className="flex items-center gap-3">
-                  <span className="font-black text-[#080808]">#{ord.customer?.billNumber || ord.id}</span>
+                  <span className="font-black text-[#080808]">#{ord.billNumber}</span>
                   <span
                     className={`px-2 py-0.5 rounded text-[10px] font-extrabold uppercase ${
-                      ord.cuttingOrderType === 'KURTHI'
+                      ord.section === 'CHUDIDAR'
                         ? 'bg-blue-50 text-blue-800'
                         : 'bg-rose-50 text-rose-800'
                     }`}
                   >
-                    {ord.cuttingOrderType === 'KURTHI' ? 'Chudidar' : 'Blouse'}
+                    {ord.section === 'CHUDIDAR' ? 'Chudidar' : 'Blouse'}
                   </span>
                   <span className="font-bold text-[#080808]">{ord.customer?.customerName}</span>
                   <span className="text-[#5A4B32]">{ord.customer?.primaryPhone}</span>
@@ -217,7 +218,7 @@ export const ShopDashboardView: React.FC<ShopDashboardViewProps> = ({ onOpenOrde
                     {String(ord.status || 'NEW').replace(/_/g, ' ')}
                   </span>
                   <span className="font-bold text-[#5A4B32]">
-                    Due: {ord.billing?.dueDate ? formatDateDDMMYYYY(ord.billing.dueDate) : '—'}
+                    Due: {ord.dueDate ? formatDateDDMMYYYY(ord.dueDate) : '—'}
                   </span>
                 </div>
               </div>

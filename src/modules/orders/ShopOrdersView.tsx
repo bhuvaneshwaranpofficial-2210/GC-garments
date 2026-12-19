@@ -1,19 +1,18 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Search,
   Ruler,
   Printer,
-  Eye,
   CheckCircle2,
   X,
   Save,
   Loader2,
   Image as ImageIcon,
   Store,
+  RefreshCw,
 } from 'lucide-react';
 import { useOrder } from '../../context/OrderContext';
-import { Order } from '../../types/order';
-import { api } from '../../services/api';
+import { shopApi, type ShopOrderDTO } from '../../services/shopApi';
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
 import {
   printOrderIntakeThreeFold,
@@ -22,7 +21,7 @@ import {
 } from '../../components/print/OrderIntakeThreeFoldPrint';
 
 interface ShopOrdersViewProps {
-  onOpenOrder?: (order: Order) => void;
+  onOpenOrder?: (order: any) => void;
 }
 
 const BLOUSE_MEAS_FIELDS = [
@@ -58,100 +57,100 @@ const CHUDIDAR_MEAS_FIELDS = [
   { key: 'BR', label: 'Bottom Round' },
 ] as const;
 
-export const ShopOrdersView: React.FC<ShopOrdersViewProps> = ({ onOpenOrder }) => {
-  const { savedOrders, customers, updateCustomerRecord, showToast } = useOrder();
+export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
+  const { showToast } = useOrder();
 
+  const [orders, setOrders] = useState<ShopOrderDTO[]>([]);
+  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [sectionFilter, setSectionFilter] = useState<'ALL' | 'BLOUSE' | 'KURTHI'>('ALL');
+  const [sectionFilter, setSectionFilter] = useState<'ALL' | 'BLOUSE' | 'CHUDIDAR'>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
-  const [priorityFilter, setPriorityFilter] = useState<'ALL' | 'URGENT' | 'NORMAL'>('ALL');
-  const [measModalOrder, setMeasModalOrder] = useState<Order | null>(null);
+  const [priorityFilter, setPriorityFilter] = useState<'ALL' | 'Urgent' | 'Normal'>('ALL');
+  const [measModalOrder, setMeasModalOrder] = useState<ShopOrderDTO | null>(null);
   const [measValues, setMeasValues] = useState<Record<string, string>>({});
   const [measLoadedFromDb, setMeasLoadedFromDb] = useState(false);
   const [savingMeas, setSavingMeas] = useState(false);
 
-  const handleQuickStatusUpdate = async (ord: Order, nextStatus: string) => {
+  const loadShopOrders = async () => {
+    setLoading(true);
     try {
-      await api.saveOrder({ ...ord, status: nextStatus } as any);
-      showToast(`Order #${ord.customer?.billNumber || ord.id} moved to ${nextStatus.replace(/_/g, ' ')}.`, 'success');
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to update status.', 'warning');
+      const res = await shopApi.listOrders();
+      if (res.ok && Array.isArray(res.orders)) {
+        setOrders(res.orders);
+      }
+    } catch {
+      // Ignore transient errors
+    } finally {
+      setLoading(false);
     }
   };
 
-  const handleQuickPriorityToggle = async (ord: Order) => {
-    const isUrgent = String(ord.billing?.priority || '').toLowerCase() === 'urgent';
-    const nextPriority = isUrgent ? 'Normal' : 'Urgent';
-    try {
-      await api.saveOrder({
-        ...ord,
-        billing: { ...ord.billing, priority: nextPriority },
-      } as any);
+  useEffect(() => {
+    void loadShopOrders();
+  }, []);
+
+  const handleQuickStatusUpdate = async (ord: ShopOrderDTO, nextStatus: string) => {
+    const res = await shopApi.updateOrder(ord.id, { status: nextStatus });
+    if (res.ok && res.order) {
+      setOrders((prev) => prev.map((x) => (x.id === ord.id ? res.order! : x)));
+      showToast(`Shop Order #${ord.billNumber} moved to ${nextStatus.replace(/_/g, ' ')}.`, 'success');
+    } else {
+      showToast(res.error || 'Failed to update status.', 'warning');
+    }
+  };
+
+  const handleQuickPriorityToggle = async (ord: ShopOrderDTO) => {
+    const nextPriority = ord.priority === 'Urgent' ? 'Normal' : 'Urgent';
+    const res = await shopApi.updateOrder(ord.id, { priority: nextPriority });
+    if (res.ok && res.order) {
+      setOrders((prev) => prev.map((x) => (x.id === ord.id ? res.order! : x)));
       showToast(
-        `Order #${ord.customer?.billNumber || ord.id} priority set to ${nextPriority === 'Urgent' ? 'P1 Urgent' : 'Normal'}.`,
+        `Shop Order #${ord.billNumber} priority set to ${nextPriority === 'Urgent' ? 'P1 Urgent' : 'Normal'}.`,
         'success'
       );
-    } catch (err: any) {
-      showToast(err?.message || 'Failed to update priority.', 'warning');
+    } else {
+      showToast(res.error || 'Failed to update priority.', 'warning');
     }
   };
 
-  const shopOrders = useMemo(() => {
-    return (savedOrders || [])
-      .filter((o) => o.customer?.orderSource === 'SHOP_COUNTER')
-      .filter((o) => {
-        if (sectionFilter === 'BLOUSE') return o.cuttingOrderType !== 'KURTHI';
-        if (sectionFilter === 'KURTHI') return o.cuttingOrderType === 'KURTHI';
-        return true;
-      })
+  const filteredOrders = useMemo(() => {
+    return orders
+      .filter((o) => (sectionFilter === 'ALL' ? true : o.section === sectionFilter))
       .filter((o) => (statusFilter === 'ALL' ? true : o.status === statusFilter))
-      .filter((o) =>
-        priorityFilter === 'ALL'
-          ? true
-          : priorityFilter === 'URGENT'
-            ? String(o.billing?.priority || '').toLowerCase() === 'urgent'
-            : String(o.billing?.priority || '').toLowerCase() !== 'urgent'
-      )
+      .filter((o) => (priorityFilter === 'ALL' ? true : o.priority === priorityFilter))
       .filter((o) => {
         const q = searchQuery.trim().toLowerCase();
         if (!q) return true;
-        const custRec = customers.find((c) => c.customerId === o.customer?.customerId);
         return (
-          String(o.id || '').toLowerCase().includes(q) ||
-          String(o.customer?.billNumber || '').toLowerCase().includes(q) ||
+          String(o.billNumber || '').toLowerCase().includes(q) ||
           String(o.customer?.customerName || '').toLowerCase().includes(q) ||
-          String(o.customer?.nickname || '').toLowerCase().includes(q) ||
+          String(o.customer?.identification || '').toLowerCase().includes(q) ||
           String(o.customer?.primaryPhone || '').toLowerCase().includes(q) ||
-          String(o.customer?.customerId || '').toLowerCase().includes(q) ||
-          String(custRec?.oldRNo || '').toLowerCase().includes(q)
+          String(o.shopCustomerId || '').toLowerCase().includes(q) ||
+          String(o.customer?.oldRNo || '').toLowerCase().includes(q)
         );
-      })
-      .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
-  }, [savedOrders, customers, searchQuery, sectionFilter]);
+      });
+  }, [orders, searchQuery, sectionFilter, statusFilter, priorityFilter]);
 
-  const getCustomerMeasurementsFromDb = (ord: Order): Record<string, string> => {
+  const getDbMeasurements = (ord: ShopOrderDTO): Record<string, string> => {
     const out: Record<string, string> = {};
-    const custRec = customers.find((c) => c.customerId === ord.customer?.customerId);
-    if (custRec?.longDressMeasurements && typeof custRec.longDressMeasurements === 'object') {
-      for (const [k, v] of Object.entries(custRec.longDressMeasurements)) {
-        if (v !== undefined && v !== null && String(v).trim() !== '') {
-          out[k] = String(v).trim();
-        }
+    const custMeas = ord.customer?.measurements?.measurementsJson;
+    if (custMeas && typeof custMeas === 'object') {
+      for (const [k, v] of Object.entries(custMeas)) {
+        if (v !== undefined && v !== null && String(v).trim() !== '') out[k] = String(v).trim();
       }
     }
-    const cfs = ord.measurements?.customFields || [];
-    for (const cf of cfs) {
-      const k = cf.code || cf.id;
-      const v = cf.note !== undefined && cf.note !== '' ? cf.note : cf.value;
-      if (k && v !== undefined && v !== null && String(v).trim() !== '') {
-        out[k] = String(v).trim();
+    const ordMeas = ord.measurementsJson;
+    if (ordMeas && typeof ordMeas === 'object') {
+      for (const [k, v] of Object.entries(ordMeas)) {
+        if (v !== undefined && v !== null && String(v).trim() !== '') out[k] = String(v).trim();
       }
     }
     return out;
   };
 
-  const openMeasurementsModal = (ord: Order) => {
-    const existing = getCustomerMeasurementsFromDb(ord);
+  const openMeasurementsModal = (ord: ShopOrderDTO) => {
+    const existing = getDbMeasurements(ord);
     setMeasValues(existing);
     setMeasLoadedFromDb(Object.keys(existing).length > 0);
     setMeasModalOrder(ord);
@@ -167,35 +166,14 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = ({ onOpenOrder }) =
         if (trimmed) cleaned[k] = trimmed;
       }
 
-      const custId = measModalOrder.customer?.customerId;
-      if (custId) {
-        const existingCust = customers.find((c) => c.customerId === custId);
-        const mergedMaster = {
-          ...(existingCust?.longDressMeasurements || {}),
-          ...cleaned,
-        };
-        await updateCustomerRecord(custId, { longDressMeasurements: mergedMaster });
+      await shopApi.saveCustomerMeasurements(measModalOrder.shopCustomerId, cleaned, 'in');
+      const res = await shopApi.updateOrder(measModalOrder.id, { measurements: cleaned });
+      if (res.ok && res.order) {
+        setOrders((prev) => prev.map((x) => (x.id === measModalOrder.id ? res.order! : x)));
+      } else {
+        await loadShopOrders();
       }
-
-      const fieldsList =
-        measModalOrder.cuttingOrderType === 'KURTHI' ? CHUDIDAR_MEAS_FIELDS : BLOUSE_MEAS_FIELDS;
-      const updatedOrder: any = {
-        ...measModalOrder,
-        measurements: {
-          ...measModalOrder.measurements,
-          customFields: fieldsList
-            .filter((f) => Boolean(cleaned[f.key]))
-            .map((f) => ({
-              id: f.key,
-              code: f.key,
-              label: f.label,
-              value: Number(cleaned[f.key]) || 0,
-              note: cleaned[f.key],
-            })),
-        },
-      };
-      await api.saveOrder(updatedOrder);
-      showToast(`Measurements saved to database for ${measModalOrder.customer?.customerName}.`, 'success');
+      showToast(`Measurements saved to Shop DB for ${measModalOrder.customer?.customerName}.`, 'success');
       setMeasModalOrder(null);
     } catch (err: any) {
       showToast(err?.message || 'Could not save measurements.', 'warning');
@@ -204,32 +182,23 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = ({ onOpenOrder }) =
     }
   };
 
-  const toPrintData = (ord: Order): QuickIntakePrintData => {
-    const custRec = customers.find((c) => c.customerId === ord.customer?.customerId);
-    return {
-      billNumber: ord.customer?.billNumber || ord.id,
-      rNo: ord.customer?.customerId || '',
-      oldRNo: custRec?.oldRNo || '',
-      customerIntakeType: ord.customer?.customerIntakeType === 'EXISTING' ? 'EXISTING' : 'NEW',
-      date: ord.customer?.date ? formatDateDDMMYYYY(ord.customer.date) : formatDateDDMMYYYY(ord.createdAt?.slice(0, 10) || ''),
-      dueDate: ord.billing?.dueDate ? formatDateDDMMYYYY(ord.billing.dueDate) : '',
-      customerName: ord.customer?.customerName || 'Customer',
-      nickname: ord.customer?.nickname || undefined,
-      relationshipType: ord.customer?.relationshipType,
-      relationName: ord.customer?.fatherName || ord.customer?.husbandName || undefined,
-      phones: [ord.customer?.primaryPhone || '', ord.customer?.secondaryPhone || ''].filter(Boolean),
-      address: ord.customer?.fullAddress || '',
-      section: ord.cuttingOrderType === 'KURTHI' ? 'CHUDIDAR' : 'BLOUSE',
-      items: (ord.garmentQuantities || []).map((g) => ({
-        label: g.label || g.category,
-        quantity: Number(g.quantity) || 0,
-      })),
-      photos: ((ord as any).referenceImages || []).map((img: any) => ({
-        url: img.url,
-        label: img.title,
-      })),
-    };
-  };
+  const toPrintData = (ord: ShopOrderDTO): QuickIntakePrintData => ({
+    billNumber: ord.billNumber,
+    rNo: ord.shopCustomerId,
+    oldRNo: ord.customer?.oldRNo || '',
+    customerIntakeType: ord.customerIntakeType === 'EXISTING' ? 'EXISTING' : 'NEW',
+    date: formatDateDDMMYYYY(ord.createdAt?.slice(0, 10) || ''),
+    dueDate: ord.dueDate ? formatDateDDMMYYYY(ord.dueDate) : '',
+    customerName: ord.customer?.customerName || 'Customer',
+    nickname: ord.customer?.identification || undefined,
+    relationshipType: ord.customer?.relationshipType,
+    relationName: ord.customer?.relationName || undefined,
+    phones: [ord.customer?.primaryPhone || '', ord.customer?.secondaryPhone || ''].filter(Boolean),
+    address: ord.customer?.fullAddress || '',
+    section: ord.section === 'CHUDIDAR' ? 'CHUDIDAR' : 'BLOUSE',
+    items: Array.isArray(ord.itemsJson) ? ord.itemsJson : [],
+    photos: Array.isArray(ord.photosJson) ? ord.photosJson : [],
+  });
 
   return (
     <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-5">
@@ -240,16 +209,25 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = ({ onOpenOrder }) =
             <Store className="w-5 h-5" />
           </div>
           <div>
-            <h1 className="text-lg sm:text-xl font-black text-[#080808]">Shop Orders</h1>
+            <h1 className="text-lg sm:text-xl font-black text-[#080808]">Shop Order Management</h1>
             <p className="text-xs font-semibold text-[#5A4B32]">
-              Orders created from Quick Order Intake ({shopOrders.length} orders)
+              Isolated Shop DB (`shop_orders` &amp; `shop_customers`) — {filteredOrders.length} orders
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => void loadShopOrders()}
+            className="h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+
           <div className="inline-flex rounded-[8px] border border-[#EFE8D8] p-0.5 bg-[#FFFDF7] text-xs font-extrabold">
-            {(['ALL', 'BLOUSE', 'KURTHI'] as const).map((tab) => (
+            {(['ALL', 'BLOUSE', 'CHUDIDAR'] as const).map((tab) => (
               <button
                 key={tab}
                 type="button"
@@ -297,7 +275,7 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = ({ onOpenOrder }) =
           )}
         </div>
         <div className="flex items-center gap-1.5">
-          {(['ALL', 'URGENT', 'NORMAL'] as const).map((pr) => (
+          {(['ALL', 'Urgent', 'Normal'] as const).map((pr) => (
             <button
               key={pr}
               type="button"
@@ -308,7 +286,7 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = ({ onOpenOrder }) =
                   : 'bg-[#FFFDF7] text-[#4A3E2D] border border-[#EFE8D8]'
               }`}
             >
-              {pr === 'ALL' ? 'All Priorities' : pr === 'URGENT' ? 'P1 Urgent' : 'Normal'}
+              {pr === 'ALL' ? 'All Priorities' : pr === 'Urgent' ? 'P1 Urgent' : 'Normal'}
             </button>
           ))}
         </div>
@@ -331,33 +309,38 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = ({ onOpenOrder }) =
             </tr>
           </thead>
           <tbody className="divide-y divide-[#EFE8D8]">
-            {shopOrders.length === 0 ? (
+            {loading ? (
               <tr>
-                <td colSpan={8} className="py-10 text-center text-sm font-semibold text-[#5A4B32]">
+                <td colSpan={9} className="py-10 text-center text-sm font-semibold text-[#5A4B32]">
+                  Loading Shop Orders...
+                </td>
+              </tr>
+            ) : filteredOrders.length === 0 ? (
+              <tr>
+                <td colSpan={9} className="py-10 text-center text-sm font-semibold text-[#5A4B32]">
                   No Shop Orders yet. Use <strong>+ Order Intake</strong> in the sidebar to create one.
                 </td>
               </tr>
             ) : (
-              shopOrders.map((ord) => {
-                const custRec = customers.find((c) => c.customerId === ord.customer?.customerId);
-                const dbMeas = getCustomerMeasurementsFromDb(ord);
+              filteredOrders.map((ord) => {
+                const dbMeas = getDbMeasurements(ord);
                 const hasMeas = Object.keys(dbMeas).length > 0;
-                const photoCount = ((ord as any).referenceImages || []).length;
-                const itemsSummary = (ord.garmentQuantities || [])
+                const photoCount = Array.isArray(ord.photosJson) ? ord.photosJson.length : 0;
+                const itemsSummary = (Array.isArray(ord.itemsJson) ? ord.itemsJson : [])
                   .filter((g) => (Number(g.quantity) || 0) > 0)
-                  .map((g) => `${g.label || g.category} ×${g.quantity}`)
+                  .map((g) => `${g.label} ×${g.quantity}`)
                   .join(', ');
 
                 return (
                   <tr key={ord.id} className="hover:bg-[#FFFDF7]">
                     <td className="py-3 px-3.5 font-black text-[#080808] whitespace-nowrap">
-                      #{ord.customer?.billNumber || ord.id}
+                      #{ord.billNumber}
                     </td>
                     <td className="py-3 px-3.5">
                       <div className="font-extrabold text-[#080808]">
                         {ord.customer?.customerName || 'Customer'}
-                        {ord.customer?.nickname ? (
-                          <span className="text-[#8F702E] ml-1">({ord.customer.nickname})</span>
+                        {ord.customer?.identification ? (
+                          <span className="text-[#8F702E] ml-1">({ord.customer.identification})</span>
                         ) : null}
                       </div>
                       <div className="text-[11px] text-[#5A4B32]">{ord.customer?.primaryPhone}</div>
@@ -365,34 +348,34 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = ({ onOpenOrder }) =
                     <td className="py-3 px-3.5">
                       <span
                         className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase border ${
-                          ord.customer?.customerIntakeType === 'EXISTING'
+                          ord.customerIntakeType === 'EXISTING'
                             ? 'bg-[#EEF2FF] text-[#1E3A8A] border-[#C7D2FE]'
                             : 'bg-[#ECFDF5] text-[#065F46] border-[#A7F3D0]'
                         }`}
                       >
-                        {ord.customer?.customerIntakeType === 'EXISTING' ? 'Existing' : 'New'}
+                        {ord.customerIntakeType === 'EXISTING' ? 'Existing' : 'New'}
                       </span>
                     </td>
                     <td className="py-3 px-3.5 font-bold text-[#080808] whitespace-nowrap">
-                      <div>{ord.customer?.customerId || '—'}</div>
-                      {custRec?.oldRNo && (
-                        <div className="text-[10px] text-[#8F702E]">Old: {custRec.oldRNo}</div>
+                      <div>{ord.shopCustomerId}</div>
+                      {ord.customer?.oldRNo && (
+                        <div className="text-[10px] text-[#8F702E]">Old: {ord.customer.oldRNo}</div>
                       )}
                     </td>
                     <td className="py-3 px-3.5 max-w-[260px]">
                       <span
                         className={`inline-block px-2 py-0.5 rounded text-[10px] font-extrabold uppercase mr-1.5 ${
-                          ord.cuttingOrderType === 'KURTHI'
+                          ord.section === 'CHUDIDAR'
                             ? 'bg-blue-50 text-blue-800 border border-blue-200'
                             : 'bg-rose-50 text-rose-800 border border-rose-200'
                         }`}
                       >
-                        {ord.cuttingOrderType === 'KURTHI' ? 'Chudidar' : 'Blouse'}
+                        {ord.section === 'CHUDIDAR' ? 'Chudidar' : 'Blouse'}
                       </span>
                       <span className="text-[#080808] font-semibold">{itemsSummary || '—'}</span>
                     </td>
                     <td className="py-3 px-3.5 font-bold text-[#080808] whitespace-nowrap">
-                      {ord.billing?.dueDate ? formatDateDDMMYYYY(ord.billing.dueDate) : '—'}
+                      {ord.dueDate ? formatDateDDMMYYYY(ord.dueDate) : '—'}
                     </td>
                     <td className="py-3 px-3.5 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
@@ -412,13 +395,13 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = ({ onOpenOrder }) =
                           type="button"
                           onClick={() => void handleQuickPriorityToggle(ord)}
                           className={`px-2 py-1 rounded text-[10px] font-extrabold uppercase cursor-pointer border ${
-                            String(ord.billing?.priority || '').toLowerCase() === 'urgent'
+                            ord.priority === 'Urgent'
                               ? 'bg-rose-100 text-rose-800 border-rose-300'
                               : 'bg-[#FAF4EB] text-[#5A4B32] border-[#EFE8D8]'
                           }`}
                           title="Click to toggle P1 Urgent / Normal priority"
                         >
-                          {String(ord.billing?.priority || '').toLowerCase() === 'urgent' ? 'P1' : 'Normal'}
+                          {ord.priority === 'Urgent' ? 'P1' : 'Normal'}
                         </button>
                       </div>
                     </td>
@@ -443,17 +426,6 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = ({ onOpenOrder }) =
                           <Ruler className="w-3.5 h-3.5" />
                           <span>Measurements</span>
                         </button>
-                        {onOpenOrder && (
-                          <button
-                            type="button"
-                            onClick={() => onOpenOrder(ord)}
-                            className="h-8 px-2.5 rounded-[6px] border border-[#D6B66B] bg-[#FFFDF7] text-[#080808] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                            title="View full order details"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>View</span>
-                          </button>
-                        )}
                         <button
                           type="button"
                           onClick={() => printOrderIntakeThreeFold(toPrintData(ord))}
@@ -491,11 +463,11 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = ({ onOpenOrder }) =
             <div className="bg-[#080808] text-white px-5 py-4 flex items-center justify-between">
               <div>
                 <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#D6B66B]">
-                  {measModalOrder.cuttingOrderType === 'KURTHI' ? 'Chudidar' : 'Blouse'} Measurements — #
-                  {measModalOrder.customer?.billNumber || measModalOrder.id}
+                  {measModalOrder.section === 'CHUDIDAR' ? 'Chudidar' : 'Blouse'} Measurements — #
+                  {measModalOrder.billNumber}
                 </p>
                 <h3 className="text-base font-black">
-                  {measModalOrder.customer?.customerName} ({measModalOrder.customer?.customerId})
+                  {measModalOrder.customer?.customerName} ({measModalOrder.shopCustomerId})
                 </h3>
               </div>
               <button
@@ -511,16 +483,16 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = ({ onOpenOrder }) =
               {measLoadedFromDb ? (
                 <div className="px-3.5 py-2.5 rounded-[8px] bg-emerald-50 border border-emerald-300 text-emerald-900 text-xs font-bold flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>Loaded existing saved measurements from database. You can review or update them below.</span>
+                  <span>Loaded existing saved measurements from Shop DB. You can review or update them below.</span>
                 </div>
               ) : (
                 <div className="px-3.5 py-2.5 rounded-[8px] bg-amber-50 border border-amber-300 text-amber-900 text-xs font-bold">
-                  No saved measurements in database yet. Enter measurements below and click Save.
+                  No saved measurements in Shop DB yet. Enter measurements below and click Save.
                 </div>
               )}
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {(measModalOrder.cuttingOrderType === 'KURTHI'
+                {(measModalOrder.section === 'CHUDIDAR'
                   ? CHUDIDAR_MEAS_FIELDS
                   : BLOUSE_MEAS_FIELDS
                 ).map((field) => (

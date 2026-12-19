@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useOrder } from '../context/OrderContext';
 import { api } from '../services/api';
+import { shopApi } from '../services/shopApi';
 import { RelationshipType } from '../types/order';
 import { formatDateDDMMYYYY } from '../utils/dateFormat';
 import {
@@ -201,24 +202,33 @@ export const OrderIntakeQuickPage: React.FC = () => {
   const [savedOrderRef, setSavedOrderRef] = useState<{ billNumber: string; rNo: string } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Live search existing customers across all loaded customers
+  // Live search existing shop customers from isolated shop_customers table
   useEffect(() => {
     if (customerMode !== 'EXISTING') return;
-    const q = searchQuery.trim().toLowerCase();
-    setSearching(false);
-    const matches = (customers || [])
-      .filter((c) => {
-        if (!q) return true;
-        return (
-          String(c.customerName || '').toLowerCase().includes(q) ||
-          String(c.primaryPhone || '').toLowerCase().includes(q) ||
-          String(c.customerId || '').toLowerCase().includes(q) ||
-          String(c.oldRNo || '').toLowerCase().includes(q)
-        );
-      })
-      .slice(0, 25);
-    setSearchResults(matches);
-  }, [searchQuery, customerMode, customers]);
+    const q = searchQuery.trim();
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const res = await shopApi.searchCustomers(q, 30);
+        if (res.ok && Array.isArray(res.customers)) {
+          setSearchResults(
+            res.customers.map((c) => ({
+              ...c,
+              customerId: c.shopCustomerId,
+              nickname: c.identification,
+              fatherName: c.relationName,
+              state: c.district,
+            }))
+          );
+        }
+      } catch {
+        // Ignore transient search errors
+      } finally {
+        setSearching(false);
+      }
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [searchQuery, customerMode]);
 
   const handlePickExisting = (c: any) => {
     setSelectedExisting(c);
@@ -347,114 +357,60 @@ export const OrderIntakeQuickPage: React.FC = () => {
         .filter(Boolean)
         .join(', ');
 
-      const addressFields = {
+      // 1. Save / upsert customer in isolated shop_customers table
+      const custRes = await shopApi.saveCustomer({
+        shopCustomerId: selectedExisting?.shopCustomerId || selectedExisting?.customerId || undefined,
+        oldRNo: selectedExisting?.oldRNo || '',
+        customerName: name.trim(),
+        identification: nickname.trim(),
+        relationshipType: relationType,
+        relationName: relationName.trim(),
+        primaryPhone: cleanPhone,
+        secondaryPhone: altPhone.trim(),
         doorNo: doorNo.trim(),
         street: street.trim(),
         areaLocation: area.trim(),
         city: city.trim(),
-        state: district.trim(),
+        district: district.trim(),
         pinCode: pinCode.trim(),
         fullAddress: assembledAddress,
-      };
-
-      let finalCustomerId = selectedExisting?.customerId || '';
-      let finalIntakeType: 'NEW' | 'EXISTING' = customerMode;
-
-      if (!finalCustomerId) {
-        const res = await registerCustomer({
-          customerName: name.trim(),
-          relationshipType: relationType,
-          fatherName: relationName.trim(),
-          primaryPhone: cleanPhone,
-          secondaryPhone: altPhone.trim(),
-          ...addressFields,
-        }).catch(() => ({ ok: false as const }));
-
-        if (res && 'ok' in res && res.ok && res.customer) {
-          finalCustomerId = res.customer.customerId;
-          selectRegisteredCustomerForOrder(res.customer);
-        } else if (res && 'existingCustomer' in res && res.existingCustomer) {
-          finalCustomerId = res.existingCustomer.customerId;
-          finalIntakeType = 'EXISTING';
-          setSelectedExisting(res.existingCustomer);
-          selectRegisteredCustomerForOrder(res.existingCustomer);
-        }
-      } else {
-        await updateCustomerRecord(finalCustomerId, {
-          customerName: name.trim(),
-          relationshipType: relationType,
-          fatherName: relationName.trim(),
-          secondaryPhone: altPhone.trim(),
-          ...addressFields,
-        }).catch(() => {});
-      }
-
-      updateCuttingOrderType(section === 'CHUDIDAR' ? 'KURTHI' : 'BLOUSE');
-      if (dueDate) updateBillingMeta({ dueDate });
-      updateCustomer({
-        customerId: finalCustomerId || order.customer.customerId,
-        customerName: name.trim(),
-        nickname: nickname.trim(),
-        customerIntakeType: finalIntakeType,
-        relationshipType: relationType,
-        fatherName: relationName.trim(),
-        primaryPhone: cleanPhone,
-        secondaryPhone: altPhone.trim(),
-        ...addressFields,
       });
 
-      const orderPayload: any = {
-        ...order,
-        id: '',
-        status: 'NEW',
-        cuttingOrderType: section === 'CHUDIDAR' ? 'KURTHI' : 'BLOUSE',
-        customer: {
-          ...order.customer,
-          customerId: finalCustomerId || order.customer.customerId,
-          customerName: name.trim(),
-          nickname: nickname.trim(),
-          customerIntakeType: finalIntakeType,
-          orderSource: 'SHOP_COUNTER',
-          relationshipType: relationType,
-          fatherName: relationName.trim(),
-          primaryPhone: cleanPhone,
-          secondaryPhone: altPhone.trim(),
-          ...addressFields,
-        },
-        billing: {
-          ...order.billing,
-          ...(dueDate ? { dueDate } : {}),
-        },
-        garmentQuantities: activeItemList
-          .filter((i) => i.quantity > 0)
-          .map((i, idx) => ({
-            id: `qi-${idx}-${i.label.toLowerCase().replace(/\s+/g, '-')}`,
-            category: i.label,
-            label: i.label,
-            quantity: i.quantity,
-          })),
-        referenceImages: photos.map((p, idx) => ({
-          id: p.id,
-          url: p.url,
-          title: p.label || `Order Photo ${idx + 1}`,
-          uploadedAt: new Date().toISOString(),
-        })),
-      };
+      if (!custRes.ok || !custRes.customer) {
+        setErrorMsg(custRes.error || 'Could not save shop customer.');
+        return null;
+      }
 
-      const savedRes: any = await api.saveOrder(orderPayload);
-      const finalBill =
-        savedRes?.order?.customer?.billNumber ||
-        savedRes?.order?.id ||
-        savedRes?.id ||
-        order.customer.billNumber ||
-        order.id;
+      const savedShopCustomer = custRes.customer;
+      setSelectedExisting({
+        ...savedShopCustomer,
+        customerId: savedShopCustomer.shopCustomerId,
+        nickname: savedShopCustomer.identification,
+        fatherName: savedShopCustomer.relationName,
+        state: savedShopCustomer.district,
+      });
+
+      // 2. Save order in isolated shop_orders table
+      const ordRes = await shopApi.createOrder({
+        shopCustomerId: savedShopCustomer.shopCustomerId,
+        customerIntakeType: customerMode,
+        section,
+        dueDate: dueDate || '',
+        items: activeItemList.filter((i) => i.quantity > 0),
+        photos,
+      });
+
+      if (!ordRes.ok || !ordRes.order) {
+        setErrorMsg(ordRes.error || 'Could not save shop order.');
+        return null;
+      }
 
       const ref = {
-        billNumber: String(finalBill),
-        rNo: finalCustomerId || order.customer.customerId,
+        billNumber: ordRes.order.billNumber,
+        rNo: savedShopCustomer.shopCustomerId,
       };
       setSavedOrderRef(ref);
-      showToast(`Order #${ref.billNumber} saved! Ready to print.`, 'success');
+      showToast(`Shop Order #${ref.billNumber} saved to Shop DB!`, 'success');
       return buildPrintData(ref.billNumber, ref.rNo);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Could not save order.');

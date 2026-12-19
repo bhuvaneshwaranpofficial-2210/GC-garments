@@ -28,6 +28,7 @@ import { createCommerceAuthRouter } from './routes/commerceAuthRoutes';
 import { createSeoGrowthRouter } from './routes/seoGrowthRoutes';
 import { createReadyToWearRouter } from './routes/readyToWearRoutes';
 import { createTailoringWorkflowRouter } from './routes/tailoringWorkflowRoutes';
+import shopOrderRoutes from './routes/shopOrderRoutes';
 import { createProductionWorkflowRouter } from './routes/productionWorkflowRoutes';
 import { createOrderBillingLifecycleRouter } from './routes/orderBillingLifecycleRoutes';
 import { createWorkerAuthRouter } from './routes/workerAuthRoutes';
@@ -233,6 +234,7 @@ app.use('/api', (req: Request, res: Response, next) => {
   next();
 });
 app.use('/api/media', createMediaRouter(() => isDatabaseReady()));
+app.use('/api/shop', requireStaff, shopOrderRoutes);
 app.use('/api', createCustomerAuthCheckoutRouter(() => isDatabaseReady()));
 app.use('/api', createErpRouter(() => isDatabaseReady()));
 app.use('/api', createCmsRouter(() => isDatabaseReady()));
