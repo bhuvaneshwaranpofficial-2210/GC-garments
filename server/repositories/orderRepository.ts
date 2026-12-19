@@ -473,11 +473,12 @@ export async function allocateNextBillNumber(datePrefixDDMMYY: string): Promise<
           }
         }
 
-        const rows = storedSeq > 0
-          ? []
-          : await tx.$queryRaw<Array<{ id: string }>>`
-              SELECT id FROM orders WHERE LEFT(id, ${datePrefixDDMMYY.length}) = ${datePrefixDDMMYY}
-            `;
+        // Always derive the next sequential number from actual persisted orders for this date
+        // so Blouse & Kurthi orders follow one strictly linear sequence (001, 002, 003, ...)
+        // without skipping numbers on abandoned drafts or pre-allocations.
+        const rows = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT id FROM orders WHERE LEFT(id, ${datePrefixDDMMYY.length}) = ${datePrefixDDMMYY}
+        `;
         let maxSeq = 0;
         for (const r of rows) {
           const suffix = r.id.slice(datePrefixDDMMYY.length);
@@ -487,7 +488,7 @@ export async function allocateNextBillNumber(datePrefixDDMMYY: string): Promise<
           }
         }
 
-        const next = Math.max(storedSeq, maxSeq) + 1;
+        const next = maxSeq + 1;
         await tx.$executeRaw`
           UPDATE site_contents
           SET data_json = ${JSON.stringify({ seq: next })}, updated_at = NOW()

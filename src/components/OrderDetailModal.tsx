@@ -216,20 +216,24 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
           </button>
         </div>
 
-        {/* Navigation Tabs Bar */}
+        {/* Quick-Jump Section Bar (Single-Page View) */}
         <div className="bg-[#F5EBD0] border-b border-[#EFE8D8] px-4 py-1.5 flex items-center gap-1.5 overflow-x-auto text-xs font-black">
           {[
-            { id: 'OVERVIEW', label: '1. Executive Overview' },
-            { id: 'MEASUREMENTS', label: '2. Body Measurements' },
-            { id: 'GARMENTS', label: `3. Garments (${order.garmentSpecs.length})` },
-            { id: 'MATERIALS', label: '4. Fabric Checklist' },
-            { id: 'BILLING', label: '5. Billing & Advance' },
-            { id: 'TIMELINE', label: '6. Production Timeline' }
+            { id: 'OVERVIEW', anchor: 'odm-overview', label: '1. Overview & Photos' },
+            { id: 'MEASUREMENTS', anchor: 'odm-measurements', label: '2. Body Measurements' },
+            { id: 'GARMENTS', anchor: 'odm-garments', label: `3. Garments (${order.garmentSpecs.length})` },
+            { id: 'MATERIALS', anchor: 'odm-materials', label: '4. Fabric Checklist' },
+            { id: 'BILLING', anchor: 'odm-billing', label: '5. Billing & Advance' },
+            { id: 'TIMELINE', anchor: 'odm-timeline', label: '6. Production Timeline' }
           ].map(tab => (
             <button
               key={tab.id}
               type="button"
-              onClick={() => setActiveTab(tab.id as DetailTab)}
+              onClick={() => {
+                setActiveTab(tab.id as DetailTab);
+                const el = document.getElementById(tab.anchor);
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }}
               className={`px-3 py-1.5 rounded-[6px] whitespace-nowrap transition-all cursor-pointer ${
                 activeTab === tab.id
                   ? 'bg-white text-[#1A1710] shadow-sm border border-[#EFE8D8]'
@@ -241,12 +245,12 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
           ))}
         </div>
 
-        {/* Modal Scrollable Content */}
-        <div className="p-6 sm:p-8 overflow-y-auto space-y-6 text-[#111111]">
+        {/* Modal Scrollable Content (Single Page — All Details & Images) */}
+        <div className="p-6 sm:p-8 overflow-y-auto space-y-8 text-[#111111]">
           <OrderSummaryStrip order={order} compact />
           
-          {/* TAB 1: EXECUTIVE OVERVIEW */}
-          {activeTab === 'OVERVIEW' && (
+          {/* SECTION 1: EXECUTIVE OVERVIEW & REFERENCE IMAGES */}
+          <section id="odm-overview" className="space-y-6">
             <div className="space-y-6">
               
               {/* Top Summary Cards */}
@@ -477,10 +481,12 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
               />
 
             </div>
-          )}
+          </section>
 
-          {/* TAB 2: MEASUREMENTS */}
-          {activeTab === 'MEASUREMENTS' && (() => {
+          {/* SECTION 2: MEASUREMENTS */}
+          <section id="odm-measurements" className="pt-6 border-t-2 border-[#EFE8D8] space-y-4">
+            <h3 className="text-sm font-black uppercase tracking-wider text-[#1A1710]">2. Body Measurements</h3>
+          {(() => {
             const measPlan = buildDynamicMeasurementPlan(order.cuttingOrderType, order.garmentQuantities || []);
             const getCfVal = (keys: string[]) => {
               const cfs = meas.customFields || [];
@@ -616,9 +622,13 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
               </div>
             );
           })()}
+          </section>
 
-          {/* TAB 3: GARMENTS & STYLING */}
-          {activeTab === 'GARMENTS' && (
+          {/* SECTION 3: GARMENTS, SPECIFICATIONS & PHOTOS */}
+          <section id="odm-garments" className="pt-6 border-t-2 border-[#EFE8D8] space-y-4">
+            <h3 className="text-sm font-black uppercase tracking-wider text-[#1A1710]">
+              3. Garments, Specifications &amp; Photos ({order.garmentSpecs.length})
+            </h3>
             <div className="space-y-4">
               {order.garmentSpecs.map((spec, idx) => (
                 <div key={spec.id || idx} className="bg-white rounded-[8px] border-2 border-[#EFE8D8] p-5 space-y-3">
@@ -643,6 +653,27 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                     ))}
                   </div>
 
+                  {Array.isArray(spec.referenceImages) && spec.referenceImages.length > 0 && (
+                    <div className="flex flex-wrap gap-2.5 pt-1">
+                      {spec.referenceImages.map((img: any, imgIdx: number) => (
+                        <a
+                          key={img.id || imgIdx}
+                          href={img.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="block w-24 h-24 rounded-[8px] overflow-hidden border-2 border-[#D6B66B]/60 bg-[#FAF4EB] hover:border-[#080808] transition-colors"
+                          title={img.title || `${spec.title} photo ${imgIdx + 1}`}
+                        >
+                          <img
+                            src={img.url}
+                            alt={img.title || `${spec.title} photo ${imgIdx + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                        </a>
+                      ))}
+                    </div>
+                  )}
+
                   {spec.customerInstructions && (
                     <div className="p-3 rounded-[8px] bg-[#FAF4EB] border border-[#D6B66B]/60 text-xs text-[#4A3E2D] font-bold">
                       Customer Note: {spec.customerInstructions}
@@ -657,10 +688,11 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 </div>
               ))}
             </div>
-          )}
+          </section>
 
-          {/* TAB 4: MATERIALS */}
-          {activeTab === 'MATERIALS' && (
+          {/* SECTION 4: MATERIALS */}
+          <section id="odm-materials" className="pt-6 border-t-2 border-[#EFE8D8] space-y-4">
+            <h3 className="text-sm font-black uppercase tracking-wider text-[#1A1710]">4. Fabric &amp; Material Checklist</h3>
             <div className="space-y-4">
               <h4 className="text-xs font-black uppercase text-[#4A3E2D] tracking-wider">
                 Workshop Material Receipt Checklist:
@@ -687,10 +719,11 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 ))}
               </div>
             </div>
-          )}
+          </section>
 
-          {/* TAB 5: BILLING & PAYMENT */}
-          {activeTab === 'BILLING' && (
+          {/* SECTION 5: BILLING & PAYMENT */}
+          <section id="odm-billing" className="pt-6 border-t-2 border-[#EFE8D8] space-y-4">
+            <h3 className="text-sm font-black uppercase tracking-wider text-[#1A1710]">5. Billing &amp; Advance</h3>
             <div className="space-y-4">
               <div className="bg-[#FFFDF7] p-4 rounded-[8px] border border-[#EFE8D8]">
                 <table className="w-full text-xs">
@@ -741,10 +774,11 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 </div>
               </div>
             </div>
-          )}
+          </section>
 
-          {/* TAB 6: TIMELINE & AUDIT TRAIL */}
-          {activeTab === 'TIMELINE' && (
+          {/* SECTION 6: TIMELINE & AUDIT TRAIL */}
+          <section id="odm-timeline" className="pt-6 border-t-2 border-[#EFE8D8] space-y-4">
+            <h3 className="text-sm font-black uppercase tracking-wider text-[#1A1710]">6. Production Timeline</h3>
             <div className="space-y-4">
               <h4 className="text-xs font-black uppercase text-[#4A3E2D] tracking-wider">
                 Live Production Audit Trail:
@@ -825,7 +859,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
 
               </div>
             </div>
-          )}
+          </section>
 
         </div>
 
