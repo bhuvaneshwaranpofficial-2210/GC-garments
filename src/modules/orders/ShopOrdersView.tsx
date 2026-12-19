@@ -10,6 +10,7 @@ import {
   Image as ImageIcon,
   Store,
   RefreshCw,
+  Trash2,
 } from 'lucide-react';
 import { useOrder } from '../../context/OrderContext';
 import { shopApi, type ShopOrderDTO } from '../../services/shopApi';
@@ -96,6 +97,18 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
       showToast(`Shop Order #${ord.billNumber} moved to ${nextStatus.replace(/_/g, ' ')}.`, 'success');
     } else {
       showToast(res.error || 'Failed to update status.', 'warning');
+    }
+  };
+
+  const handleDeleteNewOrder = async (ord: ShopOrderDTO) => {
+    if (ord.status !== 'NEW') return;
+    if (!window.confirm(`Delete Shop Order #${ord.billNumber} (${ord.customer?.customerName})?`)) return;
+    const res = await shopApi.deleteOrder(ord.id);
+    if (res.ok) {
+      setOrders((prev) => prev.filter((x) => x.id !== ord.id));
+      showToast(`Deleted Shop Order #${ord.billNumber}.`, 'success');
+    } else {
+      showToast(res.error || 'Could not delete order.', 'warning');
     }
   };
 
@@ -444,6 +457,16 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
                           >
                             <ImageIcon className="w-3.5 h-3.5" />
                             <span>{photoCount}</span>
+                          </button>
+                        )}
+                        {ord.status === 'NEW' && (
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteNewOrder(ord)}
+                            className="h-8 px-2.5 rounded-[6px] border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            title="Delete order (allowed only before production starts)"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         )}
                       </div>

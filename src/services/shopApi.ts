@@ -129,4 +129,13 @@ export const shopApi = {
     });
     return res.json();
   },
+
+  async deleteOrder(id: string): Promise<{ ok: boolean; error?: string }> {
+    const res = await fetch(`/api/shop/orders/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+    });
+    return res.json();
+  },
 };

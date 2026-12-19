@@ -314,4 +314,26 @@ router.patch('/orders/:id', async (req: Request, res: Response) => {
   }
 });
 
+// DELETE /api/shop/orders/:id (allowed ONLY before production starts, i.e. status === 'NEW')
+router.delete('/orders/:id', async (req: Request, res: Response) => {
+  try {
+    const prisma = getPrisma();
+    const id = String(req.params.id || '').trim();
+    const existing = await prisma.shopOrder.findUnique({ where: { id }, select: { status: true } });
+    if (!existing) {
+      return res.status(404).json({ ok: false, error: 'Shop order not found.' });
+    }
+    if (existing.status !== 'NEW') {
+      return res.status(400).json({
+        ok: false,
+        error: 'Cannot delete order after production has started.',
+      });
+    }
+    await prisma.shopOrder.delete({ where: { id } });
+    res.json({ ok: true });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Failed to delete shop order' });
+  }
+});
+
 export default router;
