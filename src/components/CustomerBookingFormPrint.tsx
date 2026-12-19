@@ -1021,13 +1021,14 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
         </div>`;
                 }
 
-                // BLOUSE FOLD 2: 5-column Blouse & Half Saree Blouse specification table
+                // BLOUSE FOLD 2: 5-column Blouse & Half Saree Blouse specification table (Blouse ONLY — Saree/Skirt stay in Fold 3)
                 type Fold2Row = {
                   piece: string;
                   lining: string;
                   blouseType: string;
                   sleeve: string;
                   designNeck: string;
+                  notes: string;
                 };
 
                 const fold2Rows: Fold2Row[] = [];
@@ -1040,6 +1041,22 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                       Array.isArray(dyn?.offSareeComponents) &&
                       dyn.offSareeComponents.includes('Half Saree Blouse'))
                 );
+
+                const formatBlouseNotes = (dyn: any): string => {
+                  if (!dyn?.categoryNotes) return '';
+                  const labelMap: Record<string, string> = {
+                    lining: 'Lining',
+                    sleeveType: 'Sleeve',
+                    neckDesign: 'Neck',
+                    knot: 'Knot',
+                    blouseType: 'Cut',
+                    materialSource: 'Material',
+                  };
+                  return Object.entries(dyn.categoryNotes)
+                    .filter(([k, v]) => k !== 'sareeFinishing' && k !== 'offSareeSkirtModel' && Boolean(String(v || '').trim()))
+                    .map(([k, v]) => `${labelMap[k] || k}: ${String(v).trim()}`)
+                    .join(' | ');
+                };
 
                 if (hasV2BlouseSpecs) {
                   for (const { sp, dyn, fam } of decodedSpecs) {
@@ -1070,20 +1087,11 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                           : dyn?.blouseDesign
                             ? `${dyn.blouseDesign}${neckPriceSuffix}`
                             : '';
-                      const catNotesList = dyn?.categoryNotes
-                        ? Object.entries(dyn.categoryNotes)
-                            .filter(([, v]) => Boolean(String(v || '').trim()))
-                            .map(([k, v]) => `Note(${k}): ${String(v).trim()}`)
-                        : [];
                       const designParts = [
                         catSummary,
-                        dyn?.knotOption ? `Knot: ${dyn.knotOption}` : '',
+                        dyn?.knotOption && dyn.knotOption !== 'Not Selected' ? dyn.knotOption : '',
                         dyn?.neckShapeLabel || '',
-                        Array.isArray(dyn?.sareeFinishing) && dyn.sareeFinishing.length > 0
-                          ? `Saree: ${dyn.sareeFinishing.join(', ')}`
-                          : '',
                         dyn?.materialSource === 'Shop' ? 'Shop Mat' : '',
-                        ...catNotesList,
                       ].filter(Boolean);
                       fold2Rows.push({
                         piece: pieceTitle,
@@ -1091,6 +1099,7 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                         blouseType: dyn?.blouseType || '',
                         sleeve: shortenSleeve(sleeveRaw),
                         designNeck: designParts.join(' · '),
+                        notes: formatBlouseNotes(dyn),
                       });
                     } else if (
                       fam === 'OFF_SAREE' &&
@@ -1120,21 +1129,11 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                           : dyn?.blouseDesign
                             ? `${dyn.blouseDesign}${neckPriceSuffix}`
                             : '';
-                      const catNotesList = dyn?.categoryNotes
-                        ? Object.entries(dyn.categoryNotes)
-                            .filter(([, v]) => Boolean(String(v || '').trim()))
-                            .map(([k, v]) => `Note(${k}): ${String(v).trim()}`)
-                        : [];
                       const designParts = [
                         catSummary,
-                        dyn?.knotOption ? `Knot: ${dyn.knotOption}` : '',
+                        dyn?.knotOption && dyn.knotOption !== 'Not Selected' ? dyn.knotOption : '',
                         dyn?.neckShapeLabel || '',
-                        dyn?.offSareeSkirtModel ? `Skirt: ${dyn.offSareeSkirtModel}` : '',
-                        Array.isArray(dyn?.sareeFinishing) && dyn.sareeFinishing.length > 0
-                          ? `Saree: ${dyn.sareeFinishing.join(', ')}`
-                          : '',
                         dyn?.materialSource === 'Shop' ? 'Shop Mat' : '',
-                        ...catNotesList,
                       ].filter(Boolean);
                       fold2Rows.push({
                         piece: `${pieceTitle} (Blouse)`,
@@ -1142,6 +1141,7 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                         blouseType: dyn?.blouseType || '',
                         sleeve: shortenSleeve(sleeveRaw),
                         designNeck: designParts.join(' · '),
+                        notes: formatBlouseNotes(dyn),
                       });
                     }
                   }
@@ -1158,6 +1158,7 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                       blouseType: '',
                       sleeve: '',
                       designNeck: '',
+                      notes: '',
                     });
                   }
                 }
@@ -1177,10 +1178,18 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                         ${[r.lining, r.blouseType, r.sleeve, r.designNeck]
                           .map(
                             (v) =>
-                              `<td style="border:1px solid ${borderMain}; padding:${cellPad}; text-align:center; color:#000; font-size:${rowFont}; font-weight:700; line-height:1.2;">${v ? esc(v) : '<span style="color:#94a3b8;">—</span>'}</td>`
+                              `<td style="border:1px solid ${borderMain}; padding:${cellPad}; text-align:center; color:#000; font-size:${rowFont}; font-weight:700; line-height:1.2; word-break:break-word;">${v ? esc(v) : '<span style="color:#94a3b8;">—</span>'}</td>`
                           )
                           .join('')}
+                      </tr>${
+                        r.notes
+                          ? `<tr>
+                        <td colspan="5" style="border:1px solid ${borderMain}; border-top:none; padding:0.8mm 1.6mm; font-size:7.6pt; font-weight:600; color:#222; background:#fafafa; line-height:1.25; word-break:break-word;">
+                          <strong>Notes:</strong> ${esc(r.notes)}
+                        </td>
                       </tr>`
+                          : ''
+                      }`
                   )
                   .join('');
 
