@@ -222,9 +222,8 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             { id: 'OVERVIEW', anchor: 'odm-overview', label: '1. Overview & Photos' },
             { id: 'MEASUREMENTS', anchor: 'odm-measurements', label: '2. Body Measurements' },
             { id: 'GARMENTS', anchor: 'odm-garments', label: `3. Garments (${order.garmentSpecs.length})` },
-            { id: 'MATERIALS', anchor: 'odm-materials', label: '4. Fabric Checklist' },
-            { id: 'BILLING', anchor: 'odm-billing', label: '5. Billing & Advance' },
-            { id: 'TIMELINE', anchor: 'odm-timeline', label: '6. Production Timeline' }
+            { id: 'BILLING', anchor: 'odm-billing', label: '4. Billing & Advance' },
+            { id: 'TIMELINE', anchor: 'odm-timeline', label: '5. Production Timeline' }
           ].map(tab => (
             <button
               key={tab.id}
@@ -690,40 +689,9 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             </div>
           </section>
 
-          {/* SECTION 4: MATERIALS */}
-          <section id="odm-materials" className="pt-6 border-t-2 border-[#EFE8D8] space-y-4">
-            <h3 className="text-sm font-black uppercase tracking-wider text-[#1A1710]">4. Fabric &amp; Material Checklist</h3>
-            <div className="space-y-4">
-              <h4 className="text-xs font-black uppercase text-[#4A3E2D] tracking-wider">
-                Workshop Material Receipt Checklist:
-              </h4>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {[
-                  { label: 'Customer Provided Fabric', status: cutting?.materialsCheck.customerMaterial || 'Received' },
-                  { label: 'Shop Provided Fabric', status: cutting?.materialsCheck.shopMaterial || 'Received' },
-                  { label: 'Lining Material (2x2 / Cotton)', status: cutting?.materialsCheck.liningMaterial || 'Received' },
-                  { label: 'Two-by-Two Material', status: cutting?.materialsCheck.twoByTwoMaterial || 'Not Required' },
-                  { label: 'Trims, Zips & Hooks', status: cutting?.materialsCheck.otherMaterials || 'Received' },
-                ].map((mat, idx) => (
-                  <div key={idx} className="p-3.5 rounded-[8px] bg-[#FFFDF7] border border-[#EFE8D8] flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#111111]">{mat.label}</span>
-                    <span className={`text-xs font-black uppercase px-2.5 py-0.5 rounded-md ${
-                      mat.status === 'Received' ? 'bg-emerald-100 text-emerald-800' :
-                      mat.status === 'Pending' ? 'bg-amber-100 text-amber-800' :
-                      'bg-[#F5EBD0] text-[#4A3E2D]'
-                    }`}>
-                      {mat.status}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* SECTION 5: BILLING & PAYMENT */}
+          {/* SECTION 4: BILLING & PAYMENT */}
           <section id="odm-billing" className="pt-6 border-t-2 border-[#EFE8D8] space-y-4">
-            <h3 className="text-sm font-black uppercase tracking-wider text-[#1A1710]">5. Billing &amp; Advance</h3>
+            <h3 className="text-sm font-black uppercase tracking-wider text-[#1A1710]">4. Billing &amp; Advance</h3>
             <div className="space-y-4">
               <div className="bg-[#FFFDF7] p-4 rounded-[8px] border border-[#EFE8D8]">
                 <table className="w-full text-xs">
@@ -776,9 +744,9 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             </div>
           </section>
 
-          {/* SECTION 6: TIMELINE & AUDIT TRAIL */}
+          {/* SECTION 5: TIMELINE & AUDIT TRAIL */}
           <section id="odm-timeline" className="pt-6 border-t-2 border-[#EFE8D8] space-y-4">
-            <h3 className="text-sm font-black uppercase tracking-wider text-[#1A1710]">6. Production Timeline</h3>
+            <h3 className="text-sm font-black uppercase tracking-wider text-[#1A1710]">5. Production Timeline</h3>
             <div className="space-y-4">
               <h4 className="text-xs font-black uppercase text-[#4A3E2D] tracking-wider">
                 Live Production Audit Trail:
