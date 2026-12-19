@@ -218,23 +218,30 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
       </table>
     </div>
 
-    <!-- FOLD 2: BLANK WRITING AREA + HANDWRITTEN MEASUREMENTS NOTE -->
+    <!-- FOLD 2: BLANK WRITING AREA + CONVERSION BOXES -->
     <div class="fold fold-2">
       <div class="sec-title">
         <span>FOLD 2 — TAILORING NOTES (BLANK FOR HANDWRITING)</span>
-        <span>${data.section === 'CHUDIDAR' ? 'CHUDIDAR' : 'BLOUSE'} MEASUREMENTS</span>
+        <span>OTHER INSTRUCTIONS :</span>
       </div>
       <div class="fold2-grid">
         <div class="fold2-left"></div>
-        <div class="fold2-right">
-          <div style="font-size:8.2pt;font-weight:900;color:${accent};margin-bottom:1mm;text-transform:uppercase;">
-            ${data.section === 'CHUDIDAR' ? 'Chudidar' : 'Blouse'} Measurements (Handwritten)
+        <div class="fold2-right" style="justify-content:center;align-items:center;padding:3mm;">
+          <div style="display:flex;align-items:stretch;gap:4mm;width:100%;max-width:74mm;">
+            <div style="width:0;border-left:1.5px solid #111;min-height:66mm;"></div>
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3mm;">
+              <div style="width:72%;height:9mm;border:1.3px solid #111;background:#fff;"></div>
+              <div style="width:72%;height:19mm;border:1.3px solid #111;background:#fff;display:flex;align-items:center;justify-content:center;font-size:9pt;font-weight:900;color:#111;">BH</div>
+              <div style="width:100%;display:grid;grid-template-columns:repeat(5,1fr);border:1.3px solid #111;background:#fff;">
+                <div style="height:12mm;border-right:1.2px solid #111;"></div>
+                <div style="height:12mm;border-right:1.2px solid #111;"></div>
+                <div style="height:12mm;border-right:1.2px solid #111;"></div>
+                <div style="height:12mm;border-right:1.2px solid #111;"></div>
+                <div style="height:12mm;"></div>
+              </div>
+              <div style="width:72%;height:11mm;border:1.3px solid #111;border-radius:4mm;background:#fff;"></div>
+            </div>
           </div>
-          <table style="width:100%;border-collapse:collapse;">
-            <tbody>
-              ${measRowsHtml}
-            </tbody>
-          </table>
         </div>
       </div>
     </div>
