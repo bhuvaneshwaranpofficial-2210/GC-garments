@@ -64,18 +64,36 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
   const accent = data.section === 'CHUDIDAR' ? '#1d4ed8' : '#b91c1c';
   const softBg = data.section === 'CHUDIDAR' ? '#eff6ff' : '#fef2f2';
 
+  const pairCols = activeItems.length <= 1 ? 1 : activeItems.length <= 4 ? 2 : 3;
+  const totalCols = pairCols * 2;
+  const rowCount = Math.max(1, Math.ceil(activeItems.length / pairCols));
+  const itemHeaderHtml = Array.from({ length: pairCols })
+    .map(
+      () => `
+        <th style="border:1px solid #111;padding:1mm 1.8mm;text-align:left;font-size:8.4pt;font-weight:900;color:${accent};">DRESS TYPE / ITEM</th>
+        <th style="border:1px solid #111;padding:1mm 1.2mm;text-align:center;font-size:8.4pt;font-weight:900;color:${accent};width:14mm;">QTY</th>`
+    )
+    .join('');
+
   const itemRowsHtml =
     activeItems.length > 0
-      ? activeItems
-          .map(
-            (item) => `
-          <tr>
-            <td style="border:1px solid #111;padding:1.2mm 2.2mm;font-size:9.8pt;font-weight:700;">${esc(item.label)}</td>
-            <td style="border:1px solid #111;padding:1.2mm 2mm;font-size:10.5pt;font-weight:900;text-align:center;width:22mm;">${item.quantity}</td>
-          </tr>`
-          )
+      ? Array.from({ length: rowCount })
+          .map((_, rIdx) => {
+            const cells = Array.from({ length: pairCols })
+              .map((__, cIdx) => {
+                const item = activeItems[rIdx * pairCols + cIdx];
+                if (!item) {
+                  return `<td style="border:1px solid #111;padding:0.9mm 1.8mm;"></td><td style="border:1px solid #111;padding:0.9mm 1.2mm;"></td>`;
+                }
+                return `
+                  <td style="border:1px solid #111;padding:0.9mm 1.8mm;font-size:9.2pt;font-weight:700;">${esc(item.label)}</td>
+                  <td style="border:1px solid #111;padding:0.9mm 1.2mm;font-size:9.8pt;font-weight:900;text-align:center;width:14mm;">${item.quantity}</td>`;
+              })
+              .join('');
+            return `<tr>${cells}</tr>`;
+          })
           .join('')
-      : `<tr><td colspan="2" style="border:1px solid #111;padding:2mm;text-align:center;color:#666;">No items selected</td></tr>`;
+      : `<tr><td colspan="${totalCols}" style="border:1px solid #111;padding:1.5mm;text-align:center;color:#666;">No items selected</td></tr>`;
 
   const measRowsHtml = measFields
     .map(
@@ -170,18 +188,17 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
         }
       </table>
 
-      <table style="width:100%;border-collapse:collapse;margin-top:2mm;">
+      <table style="width:100%;border-collapse:collapse;margin-top:1.5mm;">
         <thead>
           <tr style="background:${softBg};">
-            <th style="border:1px solid #111;padding:1.2mm 2.2mm;text-align:left;font-size:8.8pt;font-weight:900;color:${accent};">DRESS TYPE / ITEM</th>
-            <th style="border:1px solid #111;padding:1.2mm 2mm;text-align:center;font-size:8.8pt;font-weight:900;color:${accent};width:22mm;">QTY</th>
+            ${itemHeaderHtml}
           </tr>
         </thead>
         <tbody>
           ${itemRowsHtml}
           <tr style="background:${softBg};">
-            <td style="border:1px solid #111;padding:1.3mm 2.2mm;font-size:9pt;font-weight:900;color:${accent};">TOTAL QUANTITY</td>
-            <td style="border:1px solid #111;padding:1.3mm 2mm;font-size:10.5pt;font-weight:900;text-align:center;">${totalQty}</td>
+            <td colspan="${totalCols - 1}" style="border:1px solid #111;padding:1mm 1.8mm;font-size:8.8pt;font-weight:900;color:${accent};">TOTAL QUANTITY</td>
+            <td style="border:1px solid #111;padding:1mm 1.2mm;font-size:10pt;font-weight:900;text-align:center;">${totalQty}</td>
           </tr>
         </tbody>
       </table>
