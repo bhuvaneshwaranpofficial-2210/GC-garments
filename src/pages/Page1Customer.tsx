@@ -1143,13 +1143,13 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
               </div>
               <div>
                 <label className="block text-base sm:text-lg font-extrabold uppercase text-[#080808] mb-1.5">
-                  Nickname (Optional)
+                  Identification (Optional)
                 </label>
                 <input
                   type="text"
                   value={nicknameInput}
                   onChange={(e) => setNicknameInput(e.target.value)}
-                  placeholder="Optional nickname"
+                  placeholder="Optional identification"
                   className="w-full h-[64px] px-4 rounded-[12px] border-2 border-[#D6B66B]/60 focus:border-[#080808] bg-[#FFFDF7] text-xl font-bold"
                 />
               </div>

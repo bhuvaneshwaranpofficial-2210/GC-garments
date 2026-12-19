@@ -520,12 +520,12 @@ export const OrderIntakeQuickPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">Nickname (Optional)</label>
+            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">Identification (Optional)</label>
             <input
               type="text"
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
-              placeholder="Optional nickname"
+              placeholder="Optional identification"
               className="w-full h-11 px-3 rounded-[8px] border border-[#D6B66B]/70 bg-[#FFFDF7] text-sm font-bold"
             />
           </div>
