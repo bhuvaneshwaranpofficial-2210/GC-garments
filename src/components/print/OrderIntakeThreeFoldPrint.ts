@@ -151,8 +151,8 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
     .lbl { font-weight: 900; color: #111; background: #fafafa; white-space: nowrap; }
     .red { color: ${accent}; font-weight: 900; }
     .fold2-grid { display: flex; gap: 2.5mm; flex: 1; margin-top: 1.5mm; }
-    .fold2-left { flex: 0.85; border: 1.2px solid #111; padding: 2mm; }
-    .fold2-right { flex: 1.15; border: 1.2px solid #111; padding: 2mm; display: flex; flex-direction: column; justify-content: space-between; gap: 2mm; }
+    .fold2-left { flex: 1.08; border: 1.2px solid #111; padding: 2mm; }
+    .fold2-right { flex: 0.92; border: 1.2px solid #111; padding: 1.8mm; display: flex; flex-direction: column; justify-content: space-between; gap: 1.5mm; }
     .sec-title { font-size: 8.5pt; font-weight: 900; letter-spacing: 0.4px; color: ${accent}; border-bottom: 1px solid #111; padding-bottom: 1mm; margin-bottom: 1.5mm; display: flex; justify-content: space-between; }
   </style>
 </head>
@@ -227,44 +227,44 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
       <div class="fold2-grid">
         <div class="fold2-left"></div>
         <div class="fold2-right">
-          <div style="display:flex;align-items:stretch;gap:3mm;flex:1;">
-            <!-- Vertical FC / FH / SH / AH / BH with generous writing space -->
-            <div style="width:36mm;display:flex;flex-direction:column;justify-content:space-between;gap:1.5mm;border-right:1.3px solid #111;padding-right:2.5mm;">
+          <div style="display:flex;align-items:stretch;gap:2.5mm;flex:1;">
+            <!-- Compact Vertical FC / FH / SH / AH / BH -->
+            <div style="width:24mm;display:flex;flex-direction:column;justify-content:space-between;gap:1.2mm;border-right:1.2px solid #111;padding-right:2mm;">
               ${['FC', 'FH', 'SH', 'AH', 'BH']
                 .map(
                   (code) => `
-                <div style="display:flex;align-items:center;gap:1.5mm;flex:1;">
-                  <span style="width:8.5mm;font-size:8.8pt;font-weight:900;color:#111;">${code}</span>
-                  <div style="flex:1;height:100%;min-height:9.5mm;border:1.2px solid #111;background:#fff;"></div>
+                <div style="display:flex;align-items:center;gap:1.2mm;flex:1;">
+                  <span style="width:7mm;font-size:8pt;font-weight:900;color:#111;">${code}</span>
+                  <div style="flex:1;height:100%;min-height:7mm;border:1.1px solid #111;background:#fff;"></div>
                 </div>`
                 )
                 .join('')}
             </div>
 
-            <!-- Conversion Diagram -->
-            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5mm;">
-              <div style="width:74%;height:8.5mm;border:1.3px solid #111;background:#fff;"></div>
-              <div style="width:74%;height:17mm;border:1.3px solid #111;background:#fff;display:flex;align-items:center;justify-content:center;font-size:9pt;font-weight:900;color:#111;">BH</div>
-              <div style="width:100%;display:grid;grid-template-columns:repeat(5,1fr);border:1.3px solid #111;background:#fff;">
-                <div style="height:10.5mm;border-right:1.2px solid #111;"></div>
-                <div style="height:10.5mm;border-right:1.2px solid #111;"></div>
-                <div style="height:10.5mm;border-right:1.2px solid #111;"></div>
-                <div style="height:10.5mm;border-right:1.2px solid #111;"></div>
-                <div style="height:10.5mm;"></div>
+            <!-- Conversion Diagram (blank middle box) -->
+            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2mm;">
+              <div style="width:74%;height:7.5mm;border:1.2px solid #111;background:#fff;"></div>
+              <div style="width:74%;height:15mm;border:1.2px solid #111;background:#fff;"></div>
+              <div style="width:100%;display:grid;grid-template-columns:repeat(5,1fr);border:1.2px solid #111;background:#fff;">
+                <div style="height:9mm;border-right:1.1px solid #111;"></div>
+                <div style="height:9mm;border-right:1.1px solid #111;"></div>
+                <div style="height:9mm;border-right:1.1px solid #111;"></div>
+                <div style="height:9mm;border-right:1.1px solid #111;"></div>
+                <div style="height:9mm;"></div>
               </div>
-              <div style="width:74%;height:10mm;border:1.3px solid #111;border-radius:4mm;background:#fff;"></div>
+              <div style="width:74%;height:9mm;border:1.2px solid #111;border-radius:3.5mm;background:#fff;"></div>
             </div>
           </div>
 
-          <!-- Bottom SL row with 5 spacious boxes -->
-          <div style="display:flex;align-items:center;gap:2mm;padding-top:1.5mm;border-top:1.2px solid #111;">
-            <span style="width:8.5mm;font-size:9pt;font-weight:900;color:#111;">SL</span>
-            <div style="flex:1;display:grid;grid-template-columns:repeat(5,1fr);border:1.3px solid #111;background:#fff;">
-              <div style="height:11mm;border-right:1.2px solid #111;"></div>
-              <div style="height:11mm;border-right:1.2px solid #111;"></div>
-              <div style="height:11mm;border-right:1.2px solid #111;"></div>
-              <div style="height:11mm;border-right:1.2px solid #111;"></div>
-              <div style="height:11mm;"></div>
+          <!-- Compact Bottom SL row with 5 boxes -->
+          <div style="display:flex;align-items:center;gap:1.5mm;padding-top:1.2mm;border-top:1.1px solid #111;">
+            <span style="width:7mm;font-size:8.2pt;font-weight:900;color:#111;">SL</span>
+            <div style="flex:1;display:grid;grid-template-columns:repeat(5,1fr);border:1.2px solid #111;background:#fff;">
+              <div style="height:8.5mm;border-right:1.1px solid #111;"></div>
+              <div style="height:8.5mm;border-right:1.1px solid #111;"></div>
+              <div style="height:8.5mm;border-right:1.1px solid #111;"></div>
+              <div style="height:8.5mm;border-right:1.1px solid #111;"></div>
+              <div style="height:8.5mm;"></div>
             </div>
           </div>
         </div>
