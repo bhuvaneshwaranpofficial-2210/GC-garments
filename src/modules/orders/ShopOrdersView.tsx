@@ -63,10 +63,38 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = ({ onOpenOrder }) =
 
   const [searchQuery, setSearchQuery] = useState('');
   const [sectionFilter, setSectionFilter] = useState<'ALL' | 'BLOUSE' | 'KURTHI'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [priorityFilter, setPriorityFilter] = useState<'ALL' | 'URGENT' | 'NORMAL'>('ALL');
   const [measModalOrder, setMeasModalOrder] = useState<Order | null>(null);
   const [measValues, setMeasValues] = useState<Record<string, string>>({});
   const [measLoadedFromDb, setMeasLoadedFromDb] = useState(false);
   const [savingMeas, setSavingMeas] = useState(false);
+
+  const handleQuickStatusUpdate = async (ord: Order, nextStatus: string) => {
+    try {
+      await api.saveOrder({ ...ord, status: nextStatus } as any);
+      showToast(`Order #${ord.customer?.billNumber || ord.id} moved to ${nextStatus.replace(/_/g, ' ')}.`, 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to update status.', 'warning');
+    }
+  };
+
+  const handleQuickPriorityToggle = async (ord: Order) => {
+    const isUrgent = String(ord.billing?.priority || '').toLowerCase() === 'urgent';
+    const nextPriority = isUrgent ? 'Normal' : 'Urgent';
+    try {
+      await api.saveOrder({
+        ...ord,
+        billing: { ...ord.billing, priority: nextPriority },
+      } as any);
+      showToast(
+        `Order #${ord.customer?.billNumber || ord.id} priority set to ${nextPriority === 'Urgent' ? 'P1 Urgent' : 'Normal'}.`,
+        'success'
+      );
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to update priority.', 'warning');
+    }
+  };
 
   const shopOrders = useMemo(() => {
     return (savedOrders || [])
@@ -76,6 +104,14 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = ({ onOpenOrder }) =
         if (sectionFilter === 'KURTHI') return o.cuttingOrderType === 'KURTHI';
         return true;
       })
+      .filter((o) => (statusFilter === 'ALL' ? true : o.status === statusFilter))
+      .filter((o) =>
+        priorityFilter === 'ALL'
+          ? true
+          : priorityFilter === 'URGENT'
+            ? String(o.billing?.priority || '').toLowerCase() === 'urgent'
+            : String(o.billing?.priority || '').toLowerCase() !== 'urgent'
+      )
       .filter((o) => {
         const q = searchQuery.trim().toLowerCase();
         if (!q) return true;
@@ -240,6 +276,44 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = ({ onOpenOrder }) =
         </div>
       </div>
 
+      {/* Workflow Stage & Priority Filters */}
+      <div className="bg-white rounded-[12px] border border-[#EFE8D8] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(['ALL', 'NEW', 'IN_CUTTING', 'IN_STITCHING', 'READY_FOR_TRIAL', 'DELIVERED', 'COMPLETED'] as const).map(
+            (st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`px-3 py-1.5 rounded-[7px] text-[11px] font-extrabold cursor-pointer ${
+                  statusFilter === st
+                    ? 'bg-[#080808] text-[#D6B66B]'
+                    : 'bg-[#FFFDF7] text-[#4A3E2D] border border-[#EFE8D8] hover:bg-[#FAF4EB]'
+                }`}
+              >
+                {st === 'ALL' ? 'All Stages' : st.replace(/_/g, ' ')}
+              </button>
+            )
+          )}
+        </div>
+        <div className="flex items-center gap-1.5">
+          {(['ALL', 'URGENT', 'NORMAL'] as const).map((pr) => (
+            <button
+              key={pr}
+              type="button"
+              onClick={() => setPriorityFilter(pr)}
+              className={`px-3 py-1.5 rounded-[7px] text-[11px] font-extrabold cursor-pointer ${
+                priorityFilter === pr
+                  ? 'bg-rose-700 text-white'
+                  : 'bg-[#FFFDF7] text-[#4A3E2D] border border-[#EFE8D8]'
+              }`}
+            >
+              {pr === 'ALL' ? 'All Priorities' : pr === 'URGENT' ? 'P1 Urgent' : 'Normal'}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Orders Table */}
       <div className="bg-white rounded-[12px] border border-[#EFE8D8] overflow-x-auto shadow-xs">
         <table className="w-full text-left border-collapse text-xs">
@@ -251,6 +325,7 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = ({ onOpenOrder }) =
               <th className="py-3 px-3.5">R.NO / Old R.No</th>
               <th className="py-3 px-3.5">Section &amp; Items</th>
               <th className="py-3 px-3.5">Due Date</th>
+              <th className="py-3 px-3.5">Workflow &amp; Priority</th>
               <th className="py-3 px-3.5">Measurements</th>
               <th className="py-3 px-3.5 text-right">Actions</th>
             </tr>
@@ -318,6 +393,34 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = ({ onOpenOrder }) =
                     </td>
                     <td className="py-3 px-3.5 font-bold text-[#080808] whitespace-nowrap">
                       {ord.billing?.dueDate ? formatDateDDMMYYYY(ord.billing.dueDate) : '—'}
+                    </td>
+                    <td className="py-3 px-3.5 whitespace-nowrap">
+                      <div className="flex items-center gap-1.5">
+                        <select
+                          value={ord.status || 'NEW'}
+                          onChange={(e) => void handleQuickStatusUpdate(ord, e.target.value)}
+                          className="h-7 px-2 rounded-[6px] border border-[#D6B66B]/70 bg-[#FFFDF7] text-[11px] font-extrabold text-[#080808] cursor-pointer"
+                        >
+                          <option value="NEW">NEW</option>
+                          <option value="IN_CUTTING">IN CUTTING</option>
+                          <option value="IN_STITCHING">IN STITCHING</option>
+                          <option value="READY_FOR_TRIAL">READY FOR TRIAL</option>
+                          <option value="DELIVERED">DELIVERED</option>
+                          <option value="COMPLETED">COMPLETED</option>
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => void handleQuickPriorityToggle(ord)}
+                          className={`px-2 py-1 rounded text-[10px] font-extrabold uppercase cursor-pointer border ${
+                            String(ord.billing?.priority || '').toLowerCase() === 'urgent'
+                              ? 'bg-rose-100 text-rose-800 border-rose-300'
+                              : 'bg-[#FAF4EB] text-[#5A4B32] border-[#EFE8D8]'
+                          }`}
+                          title="Click to toggle P1 Urgent / Normal priority"
+                        >
+                          {String(ord.billing?.priority || '').toLowerCase() === 'urgent' ? 'P1' : 'Normal'}
+                        </button>
+                      </div>
                     </td>
                     <td className="py-3 px-3.5 whitespace-nowrap">
                       <span

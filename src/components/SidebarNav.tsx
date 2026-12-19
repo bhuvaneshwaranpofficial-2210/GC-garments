@@ -134,51 +134,29 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
   const dispatchCount = savedOrders.filter(o => getOrderPipelineBucket(o) === 'DISPATCH').length;
 
   const NAV_ITEMS: NavItem[] = [
+    // ── SHOP ORDERS SECTION ──
     {
-      id: 'FRONT_DESK',
-      label: 'Walk-in Customer',
-      shortLabel: 'Walk-in',
-      icon: Users,
-      section: 'WALK-IN KIOSK'
-    },
-    {
-      id: 'OVERVIEW',
-      label: 'Dashboard',
-      shortLabel: 'Dashboard',
+      id: 'SHOP_DASHBOARD',
+      label: 'Shop Dashboard',
+      shortLabel: 'Shop Dash',
       icon: LayoutDashboard,
-      section: 'OVERVIEW'
-    },
-    {
-      id: 'CUSTOMERS',
-      label: 'Customer Management',
-      shortLabel: 'Customers',
-      icon: UserCheck,
-      section: 'CUSTOMERS'
+      section: 'SHOP ORDERS'
     },
     {
       id: 'SHOP_ORDERS',
-      label: 'Shop Orders',
+      label: 'Shop Order Management',
       shortLabel: 'Shop Orders',
       icon: ShoppingBag,
-      section: 'ORDER MANAGEMENT',
       badge:
         savedOrders.filter((o) => o.customer?.orderSource === 'SHOP_COUNTER').length > 0
           ? String(savedOrders.filter((o) => o.customer?.orderSource === 'SHOP_COUNTER').length)
           : undefined,
     },
     {
-      id: 'ORDERS',
-      label: 'Existing Order Book',
-      shortLabel: 'Order Book',
-      icon: BookOpen,
-      badge: savedOrders.length > 0 ? String(savedOrders.length) : undefined
-    },
-    {
       id: 'CUTTING_DEPT',
       label: 'Cutting Admin Panel',
       shortLabel: 'Cutting',
       icon: Scissors,
-      section: 'PRODUCTION',
       badge: cuttingCount > 0 ? String(cuttingCount) : undefined,
       badgeColor: 'bg-[#FFFDF7] text-[#111111]'
     },
@@ -190,13 +168,33 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       badge: stitchingCount > 0 ? String(stitchingCount) : undefined,
       badgeColor: 'bg-amber-50 text-amber-800'
     },
+    // ── ONLINE ORDERS SECTION ──
     {
-      id: 'DISPATCH_DEPT',
-      label: 'Front Desk (Dispatch)',
-      shortLabel: 'Front Desk',
-      icon: Package,
-      badge: dispatchCount > 0 ? String(dispatchCount) : undefined,
-      badgeColor: 'bg-teal-50 text-teal-800'
+      id: 'OVERVIEW',
+      label: 'Online Dashboard',
+      shortLabel: 'Online Dash',
+      icon: TrendingUp,
+      section: 'ONLINE ORDERS'
+    },
+    {
+      id: 'FRONT_DESK',
+      label: 'Walk-in Customer',
+      shortLabel: 'Walk-in',
+      icon: Users,
+    },
+    {
+      id: 'ORDERS',
+      label: 'Existing Order Book',
+      shortLabel: 'Order Book',
+      icon: BookOpen,
+      badge: savedOrders.length > 0 ? String(savedOrders.length) : undefined
+    },
+    {
+      id: 'CUSTOMERS',
+      label: 'Customer Management',
+      shortLabel: 'Customers',
+      icon: UserCheck,
+      section: 'CUSTOMERS'
     },
     {
       id: 'CUSTOMER_COMMUNICATION',

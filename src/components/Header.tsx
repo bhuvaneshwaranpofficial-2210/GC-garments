@@ -26,9 +26,10 @@ interface HeaderProps {
 }
 
 const MODULE_TITLES: Record<AppModule, { title: string; subtitle: string }> = {
-  OVERVIEW: { title: 'Production Overview', subtitle: 'Live Pipeline Across All Departments' },
+  OVERVIEW: { title: 'Online Orders Dashboard', subtitle: 'Online & Kiosk Production Overview' },
+  SHOP_DASHBOARD: { title: 'Shop Orders Dashboard', subtitle: 'Live Counter Shop Orders, Priority & Measurements' },
   ORDER_INTAKE: { title: 'Order Intake', subtitle: 'Quick Counter Intake & Three-Fold Printout' },
-  SHOP_ORDERS: { title: 'Shop Orders', subtitle: 'Quick Counter Intake Orders & Measurement Entry' },
+  SHOP_ORDERS: { title: 'Shop Order Management', subtitle: 'Shop Order Tracking, Workflow, Priority & Measurements' },
   FRONT_DESK: { title: 'Walk-in Customer', subtitle: 'Customer Self-Service Tailoring Kiosk' },
   ORDERS: { title: 'Existing Orders Book', subtitle: 'Internal Shop & Tailoring Orders Ledger' },
   ONLINE_ORDERS: { title: 'Online Orders', subtitle: 'Public E-Commerce Storefront Orders' },

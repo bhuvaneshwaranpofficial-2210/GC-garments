@@ -10,6 +10,7 @@ import { Order, WhatsAppNotificationRecord } from './types/order';
 const Page1Customer = lazy(() => import('./pages/Page1Customer').then(m => ({ default: m.Page1Customer })));
 const OrderIntakeQuickPage = lazy(() => import('./pages/OrderIntakeQuickPage').then(m => ({ default: m.OrderIntakeQuickPage })));
 const ShopOrdersView = lazy(() => import('./modules/orders/ShopOrdersView').then(m => ({ default: m.ShopOrdersView })));
+const ShopDashboardView = lazy(() => import('./modules/orders/ShopDashboardView').then(m => ({ default: m.ShopDashboardView })));
 const Page2Measurements = lazy(() => import('./pages/Page2Measurements').then(m => ({ default: m.Page2Measurements })));
 const Page3BillingPayment = lazy(() => import('./pages/Page3BillingPayment').then(m => ({ default: m.Page3BillingPayment })));
 const CustomerSearchModal = lazy(() => import('./components/CustomerSearchModal').then(m => ({ default: m.CustomerSearchModal })));
@@ -274,6 +275,10 @@ const MainLayout: React.FC<{
                   Go to Permitted Workspace
                 </button>
               </div>
+            </main>
+          ) : activeModule === 'SHOP_DASHBOARD' ? (
+            <main className="flex-1 w-full min-w-0">
+              <ShopDashboardView onOpenOrder={(ord) => setSelectedDetailOrder(ord)} />
             </main>
           ) : activeModule === 'ORDER_INTAKE' ? (
             <main className="flex-1 w-full min-w-0">
