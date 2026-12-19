@@ -9,7 +9,7 @@ async function allocateNextShopBillNumber(): Promise<string> {
   const dd = String(now.getDate()).padStart(2, '0');
   const mm = String(now.getMonth() + 1).padStart(2, '0');
   const yy = String(now.getFullYear()).slice(-2);
-  const prefix = `${dd}${mm}${yy}`;
+  const prefix = `SH${dd}${mm}${yy}`;
 
   const existing = await prisma.$queryRaw<Array<{ bill_number: string }>>`
     SELECT bill_number FROM shop_orders WHERE LEFT(bill_number, ${prefix.length}) = ${prefix}
@@ -255,7 +255,7 @@ router.post('/orders', async (req: Request, res: Response) => {
     }
 
     const billNumber = await allocateNextShopBillNumber();
-    const orderId = `SHOP-${billNumber}`;
+    const orderId = billNumber;
 
     const created = await prisma.shopOrder.create({
       data: {
