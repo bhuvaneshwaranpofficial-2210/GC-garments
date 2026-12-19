@@ -203,6 +203,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
   };
 
   const [saving, setSaving] = useState(false);
+  const [attemptedSubmit, setAttemptedSubmit] = useState(false);
   const [savedOrderRef, setSavedOrderRef] = useState<{ billNumber: string; rNo: string } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -369,13 +370,15 @@ export const OrderIntakeQuickPage: React.FC = () => {
 
   const handleSaveOrder = async (): Promise<QuickIntakePrintData | null> => {
     setErrorMsg(null);
+    setAttemptedSubmit(true);
     const cleanPhone = phone.replace(/\D/g, '').slice(-10);
-    if (cleanPhone.length < 10) {
-      setErrorMsg('Please enter a valid 10-digit mobile number.');
-      return null;
-    }
-    if (!name.trim()) {
-      setErrorMsg('Please enter customer name.');
+    const missing: string[] = [];
+    if (cleanPhone.length < 10) missing.push('10-digit Mobile Number');
+    if (!name.trim()) missing.push('Customer Name');
+    if (!dueDate.trim()) missing.push('Due Date');
+    if (missing.length > 0) {
+      setErrorMsg(`Please fill required fields before saving or printing: ${missing.join(', ')}.`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return null;
     }
     if (totalQty <= 0) {
@@ -483,6 +486,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
     setCustomDressQty(1);
     setPhotos([]);
     setSavedOrderRef(null);
+    setAttemptedSubmit(false);
     setErrorMsg(null);
   };
 
@@ -615,25 +619,45 @@ export const OrderIntakeQuickPage: React.FC = () => {
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
           <div>
-            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">Mobile Number *</label>
+            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">
+              Mobile Number <span className="text-rose-600">*</span>
+            </label>
             <input
               type="tel"
               inputMode="numeric"
+              required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="10-digit mobile"
-              className="w-full h-11 px-3 rounded-[8px] border border-[#D6B66B]/70 bg-[#FFFDF7] text-sm font-bold"
+              className={`w-full h-11 px-3 rounded-[8px] border-2 text-sm font-bold ${
+                attemptedSubmit && phone.replace(/\D/g, '').slice(-10).length < 10
+                  ? 'border-rose-500 bg-rose-50/70 ring-2 ring-rose-200'
+                  : 'border-[#D6B66B]/70 bg-[#FFFDF7]'
+              }`}
             />
+            {attemptedSubmit && phone.replace(/\D/g, '').slice(-10).length < 10 && (
+              <p className="text-[11px] font-bold text-rose-600 mt-1">10-digit mobile number is required</p>
+            )}
           </div>
           <div>
-            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">Customer Name *</label>
+            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">
+              Customer Name <span className="text-rose-600">*</span>
+            </label>
             <input
               type="text"
+              required
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Full name"
-              className="w-full h-11 px-3 rounded-[8px] border border-[#D6B66B]/70 bg-[#FFFDF7] text-sm font-bold"
+              className={`w-full h-11 px-3 rounded-[8px] border-2 text-sm font-bold ${
+                attemptedSubmit && !name.trim()
+                  ? 'border-rose-500 bg-rose-50/70 ring-2 ring-rose-200'
+                  : 'border-[#D6B66B]/70 bg-[#FFFDF7]'
+              }`}
             />
+            {attemptedSubmit && !name.trim() && (
+              <p className="text-[11px] font-bold text-rose-600 mt-1">Customer name is required</p>
+            )}
           </div>
           <div>
             <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">Identification (Optional)</label>
@@ -676,13 +700,23 @@ export const OrderIntakeQuickPage: React.FC = () => {
             />
           </div>
           <div>
-            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">Due Date</label>
+            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">
+              Due Date <span className="text-rose-600">*</span>
+            </label>
             <input
               type="date"
+              required
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="w-full h-11 px-3 rounded-[8px] border border-[#D6B66B]/70 bg-[#FFFDF7] text-sm font-bold"
+              className={`w-full h-11 px-3 rounded-[8px] border-2 text-sm font-bold ${
+                attemptedSubmit && !dueDate.trim()
+                  ? 'border-rose-500 bg-rose-50/70 ring-2 ring-rose-200'
+                  : 'border-[#D6B66B]/70 bg-[#FFFDF7]'
+              }`}
             />
+            {attemptedSubmit && !dueDate.trim() && (
+              <p className="text-[11px] font-bold text-rose-600 mt-1">Due date is required</p>
+            )}
           </div>
 
           <div>
