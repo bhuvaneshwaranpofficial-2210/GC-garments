@@ -71,6 +71,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
   } = useOrder();
 
   const [customerMode, setCustomerMode] = useState<'NEW' | 'EXISTING'>('NEW');
+  const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<any[]>([]);
   const [searching, setSearching] = useState(false);
@@ -265,6 +266,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
     setDistrict(c.state || '');
     setPinCode(c.pinCode || '');
     selectRegisteredCustomerForOrder(c);
+    setSearchOpen(false);
     setErrorMsg(null);
   };
 
@@ -526,6 +528,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
               onClick={() => {
                 setCustomerMode('NEW');
                 setSelectedExisting(null);
+                setSearchOpen(false);
               }}
               className={`px-4 py-1.5 rounded-[6px] cursor-pointer ${
                 customerMode === 'NEW' ? 'bg-[#080808] text-[#D6B66B]' : 'text-[#4A3E2D]'
@@ -535,7 +538,10 @@ export const OrderIntakeQuickPage: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => setCustomerMode('EXISTING')}
+              onClick={() => {
+                setCustomerMode('EXISTING');
+                setSearchOpen(true);
+              }}
               className={`px-4 py-1.5 rounded-[6px] cursor-pointer inline-flex items-center gap-1.5 ${
                 customerMode === 'EXISTING' ? 'bg-[#080808] text-[#D6B66B]' : 'text-[#4A3E2D]'
               }`}
@@ -546,7 +552,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
           </div>
         </div>
 
-        {customerMode === 'EXISTING' && (
+        {customerMode === 'EXISTING' && searchOpen && (
           <div className="p-3.5 rounded-[10px] bg-[#FFFDF7] border border-[#D6B66B] space-y-2.5">
             <div className="relative">
               <Search className="w-4 h-4 text-[#8F702E] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -591,10 +597,19 @@ export const OrderIntakeQuickPage: React.FC = () => {
         )}
 
         {selectedExisting && (
-          <div className="px-3.5 py-2 rounded-[8px] bg-[#EEF2FF] border border-[#C7D2FE] text-xs font-extrabold text-[#1E3A8A] flex flex-wrap items-center gap-3">
-            <span>EXISTING CUSTOMER</span>
-            <span>R.NO: {selectedExisting.customerId}</span>
-            {selectedExisting.oldRNo && <span>OLD R.NO: {selectedExisting.oldRNo}</span>}
+          <div className="px-3.5 py-2 rounded-[8px] bg-[#EEF2FF] border border-[#C7D2FE] text-xs font-extrabold text-[#1E3A8A] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <span>EXISTING CUSTOMER</span>
+              <span>R.NO: {selectedExisting.customerId}</span>
+              {selectedExisting.oldRNo && <span>OLD R.NO: {selectedExisting.oldRNo}</span>}
+            </div>
+            <button
+              type="button"
+              onClick={() => setSearchOpen((prev) => !prev)}
+              className="px-2.5 py-1 rounded bg-white border border-[#C7D2FE] text-[#1E3A8A] text-[11px] font-extrabold cursor-pointer"
+            >
+              {searchOpen ? 'Close Search' : 'Change Customer'}
+            </button>
           </div>
         )}
 
