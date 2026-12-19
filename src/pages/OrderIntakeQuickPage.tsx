@@ -92,6 +92,9 @@ export const OrderIntakeQuickPage: React.FC = () => {
 
   const [section, setSection] = useState<IntakeSection>('BLOUSE');
   const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [customDressName, setCustomDressName] = useState('');
+  const [customDressQty, setCustomDressQty] = useState(1);
+  const [customItems, setCustomItems] = useState<Array<{ id: string; label: string; quantity: number }>>([]);
   const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -286,13 +289,30 @@ export const OrderIntakeQuickPage: React.FC = () => {
     }
   };
 
-  const activeItemList =
+  const handleAddCustomItem = () => {
+    const trimmed = customDressName.trim();
+    if (!trimmed) return;
+    const qty = Math.max(1, Math.floor(Number(customDressQty) || 1));
+    setCustomItems((prev) => [
+      ...prev,
+      { id: `other-${Date.now()}-${Math.random()}`, label: trimmed, quantity: qty },
+    ]);
+    setCustomDressName('');
+    setCustomDressQty(1);
+  };
+
+  const baseSectionItems =
     section === 'BLOUSE'
       ? BLOUSE_ITEMS.map((i) => ({ label: i.label, quantity: quantities[i.key] || 0 }))
       : [...CHUDIDAR_SET_ITEMS, ...CHUDIDAR_OTHER_ITEMS].map((i) => ({
           label: i.label,
           quantity: quantities[i.key] || 0,
         }));
+
+  const activeItemList = [
+    ...baseSectionItems,
+    ...customItems.map((c) => ({ label: c.label, quantity: c.quantity })),
+  ];
 
   const totalQty = activeItemList.reduce((sum, i) => sum + i.quantity, 0);
 
@@ -439,6 +459,9 @@ export const OrderIntakeQuickPage: React.FC = () => {
     setPinCode('');
     setDueDate('');
     setQuantities({});
+    setCustomItems([]);
+    setCustomDressName('');
+    setCustomDressQty(1);
     setPhotos([]);
     setSavedOrderRef(null);
     setErrorMsg(null);
@@ -838,6 +861,75 @@ export const OrderIntakeQuickPage: React.FC = () => {
             </div>
           </div>
         )}
+
+        {/* Others (Manual Custom Dress Type) — shown at the very end of both Blouse & Chudidar sections */}
+        <div className="pt-3 border-t border-[#EFE8D8] space-y-2.5">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-[#8F702E]">
+            Others (Type Manual Dress Type)
+          </p>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <input
+              type="text"
+              value={customDressName}
+              onChange={(e) => setCustomDressName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleAddCustomItem();
+                }
+              }}
+              placeholder="e.g. Gown, Pavadai, Kaftan, Alteration..."
+              className="flex-1 min-w-[200px] h-11 px-3.5 rounded-[8px] border border-[#D6B66B]/70 bg-[#FFFDF7] text-sm font-bold text-[#080808]"
+            />
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setCustomDressQty((q) => Math.max(1, q - 1))}
+                className="w-9 h-11 rounded-[8px] border border-[#D6B66B] bg-white flex items-center justify-center cursor-pointer"
+              >
+                <Minus className="w-4 h-4" />
+              </button>
+              <span className="w-7 text-center text-sm font-black">{customDressQty}</span>
+              <button
+                type="button"
+                onClick={() => setCustomDressQty((q) => q + 1)}
+                className="w-9 h-11 rounded-[8px] bg-[#080808] text-[#D6B66B] flex items-center justify-center cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={handleAddCustomItem}
+              className="h-11 px-5 rounded-[8px] bg-[#080808] hover:bg-[#1A160B] text-[#D6B66B] text-xs font-extrabold uppercase tracking-wider cursor-pointer"
+            >
+              + Add Other
+            </button>
+          </div>
+
+          {customItems.length > 0 && (
+            <div className="flex flex-wrap gap-2 pt-1">
+              {customItems.map((ci) => (
+                <span
+                  key={ci.id}
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[8px] bg-[#FAF4EB] border border-[#D6B66B] text-xs font-extrabold text-[#080808]"
+                >
+                  <span>
+                    {ci.label} × {ci.quantity}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setCustomItems((prev) => prev.filter((x) => x.id !== ci.id))}
+                    className="text-rose-600 hover:text-rose-800 cursor-pointer"
+                    title="Remove"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* 3. MULTIPLE PHOTOS (BOTTOM — PORTRAIT 3:4, SEPARATE 4-PER-PAGE A4 PRINTOUT) */}
