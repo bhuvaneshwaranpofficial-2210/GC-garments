@@ -20,8 +20,10 @@ import { formatDateDDMMYYYY } from '../utils/dateFormat';
 import {
   printOrderIntakeThreeFold,
   printOrderIntakePhotosSheet,
+  printOrderIntakeDrawings,
   type QuickIntakePrintData,
 } from '../components/print/OrderIntakeThreeFoldPrint';
+import { PenNotesCanvas, type GarmentDrawingPanel } from '../components/PenNotesCanvas';
 
 type IntakeSection = 'BLOUSE' | 'CHUDIDAR';
 
@@ -97,6 +99,8 @@ export const OrderIntakeQuickPage: React.FC = () => {
   const [customDressQty, setCustomDressQty] = useState(1);
   const [customItems, setCustomItems] = useState<Array<{ id: string; label: string; quantity: number }>>([]);
   const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
+  const [textNotes, setTextNotes] = useState<string>('');
+  const [drawingPanels, setDrawingPanels] = useState<GarmentDrawingPanel[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -365,6 +369,10 @@ export const OrderIntakeQuickPage: React.FC = () => {
       section,
       items: activeItemList.filter((i) => i.quantity > 0),
       photos,
+      textNotes: textNotes.trim() || undefined,
+      drawingPanels: drawingPanels
+        .filter((d) => Boolean(d.dataUrl))
+        .map((d) => ({ label: d.label, dataUrl: d.dataUrl })),
     };
   };
 
@@ -440,6 +448,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
         dueDate: dueDate || '',
         items: activeItemList.filter((i) => i.quantity > 0),
         photos,
+        notes: textNotes.trim() || '',
       });
 
       if (!ordRes.ok || !ordRes.order) {
@@ -485,6 +494,8 @@ export const OrderIntakeQuickPage: React.FC = () => {
     setCustomDressName('');
     setCustomDressQty(1);
     setPhotos([]);
+    setTextNotes('');
+    setDrawingPanels([]);
     setSavedOrderRef(null);
     setAttemptedSubmit(false);
     setErrorMsg(null);
@@ -998,7 +1009,15 @@ export const OrderIntakeQuickPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. MULTIPLE PHOTOS (BOTTOM — PORTRAIT 3:4, SEPARATE 4-PER-PAGE A4 PRINTOUT) */}
+      {/* 3. STYLUS WRITE-TO-TEXT NOTES & DYNAMIC BLOUSE/TOP DRAWING PANELS */}
+      <PenNotesCanvas
+        textNotes={textNotes}
+        onChangeTextNotes={setTextNotes}
+        drawingPanels={drawingPanels}
+        onChangeDrawingPanels={setDrawingPanels}
+      />
+
+      {/* 4. MULTIPLE PHOTOS (BOTTOM — PORTRAIT 3:4, SEPARATE 4-PER-PAGE A4 PRINTOUT) */}
       <div className="bg-white rounded-[14px] border-2 border-[#EFE8D8] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -1093,6 +1112,24 @@ export const OrderIntakeQuickPage: React.FC = () => {
           >
             <Printer className="w-4 h-4" />
             <span>Print Three-Fold</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={drawingPanels.filter((d) => Boolean(d.dataUrl)).length === 0}
+            onClick={() => printOrderIntakeDrawings(buildPrintData())}
+            className={`h-12 px-5 rounded-[10px] border-2 text-sm font-extrabold inline-flex items-center gap-2 ${
+              drawingPanels.filter((d) => Boolean(d.dataUrl)).length > 0
+                ? 'bg-[#FFFDF7] hover:bg-[#F5EBD0] text-[#080808] border-[#C5A059] cursor-pointer'
+                : 'bg-[#F3EFE6] text-[#9A8E7A] border-[#EFE8D8] cursor-not-allowed'
+            }`}
+          >
+            <Printer className="w-4 h-4" />
+            <span>
+              {drawingPanels.filter((d) => Boolean(d.dataUrl)).length === 1
+                ? 'Print Drawing (A6)'
+                : `Print Drawings (${drawingPanels.filter((d) => Boolean(d.dataUrl)).length} · A4 4-in-1)`}
+            </span>
           </button>
 
           <button

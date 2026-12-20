@@ -16,6 +16,9 @@ export interface QuickIntakePrintData {
   section: 'BLOUSE' | 'CHUDIDAR';
   items: Array<{ label: string; quantity: number }>;
   photos: Array<{ url: string; label?: string }>;
+  textNotes?: string;
+  drawingPanels?: Array<{ label: string; dataUrl: string }>;
+  handwrittenNoteUrl?: string;
 }
 
 const esc = (v: unknown): string =>
@@ -225,7 +228,15 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
         <span>OTHER INSTRUCTIONS :</span>
       </div>
       <div class="fold2-grid">
-        <div class="fold2-left"></div>
+        <div class="fold2-left" style="display:flex;align-items:center;justify-content:center;overflow:hidden;">
+          ${
+            data.textNotes && data.textNotes.trim()
+              ? `<div style="padding:2mm;font-size:9pt;line-height:1.4;font-weight:700;color:#111;white-space:pre-wrap;word-break:break-word;">${esc(data.textNotes.trim())}</div>`
+              : data.handwrittenNoteUrl
+                ? `<img src="${esc(data.handwrittenNoteUrl)}" alt="Handwritten Tailoring Notes" style="width:100%;height:100%;object-fit:contain;display:block;" />`
+                : ''
+          }
+        </div>
         <div class="fold2-right">
           <div style="display:flex;align-items:stretch;gap:2.5mm;flex:1;">
             <!-- Compact Vertical FC / FH / SH / AH / BH -->
@@ -346,6 +357,117 @@ export function printOrderIntakePhotosSheet(data: QuickIntakePrintData): void {
     .photo-frame { flex: 1; min-height: 0; width: 100%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #111; }
     .photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .photo-cap { flex: 0 0 auto; padding: 1.4mm 2mm; font-size: 8.8pt; font-weight: 800; text-align: center; border-top: 1px solid #ddd; background: #fff; line-height: 1.2; }
+  </style>
+</head>
+<body>
+  ${pagesHtml}
+</body>
+</html>`;
+
+  printHtmlDocument(html);
+}
+
+export function printOrderIntakeDrawings(data: QuickIntakePrintData): void {
+  const drawings = (data.drawingPanels || []).filter((d) => Boolean(d.dataUrl));
+  if (drawings.length === 0) return;
+
+  // Single garment drawing -> A6 Portrait (105mm x 148mm)
+  if (drawings.length === 1) {
+    const d = drawings[0];
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Design Sketch #${esc(data.billNumber)} — ${esc(d.label)}</title>
+  <style>
+    @page { size: A6 portrait; margin: 4mm; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #111; background: #fff; }
+    .a6-sheet { width: 97mm; height: 140mm; max-height: 140mm; overflow: hidden; margin: 0 auto; display: flex; flex-direction: column; border: 1.5px solid #111; border-radius: 2mm; padding: 2.5mm; }
+    .hdr { border-bottom: 1.2px solid #111; padding-bottom: 1.5mm; margin-bottom: 2mm; }
+    .title { font-size: 9.5pt; font-weight: 900; letter-spacing: 0.3px; }
+    .meta { font-size: 7.5pt; color: #333; margin-top: 0.8mm; line-height: 1.3; }
+    .badge { display: inline-block; margin-top: 1.2mm; padding: 0.6mm 2mm; background: #111; color: #fff; font-size: 8pt; font-weight: 900; border-radius: 1.5mm; }
+    .canvas-box { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; background: #fff; overflow: hidden; }
+    .canvas-box img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  </style>
+</head>
+<body>
+  <div class="a6-sheet">
+    <div class="hdr">
+      <div class="title">GIRIRAJ CITY GARMENTS — DESIGN SKETCH</div>
+      <div class="meta">
+        <strong>Bill:</strong> #${esc(data.billNumber)} · <strong>R.NO:</strong> ${esc(data.rNo || '—')}<br/>
+        <strong>Customer:</strong> ${esc(data.customerName)} · <strong>Due:</strong> ${esc(data.dueDate || '—')}
+      </div>
+      <div class="badge">${esc(d.label)}</div>
+    </div>
+    <div class="canvas-box">
+      <img src="${esc(d.dataUrl)}" alt="${esc(d.label)}" />
+    </div>
+  </div>
+</body>
+</html>`;
+    printHtmlDocument(html);
+    return;
+  }
+
+  // Multiple garment drawings -> 4-in-1 on A4 Portrait (2x2 grid per sheet)
+  const pages: Array<Array<{ label: string; dataUrl: string }>> = [];
+  for (let i = 0; i < drawings.length; i += 4) {
+    pages.push(drawings.slice(i, i + 4));
+  }
+
+  const pagesHtml = pages
+    .map(
+      (pageDrawings, pageIdx) => `
+      <div class="draw-page">
+        <div class="page-hdr">
+          <div>
+            <strong style="font-size:12pt;color:#080808;">GIRIRAJ CITY GARMENTS — GARMENT DESIGN SKETCHES</strong>
+            <div style="font-size:9pt;color:#444;margin-top:1mm;">
+              <strong>Customer:</strong> ${esc(data.customerName)}${data.nickname ? ` (${esc(data.nickname)})` : ''} ·
+              <strong>Bill No:</strong> #${esc(data.billNumber)} ·
+              <strong>R.NO:</strong> ${esc(data.rNo || '—')}${data.oldRNo ? ` (Old: ${esc(data.oldRNo)})` : ''} ·
+              <strong>Due:</strong> ${esc(data.dueDate || '—')}
+            </div>
+          </div>
+          <div style="font-size:9pt;font-weight:800;color:#444;">Page ${pageIdx + 1} / ${pages.length}</div>
+        </div>
+        <div class="draw-grid">
+          ${pageDrawings
+            .map(
+              (d) => `
+            <div class="draw-card">
+              <div class="draw-cap">${esc(d.label)}</div>
+              <div class="draw-frame">
+                <img src="${esc(d.dataUrl)}" alt="${esc(d.label)}" />
+              </div>
+            </div>`
+            )
+            .join('')}
+        </div>
+      </div>`
+    )
+    .join('');
+
+  const html = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Design Sketches #${esc(data.billNumber)}</title>
+  <style>
+    @page { size: A4 portrait; margin: 6mm; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #111; background: #fff; }
+    .draw-page { width: 198mm; height: 270mm; max-height: 270mm; overflow: hidden; margin: 0 auto; display: flex; flex-direction: column; break-inside: avoid; page-break-inside: avoid; page-break-after: always; }
+    .draw-page:last-child { page-break-after: auto; }
+    .page-hdr { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid #111; padding-bottom: 1.8mm; margin-bottom: 3mm; }
+    .draw-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 4mm; }
+    .draw-card { min-height: 0; border: 1.4px solid #111; border-radius: 3mm; overflow: hidden; display: flex; flex-direction: column; background: #fff; break-inside: avoid; page-break-inside: avoid; }
+    .draw-cap { flex: 0 0 auto; padding: 1.5mm 2.5mm; font-size: 9.5pt; font-weight: 900; text-align: left; border-bottom: 1.2px solid #111; background: #f5f5f5; line-height: 1.2; }
+    .draw-frame { flex: 1; min-height: 0; width: 100%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #fff; padding: 1.5mm; }
+    .draw-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
   </style>
 </head>
 <body>
