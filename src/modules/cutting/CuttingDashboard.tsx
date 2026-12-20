@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useOrder } from '../../context/OrderContext';
 import { Order, CuttingStatus } from '../../types/order';
+import { shopApi, type ShopOrderDTO } from '../../services/shopApi';
 import { CuttingOrderDetailPage } from './CuttingOrderDetailPage';
 import { CuttingWorksheetPrint } from './CuttingWorksheetPrint';
 import { OrderTypeBadge } from '../../components/OrderTypeBadge';
@@ -53,6 +54,120 @@ interface CuttingDashboardProps {
   orderScope?: 'SHOP' | 'ONLINE' | 'ALL';
 }
 
+function mapShopOrderToErpOrder(so: ShopOrderDTO): Order {
+  const items = Array.isArray(so.itemsJson) ? so.itemsJson : [];
+  const photos = Array.isArray(so.photosJson) ? so.photosJson : [];
+  const measObj =
+    so.measurementsJson && typeof so.measurementsJson === 'object' && Object.keys(so.measurementsJson).length > 0
+      ? so.measurementsJson
+      : so.customer?.measurements?.measurementsJson || {};
+
+  const garmentQuantities = items
+    .filter((i) => (Number(i.quantity) || 0) > 0)
+    .map((i, idx) => ({
+      id: `sq-${idx}`,
+      category: i.label,
+      label: i.label,
+      quantity: Number(i.quantity) || 0,
+    }));
+
+  const garmentSpecs = items
+    .filter((i) => (Number(i.quantity) || 0) > 0)
+    .flatMap((i, idx) =>
+      Array.from({ length: Math.max(1, Number(i.quantity) || 1) }).map((__, pIdx) => ({
+        id: `${so.id}-spec-${idx}-${pIdx}`,
+        category: i.label,
+        title: `${i.label} 0${pIdx + 1}`,
+        garmentType: i.label,
+        lining: '',
+        sleeveType: '',
+        neckType: '',
+        frontNeckDesign: '',
+        backNeckDesign: '',
+        neckDepthNotes: '',
+        customerInstructions: so.notes || '',
+        tailorInstructions: '',
+        status: 'Pending' as const,
+      }))
+    );
+
+  return {
+    id: so.id,
+    serialNumber: so.billNumber,
+    branchId: 'BR-001',
+    status: (so.status as any) || 'NEW',
+    cuttingOrderType: so.section === 'CHUDIDAR' ? 'KURTHI' : 'BLOUSE',
+    customer: {
+      customerId: so.shopCustomerId,
+      oldRNo: so.customer?.oldRNo || '',
+      billNumber: so.billNumber,
+      date: String(so.createdAt || '').slice(0, 10),
+      customerName: so.customer?.customerName || 'Shop Customer',
+      nickname: so.customer?.identification || '',
+      customerIntakeType: so.customerIntakeType,
+      orderSource: 'SHOP_COUNTER',
+      relationshipType: (so.customer?.relationshipType as any) || 'D/O',
+      fatherName: so.customer?.relationName || '',
+      husbandName: '',
+      primaryPhone: so.customer?.primaryPhone || '',
+      secondaryPhone: so.customer?.secondaryPhone || '',
+      doorNo: so.customer?.doorNo || '',
+      street: so.customer?.street || '',
+      areaLocation: so.customer?.areaLocation || '',
+      city: so.customer?.city || '',
+      state: so.customer?.district || '',
+      pinCode: so.customer?.pinCode || '',
+      fullAddress: so.customer?.fullAddress || '',
+    } as any,
+    garmentQuantities,
+    garmentSpecs: garmentSpecs as any,
+    measurements: {
+      unit: 'in',
+      notes: so.notes || '',
+      customFields: Object.entries(measObj).map(([k, v]) => ({
+        id: k,
+        code: k,
+        label: k,
+        value: Number(v) || 0,
+        note: String(v || ''),
+      })),
+    } as any,
+    billing: {
+      dueDate: so.dueDate || '',
+      priority: so.priority === 'Urgent' ? 'Urgent' : 'Normal',
+      items: [],
+      subtotal: 0,
+      discount: 0,
+      additionalCharges: { embroidery: 0, handwork: 0, lining: 0, express: 0, other: 0 },
+      grandTotal: 0,
+      advanceAmount: 0,
+      balanceAmount: 0,
+      paymentMode: 'Cash',
+      paymentStatus: 'Unpaid',
+    } as any,
+    cutting: {
+      status: so.status === 'IN_CUTTING' ? 'In Cutting' : so.status === 'NEW' ? 'Pending' : 'Cutting Completed',
+      notedInCutting: so.status !== 'NEW',
+      materialsCheck: {
+        customerMaterial: 'Received',
+        shopMaterial: 'Not Required',
+        liningMaterial: 'Received',
+        twoByTwoMaterial: 'Not Required',
+        otherMaterials: 'Not Required',
+      },
+      remarks: so.notes || '',
+    } as any,
+    referenceImages: photos.map((p, idx) => ({
+      id: p.id || `${so.id}-ph-${idx}`,
+      url: p.url,
+      title: p.label || `Order Photo ${idx + 1}`,
+      uploadedAt: so.createdAt,
+    })) as any,
+    createdAt: so.createdAt,
+    updatedAt: so.updatedAt,
+  } as unknown as Order;
+}
+
 export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope = 'ALL' }) => {
   const {
     savedOrders: allSavedOrders,
@@ -64,15 +179,30 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
     deleteOrder,
   } = useOrder();
 
+  const [shopOrdersMapped, setShopOrdersMapped] = useState<Order[]>([]);
+
+  useEffect(() => {
+    if (orderScope === 'SHOP') {
+      shopApi
+        .listOrders()
+        .then((res) => {
+          if (res.ok && Array.isArray(res.orders)) {
+            setShopOrdersMapped(res.orders.map(mapShopOrderToErpOrder));
+          }
+        })
+        .catch(() => {});
+    }
+  }, [orderScope]);
+
   const savedOrders = useMemo(() => {
     if (orderScope === 'SHOP') {
-      return allSavedOrders.filter((o) => o.customer?.orderSource === 'SHOP_COUNTER');
+      return shopOrdersMapped;
     }
     if (orderScope === 'ONLINE') {
       return allSavedOrders.filter((o) => o.customer?.orderSource !== 'SHOP_COUNTER');
     }
     return allSavedOrders;
-  }, [allSavedOrders, orderScope]);
+  }, [allSavedOrders, shopOrdersMapped, orderScope]);
 
   useEffect(() => {
     refreshOrders(true);

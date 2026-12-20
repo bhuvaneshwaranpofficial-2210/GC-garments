@@ -296,7 +296,7 @@ const MainLayout: React.FC<{
             </main>
           ) : activeModule === 'SHOP_CUTTING_DEPT' ? (
             <main className="flex-1 w-full min-w-0">
-              <ShopProductionView />
+              <CuttingDashboard orderScope="SHOP" />
             </main>
           ) : activeModule === 'SHOP_CUSTOMERS' ? (
             <main className="flex-1 w-full min-w-0">
