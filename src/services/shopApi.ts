@@ -32,7 +32,7 @@ export interface ShopOrderDTO {
   priority: 'Normal' | 'Urgent';
   dueDate: string;
   itemsJson: Array<{ label: string; quantity: number }>;
-  photosJson?: Array<{ id?: string; url: string; label?: string }> | null;
+  photosJson?: Array<{ id?: string; url: string; label?: string; isDrawing?: boolean }> | null;
   measurementsJson?: Record<string, string> | null;
   notes: string;
   createdAt: string;
@@ -99,7 +99,7 @@ export const shopApi = {
     section: 'BLOUSE' | 'CHUDIDAR';
     dueDate: string;
     items: Array<{ label: string; quantity: number }>;
-    photos: Array<{ id?: string; url: string; label?: string }>;
+    photos: Array<{ id?: string; url: string; label?: string; isDrawing?: boolean }>;
     notes?: string;
   }): Promise<{ ok: boolean; order?: ShopOrderDTO; error?: string }> {
     const res = await fetch('/api/shop/orders', {

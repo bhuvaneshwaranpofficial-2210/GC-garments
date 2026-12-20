@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
 import { getPrisma } from '../prisma';
+import { deleteMediaFromStorage } from '../services/mediaStorageService';
 
 const router = Router();
 
@@ -335,5 +336,73 @@ router.delete('/orders/:id', async (req: Request, res: Response) => {
     res.status(500).json({ ok: false, error: err?.message || 'Failed to delete shop order' });
   }
 });
+
+// Automatic Backblaze B2 cleanup for DELIVERED / COMPLETED shop orders older than 7 days (1 week)
+export async function cleanupDeliveredShopOrderMedia(retentionDays = 7): Promise<{
+  ordersCleaned: number;
+  filesDeleted: number;
+}> {
+  const prisma = getPrisma();
+  const cutoff = new Date(Date.now() - retentionDays * 24 * 60 * 60 * 1000);
+  const candidates = await prisma.shopOrder.findMany({
+    where: {
+      status: { in: ['DELIVERED', 'COMPLETED'] },
+      updatedAt: { lte: cutoff },
+    },
+    take: 200,
+  });
+
+  let ordersCleaned = 0;
+  let filesDeleted = 0;
+
+  for (const ord of candidates) {
+    const mediaList = Array.isArray(ord.photosJson) ? (ord.photosJson as Array<{ id?: string; url?: string }>) : [];
+    if (mediaList.length === 0) continue;
+
+    for (const item of mediaList) {
+      const fileId = String(item?.id || '').trim();
+      if (!fileId) continue;
+      try {
+        const res = await deleteMediaFromStorage(fileId);
+        if (res.deleted) filesDeleted += 1;
+      } catch {
+        // Continue deleting remaining files
+      }
+    }
+
+    await prisma.shopOrder.update({
+      where: { id: ord.id },
+      data: { photosJson: [] },
+    });
+    ordersCleaned += 1;
+  }
+
+  return { ordersCleaned, filesDeleted };
+}
+
+// POST /api/shop/cleanup-media — manual trigger for 7-day post-delivery Backblaze cleanup
+router.post('/cleanup-media', async (_req: Request, res: Response) => {
+  try {
+    const result = await cleanupDeliveredShopOrderMedia(7);
+    res.json({ ok: true, retentionDays: 7, ...result });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Cleanup failed' });
+  }
+});
+
+// Background scheduler: runs 7-day post-delivery Backblaze cleanup every 6 hours (skipped in test mode)
+if (process.env.NODE_ENV !== 'test') {
+  const runScheduledCleanup = () => {
+    cleanupDeliveredShopOrderMedia(7)
+      .then((r) => {
+        if (r.ordersCleaned > 0 || r.filesDeleted > 0) {
+          console.log(`[ShopB2Cleanup] Cleaned ${r.filesDeleted} files from ${r.ordersCleaned} delivered orders (>7 days).`);
+        }
+      })
+      .catch(() => {});
+  };
+  setTimeout(runScheduledCleanup, 60_000).unref();
+  setInterval(runScheduledCleanup, 6 * 60 * 60 * 1000).unref();
+}
 
 export default router;

@@ -440,14 +440,45 @@ export const OrderIntakeQuickPage: React.FC = () => {
         state: savedShopCustomer.district,
       });
 
-      // 2. Save order in isolated shop_orders table
+      // 2. Upload any drawn garment sketches to Backblaze B2 (never store base64 in MariaDB)
+      const uploadedDrawings: Array<{ id?: string; url: string; label?: string; isDrawing: boolean }> = [];
+      for (const panel of drawingPanels) {
+        if (!panel.dataUrl) continue;
+        try {
+          const blob = await (await fetch(panel.dataUrl)).blob();
+          const safeName = panel.label.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'sketch';
+          const file = new File([blob], `sketch-${safeName}-${Date.now()}.png`, { type: 'image/png' });
+          const upRes = await api.uploadOrderReferenceImage({
+            file,
+            orderId: '',
+            garmentItemId: panel.id,
+            garmentType: panel.garmentType,
+            customerId: savedShopCustomer.shopCustomerId,
+            branchId: 'BR-001',
+            title: panel.label,
+            notes: `Stylus Design Sketch — ${panel.label}`,
+          });
+          if (upRes.ok && upRes.media?.url) {
+            uploadedDrawings.push({
+              id: upRes.media.id || panel.id,
+              url: upRes.media.url,
+              label: panel.label,
+              isDrawing: true,
+            });
+          }
+        } catch {
+          // Continue saving order even if one sketch upload fails
+        }
+      }
+
+      // 3. Save order in isolated shop_orders table (storing only Backblaze URLs)
       const ordRes = await shopApi.createOrder({
         shopCustomerId: savedShopCustomer.shopCustomerId,
         customerIntakeType: customerMode,
         section,
         dueDate: dueDate || '',
         items: activeItemList.filter((i) => i.quantity > 0),
-        photos,
+        photos: [...photos, ...uploadedDrawings],
         notes: textNotes.trim() || '',
       });
 

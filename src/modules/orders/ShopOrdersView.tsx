@@ -8,6 +8,7 @@ import {
   Save,
   Loader2,
   Image as ImageIcon,
+  PenTool,
   Store,
   RefreshCw,
   Trash2,
@@ -18,6 +19,7 @@ import { formatDateDDMMYYYY } from '../../utils/dateFormat';
 import {
   printOrderIntakeThreeFold,
   printOrderIntakePhotosSheet,
+  printOrderIntakeDrawings,
   type QuickIntakePrintData,
 } from '../../components/print/OrderIntakeThreeFoldPrint';
 
@@ -195,23 +197,32 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
     }
   };
 
-  const toPrintData = (ord: ShopOrderDTO): QuickIntakePrintData => ({
-    billNumber: ord.billNumber,
-    rNo: ord.shopCustomerId,
-    oldRNo: ord.customer?.oldRNo || '',
-    customerIntakeType: ord.customerIntakeType === 'EXISTING' ? 'EXISTING' : 'NEW',
-    date: formatDateDDMMYYYY(ord.createdAt?.slice(0, 10) || ''),
-    dueDate: ord.dueDate ? formatDateDDMMYYYY(ord.dueDate) : '',
-    customerName: ord.customer?.customerName || 'Customer',
-    nickname: ord.customer?.identification || undefined,
-    relationshipType: ord.customer?.relationshipType,
-    relationName: ord.customer?.relationName || undefined,
-    phones: [ord.customer?.primaryPhone || '', ord.customer?.secondaryPhone || ''].filter(Boolean),
-    address: ord.customer?.fullAddress || '',
-    section: ord.section === 'CHUDIDAR' ? 'CHUDIDAR' : 'BLOUSE',
-    items: Array.isArray(ord.itemsJson) ? ord.itemsJson : [],
-    photos: Array.isArray(ord.photosJson) ? ord.photosJson : [],
-  });
+  const toPrintData = (ord: ShopOrderDTO): QuickIntakePrintData => {
+    const allMedia = Array.isArray(ord.photosJson) ? ord.photosJson : [];
+    const regularPhotos = allMedia.filter((m) => !m.isDrawing);
+    const drawingPanels = allMedia
+      .filter((m) => Boolean(m.isDrawing) && Boolean(m.url))
+      .map((m, idx) => ({ label: m.label || `Sketch ${idx + 1}`, dataUrl: m.url }));
+    return {
+      billNumber: ord.billNumber,
+      rNo: ord.shopCustomerId,
+      oldRNo: ord.customer?.oldRNo || '',
+      customerIntakeType: ord.customerIntakeType === 'EXISTING' ? 'EXISTING' : 'NEW',
+      date: formatDateDDMMYYYY(ord.createdAt?.slice(0, 10) || ''),
+      dueDate: ord.dueDate ? formatDateDDMMYYYY(ord.dueDate) : '',
+      customerName: ord.customer?.customerName || 'Customer',
+      nickname: ord.customer?.identification || undefined,
+      relationshipType: ord.customer?.relationshipType,
+      relationName: ord.customer?.relationName || undefined,
+      phones: [ord.customer?.primaryPhone || '', ord.customer?.secondaryPhone || ''].filter(Boolean),
+      address: ord.customer?.fullAddress || '',
+      section: ord.section === 'CHUDIDAR' ? 'CHUDIDAR' : 'BLOUSE',
+      items: Array.isArray(ord.itemsJson) ? ord.itemsJson : [],
+      photos: regularPhotos,
+      textNotes: ord.notes || undefined,
+      drawingPanels,
+    };
+  };
 
   return (
     <div className="w-full px-3 sm:px-5 py-4 space-y-4">
@@ -457,6 +468,17 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
                           >
                             <ImageIcon className="w-3.5 h-3.5" />
                             <span>{photoCount}</span>
+                          </button>
+                        )}
+                        {(Array.isArray(ord.photosJson) ? ord.photosJson.filter((m) => m.isDrawing).length : 0) > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => printOrderIntakeDrawings(toPrintData(ord))}
+                            className="h-8 px-2.5 rounded-[6px] border border-[#C5A059] bg-[#FFFDF7] hover:bg-[#F5EBD0] text-[#080808] text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                            title="Print Design Sketches (A6 / A4 4-in-1)"
+                          >
+                            <PenTool className="w-3.5 h-3.5 text-[#8F702E]" />
+                            <span>{ord.photosJson!.filter((m) => m.isDrawing).length}</span>
                           </button>
                         )}
                         {ord.status === 'NEW' && (
