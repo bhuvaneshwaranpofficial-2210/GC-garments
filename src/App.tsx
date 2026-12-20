@@ -11,6 +11,8 @@ const Page1Customer = lazy(() => import('./pages/Page1Customer').then(m => ({ de
 const OrderIntakeQuickPage = lazy(() => import('./pages/OrderIntakeQuickPage').then(m => ({ default: m.OrderIntakeQuickPage })));
 const ShopOrdersView = lazy(() => import('./modules/orders/ShopOrdersView').then(m => ({ default: m.ShopOrdersView })));
 const ShopDashboardView = lazy(() => import('./modules/orders/ShopDashboardView').then(m => ({ default: m.ShopDashboardView })));
+const ShopProductionView = lazy(() => import('./modules/orders/ShopProductionView').then(m => ({ default: m.ShopProductionView })));
+const ShopCustomersView = lazy(() => import('./modules/orders/ShopCustomersView').then(m => ({ default: m.ShopCustomersView })));
 const Page2Measurements = lazy(() => import('./pages/Page2Measurements').then(m => ({ default: m.Page2Measurements })));
 const Page3BillingPayment = lazy(() => import('./pages/Page3BillingPayment').then(m => ({ default: m.Page3BillingPayment })));
 const CustomerSearchModal = lazy(() => import('./components/CustomerSearchModal').then(m => ({ default: m.CustomerSearchModal })));
@@ -294,7 +296,11 @@ const MainLayout: React.FC<{
             </main>
           ) : activeModule === 'SHOP_CUTTING_DEPT' ? (
             <main className="flex-1 w-full min-w-0">
-              <CuttingDashboard orderScope="SHOP" />
+              <ShopProductionView />
+            </main>
+          ) : activeModule === 'SHOP_CUSTOMERS' ? (
+            <main className="flex-1 w-full min-w-0">
+              <ShopCustomersView />
             </main>
           ) : activeModule === 'CUTTING_DEPT' ? (
             <main className="flex-1 w-full min-w-0">

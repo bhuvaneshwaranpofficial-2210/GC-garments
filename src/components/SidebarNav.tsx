@@ -154,28 +154,15 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
     },
     {
       id: 'SHOP_CUTTING_DEPT',
-      label: 'Shop Cutting Admin',
-      shortLabel: 'Shop Cut',
+      label: 'Shop Cutting & Stitching',
+      shortLabel: 'Shop Prod',
       icon: Scissors,
-      badge:
-        savedOrders.filter(
-          (o) => o.customer?.orderSource === 'SHOP_COUNTER' && getOrderPipelineBucket(o) === 'CUTTING'
-        ).length > 0
-          ? String(
-              savedOrders.filter(
-                (o) => o.customer?.orderSource === 'SHOP_COUNTER' && getOrderPipelineBucket(o) === 'CUTTING'
-              ).length
-            )
-          : undefined,
-      badgeColor: 'bg-[#FFFDF7] text-[#111111]'
     },
     {
-      id: 'STITCHING_DEPT',
-      label: 'Stitching Workspace',
-      shortLabel: 'Stitching',
-      icon: Sparkles,
-      badge: stitchingCount > 0 ? String(stitchingCount) : undefined,
-      badgeColor: 'bg-amber-50 text-amber-800'
+      id: 'SHOP_CUSTOMERS',
+      label: 'Shop Customers',
+      shortLabel: 'Shop Cust',
+      icon: UserCheck,
     },
     // ── ONLINE ORDERS SECTION ──
     {
