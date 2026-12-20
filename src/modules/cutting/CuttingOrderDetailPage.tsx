@@ -1200,33 +1200,13 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                   <FileText className="w-4 h-4 text-[#4A3E2D]" />
                 </div>
                 <h4 className="text-sm font-bold text-[#111111] mt-2.5">
-                  Customer Order Intake (A4)
+                  3-Fold Customer Booking Form (A4)
                 </h4>
                 <p className="text-xs text-[#4A3E2D] mt-1 leading-relaxed">
-                  Redesigned Page 1 A4 Order Intake summary (customer, category, garments, quantities &amp; notes). Original 3-Fold &amp; Blank A4 preserved independently.
+                  Original 3-Fold A4 worksheet (customer details, dress types, quantities &amp; workshop instructions).
                 </p>
               </div>
               <div className="space-y-2 pt-3 border-t border-[#EFE8D8]">
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setPreviewPrintoutType('PRINTOUT_1_INTAKE')}
-                    className="h-9 px-3 rounded-[8px] bg-white hover:bg-[#F5EBD0] text-[#111111] border border-[#EFE8D8] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Eye className="w-3.5 h-3.5 shrink-0" />
-                    <span>Preview Intake</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => printCustomerOrderIntakeA4(order)}
-                    className={`h-9 px-3 rounded-[8px] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs ${
-                      isKurthiMode ? 'bg-[#168451] hover:bg-[#105C3B]' : 'bg-[#111111] hover:bg-[#080808]'
-                    }`}
-                  >
-                    <Printer className="w-3.5 h-3.5 shrink-0" />
-                    <span>Print Intake A4</span>
-                  </button>
-                </div>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
