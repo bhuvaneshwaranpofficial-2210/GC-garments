@@ -214,7 +214,7 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
   });
 
   return (
-    <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-5">
+    <div className="w-full px-3 sm:px-5 py-4 space-y-4">
       {/* Header */}
       <div className="bg-white rounded-[12px] border border-[#EFE8D8] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-xs">
         <div className="flex items-center gap-3">
@@ -224,7 +224,7 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
           <div>
             <h1 className="text-lg sm:text-xl font-black text-[#080808]">Shop Order Management</h1>
             <p className="text-xs font-semibold text-[#5A4B32]">
-              Isolated Shop DB (`shop_orders` &amp; `shop_customers`) — {filteredOrders.length} orders
+              Shop Orders Ledger — {filteredOrders.length} {filteredOrders.length === 1 ? 'order' : 'orders'}
             </p>
           </div>
         </div>
