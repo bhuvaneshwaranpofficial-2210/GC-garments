@@ -59,12 +59,12 @@ describe('Walk-In New Order Intake — Design-First Multi-Garment Assignment', (
     expect(getAssignedValueForCategory(specs[2], 'neckDesign')).toBe('Boat Neck');
     expect(getAssignedValueForCategory(specs[3], 'neckDesign')).toBe('U Neck');
 
-    // 3. Select Sleeves -> 1×2 Sleeves to 01 & 03, Full Sleeves to 02 & 04
-    specs = applyDesignOptionToPieces(specs, [0, 2], 'sleeveType', '1×2 Sleeves');
+    // 3. Select Sleeves -> 1/4 Sleeves to 01 & 03, Full Sleeves to 02 & 04
+    specs = applyDesignOptionToPieces(specs, [0, 2], 'sleeveType', '1/4 Sleeves');
     specs = applyDesignOptionToPieces(specs, [1, 3], 'sleeveType', 'Full Sleeves');
-    expect(getAssignedValueForCategory(specs[0], 'sleeveType')).toBe('1×2 Sleeves');
+    expect(getAssignedValueForCategory(specs[0], 'sleeveType')).toBe('1/4 Sleeves');
     expect(getAssignedValueForCategory(specs[1], 'sleeveType')).toBe('Full Sleeves');
-    expect(getAssignedValueForCategory(specs[2], 'sleeveType')).toBe('1×2 Sleeves');
+    expect(getAssignedValueForCategory(specs[2], 'sleeveType')).toBe('1/4 Sleeves');
     expect(getAssignedValueForCategory(specs[3], 'sleeveType')).toBe('Full Sleeves');
 
     // 4. Select Lining -> Cotton on 01 & 03, No Lining on 02 & 04
@@ -130,14 +130,14 @@ describe('Walk-In New Order Intake — Design-First Multi-Garment Assignment', (
 
     specs = applyDesignOptionToPieces(specs, [0, 2], 'neckDesign', 'Boat Neck');
     specs = applyDesignOptionToPieces(specs, [1, 3], 'neckDesign', 'U Neck');
-    specs = applyDesignOptionToPieces(specs, [0, 2], 'sleeveType', '1×2 Sleeves');
+    specs = applyDesignOptionToPieces(specs, [0, 2], 'sleeveType', '1/4 Sleeves');
     specs = applyDesignOptionToPieces(specs, [1, 3], 'sleeveType', 'Full Sleeves');
 
     expect(specs).toHaveLength(6);
     expect(specs.every((s) => Array.isArray(s.referenceImages) && s.referenceImages.length === 1)).toBe(true);
     expect(getAssignedValueForCategory(specs[0], 'neckDesign')).toBe('Boat Neck');
     expect(getAssignedValueForCategory(specs[1], 'neckDesign')).toBe('U Neck');
-    expect(getAssignedValueForCategory(specs[2], 'sleeveType')).toBe('1×2 Sleeves');
+    expect(getAssignedValueForCategory(specs[2], 'sleeveType')).toBe('1/4 Sleeves');
     expect(getAssignedValueForCategory(specs[3], 'sleeveType')).toBe('Full Sleeves');
     expect(specs[4].referenceImages?.[0]?.id).toBe('img-k1');
     expect(specs[5].referenceImages?.[0]?.id).toBe('img-k2');
