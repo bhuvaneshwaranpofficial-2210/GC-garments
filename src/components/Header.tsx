@@ -30,7 +30,7 @@ const MODULE_TITLES: Record<AppModule, { title: string; subtitle: string }> = {
   SHOP_DASHBOARD: { title: 'Shop Orders Dashboard', subtitle: 'Live Counter Shop Orders, Priority & Measurements' },
   ORDER_INTAKE: { title: 'Order Intake', subtitle: 'Quick Counter Intake & Three-Fold Printout' },
   SHOP_ORDERS: { title: 'Shop Order Management', subtitle: 'Shop Order Tracking, Workflow, Priority & Measurements' },
-  SHOP_CUTTING_DEPT: { title: 'Shop Cutting & Stitching', subtitle: 'Shop Production Workflow: Cutting → Stitching → Delivery' },
+  SHOP_CUTTING_DEPT: { title: 'Shop Cutting Admin', subtitle: 'Shop Cutting & Production Admin' },
   SHOP_CUSTOMERS: { title: 'Shop Customers', subtitle: 'Isolated Shop Customer Directory & Saved Measurements' },
   FRONT_DESK: { title: 'Walk-in Customer', subtitle: 'Customer Self-Service Tailoring Kiosk' },
   ORDERS: { title: 'Existing Orders Book', subtitle: 'Internal Shop & Tailoring Orders Ledger' },

@@ -154,8 +154,8 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
     },
     {
       id: 'SHOP_CUTTING_DEPT',
-      label: 'Shop Cutting & Stitching',
-      shortLabel: 'Shop Prod',
+      label: 'Shop Cutting Admin',
+      shortLabel: 'Shop Cut',
       icon: Scissors,
     },
     {
