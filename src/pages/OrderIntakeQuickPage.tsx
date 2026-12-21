@@ -11,6 +11,7 @@ import {
   RotateCcw,
   Loader2,
   X,
+  MessageCircle,
 } from 'lucide-react';
 import { useOrder } from '../context/OrderContext';
 import { api } from '../services/api';
@@ -1059,17 +1060,32 @@ export const OrderIntakeQuickPage: React.FC = () => {
               Capture or upload multiple portrait photos. Prints separately on A4 Portrait (4 photos per page).
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               disabled={uploadingPhoto}
               onClick={() => void openPortraitCamera()}
-              className="h-11 px-4 rounded-[10px] bg-[#080808] text-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer"
+              className="h-12 px-5 rounded-[10px] bg-[#080808] text-[#D6B66B] text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer"
             >
               {uploadingPhoto ? <Loader2 className="w-4 h-4 animate-spin" /> : <Camera className="w-4 h-4" />}
               <span>Take Photo</span>
             </button>
-            <label className="h-11 px-4 rounded-[10px] bg-[#FFFDF7] border-2 border-[#D6B66B] text-[#080808] text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer">
+            <label className="h-12 px-5 rounded-[10px] bg-[#25D366] hover:bg-[#1EB958] text-white text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer shadow-sm">
+              <MessageCircle className="w-4 h-4" />
+              <span>WhatsApp Image</span>
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                disabled={uploadingPhoto}
+                onChange={(e) => {
+                  void handlePhotoFiles(e.target.files);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            <label className="h-12 px-5 rounded-[10px] bg-[#FFFDF7] border-2 border-[#D6B66B] text-[#080808] text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer">
               <ImageIcon className="w-4 h-4 text-[#8F702E]" />
               <span>Gallery</span>
               <input

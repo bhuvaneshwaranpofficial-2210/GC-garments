@@ -334,12 +334,12 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
         <textarea
           value={textNotes}
           onChange={(e) => onChangeTextNotes(e.target.value)}
-          rows={5}
+          rows={6}
           inputMode="text"
           autoComplete="off"
           spellCheck={true}
-          placeholder="Write with Lenovo Tab Pen (handwriting-to-text) or type tailoring / cutting notes here..."
-          className="w-full min-h-[150px] p-4 rounded-xl border-2 border-[#E5DEC9] bg-[#FAF8F4] focus:bg-white focus:border-[#C5A059] focus:outline-none text-base sm:text-lg leading-relaxed font-medium text-[#121212] placeholder:text-[#B8AE9E] resize-y"
+          placeholder="Write here with Lenovo Smart Pen (auto-converts to text) or type tailoring notes..."
+          className="w-full min-h-[190px] p-5 rounded-xl border-2 border-[#C5A059] bg-[#FFFDF7] focus:bg-white focus:border-[#080808] focus:outline-none text-lg sm:text-xl leading-relaxed font-semibold text-[#121212] placeholder:text-[#9A8E7A] resize-y"
         />
       </div>
 

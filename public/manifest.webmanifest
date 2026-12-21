@@ -1,7 +1,7 @@
 {
   "id": "/",
   "name": "Giriraj City Garments",
-  "short_name": "Giriraj",
+  "short_name": "GCG",
   "description": "Indian ethnic wear & bespoke custom tailoring by Giriraj City Garments. Shop collections, book tailoring, and track your orders.",
   "start_url": "/?source=pwa",
   "scope": "/",

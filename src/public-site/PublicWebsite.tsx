@@ -791,7 +791,7 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
             setActivePage(parsed.page || 'SHOP');
           }}
         />
-        <PwaInstallPrompt suppressBanner={activePage === 'CHECKOUT' || activePage === 'ACCOUNT' || activePage === 'CART'} />
+        <PwaInstallPrompt suppressBanner={activePage === 'CHECKOUT'} />
       </Suspense>
     </div>
   );

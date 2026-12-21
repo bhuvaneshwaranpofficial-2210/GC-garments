@@ -8,7 +8,7 @@
  * - Network-first for HTML navigations with branded /offline.html fallback.
  */
 
-const CACHE_VERSION = 'gcg-pwa-static-v1';
+const CACHE_VERSION = 'gcg-pwa-static-v2';
 const OFFLINE_URL = '/offline.html';
 
 const PRECACHE_URLS = [
@@ -24,8 +24,7 @@ self.addEventListener('install', (event) => {
     caches
       .open(CACHE_VERSION)
       .then((cache) => cache.addAll(PRECACHE_URLS))
-      .then(() => self.skipWaiting())
-      .catch(() => self.skipWaiting())
+      .catch(() => undefined)
   );
 });
 

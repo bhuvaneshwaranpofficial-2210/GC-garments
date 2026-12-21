@@ -69,10 +69,17 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
   const [sectionFilter, setSectionFilter] = useState<'ALL' | 'BLOUSE' | 'CHUDIDAR'>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [priorityFilter, setPriorityFilter] = useState<'ALL' | 'Urgent' | 'Normal'>('ALL');
+  const [dateFilter, setDateFilter] = useState<'ALL' | 'TODAY' | 'YESTERDAY' | 'LAST_7' | 'CUSTOM'>('ALL');
+  const [customDate, setCustomDate] = useState<string>('');
+  const [sortBy, setSortBy] = useState<'NEWEST' | 'OLDEST' | 'DUE_SOON' | 'NAME_AZ'>('NEWEST');
   const [measModalOrder, setMeasModalOrder] = useState<ShopOrderDTO | null>(null);
   const [measValues, setMeasValues] = useState<Record<string, string>>({});
   const [measLoadedFromDb, setMeasLoadedFromDb] = useState(false);
   const [savingMeas, setSavingMeas] = useState(false);
+  const [stitchModalOrder, setStitchModalOrder] = useState<ShopOrderDTO | null>(null);
+  const [stitchTailorName, setStitchTailorName] = useState('');
+  const [stitchBranchName, setStitchBranchName] = useState('');
+  const [savingStitch, setSavingStitch] = useState(false);
 
   const loadShopOrders = async () => {
     setLoading(true);
@@ -93,12 +100,51 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
   }, []);
 
   const handleQuickStatusUpdate = async (ord: ShopOrderDTO, nextStatus: string) => {
+    if (nextStatus === 'IN_STITCHING') {
+      setStitchTailorName('');
+      setStitchBranchName('');
+      setStitchModalOrder(ord);
+      return;
+    }
     const res = await shopApi.updateOrder(ord.id, { status: nextStatus });
     if (res.ok && res.order) {
       setOrders((prev) => prev.map((x) => (x.id === ord.id ? res.order! : x)));
       showToast(`Shop Order #${ord.billNumber} moved to ${nextStatus.replace(/_/g, ' ')}.`, 'success');
     } else {
       showToast(res.error || 'Failed to update status.', 'warning');
+    }
+  };
+
+  const handleConfirmSendForStitching = async () => {
+    if (!stitchModalOrder) return;
+    const tName = stitchTailorName.trim();
+    const bName = stitchBranchName.trim();
+    if (!tName && !bName) {
+      showToast('Please enter either Tailor Name or Branch Name.', 'warning');
+      return;
+    }
+    setSavingStitch(true);
+    try {
+      const tagParts = [tName ? `Tailor: ${tName}` : '', bName ? `Branch: ${bName}` : ''].filter(Boolean);
+      const stitchTag = `[Stitching — ${tagParts.join(' / ')}]`;
+      const existingNotes = String(stitchModalOrder.notes || '')
+        .replace(/\[Stitching — [^\]]+\]\s*/g, '')
+        .trim();
+      const nextNotes = existingNotes ? `${stitchTag}\n${existingNotes}` : stitchTag;
+
+      const res = await shopApi.updateOrder(stitchModalOrder.id, {
+        status: 'IN_STITCHING',
+        notes: nextNotes,
+      });
+      if (res.ok && res.order) {
+        setOrders((prev) => prev.map((x) => (x.id === stitchModalOrder.id ? res.order! : x)));
+        showToast(`Order #${stitchModalOrder.billNumber} sent for stitching (${tagParts.join(' / ')}).`, 'success');
+        setStitchModalOrder(null);
+      } else {
+        showToast(res.error || 'Failed to assign stitching.', 'warning');
+      }
+    } finally {
+      setSavingStitch(false);
     }
   };
 
@@ -129,10 +175,26 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
   };
 
   const filteredOrders = useMemo(() => {
-    return orders
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const yesterdayStr = new Date(Date.now() - 86400_000).toISOString().slice(0, 10);
+    const sevenDaysAgo = Date.now() - 7 * 86400_000;
+
+    const list = orders
       .filter((o) => (sectionFilter === 'ALL' ? true : o.section === sectionFilter))
-      .filter((o) => (statusFilter === 'ALL' ? true : o.status === statusFilter))
+      .filter((o) => (statusFilter === 'ALL' ? true : (o.status || 'NEW') === statusFilter))
       .filter((o) => (priorityFilter === 'ALL' ? true : o.priority === priorityFilter))
+      .filter((o) => {
+        if (dateFilter === 'ALL') return true;
+        const orderDay = String(o.createdAt || '').slice(0, 10);
+        if (dateFilter === 'TODAY') return orderDay === todayStr;
+        if (dateFilter === 'YESTERDAY') return orderDay === yesterdayStr;
+        if (dateFilter === 'LAST_7') {
+          const ts = Date.parse(o.createdAt || '');
+          return Number.isFinite(ts) && ts >= sevenDaysAgo;
+        }
+        if (dateFilter === 'CUSTOM' && customDate) return orderDay === customDate;
+        return true;
+      })
       .filter((o) => {
         const q = searchQuery.trim().toLowerCase();
         if (!q) return true;
@@ -145,7 +207,20 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
           String(o.customer?.oldRNo || '').toLowerCase().includes(q)
         );
       });
-  }, [orders, searchQuery, sectionFilter, statusFilter, priorityFilter]);
+
+    return [...list].sort((a, b) => {
+      if (sortBy === 'OLDEST') return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+      if (sortBy === 'DUE_SOON') {
+        const da = a.dueDate || '9999-12-31';
+        const db = b.dueDate || '9999-12-31';
+        return da.localeCompare(db);
+      }
+      if (sortBy === 'NAME_AZ') {
+        return String(a.customer?.customerName || '').localeCompare(String(b.customer?.customerName || ''));
+      }
+      return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+    });
+  }, [orders, searchQuery, sectionFilter, statusFilter, priorityFilter, dateFilter, customDate, sortBy]);
 
   const getDbMeasurements = (ord: ShopOrderDTO): Record<string, string> => {
     const out: Record<string, string> = {};
@@ -278,41 +353,133 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
         </div>
       </div>
 
-      {/* Workflow Stage & Priority Filters */}
-      <div className="bg-white rounded-[12px] border border-[#EFE8D8] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {(['ALL', 'NEW', 'IN_CUTTING', 'IN_STITCHING', 'READY_FOR_TRIAL', 'DELIVERED', 'COMPLETED'] as const).map(
-            (st) => (
+      {/* 11-Stage Shop Order Tracking Pipeline & Priority Filters (60+ Senior-Friendly Large Touch Targets) */}
+      <div className="bg-white rounded-[12px] border border-[#EFE8D8] px-4 py-3.5 space-y-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { key: 'ALL', label: 'All Stages' },
+              { key: 'NEW', label: '01. Order Intake' },
+              { key: 'ORDER_CONFIRMED', label: '02. Order Confirmed' },
+              { key: 'IN_CUTTING', label: '03. Went for Cutting' },
+              { key: 'CUTTING_COMPLETED', label: '04. Cutting Completed' },
+              { key: 'IN_STITCHING', label: '05. Went for Stitching' },
+              { key: 'STITCHING_COMPLETED', label: '06. Stitching Completed' },
+              { key: 'QC', label: '07. QC' },
+              { key: 'QC_VERIFIED', label: '08. QC Verified' },
+              { key: 'READY_FOR_DELIVERY', label: '09. Ready for Delivery' },
+              { key: 'DISPATCHED', label: '10. Dispatched' },
+              { key: 'DELIVERED', label: '11. Delivered' },
+            ] as const
+          ).map((st) => {
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const yesterdayStr = new Date(Date.now() - 86400_000).toISOString().slice(0, 10);
+            const sevenDaysAgo = Date.now() - 7 * 86400_000;
+            const dateScoped = orders.filter((o) => {
+              if (dateFilter === 'ALL') return true;
+              const orderDay = String(o.createdAt || '').slice(0, 10);
+              if (dateFilter === 'TODAY') return orderDay === todayStr;
+              if (dateFilter === 'YESTERDAY') return orderDay === yesterdayStr;
+              if (dateFilter === 'LAST_7') {
+                const ts = Date.parse(o.createdAt || '');
+                return Number.isFinite(ts) && ts >= sevenDaysAgo;
+              }
+              if (dateFilter === 'CUSTOM' && customDate) return orderDay === customDate;
+              return true;
+            });
+            const count =
+              st.key === 'ALL'
+                ? dateScoped.length
+                : dateScoped.filter((o) => (o.status || 'NEW') === st.key).length;
+            return (
               <button
-                key={st}
+                key={st.key}
                 type="button"
-                onClick={() => setStatusFilter(st)}
-                className={`px-3 py-1.5 rounded-[7px] text-[11px] font-extrabold cursor-pointer ${
-                  statusFilter === st
-                    ? 'bg-[#080808] text-[#D6B66B]'
-                    : 'bg-[#FFFDF7] text-[#4A3E2D] border border-[#EFE8D8] hover:bg-[#FAF4EB]'
+                onClick={() => setStatusFilter(st.key)}
+                className={`h-10 px-3.5 rounded-[8px] text-xs font-extrabold cursor-pointer inline-flex items-center gap-1.5 transition-colors ${
+                  statusFilter === st.key
+                    ? 'bg-[#080808] text-[#D6B66B] shadow-sm'
+                    : 'bg-[#FFFDF7] text-[#332B1E] border border-[#E5DEC9] hover:bg-[#FAF4EB]'
                 }`}
               >
-                {st === 'ALL' ? 'All Stages' : st.replace(/_/g, ' ')}
+                <span>{st.label}</span>
+                <span
+                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                    statusFilter === st.key
+                      ? 'bg-[#D6B66B]/20 text-[#D6B66B]'
+                      : 'bg-[#EFE8D8] text-[#5A4B32]'
+                  }`}
+                >
+                  {count}
+                </span>
               </button>
-            )
-          )}
+            );
+          })}
         </div>
-        <div className="flex items-center gap-1.5">
-          {(['ALL', 'Urgent', 'Normal'] as const).map((pr) => (
-            <button
-              key={pr}
-              type="button"
-              onClick={() => setPriorityFilter(pr)}
-              className={`px-3 py-1.5 rounded-[7px] text-[11px] font-extrabold cursor-pointer ${
-                priorityFilter === pr
-                  ? 'bg-rose-700 text-white'
-                  : 'bg-[#FFFDF7] text-[#4A3E2D] border border-[#EFE8D8]'
-              }`}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#F4EFE4]">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#5A4B32]">Date:</span>
+            {(
+              [
+                { key: 'ALL', label: 'All Dates' },
+                { key: 'TODAY', label: 'Today' },
+                { key: 'YESTERDAY', label: 'Yesterday' },
+                { key: 'LAST_7', label: 'Last 7 Days' },
+                { key: 'CUSTOM', label: 'Pick Date' },
+              ] as const
+            ).map((df) => (
+              <button
+                key={df.key}
+                type="button"
+                onClick={() => setDateFilter(df.key)}
+                className={`h-9 px-3 rounded-[8px] text-xs font-extrabold cursor-pointer ${
+                  dateFilter === df.key
+                    ? 'bg-[#080808] text-[#D6B66B]'
+                    : 'bg-[#FFFDF7] text-[#4A3E2D] border border-[#EFE8D8]'
+                }`}
+              >
+                {df.label}
+              </button>
+            ))}
+            {dateFilter === 'CUSTOM' && (
+              <input
+                type="date"
+                value={customDate}
+                onChange={(e) => setCustomDate(e.target.value)}
+                className="h-9 px-2.5 rounded-[8px] border-2 border-[#D6B66B] bg-white text-xs font-bold text-[#080808]"
+              />
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#5A4B32]">Priority:</span>
+            {(['ALL', 'Urgent', 'Normal'] as const).map((pr) => (
+              <button
+                key={pr}
+                type="button"
+                onClick={() => setPriorityFilter(pr)}
+                className={`h-9 px-3 rounded-[8px] text-xs font-extrabold cursor-pointer ${
+                  priorityFilter === pr
+                    ? 'bg-rose-700 text-white'
+                    : 'bg-[#FFFDF7] text-[#4A3E2D] border border-[#EFE8D8]'
+                }`}
+              >
+                {pr === 'ALL' ? 'All' : pr === 'Urgent' ? 'P1 Urgent' : 'Normal'}
+              </button>
+            ))}
+
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="h-9 px-3 rounded-[8px] border border-[#D6B66B] bg-[#FFFDF7] text-xs font-extrabold text-[#080808] cursor-pointer"
+              aria-label="Sort orders"
             >
-              {pr === 'ALL' ? 'All Priorities' : pr === 'Urgent' ? 'P1 Urgent' : 'Normal'}
-            </button>
-          ))}
+              <option value="NEWEST">Sort: Newest First</option>
+              <option value="OLDEST">Sort: Oldest First</option>
+              <option value="DUE_SOON">Sort: Due Date (Soonest)</option>
+              <option value="NAME_AZ">Sort: Customer Name (A–Z)</option>
+            </select>
+          </div>
         </div>
       </div>
 
@@ -349,7 +516,9 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
               filteredOrders.map((ord) => {
                 const dbMeas = getDbMeasurements(ord);
                 const hasMeas = Object.keys(dbMeas).length > 0;
-                const photoCount = Array.isArray(ord.photosJson) ? ord.photosJson.length : 0;
+                const photoCount = Array.isArray(ord.photosJson)
+                  ? ord.photosJson.filter((m) => !m.isDrawing).length
+                  : 0;
                 const itemsSummary = (Array.isArray(ord.itemsJson) ? ord.itemsJson : [])
                   .filter((g) => (Number(g.quantity) || 0) > 0)
                   .map((g) => `${g.label} ×${g.quantity}`)
@@ -406,14 +575,19 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
                         <select
                           value={ord.status || 'NEW'}
                           onChange={(e) => void handleQuickStatusUpdate(ord, e.target.value)}
-                          className="h-7 px-2 rounded-[6px] border border-[#D6B66B]/70 bg-[#FFFDF7] text-[11px] font-extrabold text-[#080808] cursor-pointer"
+                          className="h-9 px-2.5 rounded-[8px] border border-[#D6B66B] bg-[#FFFDF7] text-xs font-extrabold text-[#080808] cursor-pointer"
                         >
-                          <option value="NEW">NEW</option>
-                          <option value="IN_CUTTING">IN CUTTING</option>
-                          <option value="IN_STITCHING">IN STITCHING</option>
-                          <option value="READY_FOR_TRIAL">READY FOR TRIAL</option>
-                          <option value="DELIVERED">DELIVERED</option>
-                          <option value="COMPLETED">COMPLETED</option>
+                          <option value="NEW">01. Order Intake</option>
+                          <option value="ORDER_CONFIRMED">02. Order Confirmed</option>
+                          <option value="IN_CUTTING">03. Went for Cutting</option>
+                          <option value="CUTTING_COMPLETED">04. Cutting Completed</option>
+                          <option value="IN_STITCHING">05. Went for Stitching</option>
+                          <option value="STITCHING_COMPLETED">06. Stitching Completed</option>
+                          <option value="QC">07. QC</option>
+                          <option value="QC_VERIFIED">08. QC Verified</option>
+                          <option value="READY_FOR_DELIVERY">09. Ready for Delivery</option>
+                          <option value="DISPATCHED">10. Dispatched</option>
+                          <option value="DELIVERED">11. Delivered</option>
                         </select>
                         <button
                           type="button"
@@ -428,6 +602,14 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
                           {ord.priority === 'Urgent' ? 'P1' : 'Normal'}
                         </button>
                       </div>
+                      {(() => {
+                        const match = String(ord.notes || '').match(/\[Stitching — ([^\]]+)\]/);
+                        return match ? (
+                          <div className="mt-1 inline-block px-2 py-0.5 rounded bg-[#FFF8E7] border border-[#D6B66B] text-[10.5px] font-extrabold text-[#5A4B32]">
+                            {match[1]}
+                          </div>
+                        ) : null;
+                      })()}
                     </td>
                     <td className="py-3 px-3.5 whitespace-nowrap">
                       <span
@@ -579,6 +761,75 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
               >
                 {savingMeas ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                 <span>{savingMeas ? 'Saving...' : 'Save Measurements'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Stitch Tailor / Branch Assignment Modal */}
+      {stitchModalOrder && (
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+          <div className="bg-white rounded-[16px] border-2 border-[#D6B66B] w-full max-w-md overflow-hidden shadow-2xl">
+            <div className="bg-[#080808] text-white px-5 py-4 flex items-center justify-between">
+              <div>
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#D6B66B]">
+                  Went for Stitching — #{stitchModalOrder.billNumber}
+                </p>
+                <h3 className="text-base font-black">{stitchModalOrder.customer?.customerName}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStitchModalOrder(null)}
+                className="w-8 h-8 rounded-[8px] bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-4">
+              <p className="text-xs font-semibold text-[#5A4B32]">
+                Enter either the <strong>Tailor Name</strong> or the <strong>Branch Name</strong> (at least one is required).
+              </p>
+              <div>
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-[#080808] mb-1.5">
+                  Tailor Name
+                </label>
+                <input
+                  type="text"
+                  value={stitchTailorName}
+                  onChange={(e) => setStitchTailorName(e.target.value)}
+                  placeholder="e.g. Master Ravi / Tailor Devi"
+                  className="w-full h-12 px-3.5 rounded-[10px] border-2 border-[#E5DEC9] focus:border-[#080808] text-sm font-bold text-[#080808]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-extrabold uppercase tracking-wider text-[#080808] mb-1.5">
+                  Branch Name
+                </label>
+                <input
+                  type="text"
+                  value={stitchBranchName}
+                  onChange={(e) => setStitchBranchName(e.target.value)}
+                  placeholder="e.g. Main Branch / Katpadi Branch"
+                  className="w-full h-12 px-3.5 rounded-[10px] border-2 border-[#E5DEC9] focus:border-[#080808] text-sm font-bold text-[#080808]"
+                />
+              </div>
+            </div>
+            <div className="px-5 py-3.5 bg-[#FAF4EB] border-t border-[#EFE8D8] flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setStitchModalOrder(null)}
+                className="h-11 px-4 rounded-[10px] border border-[#D6B66B] bg-white text-xs font-extrabold text-[#080808] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={savingStitch}
+                onClick={() => void handleConfirmSendForStitching()}
+                className="h-11 px-5 rounded-[10px] bg-[#080808] text-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer"
+              >
+                {savingStitch ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                <span>Save &amp; Send for Stitching</span>
               </button>
             </div>
           </div>

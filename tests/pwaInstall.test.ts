@@ -9,6 +9,7 @@ import {
   isIosSafari,
   isPwaMarkedInstalled,
   isPwaPromptSnoozed,
+  isStandaloneMode,
   markPwaInstalled,
   snoozePwaPrompt,
 } from '../src/utils/pwaInstall';
@@ -32,6 +33,7 @@ describe('Giriraj City Garments — Customer PWA Configuration & Install Logic',
 
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf-8'));
     expect(manifest.name).toBe('Giriraj City Garments');
+    expect(manifest.short_name).toBe('GCG');
     expect(manifest.display).toBe('standalone');
     expect(manifest.start_url).toContain('/');
     expect(manifest.scope).toBe('/');
@@ -52,16 +54,33 @@ describe('Giriraj City Garments — Customer PWA Configuration & Install Logic',
     expect(fs.existsSync(path.join(publicDir, 'sw.js'))).toBe(true);
   });
 
-  it('ensures sw.js strictly excludes /api/* and private admin routes from caching', () => {
+  it('ensures sw.js strictly excludes /api/* and private admin routes and uses controlled activation', () => {
     const swCode = fs.readFileSync(path.resolve(process.cwd(), 'public', 'sw.js'), 'utf-8');
+    expect(swCode).toContain("CACHE_VERSION = 'gcg-pwa-static-v2'");
     expect(swCode).toContain("url.pathname.startsWith('/api/')");
     expect(swCode).toContain("p.startsWith('/erp')");
     expect(swCode).toContain("p.startsWith('/commerce-admin')");
+    expect(swCode).toContain("p.startsWith('/staff')");
     expect(swCode).toContain("request.method !== 'GET'");
     expect(swCode).toContain("OFFLINE_URL = '/offline.html'");
+    // Controlled activation: SKIP_WAITING message handler exists, but install does not force skipWaiting
+    expect(swCode).toContain("event.data.type === 'SKIP_WAITING'");
+    const installBlock = swCode.slice(swCode.indexOf("addEventListener('install'"), swCode.indexOf("addEventListener('activate'"));
+    expect(installBlock).not.toContain('skipWaiting');
   });
 
-  it('detects iPhone & iPad Safari accurately while excluding Chrome/Edge/Android', () => {
+  it('verifies modular PWA hook and components exist and PublicWebsite only suppresses during CHECKOUT', () => {
+    const root = process.cwd();
+    expect(fs.existsSync(path.join(root, 'src/hooks/usePWAInstall.ts'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'src/components/pwa/PWAInstallPrompt.tsx'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'src/components/pwa/PWAInstallGuide.tsx'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'src/components/pwa/PWAUpdateNotification.tsx'))).toBe(true);
+
+    const publicSite = fs.readFileSync(path.join(root, 'src/public-site/PublicWebsite.tsx'), 'utf-8');
+    expect(publicSite).toContain("<PwaInstallPrompt suppressBanner={activePage === 'CHECKOUT'} />");
+  });
+
+  it('detects iPhone & iPad Safari accurately while excluding Chrome, Edge, and Android', () => {
     const iphoneSafari =
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1';
     const ipadDesktopUa =
@@ -70,6 +89,8 @@ describe('Giriraj City Garments — Customer PWA Configuration & Install Logic',
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/123.0.0.0 Mobile/15E148 Safari/604.1';
     const androidChrome =
       'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Mobile Safari/537.36';
+    const desktopEdge =
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/123.0.0.0 Safari/537.36 Edg/123.0.0.0';
 
     expect(isIosDevice(iphoneSafari)).toBe(true);
     expect(isIosSafari(iphoneSafari)).toBe(true);
@@ -77,6 +98,11 @@ describe('Giriraj City Garments — Customer PWA Configuration & Install Logic',
     expect(isIosSafari(ipadDesktopUa, 0)).toBe(false); // Desktop macOS Safari
     expect(isIosSafari(iphoneChrome)).toBe(false); // Chrome on iOS
     expect(isIosSafari(androidChrome)).toBe(false);
+    expect(isIosSafari(desktopEdge)).toBe(false);
+  });
+
+  it('handles standalone mode detection gracefully in non-browser environments', () => {
+    expect(isStandaloneMode()).toBe(false);
   });
 
   it('enforces 7-day snooze on dismissal and permanent hide after installation', () => {
