@@ -228,56 +228,34 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
         <span>OTHER INSTRUCTIONS :</span>
       </div>
       <div class="fold2-grid">
-        <div class="fold2-left" style="display:flex;align-items:center;justify-content:center;overflow:hidden;">
+        <div class="fold2-left" style="display:flex;align-items:flex-start;justify-content:flex-start;overflow:hidden;">
           ${
             data.textNotes && data.textNotes.trim()
-              ? `<div style="padding:2mm;font-size:9pt;line-height:1.4;font-weight:700;color:#111;white-space:pre-wrap;word-break:break-word;">${esc(data.textNotes.trim())}</div>`
+              ? `<div style="padding:2mm;font-size:9pt;line-height:1.4;font-weight:700;color:#111;white-space:pre-wrap;word-break:break-word;width:100%;text-align:left;">${esc(data.textNotes.trim())}</div>`
               : data.handwrittenNoteUrl
                 ? `<img src="${esc(data.handwrittenNoteUrl)}" alt="Handwritten Tailoring Notes" style="width:100%;height:100%;object-fit:contain;display:block;" />`
                 : ''
           }
         </div>
-        <div class="fold2-right">
-          <div style="display:flex;align-items:stretch;gap:2.5mm;flex:1;">
-            <!-- Compact Vertical FC / FH / SH / AH / BH -->
-            <div style="width:24mm;display:flex;flex-direction:column;justify-content:space-between;gap:1.2mm;border-right:1.2px solid #111;padding-right:2mm;">
-              ${['FC', 'FH', 'SH', 'AH', 'BH']
+        <div class="fold2-right" style="padding:1.5mm;overflow:hidden;">
+          ${(() => {
+            const sketches = (data.drawingPanels || []).filter((d) => Boolean(d.dataUrl));
+            if (sketches.length === 0) return '';
+            const cols = sketches.length === 1 ? 1 : 2;
+            return `<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:1.5mm;width:100%;height:100%;min-height:0;">
+              ${sketches
                 .map(
-                  (code) => `
-                <div style="display:flex;align-items:center;gap:1.2mm;flex:1;">
-                  <span style="width:7mm;font-size:8pt;font-weight:900;color:#111;">${code}</span>
-                  <div style="flex:1;height:100%;min-height:7mm;border:1.1px solid #111;background:#fff;"></div>
+                  (sk) => `
+                <div style="border:1px solid #222;border-radius:1.5mm;display:flex;flex-direction:column;overflow:hidden;min-height:0;background:#fff;">
+                  <div style="font-size:7pt;font-weight:900;padding:0.6mm 1.2mm;background:#f5f5f5;border-bottom:1px solid #222;line-height:1.1;">${esc(sk.label)}</div>
+                  <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0.8mm;overflow:hidden;">
+                    <img src="${esc(sk.dataUrl)}" alt="${esc(sk.label)}" style="width:100%;height:100%;object-fit:contain;display:block;" />
+                  </div>
                 </div>`
                 )
                 .join('')}
-            </div>
-
-            <!-- Conversion Diagram (blank middle box) -->
-            <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2mm;">
-              <div style="width:74%;height:7.5mm;border:1.2px solid #111;background:#fff;"></div>
-              <div style="width:74%;height:15mm;border:1.2px solid #111;background:#fff;"></div>
-              <div style="width:100%;display:grid;grid-template-columns:repeat(5,1fr);border:1.2px solid #111;background:#fff;">
-                <div style="height:9mm;border-right:1.1px solid #111;"></div>
-                <div style="height:9mm;border-right:1.1px solid #111;"></div>
-                <div style="height:9mm;border-right:1.1px solid #111;"></div>
-                <div style="height:9mm;border-right:1.1px solid #111;"></div>
-                <div style="height:9mm;"></div>
-              </div>
-              <div style="width:74%;height:9mm;border:1.2px solid #111;border-radius:3.5mm;background:#fff;"></div>
-            </div>
-          </div>
-
-          <!-- Compact Bottom SL row with 5 boxes -->
-          <div style="display:flex;align-items:center;gap:1.5mm;padding-top:1.2mm;border-top:1.1px solid #111;">
-            <span style="width:7mm;font-size:8.2pt;font-weight:900;color:#111;">SL</span>
-            <div style="flex:1;display:grid;grid-template-columns:repeat(5,1fr);border:1.2px solid #111;background:#fff;">
-              <div style="height:8.5mm;border-right:1.1px solid #111;"></div>
-              <div style="height:8.5mm;border-right:1.1px solid #111;"></div>
-              <div style="height:8.5mm;border-right:1.1px solid #111;"></div>
-              <div style="height:8.5mm;border-right:1.1px solid #111;"></div>
-              <div style="height:8.5mm;"></div>
-            </div>
-          </div>
+            </div>`;
+          })()}
         </div>
       </div>
     </div>
