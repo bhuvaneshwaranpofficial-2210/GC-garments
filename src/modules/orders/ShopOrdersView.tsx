@@ -383,7 +383,7 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
                   }<br/><span style="font-size:8pt;color:#444;">${esc(o.customer?.primaryPhone || '')} · R.NO: ${esc(
                     o.shopCustomerId
                   )}</span></td>
-                    <td><strong>${esc(o.section)}</strong>: ${esc(itemsStr || '—')}</td>
+                    <td style="text-align:center;font-weight:900;">${esc(o.section === 'CHUDIDAR' ? 'Kurthi' : 'Blouse')}</td>
                     <td style="text-align:center;font-weight:700;">${esc(
                       o.dueDate ? formatDateDDMMYYYY(o.dueDate) : '—'
                     )}</td>
@@ -403,11 +403,11 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
                     <thead>
                       <tr>
                         <th style="width:7%;">S.No</th>
-                        <th style="width:15%;">Bill No</th>
-                        <th style="width:24%;">Customer &amp; Phone</th>
-                        <th style="width:28%;">Section &amp; Dress Items</th>
-                        <th style="width:11%;">Due Date</th>
-                        <th style="width:15%;">Stage</th>
+                        <th style="width:16%;">Bill No</th>
+                        <th style="width:30%;">Customer &amp; Phone</th>
+                        <th style="width:15%;text-align:center;">Order Type</th>
+                        <th style="width:14%;text-align:center;">Due Date</th>
+                        <th style="width:18%;">Stage</th>
                       </tr>
                     </thead>
                     <tbody>${rows}</tbody>
@@ -473,36 +473,6 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => printDateWiseOrdersReport('THIS_WEEK')}
-            className="h-10 px-3.5 rounded-[8px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#1c1a14]"
-            title="Print all orders from this week grouped by date"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Print This Week</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => printDateWiseOrdersReport('COMPLETED')}
-            className="h-10 px-3.5 rounded-[8px] bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
-            title="Print all completed & delivered orders grouped by date"
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span>Print Completed</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => printDateWiseOrdersReport('FILTERED')}
-            className="h-10 px-3 rounded-[8px] border border-[#D6B66B] bg-[#FFFDF7] hover:bg-[#F5EBD0] text-[#080808] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
-            title="Print currently filtered orders grouped by date"
-          >
-            <Printer className="w-3.5 h-3.5 text-[#8F702E]" />
-            <span>Print View ({filteredOrders.length})</span>
-          </button>
-
           <button
             type="button"
             onClick={() => void loadShopOrders()}
