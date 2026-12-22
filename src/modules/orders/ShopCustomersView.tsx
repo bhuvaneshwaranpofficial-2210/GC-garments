@@ -3,27 +3,45 @@ import { Search, Users, Ruler, RefreshCw, Pencil, X, Save, Loader2 } from 'lucid
 import { shopApi, type ShopCustomerDTO } from '../../services/shopApi';
 import { useOrder } from '../../context/OrderContext';
 
-const ALL_MEAS_FIELDS = [
-  { key: '01', label: 'Shoulder' },
-  { key: '02', label: 'Upper Chest' },
-  { key: '03', label: 'Lower Chest' },
-  { key: '04', label: 'Upper Hip' },
-  { key: 'BH', label: 'Blouse Height' },
-  { key: 'SC', label: 'Sh to Centre' },
-  { key: 'SLC', label: 'Sh to Lower Chest' },
-  { key: '06', label: 'Waist' },
-  { key: '05', label: 'Lower Hip' },
-  { key: '07', label: 'Seat' },
-  { key: 'HT', label: 'Top Height' },
-  { key: 'SLIT', label: 'Slit Height' },
-  { key: '20', label: 'Armhole' },
-  { key: 'SL1', label: 'Sleeve Length' },
-  { key: 'SLR', label: 'Sleeve Round' },
-  { key: '22', label: 'Front Neck' },
-  { key: '23', label: 'Back Neck' },
-  { key: '19', label: 'Bottom Height' },
-  { key: 'BR', label: 'Bottom Round' },
+const CORE_MEAS_FIELDS = [
+  { key: 'shoulder', legacyKey: '01', label: 'Shoulder' },
+  { key: 'upperChest', legacyKey: '02', label: 'Upper Chest' },
+  { key: 'lowerChest', legacyKey: '03', label: 'Lower Chest' },
+  { key: 'upperHip', legacyKey: '04', label: 'Upper Hip' },
+  { key: 'lowerHip', legacyKey: '05', label: 'Lower Hip' },
+  { key: 'waist', legacyKey: '06', label: 'Waist' },
+  { key: 'seating', legacyKey: '07', label: 'Seating' },
+  { key: 'blouseHeight', legacyKey: 'BH', label: 'Blouse Height' },
+  { key: 'shLowerChest', legacyKey: 'SLC', label: 'Sh to Lower Chest' },
+  { key: 'shUpperHip', legacyKey: 'SC', label: 'Sh to Upper Hip' },
+  { key: 'bodyHeight', legacyKey: 'HT', label: 'Body / Top Height' },
+  { key: 'bottomHeight', legacyKey: '19', label: 'Bottom Height' },
+  { key: 'armhole', legacyKey: '20', label: 'Armhole' },
+  { key: 'frontNeckHeight', legacyKey: '22', label: 'Front Neck' },
+  { key: 'backNeckHeight', legacyKey: '23', label: 'Back Neck' },
 ] as const;
+
+const TOP_LENGTH_FIELDS = [
+  { key: 'T1', label: 'T1' },
+  { key: 'T2', label: 'T2' },
+  { key: 'T3', label: 'T3' },
+  { key: 'T4', label: 'T4' },
+  { key: 'T5', label: 'T5' },
+  { key: 'T6', label: 'T6' },
+  { key: 'T7', label: 'T7' },
+] as const;
+
+const SLEEVE_MEAS_FIELDS = [
+  { key: 'S1', label: 'S1 (Sleeve 1)' },
+  { key: 'S2', label: 'S2 (Sleeve 2)' },
+  { key: 'S3', label: 'S3 (Sleeve 3)' },
+  { key: 'S4', label: 'S4 (Sleeve 4)' },
+  { key: 'S5', label: 'S5 (Sleeve 5)' },
+] as const;
+
+const LEGACY_TO_CANONICAL: Record<string, string> = Object.fromEntries(
+  CORE_MEAS_FIELDS.map((f) => [f.legacyKey, f.key])
+);
 
 export const ShopCustomersView: React.FC = () => {
   const { showToast } = useOrder();
@@ -94,7 +112,10 @@ export const ShopCustomersView: React.FC = () => {
     if (rawMeas && typeof rawMeas === 'object') {
       for (const [k, v] of Object.entries(rawMeas)) {
         if (v !== undefined && v !== null && String(v).trim() !== '') {
-          existingMeas[k] = String(v).trim();
+          const canonicalKey = LEGACY_TO_CANONICAL[k] || k;
+          if (!existingMeas[canonicalKey]) {
+            existingMeas[canonicalKey] = String(v).trim();
+          }
         }
       }
     }
@@ -475,21 +496,68 @@ export const ShopCustomersView: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-                  {ALL_MEAS_FIELDS.map((f) => (
-                    <div key={f.key}>
-                      <label className="block font-extrabold text-[#4A3E2D] mb-1">
-                        {f.label} <span className="text-[10px] text-[#8F702E]">({f.key})</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={measValues[f.key] || ''}
-                        onChange={(e) => setMeasValues((prev) => ({ ...prev, [f.key]: e.target.value }))}
-                        placeholder="inches"
-                        className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] focus:border-[#080808] bg-[#FFFDF7] font-bold text-[#080808]"
-                      />
+                <div className="space-y-4 text-xs">
+                  <div>
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#8F702E] mb-2">
+                      Core Body &amp; Blouse Measurements (MariaDB)
+                    </p>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      {CORE_MEAS_FIELDS.map((f) => (
+                        <div key={f.key}>
+                          <label className="block font-extrabold text-[#4A3E2D] mb-1">
+                            {f.label} <span className="text-[10px] text-[#8F702E]">({f.legacyKey})</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={measValues[f.key] || ''}
+                            onChange={(e) => setMeasValues((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                            placeholder="inches"
+                            className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] focus:border-[#080808] bg-[#FFFDF7] font-bold text-[#080808]"
+                          />
+                        </div>
+                      ))}
                     </div>
-                  ))}
+                  </div>
+
+                  <div className="pt-2 border-t border-[#EFE8D8]">
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#8F702E] mb-2">
+                      Top / Kurthi Lengths (T1 – T7)
+                    </p>
+                    <div className="grid grid-cols-3 sm:grid-cols-7 gap-2.5">
+                      {TOP_LENGTH_FIELDS.map((f) => (
+                        <div key={f.key}>
+                          <label className="block font-extrabold text-[#4A3E2D] mb-1">{f.label}</label>
+                          <input
+                            type="text"
+                            value={measValues[f.key] || ''}
+                            onChange={(e) => setMeasValues((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                            placeholder="in"
+                            className="w-full h-10 px-2.5 rounded-[8px] border border-[#EFE8D8] focus:border-[#080808] bg-[#FFFDF7] font-bold text-[#080808]"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="pt-2 border-t border-[#EFE8D8]">
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#8F702E] mb-2">
+                      Sleeve Lengths / Rounds (S1 – S5)
+                    </p>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                      {SLEEVE_MEAS_FIELDS.map((f) => (
+                        <div key={f.key}>
+                          <label className="block font-extrabold text-[#4A3E2D] mb-1">{f.label}</label>
+                          <input
+                            type="text"
+                            value={measValues[f.key] || ''}
+                            onChange={(e) => setMeasValues((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                            placeholder="e.g. 4/13"
+                            className="w-full h-10 px-2.5 rounded-[8px] border border-[#EFE8D8] focus:border-[#080808] bg-[#FFFDF7] font-bold text-[#080808]"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               )}
             </div>

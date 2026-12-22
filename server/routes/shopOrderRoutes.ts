@@ -48,6 +48,23 @@ async function allocateNextShopCustomerId(customerName: string): Promise<string>
   return `${prefix}${String(maxNum + 1).padStart(3, '0')}`;
 }
 
+function fromPrismaRelationship(val: unknown): string {
+  const s = String(val || '').trim();
+  if (s === 'W_O' || s === 'W/O') return 'W/O';
+  if (s === 'S_O' || s === 'S/O') return 'S/O';
+  if (s === 'C/O') return 'C/O';
+  if (s === 'D_O' || s === 'D/O') return 'D/O';
+  return 'D/O';
+}
+
+function toPrismaRelationship(val: unknown): 'W_O' | 'D_O' | 'S_O' | 'None' {
+  const s = String(val || '').trim().toUpperCase();
+  if (s === 'W/O' || s === 'W_O') return 'W_O';
+  if (s === 'D/O' || s === 'D_O') return 'D_O';
+  if (s === 'S/O' || s === 'S_O') return 'S_O';
+  return 'None';
+}
+
 // GET /api/shop/customers (searches shop_customers AND existing 4,000+ legacy shop customers)
 router.get('/customers', async (req: Request, res: Response) => {
   try {
@@ -75,6 +92,7 @@ router.get('/customers', async (req: Request, res: Response) => {
             String(c.customerName || '').toLowerCase().includes(q) ||
             String(c.identification || '').toLowerCase().includes(q) ||
             String(c.primaryPhone || '').toLowerCase().includes(q) ||
+            String(c.secondaryPhone || '').toLowerCase().includes(q) ||
             String(c.shopCustomerId || '').toLowerCase().includes(q) ||
             String(c.oldRNo || '').toLowerCase().includes(q)
         )
@@ -91,8 +109,9 @@ router.get('/customers', async (req: Request, res: Response) => {
         )
       : allLegacyRows;
 
-    const seenIds = new Set(shopRows.map((r) => r.shopCustomerId));
-    const seenPhones = new Set(shopRows.map((r) => r.primaryPhone).filter(Boolean));
+    // Deduplicate against ALL shop_customers rows (not just filtered) so edited legacy records never duplicate
+    const seenIds = new Set(allShopRows.map((r) => r.shopCustomerId));
+    const seenPhones = new Set(allShopRows.map((r) => r.primaryPhone).filter(Boolean));
 
     const mappedLegacy = legacyRows
       .filter((c) => !seenIds.has(c.customerId) && (!c.primaryPhone || !seenPhones.has(c.primaryPhone)))
@@ -107,8 +126,8 @@ router.get('/customers', async (req: Request, res: Response) => {
           oldRNo: c.oldRNo || '',
           customerName: c.customerName,
           identification: '',
-          relationshipType: String(c.relationshipType || 'D/O'),
-          relationName: c.fatherName || c.husbandName || '',
+          relationshipType: fromPrismaRelationship(c.relationshipType),
+          relationName: c.husbandName || c.fatherName || '',
           primaryPhone: c.primaryPhone || '',
           secondaryPhone: c.secondaryPhone || '',
           doorNo: addr?.doorNo || '',
@@ -136,18 +155,25 @@ router.get('/customers', async (req: Request, res: Response) => {
   }
 });
 
-// POST /api/shop/customers (create or update by shopCustomerId / primaryPhone)
+// POST /api/shop/customers (create or update by shopCustomerId / primaryPhone + sync legacy DB row if present)
 router.post('/customers', async (req: Request, res: Response) => {
   try {
     const prisma = getPrisma();
     const body = req.body || {};
-    const primaryPhone = String(body.primaryPhone || '').replace(/\D/g, '').slice(-10);
+    const rawPhoneDigits = String(body.primaryPhone || '').replace(/\D/g, '');
+    const primaryPhone = rawPhoneDigits.length > 10 ? rawPhoneDigits.slice(-10) : rawPhoneDigits;
     const customerName = String(body.customerName || '').trim();
-    if (!customerName || primaryPhone.length < 10) {
-      return res.status(400).json({ ok: false, error: 'Customer name and 10-digit phone are required.' });
+    let targetId = String(body.shopCustomerId || '').trim();
+
+    if (!customerName || (!targetId && primaryPhone.length < 10) || (targetId && primaryPhone.length < 6)) {
+      return res.status(400).json({
+        ok: false,
+        error: targetId
+          ? 'Customer name and a valid phone number are required.'
+          : 'Customer name and 10-digit phone are required.',
+      });
     }
 
-    let targetId = String(body.shopCustomerId || '').trim();
     if (!targetId) {
       const byPhone = await prisma.shopCustomer.findFirst({
         where: { primaryPhone },
@@ -160,43 +186,107 @@ router.post('/customers', async (req: Request, res: Response) => {
       }
     }
 
+    const relTypeDisplay = fromPrismaRelationship(body.relationshipType);
+    const relationName = String(body.relationName || '').trim();
+    const oldRNo = String(body.oldRNo || '').trim();
+    const secondaryPhone = String(body.secondaryPhone || '').trim();
+    const doorNo = String(body.doorNo || '').trim();
+    const street = String(body.street || '').trim();
+    const areaLocation = String(body.areaLocation || '').trim();
+    const city = String(body.city || '').trim();
+    const district = String(body.district || '').trim();
+    const pinCode = String(body.pinCode || '').trim();
+    const fullAddress = String(body.fullAddress || '').trim();
+
     const saved = await prisma.shopCustomer.upsert({
       where: { shopCustomerId: targetId },
       update: {
         customerName,
-        identification: String(body.identification || ''),
-        oldRNo: String(body.oldRNo || ''),
-        relationshipType: String(body.relationshipType || 'D/O'),
-        relationName: String(body.relationName || ''),
+        identification: String(body.identification || '').trim(),
+        oldRNo,
+        relationshipType: relTypeDisplay,
+        relationName,
         primaryPhone,
-        secondaryPhone: String(body.secondaryPhone || ''),
-        doorNo: String(body.doorNo || ''),
-        street: String(body.street || ''),
-        areaLocation: String(body.areaLocation || ''),
-        city: String(body.city || ''),
-        district: String(body.district || ''),
-        pinCode: String(body.pinCode || ''),
-        fullAddress: String(body.fullAddress || ''),
+        secondaryPhone,
+        doorNo,
+        street,
+        areaLocation,
+        city,
+        district,
+        pinCode,
+        fullAddress,
       },
       create: {
         shopCustomerId: targetId,
-        oldRNo: String(body.oldRNo || ''),
+        oldRNo,
         customerName,
-        identification: String(body.identification || ''),
-        relationshipType: String(body.relationshipType || 'D/O'),
-        relationName: String(body.relationName || ''),
+        identification: String(body.identification || '').trim(),
+        relationshipType: relTypeDisplay,
+        relationName,
         primaryPhone,
-        secondaryPhone: String(body.secondaryPhone || ''),
-        doorNo: String(body.doorNo || ''),
-        street: String(body.street || ''),
-        areaLocation: String(body.areaLocation || ''),
-        city: String(body.city || ''),
-        district: String(body.district || ''),
-        pinCode: String(body.pinCode || ''),
-        fullAddress: String(body.fullAddress || ''),
+        secondaryPhone,
+        doorNo,
+        street,
+        areaLocation,
+        city,
+        district,
+        pinCode,
+        fullAddress,
       },
       include: { measurements: true },
     });
+
+    // If this customer also exists in the master MariaDB `customers` table (e.g. A001, T033), sync updates there too
+    const legacyExisting = await prisma.customer.findUnique({
+      where: { customerId: targetId },
+      include: { addresses: true },
+    });
+    if (legacyExisting) {
+      const prismaRel = toPrismaRelationship(relTypeDisplay);
+      await prisma.customer.update({
+        where: { customerId: targetId },
+        data: {
+          customerName,
+          oldRNo,
+          relationshipType: prismaRel,
+          husbandName: prismaRel === 'W_O' ? relationName : legacyExisting.husbandName,
+          fatherName: prismaRel !== 'W_O' ? relationName : legacyExisting.fatherName,
+          primaryPhone,
+          secondaryPhone,
+        },
+      });
+
+      const defaultAddr = legacyExisting.addresses?.[0];
+      if (defaultAddr) {
+        await prisma.customerAddress.update({
+          where: { id: defaultAddr.id },
+          data: {
+            doorNo,
+            street,
+            areaLocation,
+            city,
+            district,
+            pinCode,
+            fullAddress,
+          },
+        });
+      } else if (fullAddress || doorNo || street || areaLocation || city || district || pinCode) {
+        await prisma.customerAddress.create({
+          data: {
+            customerId: targetId,
+            label: 'DEFAULT',
+            doorNo,
+            street,
+            areaLocation,
+            city,
+            district,
+            pinCode,
+            fullAddress,
+            isDefault: true,
+          },
+        });
+      }
+    }
 
     res.json({ ok: true, customer: saved });
   } catch (err: any) {
@@ -204,21 +294,67 @@ router.post('/customers', async (req: Request, res: Response) => {
   }
 });
 
-// PUT /api/shop/customers/:id/measurements
+// PUT /api/shop/customers/:id/measurements (saves to shop_customer_measurements + syncs legacy customer_measurements)
 router.put('/customers/:id/measurements', async (req: Request, res: Response) => {
   try {
     const prisma = getPrisma();
     const shopCustomerId = String(req.params.id || '').trim();
+    if (!shopCustomerId) {
+      return res.status(400).json({ ok: false, error: 'shopCustomerId is required.' });
+    }
+
     const measurementsJson = req.body?.measurements && typeof req.body.measurements === 'object'
       ? req.body.measurements
       : {};
     const unit = req.body?.unit === 'cm' ? 'cm' : 'in';
+
+    // Ensure parent row exists in shop_customers (auto-provision from legacy customers if needed so FK never fails)
+    const existingShopCust = await prisma.shopCustomer.findUnique({ where: { shopCustomerId } });
+    const legacyCust = await prisma.customer.findUnique({
+      where: { customerId: shopCustomerId },
+      include: { addresses: true },
+    });
+
+    if (!existingShopCust) {
+      if (!legacyCust) {
+        return res.status(404).json({ ok: false, error: `Customer ${shopCustomerId} not found in database.` });
+      }
+      const addr = legacyCust.addresses?.[0];
+      await prisma.shopCustomer.create({
+        data: {
+          shopCustomerId: legacyCust.customerId,
+          oldRNo: legacyCust.oldRNo || '',
+          customerName: legacyCust.customerName,
+          identification: '',
+          relationshipType: fromPrismaRelationship(legacyCust.relationshipType),
+          relationName: legacyCust.husbandName || legacyCust.fatherName || '',
+          primaryPhone: legacyCust.primaryPhone || '',
+          secondaryPhone: legacyCust.secondaryPhone || '',
+          doorNo: addr?.doorNo || '',
+          street: addr?.street || '',
+          areaLocation: addr?.areaLocation || '',
+          city: addr?.city || '',
+          district: addr?.district || addr?.state || '',
+          pinCode: addr?.pinCode || '',
+          fullAddress: addr?.fullAddress || '',
+        },
+      });
+    }
 
     const saved = await prisma.shopCustomerMeasurement.upsert({
       where: { shopCustomerId },
       update: { unit, measurementsJson },
       create: { shopCustomerId, unit, measurementsJson },
     });
+
+    // Also sync to legacy master `customer_measurements` table if this customer exists there
+    if (legacyCust) {
+      await prisma.customerMeasurement.upsert({
+        where: { customerId: shopCustomerId },
+        update: { unit, longDressJson: measurementsJson },
+        create: { customerId: shopCustomerId, unit, longDressJson: measurementsJson },
+      });
+    }
 
     res.json({ ok: true, measurements: saved });
   } catch (err: any) {
