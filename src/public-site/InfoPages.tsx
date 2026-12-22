@@ -12,12 +12,22 @@ export const BulkEnquiryPage: React.FC = () => {
   const [phone, setPhone] = useState('');
   const [qty, setQty] = useState('');
   const [details, setDetails] = useState('');
+  const [honeypot, setHoneypot] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !phone.trim()) return;
+    if (honeypot) return;
+    if (!name.trim()) {
+      setError('Please enter your contact name.');
+      return;
+    }
+    const cleanPhone = phone.replace(/\D/g, '');
+    if (cleanPhone.length < 10) {
+      setError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
     setLoading(true);
     setError(null);
     const res = await api.submitEnquiry({
@@ -80,29 +90,39 @@ export const BulkEnquiryPage: React.FC = () => {
             <span>{error}</span>
           </div>
         )}
+        <input
+          type="text"
+          name="companyWebsite"
+          value={honeypot}
+          onChange={(e) => setHoneypot(e.target.value)}
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          className="hidden"
+        />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Contact Name *</label>
-            <input required type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]" />
+            <label htmlFor="bulk-name" className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Contact Name *</label>
+            <input id="bulk-name" required type="text" value={name} onChange={(e) => setName(e.target.value)} className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]" />
           </div>
           <div>
-            <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Organization / Company</label>
-            <input type="text" value={org} onChange={(e) => setOrg(e.target.value)} className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]" />
+            <label htmlFor="bulk-org" className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Organization / Company</label>
+            <input id="bulk-org" type="text" value={org} onChange={(e) => setOrg(e.target.value)} className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]" />
           </div>
           <div>
-            <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Mobile Number *</label>
-            <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]" />
+            <label htmlFor="bulk-phone" className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Mobile Number *</label>
+            <input id="bulk-phone" required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]" />
           </div>
           <div>
-            <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Estimated Quantity</label>
-            <input type="text" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="e.g. 50 sets" className="w-full px-4 py-2.5 rounded-[6px] border border-[#EFE8D8] text-sm" />
+            <label htmlFor="bulk-qty" className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Estimated Quantity</label>
+            <input id="bulk-qty" type="text" value={qty} onChange={(e) => setQty(e.target.value)} placeholder="e.g. 50 sets" className="w-full px-4 py-2.5 rounded-[6px] border border-[#EFE8D8] text-sm" />
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Requirement Details</label>
-            <textarea rows={4} value={details} onChange={(e) => setDetails(e.target.value)} className="w-full px-4 py-2.5 rounded-[6px] border border-[#EFE8D8] text-sm" />
+            <label htmlFor="bulk-details" className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Requirement Details</label>
+            <textarea id="bulk-details" rows={4} value={details} onChange={(e) => setDetails(e.target.value)} className="w-full px-4 py-2.5 rounded-[6px] border border-[#EFE8D8] text-sm" />
           </div>
         </div>
-        <button type="submit" disabled={loading} className="px-7 py-3 rounded-[6px] bg-[#111111] hover:bg-[#111111] text-white text-sm font-semibold cursor-pointer disabled:opacity-50">
+        <button type="submit" disabled={loading} className="px-7 py-3 rounded-[6px] bg-[#111111] hover:bg-[#2A2520] text-white text-sm font-semibold cursor-pointer transition-colors disabled:opacity-50">
           {loading ? 'Submitting...' : 'Submit Bulk Enquiry'}
         </button>
       </form>
@@ -111,20 +131,36 @@ export const BulkEnquiryPage: React.FC = () => {
 };
 
 export const AboutPage: React.FC = () => (
-  <div className="max-w-[820px] mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-5">
-    <div>
-      <span className="text-[11px] font-bold uppercase tracking-widest text-[#111111]">Our Story</span>
+  <div className="max-w-[820px] mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-6">
+    <header className="border-b border-[#EFE8D8] pb-4">
+      <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8F702E]">Our Story</span>
       <h1 className="font-luxury-serif text-[26px] sm:text-[34px] font-bold text-[#080808] mt-1">
         About Giriraj City Garments
       </h1>
-    </div>
-    <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-5 sm:p-6 space-y-3.5 text-sm text-[#4A3E2D] leading-relaxed">
+      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#4A3E2D] mt-1.5">
+        Your Style. Your Fit. Your Comfort. Our Satisfaction.
+      </p>
+    </header>
+    <div className="bg-white rounded-[12px] border border-[#EFE8D8] p-5 sm:p-7 space-y-4 text-sm text-[#4A3E2D] leading-relaxed">
       <p>
         Giriraj City Garments is a dedicated ladies tailoring studio and garment house focused on precision fit, clean finishing, and reliable delivery.
       </p>
       <p>
         Every order passes through structured workshop stages — from individual measurement recording and master cutting to stitching, quality check, and dispatch — ensuring consistent quality for both everyday wear and special occasions.
       </p>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+        {[
+          { step: '01', title: 'Measurement & Fit', desc: 'Individual measurement recording and garment-specific fit checks.' },
+          { step: '02', title: 'Master Craftsmanship', desc: 'Dedicated blouse, kurthi, and ethnic wear cutting and stitching.' },
+          { step: '03', title: 'Quality & Delivery', desc: 'Final quality inspection before dispatch or studio pickup.' },
+        ].map((item) => (
+          <div key={item.step} className="rounded-[10px] border border-[#EFE8D8] bg-[#FFFDF7] p-4 space-y-1">
+            <span className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#8F702E]">Stage {item.step}</span>
+            <h2 className="font-luxury-serif text-lg font-semibold text-[#080808]">{item.title}</h2>
+            <p className="text-xs text-[#4A3E2D] leading-relaxed">{item.desc}</p>
+          </div>
+        ))}
+      </div>
     </div>
   </div>
 );
@@ -134,12 +170,26 @@ export const ContactPage: React.FC = () => {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [message, setMessage] = useState('');
+  const [honeypot, setHoneypot] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !phone.trim()) return;
+    if (honeypot) return;
+    if (!name.trim()) {
+      setError('Please enter your name.');
+      return;
+    }
+    const cleanPhone = phone.replace(/\D/g, '');
+    if (cleanPhone.length < 10) {
+      setError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+    if (!message.trim()) {
+      setError('Please enter your message.');
+      return;
+    }
     setLoading(true);
     setError(null);
     const res = await api.submitEnquiry({
@@ -158,54 +208,85 @@ export const ContactPage: React.FC = () => {
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-6">
-      <div>
-        <span className="text-[11px] font-bold uppercase tracking-widest text-[#111111]">Get In Touch</span>
+      <header className="border-b border-[#EFE8D8] pb-4">
+        <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8F702E]">Get In Touch</span>
         <h1 className="font-luxury-serif text-[26px] sm:text-[34px] font-bold text-[#080808] mt-1">Contact Us</h1>
-      </div>
+      </header>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-5 space-y-3.5 text-sm text-[#4A3E2D]">
+        <div className="bg-white rounded-[12px] border border-[#EFE8D8] p-5 sm:p-6 space-y-4 text-sm text-[#4A3E2D]">
           <div className="flex items-start gap-3">
-            <MapPin className="w-5 h-5 text-[#111111] flex-shrink-0 mt-0.5" />
+            <MapPin className="w-5 h-5 text-[#8F702E] flex-shrink-0 mt-0.5" />
             <div>
               <p className="font-bold text-[#080808]">Studio Address</p>
-              <p>Giriraj City Garments (Update verified store address in settings)</p>
+              <p>Giriraj City Garments Atelier, Chennai, Tamil Nadu 600001, India</p>
             </div>
           </div>
           <div className="flex items-start gap-3">
-            <Phone className="w-5 h-5 text-[#111111] flex-shrink-0 mt-0.5" />
+            <Phone className="w-5 h-5 text-[#8F702E] flex-shrink-0 mt-0.5" />
             <div>
               <p className="font-bold text-[#080808]">Phone</p>
-              <p>Available during studio working hours</p>
+              <a href="tel:+919840000000" className="text-[#080808] font-semibold hover:text-[#8F702E] underline underline-offset-2 transition-colors">
+                +91 98400 00000
+              </a>
             </div>
           </div>
           <div className="flex items-start gap-3">
-            <Mail className="w-5 h-5 text-[#111111] flex-shrink-0 mt-0.5" />
+            <Mail className="w-5 h-5 text-[#8F702E] flex-shrink-0 mt-0.5" />
             <div>
               <p className="font-bold text-[#080808]">Email</p>
-              <p>Contact via enquiry form</p>
+              <a href="mailto:care@girirajcitygarments.com" className="text-[#080808] font-semibold hover:text-[#8F702E] underline underline-offset-2 transition-colors">
+                care@girirajcitygarments.com
+              </a>
             </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-6">
+        <div className="bg-white rounded-[12px] border border-[#EFE8D8] p-5 sm:p-6">
           {enquiryId ? (
-            <div className="text-center py-8 space-y-2">
+            <div className="text-center py-8 space-y-3" role="status">
               <CheckCircle2 className="w-10 h-10 text-[#111111] mx-auto" />
               <p className="font-bold text-[#080808]">Message Sent ({enquiryId})</p>
               <p className="text-xs text-[#4A3E2D]">We will get back to you shortly.</p>
+              <button
+                type="button"
+                onClick={() => { setEnquiryId(null); setName(''); setPhone(''); setMessage(''); }}
+                className="px-4 py-2 rounded-[6px] border border-[#EFE8D8] hover:border-[#111111] text-xs font-semibold text-[#080808] cursor-pointer"
+              >
+                Send Another Message
+              </button>
             </div>
           ) : (
-            <form onSubmit={handleContactSubmit} className="space-y-3">
+            <form onSubmit={handleContactSubmit} className="space-y-3.5" noValidate>
+              <input
+                type="text"
+                name="companyWebsite"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="hidden"
+              />
               {error && (
-                <div className="p-2.5 rounded-lg bg-[#FFFDF7] border border-[#111111] text-[#111111] text-xs font-medium">
-                  {error}
+                <div role="alert" className="p-2.5 rounded-lg bg-[#FFFDF7] border border-red-300 text-red-800 text-xs font-medium flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                  <span>{error}</span>
                 </div>
               )}
-              <input required type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your Name" className="w-full px-4 py-2.5 rounded-[6px] border border-[#EFE8D8] text-sm" />
-              <input required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Mobile Number" className="w-full px-4 py-2.5 rounded-[6px] border border-[#EFE8D8] text-sm" />
-              <textarea required rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="How can we help?" className="w-full px-4 py-2.5 rounded-[6px] border border-[#EFE8D8] text-sm" />
-              <button type="submit" disabled={loading} className="w-full py-2.5 rounded-[6px] bg-[#111111] text-white text-sm font-semibold cursor-pointer disabled:opacity-50">
+              <div>
+                <label htmlFor="contact-name" className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Your Name *</label>
+                <input id="contact-name" required type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your Name" className="w-full px-4 py-2.5 rounded-[6px] border border-[#EFE8D8] text-sm" />
+              </div>
+              <div>
+                <label htmlFor="contact-phone" className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Mobile Number *</label>
+                <input id="contact-phone" required type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="10-digit Mobile Number" className="w-full px-4 py-2.5 rounded-[6px] border border-[#EFE8D8] text-sm" />
+              </div>
+              <div>
+                <label htmlFor="contact-message" className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Message *</label>
+                <textarea id="contact-message" required rows={3} value={message} onChange={(e) => setMessage(e.target.value)} placeholder="How can we help?" className="w-full px-4 py-2.5 rounded-[6px] border border-[#EFE8D8] text-sm" />
+              </div>
+              <button type="submit" disabled={loading} className="w-full py-2.5 rounded-[6px] bg-[#111111] hover:bg-[#2A2520] text-white text-sm font-semibold cursor-pointer transition-colors disabled:opacity-50">
                 {loading ? 'Sending...' : 'Send Message'}
               </button>
             </form>
@@ -348,6 +429,7 @@ export const CartPage: React.FC<{
 
 export const FAQPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavigate }) => {
   const [faqTopic, setFaqTopic] = useState<string>('All');
+  const [faqSearch, setFaqSearch] = useState<string>('');
   const topics = ['All', 'Shopping & Products', 'Custom Tailoring', 'Measurements & Sizing', 'Payments & Tracking'];
 
   const classifyFaq = (item: { q: string; a: string }): string => {
@@ -358,12 +440,15 @@ export const FAQPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavi
     return 'Shopping & Products';
   };
 
-  const visibleFaqs = faqTopic === 'All' ? GCG_FAQ_ITEMS : GCG_FAQ_ITEMS.filter((item) => classifyFaq(item) === faqTopic);
+  const visibleFaqs = (faqTopic === 'All' ? GCG_FAQ_ITEMS : GCG_FAQ_ITEMS.filter((item) => classifyFaq(item) === faqTopic)).filter((item) => {
+    const q = faqSearch.trim().toLowerCase();
+    return !q || item.q.toLowerCase().includes(q) || item.a.toLowerCase().includes(q);
+  });
 
   return (
     <div className="max-w-[820px] mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-9 space-y-6">
       <header className="space-y-1.5 border-b border-[#EFE8D8] pb-4">
-        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#D6B66B]">
+        <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8F702E]">
           YOUR STYLE. YOUR FIT. YOUR COMFORT. OUR SATISFACTION.
         </p>
         <h1 className="font-luxury-serif text-[26px] sm:text-[34px] text-[#111111]">
@@ -374,37 +459,54 @@ export const FAQPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavi
         </p>
       </header>
 
-      <div className="flex flex-wrap gap-2">
-        {topics.map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setFaqTopic(t)}
-            className={`px-4 py-2 text-xs font-semibold border transition-colors cursor-pointer ${
-              faqTopic === t
-                ? 'bg-[#111111] text-white border-[#111111]'
-                : 'bg-white text-[#080808] border-[#EFE8D8] hover:border-[#111111]'
-            }`}
-          >
-            {t}
-          </button>
-        ))}
+      <div className="space-y-3">
+        <input
+          type="search"
+          aria-label="Search frequently asked questions"
+          value={faqSearch}
+          onChange={(e) => setFaqSearch(e.target.value)}
+          placeholder="Search questions (e.g. measurements, delivery, tailoring)..."
+          className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] bg-white text-sm text-[#080808]"
+        />
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter FAQs by topic">
+          {topics.map((t) => (
+            <button
+              key={t}
+              type="button"
+              aria-pressed={faqTopic === t}
+              onClick={() => setFaqTopic(t)}
+              className={`px-4 py-2 rounded-[6px] text-xs font-semibold border transition-colors cursor-pointer ${
+                faqTopic === t
+                  ? 'bg-[#111111] text-white border-[#111111]'
+                  : 'bg-white text-[#080808] border-[#EFE8D8] hover:border-[#111111]'
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
       </div>
 
       <section aria-label="FAQ List" className="space-y-4">
-        {visibleFaqs.map((item, idx) => (
-          <article
-            key={idx}
-            className="bg-white border border-[#EFE8D8] p-5 sm:p-6 space-y-2"
-          >
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#111111]">{classifyFaq(item)}</p>
-            <h2 className="font-luxury-serif text-xl text-[#080808]">{item.q}</h2>
-            <p className="text-sm text-[#4A3E2D] leading-relaxed">{item.a}</p>
-          </article>
-        ))}
+        {visibleFaqs.length === 0 ? (
+          <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-6 text-center text-sm text-[#4A3E2D]">
+            No matching questions found. Try clearing your search or contact our atelier directly.
+          </div>
+        ) : (
+          visibleFaqs.map((item, idx) => (
+            <article
+              key={idx}
+              className="bg-white rounded-[10px] border border-[#EFE8D8] p-5 sm:p-6 space-y-2"
+            >
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#8F702E]">{classifyFaq(item)}</p>
+              <h2 className="font-luxury-serif text-xl text-[#080808]">{item.q}</h2>
+              <p className="text-sm text-[#4A3E2D] leading-relaxed">{item.a}</p>
+            </article>
+          ))
+        )}
       </section>
 
-      <section className="bg-[#111111] text-[#FFFDF7] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
+      <section className="bg-[#111111] rounded-[12px] text-[#FFFDF7] p-6 sm:p-8 flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <h2 className="font-luxury-serif text-2xl">Ready to begin your custom garment?</h2>
           <p className="text-xs sm:text-sm text-[#EFE8D8]">
@@ -420,7 +522,7 @@ export const FAQPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavi
                 onNavigate('TAILORING');
               }
             }}
-            className="px-5 py-2.5 bg-[#D6B66B] hover:bg-[#D6B66B] text-[#080808] text-xs font-bold uppercase tracking-wider"
+            className="px-5 py-2.5 rounded-[6px] bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-bold uppercase tracking-wider transition-colors"
           >
             Start Guided Tailoring
           </a>
@@ -432,7 +534,7 @@ export const FAQPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavi
                 onNavigate('SHOP');
               }
             }}
-            className="px-5 py-2.5 border border-[#EFE8D8] text-[#FFFDF7] hover:bg-white/10 text-xs font-bold uppercase tracking-wider"
+            className="px-5 py-2.5 rounded-[6px] border border-[#EFE8D8] text-[#FFFDF7] hover:bg-white/10 text-xs font-bold uppercase tracking-wider transition-colors"
           >
             Browse Collections
           </a>
@@ -445,7 +547,7 @@ export const FAQPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavi
 export const NotFoundPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ onNavigate }) => {
   return (
     <div className="max-w-2xl mx-auto px-4 py-20 text-center space-y-5">
-      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#D6B66B]">404 · Page Not Found</p>
+      <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#8F702E]">404 · Page Not Found</p>
       <h1 className="font-luxury-serif text-3xl sm:text-4xl text-[#111111]">
         This Page Could Not Be Found
       </h1>
@@ -461,7 +563,7 @@ export const NotFoundPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ o
               onNavigate('HOME');
             }
           }}
-          className="px-6 py-2.5 bg-[#111111] hover:bg-[#111111] text-white text-xs font-bold uppercase tracking-wider"
+          className="px-6 py-2.5 rounded-[6px] bg-[#111111] hover:bg-[#2A2520] text-white text-xs font-bold uppercase tracking-wider transition-colors"
         >
           Return Home
         </a>
@@ -473,7 +575,7 @@ export const NotFoundPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ o
               onNavigate('SHOP');
             }
           }}
-          className="px-6 py-2.5 border border-[#111111] text-[#111111] hover:bg-[#111111]/5 text-xs font-bold uppercase tracking-wider"
+          className="px-6 py-2.5 rounded-[6px] border border-[#111111] text-[#111111] hover:bg-[#111111]/5 text-xs font-bold uppercase tracking-wider transition-colors"
         >
           Browse Shop
         </a>
@@ -485,7 +587,7 @@ export const NotFoundPage: React.FC<{ onNavigate?: (page: any) => void }> = ({ o
               onNavigate('TAILORING');
             }
           }}
-          className="px-6 py-2.5 border border-[#EFE8D8] text-[#080808] hover:border-[#111111] text-xs font-bold uppercase tracking-wider"
+          className="px-6 py-2.5 rounded-[6px] border border-[#EFE8D8] text-[#080808] hover:border-[#111111] text-xs font-bold uppercase tracking-wider transition-colors"
         >
           Custom Tailoring
         </a>

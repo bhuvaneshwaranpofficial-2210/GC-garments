@@ -81,6 +81,20 @@
   .gcg-hero-image-motion:hover {
     transform: none !important;
   }
+  .luxury-root *,
+  .luxury-root *::before,
+  .luxury-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Accessible keyboard focus states scoped strictly to public website (.luxury-root) */
+.luxury-root :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid #D6B66B;
+  outline-offset: 2px;
 }
 
 .font-luxury-sans,

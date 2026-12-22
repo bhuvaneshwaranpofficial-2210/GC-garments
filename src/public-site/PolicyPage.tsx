@@ -135,24 +135,27 @@ export const PolicyPage: React.FC<PolicyPageProps> = ({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <aside className="space-y-1.5">
-          {POLICIES.map((p) => (
-            <a
-              key={p.slug}
-              href={`/policies/${p.slug}`}
-              onClick={(e) => {
-                e.preventDefault();
-                onSelectPolicy(p.slug);
-              }}
-              className={`block px-3.5 py-2.5 rounded-[8px] text-xs font-semibold border transition-colors ${
-                p.slug === active.slug
-                  ? 'bg-[#111111] text-white border-[#111111]'
-                  : 'bg-white text-[#080808] border-[#EFE8D8] hover:border-[#111111]'
-              }`}
-            >
-              {p.title}
-            </a>
-          ))}
+        <aside>
+          <nav aria-label="Store Policies" className="space-y-1.5">
+            {POLICIES.map((p) => (
+              <a
+                key={p.slug}
+                href={`/policies/${p.slug}`}
+                aria-current={p.slug === active.slug ? 'page' : undefined}
+                onClick={(e) => {
+                  e.preventDefault();
+                  onSelectPolicy(p.slug);
+                }}
+                className={`block px-3.5 py-2.5 rounded-[8px] text-xs font-semibold border transition-colors ${
+                  p.slug === active.slug
+                    ? 'bg-[#111111] text-white border-[#111111]'
+                    : 'bg-white text-[#080808] border-[#EFE8D8] hover:border-[#111111]'
+                }`}
+              >
+                {p.title}
+              </a>
+            ))}
+          </nav>
         </aside>
 
         <div className="md:col-span-3 panel-luxury rounded-[14px] border border-[#EFE8D8] p-6 sm:p-8 space-y-6">

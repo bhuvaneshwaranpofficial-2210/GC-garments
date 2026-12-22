@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { PublicPage } from './PublicHeader';
-import { Shield, CheckCircle2 } from 'lucide-react';
+import { Shield, CheckCircle2, ArrowUp } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 
 interface PublicFooterProps {
@@ -79,6 +79,7 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenPo
                 <div className="flex rounded-[6px] overflow-hidden border border-[#2C2C2C]">
                   <input
                     type="email"
+                    aria-label="Email address for Giriraj Atelier updates"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Enter your email"
@@ -143,7 +144,7 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenPo
               <a
                 href="/staff/login"
                 onClick={(e) => { e.preventDefault(); onOpenAdmin(); }}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-4 py-1.5 rounded-[6px] border border-[#D6B66B]/50 text-[#FFFDF7] hover:bg-[#111111] hover:border-[#D6B66B] transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-4 py-1.5 rounded-[6px] border border-[#D6B66B]/50 text-[#FFFDF7] hover:bg-white/10 hover:border-[#D6B66B] transition-colors"
               >
                 <Shield className="w-3.5 h-3.5 text-[#D6B66B]" />
                 <span>Staff Login</span>
@@ -154,7 +155,18 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenPo
       </div>
 
       <div className="max-w-[1280px] mx-auto pt-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#9E9990]">
-        <p>&copy; {new Date().getFullYear()} Giriraj City Garments. All rights reserved.</p>
+        <div className="flex items-center gap-3">
+          <p>&copy; {new Date().getFullYear()} Giriraj City Garments. All rights reserved.</p>
+          <button
+            type="button"
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            aria-label="Back to top"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[#2C2C2C] text-[#D6B66B] hover:border-[#D6B66B] hover:bg-white/5 transition-colors cursor-pointer"
+          >
+            <ArrowUp className="w-3 h-3" />
+            <span>Top</span>
+          </button>
+        </div>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <a href="/policies/privacy-policy" onClick={(e) => { e.preventDefault(); openPolicy('privacy-policy'); }} className="hover:text-[#D6B66B] transition-colors">
             Privacy Policy

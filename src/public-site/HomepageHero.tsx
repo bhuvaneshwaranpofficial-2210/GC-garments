@@ -91,6 +91,11 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
 
   useEffect(() => {
     if (effectiveCount <= 1 || isPaused) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
     const timer = window.setInterval(() => {
       onSelectSlide((safeIndex + 1) % effectiveCount);
     }, 5000);
