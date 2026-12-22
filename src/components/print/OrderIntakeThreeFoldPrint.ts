@@ -17,6 +17,7 @@ export interface QuickIntakePrintData {
   items: Array<{ label: string; quantity: number }>;
   photos: Array<{ url: string; label?: string }>;
   textNotes?: string;
+  fold3Notes?: string;
   drawingPanels?: Array<{ label: string; dataUrl: string }>;
   handwrittenNoteUrl?: string;
 }
@@ -241,6 +242,12 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
           ${(() => {
             const sketches = (data.drawingPanels || []).filter((d) => Boolean(d.dataUrl));
             if (sketches.length === 0) return '';
+            if (sketches.length >= 5) {
+              return `<div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4mm;border:1.2px dashed #444;border-radius:2mm;background:#fafafa;">
+                <div style="font-size:10pt;font-weight:900;color:${accent};">${sketches.length} DESIGN SKETCHES ATTACHED</div>
+                <div style="font-size:8.5pt;font-weight:700;color:#333;margin-top:2mm;">Printed on separate 6-in-1 A4 Drawings Sheet</div>
+              </div>`;
+            }
             const cols = sketches.length === 1 ? 1 : 2;
             return `<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:1.5mm;width:100%;height:100%;min-height:0;">
               ${sketches
@@ -260,14 +267,20 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
       </div>
     </div>
 
-    <!-- FOLD 3: COMPLETELY BLANK -->
+    <!-- FOLD 3: THIRD FOLD INSTRUCTIONS -->
     <div class="fold fold-3">
       <div style="display:flex;justify-content:space-between;font-size:9.5pt;font-weight:900;border-bottom:1px solid #111;padding-bottom:1.5mm;">
         <span>NAME : <span class="red">${esc(data.customerName)}</span></span>
         <span>R.NO : <span class="red">${esc(data.rNo || '—')}</span>${oldRNoHtml}</span>
         <span>DUE DATE : ${esc(data.dueDate || '—')}</span>
       </div>
-      <div style="flex:1;"></div>
+      <div style="flex:1;overflow:hidden;padding:2mm 1mm;">
+        ${
+          data.fold3Notes && data.fold3Notes.trim()
+            ? `<div style="font-size:9.5pt;line-height:1.45;font-weight:700;color:#111;white-space:pre-wrap;word-break:break-word;text-align:left;">${esc(data.fold3Notes.trim())}</div>`
+            : ''
+        }
+      </div>
     </div>
   </div>
 </body>
@@ -390,10 +403,10 @@ export function printOrderIntakeDrawings(data: QuickIntakePrintData): void {
     return;
   }
 
-  // Multiple garment drawings -> 4-in-1 on A4 Portrait (2x2 grid per sheet)
+  // Multiple garment drawings -> 6-in-1 on A4 Portrait (2 cols x 3 rows square grid per sheet)
   const pages: Array<Array<{ label: string; dataUrl: string }>> = [];
-  for (let i = 0; i < drawings.length; i += 4) {
-    pages.push(drawings.slice(i, i + 4));
+  for (let i = 0; i < drawings.length; i += 6) {
+    pages.push(drawings.slice(i, i + 6));
   }
 
   const pagesHtml = pages
@@ -441,7 +454,7 @@ export function printOrderIntakeDrawings(data: QuickIntakePrintData): void {
     .draw-page { width: 198mm; height: 270mm; max-height: 270mm; overflow: hidden; margin: 0 auto; display: flex; flex-direction: column; break-inside: avoid; page-break-inside: avoid; page-break-after: always; }
     .draw-page:last-child { page-break-after: auto; }
     .page-hdr { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid #111; padding-bottom: 1.8mm; margin-bottom: 3mm; }
-    .draw-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 4mm; }
+    .draw-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 3.5mm; }
     .draw-card { min-height: 0; border: 1.4px solid #111; border-radius: 3mm; overflow: hidden; display: flex; flex-direction: column; background: #fff; break-inside: avoid; page-break-inside: avoid; }
     .draw-cap { flex: 0 0 auto; padding: 1.5mm 2.5mm; font-size: 9.5pt; font-weight: 900; text-align: left; border-bottom: 1.2px solid #111; background: #f5f5f5; line-height: 1.2; }
     .draw-frame { flex: 1; min-height: 0; width: 100%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #fff; padding: 1.5mm; }

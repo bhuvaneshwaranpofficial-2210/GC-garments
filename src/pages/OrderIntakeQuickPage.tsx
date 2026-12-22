@@ -21,6 +21,7 @@ import { formatDateDDMMYYYY } from '../utils/dateFormat';
 import {
   printOrderIntakeThreeFold,
   printOrderIntakePhotosSheet,
+  printOrderIntakeDrawings,
   type QuickIntakePrintData,
 } from '../components/print/OrderIntakeThreeFoldPrint';
 import { PenNotesCanvas, type GarmentDrawingPanel } from '../components/PenNotesCanvas';
@@ -100,6 +101,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
   const [customItems, setCustomItems] = useState<Array<{ id: string; label: string; quantity: number }>>([]);
   const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
   const [textNotes, setTextNotes] = useState<string>('');
+  const [fold3Notes, setFold3Notes] = useState<string>('');
   const [drawingPanels, setDrawingPanels] = useState<GarmentDrawingPanel[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -383,6 +385,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
       items: activeItemList.filter((i) => i.quantity > 0),
       photos,
       textNotes: textNotes.trim() || undefined,
+      fold3Notes: fold3Notes.trim() || undefined,
       drawingPanels: drawingPanels
         .filter((d) => Boolean(d.dataUrl))
         .map((d) => ({ label: d.label, dataUrl: d.dataUrl })),
@@ -500,7 +503,9 @@ export const OrderIntakeQuickPage: React.FC = () => {
         dueDate: dueDate || '',
         items: activeItemList.filter((i) => i.quantity > 0),
         photos: [...photos, ...uploadedDrawings],
-        notes: textNotes.trim() || '',
+        notes: fold3Notes.trim()
+          ? `${textNotes.trim()}\n---FOLD3---\n${fold3Notes.trim()}`
+          : textNotes.trim() || '',
       });
 
       if (!ordRes.ok || !ordRes.order) {
@@ -547,6 +552,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
     setCustomDressQty(1);
     setPhotos([]);
     setTextNotes('');
+    setFold3Notes('');
     setDrawingPanels([]);
     setSavedOrderRef(null);
     setAttemptedSubmit(false);
@@ -1109,10 +1115,12 @@ export const OrderIntakeQuickPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. STYLUS WRITE-TO-TEXT NOTES & DYNAMIC BLOUSE/TOP DRAWING PANELS */}
+      {/* 3. STYLUS WRITE-TO-TEXT NOTES, SQUARE DRAWING PANELS & FOLD 3 LARGE INPUT */}
       <PenNotesCanvas
         textNotes={textNotes}
         onChangeTextNotes={setTextNotes}
+        fold3Notes={fold3Notes}
+        onChangeFold3Notes={setFold3Notes}
         drawingPanels={drawingPanels}
         onChangeDrawingPanels={setDrawingPanels}
       />
@@ -1228,6 +1236,23 @@ export const OrderIntakeQuickPage: React.FC = () => {
             <Printer className="w-4 h-4" />
             <span>Print Three-Fold</span>
           </button>
+
+          {drawingPanels.filter((d) => Boolean(d.dataUrl)).length >= 5 && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={async () => {
+                const data = savedOrderRef ? buildPrintData() : await handleSaveOrder();
+                if (data) printOrderIntakeDrawings(data);
+              }}
+              className="h-12 px-6 rounded-[10px] bg-amber-50 hover:bg-amber-100 text-[#080808] border-2 border-[#D6B66B] text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer"
+            >
+              <Printer className="w-4 h-4 text-[#8F702E]" />
+              <span>
+                Print Drawings (6/A4 · {drawingPanels.filter((d) => Boolean(d.dataUrl)).length})
+              </span>
+            </button>
+          )}
 
           <button
             type="button"

@@ -242,20 +242,20 @@ const SingleDrawingPad: React.FC<SingleDrawingPadProps> = ({
         </div>
       </div>
 
-      <div className="relative rounded-lg border-2 border-dashed border-[#D8CBB0] bg-white overflow-hidden">
+      <div className="relative w-full max-w-[380px] mx-auto aspect-square rounded-lg border-2 border-dashed border-[#D8CBB0] bg-white overflow-hidden">
         <canvas
           ref={canvasRef}
-          width={900}
-          height={420}
+          width={700}
+          height={700}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
           style={{ touchAction: 'none' }}
-          className="w-full h-[220px] sm:h-[260px] cursor-crosshair block bg-white"
+          className="w-full h-full cursor-crosshair block bg-white"
         />
         {!hasStrokes && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-4 text-center">
             <span className="text-xs font-semibold text-[#C5B9A5]">
               Draw neck / sleeve / design for {panel.label} with stylus pen...
             </span>
@@ -269,6 +269,8 @@ const SingleDrawingPad: React.FC<SingleDrawingPadProps> = ({
 interface PenNotesCanvasProps {
   textNotes: string;
   onChangeTextNotes: (notes: string) => void;
+  fold3Notes: string;
+  onChangeFold3Notes: (notes: string) => void;
   drawingPanels: GarmentDrawingPanel[];
   onChangeDrawingPanels: React.Dispatch<React.SetStateAction<GarmentDrawingPanel[]>>;
 }
@@ -276,6 +278,8 @@ interface PenNotesCanvasProps {
 export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
   textNotes,
   onChangeTextNotes,
+  fold3Notes,
+  onChangeFold3Notes,
   drawingPanels,
   onChangeDrawingPanels,
 }) => {
@@ -351,8 +355,13 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
               <PenTool size={15} className="text-[#C5A059]" /> Garment Design Drawing Panels (Blouse &amp; Top)
             </h3>
             <p className="text-[11px] text-[#7A7165]">
-              Add a drawing panel only when needed (e.g., Blouse 01, Blouse 02, Top 01). Drawn sketches print directly on the 3-Fold printout.
+              Add a square drawing pad when needed (e.g., Blouse 01, Top 01). 1–4 drawings print in Fold 2; 5+ drawings print on a separate 6-per-A4 sheet.
             </p>
+            {drawingPanels.length >= 5 && (
+              <p className="text-[11px] font-extrabold text-amber-800 bg-amber-50 border border-amber-300 rounded-md px-2 py-0.5 mt-1 inline-block">
+                {drawingPanels.length} drawing panels added — use &ldquo;Print Drawings (6/A4)&rdquo; below for separate A4 sheet.
+              </p>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -374,7 +383,7 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
         </div>
 
         {drawingPanels.length > 0 && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
             {drawingPanels.map((panel) => (
               <SingleDrawingPad
                 key={panel.id}
@@ -386,6 +395,40 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
             ))}
           </div>
         )}
+      </div>
+
+      {/* 3. Large Third Fold Instruction Input Panel */}
+      <div className="pt-3 border-t border-[#EFE8D8] space-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-xs font-black uppercase tracking-wider text-[#121212] flex items-center gap-1.5">
+              <FileText size={15} className="text-[#C5A059]" /> Fold 3 — Third Fold Instructions (Large Input Panel)
+            </h3>
+            <p className="text-[11px] text-[#7A7165]">
+              Large pen-friendly instruction box for Fold 3 (tailor / finishing / special delivery instructions). Prints directly on Fold 3.
+            </p>
+          </div>
+          {fold3Notes.trim() && (
+            <button
+              type="button"
+              onClick={() => onChangeFold3Notes('')}
+              className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 flex items-center gap-1"
+            >
+              <Trash2 size={12} /> Clear Fold 3
+            </button>
+          )}
+        </div>
+
+        <textarea
+          value={fold3Notes}
+          onChange={(e) => onChangeFold3Notes(e.target.value)}
+          rows={6}
+          inputMode="text"
+          autoComplete="off"
+          spellCheck={true}
+          placeholder="Write Fold 3 instructions here with Lenovo Smart Pen or keyboard..."
+          className="w-full min-h-[210px] p-5 rounded-xl border-2 border-[#C5A059] bg-[#FFFDF7] focus:bg-white focus:border-[#080808] focus:outline-none text-lg sm:text-xl leading-relaxed font-semibold text-[#121212] placeholder:text-[#9A8E7A] resize-y"
+        />
       </div>
     </div>
   );

@@ -19,6 +19,7 @@ import { printHtmlDocument } from '../../utils/printHtmlDocument';
 import {
   printOrderIntakeThreeFold,
   printOrderIntakePhotosSheet,
+  printOrderIntakeDrawings,
   type QuickIntakePrintData,
 } from '../../components/print/OrderIntakeThreeFoldPrint';
 
@@ -315,6 +316,8 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
     const drawingPanels = allMedia
       .filter((m) => Boolean(m.isDrawing) && Boolean(m.url))
       .map((m, idx) => ({ label: m.label || `Sketch ${idx + 1}`, dataUrl: m.url }));
+    const rawNotes = String(ord.notes || '');
+    const [fold2Part, fold3Part] = rawNotes.split('\n---FOLD3---\n');
     return {
       billNumber: ord.billNumber,
       rNo: ord.shopCustomerId,
@@ -338,7 +341,8 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
       section: ord.section === 'CHUDIDAR' ? 'CHUDIDAR' : 'BLOUSE',
       items: Array.isArray(ord.itemsJson) ? ord.itemsJson : [],
       photos: regularPhotos,
-      textNotes: ord.notes || undefined,
+      textNotes: fold2Part?.trim() || undefined,
+      fold3Notes: fold3Part?.trim() || undefined,
       drawingPanels,
     };
   };
@@ -879,6 +883,21 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
                             <span>{photoCount}</span>
                           </button>
                         )}
+                        {Array.isArray(ord.photosJson) &&
+                          ord.photosJson.filter((m) => Boolean(m.isDrawing) && Boolean(m.url)).length >= 5 && (
+                            <button
+                              type="button"
+                              onClick={() => printOrderIntakeDrawings(toPrintData(ord))}
+                              className="h-8 px-2.5 rounded-[6px] border border-[#D6B66B] bg-amber-50 hover:bg-amber-100 text-[#080808] text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                              title="Print Design Drawings (6 per A4 Sheet)"
+                            >
+                              <Printer className="w-3.5 h-3.5 text-[#8F702E]" />
+                              <span>
+                                6/A4 (
+                                {ord.photosJson.filter((m) => Boolean(m.isDrawing) && Boolean(m.url)).length})
+                              </span>
+                            </button>
+                          )}
                         {ord.status === 'NEW' && (
                           <button
                             type="button"
