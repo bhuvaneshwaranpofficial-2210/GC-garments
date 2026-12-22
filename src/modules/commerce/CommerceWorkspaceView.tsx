@@ -37,8 +37,13 @@ import {
   Moon,
   Menu,
   Star,
+  Printer,
+  Download,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { getAuthHeaders } from '../../services/api';
+import { printHtmlDocument } from '../../utils/printHtmlDocument';
 import { EcommerceManagementView } from '../ecommerce/EcommerceManagementView';
 import { BulkPricingSpreadsheetEditor } from './BulkPricingSpreadsheetEditor';
 import { WebsiteManagementView } from '../website/WebsiteManagementView';
@@ -79,6 +84,28 @@ interface CommerceWorkspaceViewProps {
 
 const INR = (v: any) => `₹${Number(v || 0).toLocaleString('en-IN')}`;
 
+const friendlyLabel = (raw: unknown): string =>
+  String(raw || '')
+    .replace(/_/g, ' ')
+    .toLowerCase()
+    .replace(/\b\w/g, (m) => m.toUpperCase());
+
+const FULFILMENT_PATH_LABEL: Record<string, string> = {
+  GCG_FULFILLED: 'Ready Stock (Direct Ship)',
+  ERP_PRODUCED: 'Made to Order (Workshop)',
+};
+
+const HEALTH_BADGE_STYLE: Record<string, string> = {
+  HEALTHY: 'bg-emerald-50 text-emerald-800 border-emerald-300',
+  LOW_STOCK: 'bg-amber-50 text-amber-800 border-amber-300',
+  OUT_OF_STOCK: 'bg-rose-50 text-rose-800 border-rose-300',
+  DAMAGED: 'bg-rose-50 text-rose-800 border-rose-300',
+  EXCESS: 'bg-blue-50 text-blue-800 border-blue-300',
+  SLOW_MOVING: 'bg-orange-50 text-orange-800 border-orange-300',
+  AGED: 'bg-stone-100 text-stone-700 border-stone-300',
+  RESERVED: 'bg-indigo-50 text-indigo-800 border-indigo-300',
+};
+
 export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
   staffName,
   staffRole,
@@ -98,6 +125,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
     if (l.includes('/commerce/returns')) return 'RETURNS';
     if (l.includes('/commerce/customers')) return 'CUSTOMERS';
     if (l.includes('/commerce/website')) return 'WEBSITE';
+    if (l.includes('/commerce/studio')) return 'STUDIO';
     if (l.includes('/commerce/finance')) return 'FINANCE';
     if (l.includes('/commerce/reports')) return 'REPORTS';
     if (l.includes('/commerce/seo')) return 'SEO';
@@ -148,6 +176,13 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
   const [confirmTransferOrder, setConfirmTransferOrder] = useState<any | null>(null);
   const [selectedOnlineOrder, setSelectedOnlineOrder] = useState<any | null>(null);
   const [transferring, setTransferring] = useState(false);
+
+  // Collapsible Quick-Add Forms for clean, clutter-free pages
+  const [showAddSkuForm, setShowAddSkuForm] = useState(false);
+  const [showAddPoForm, setShowAddPoForm] = useState(false);
+  const [showAddFulfilForm, setShowAddFulfilForm] = useState(false);
+  const [showAddReturnForm, setShowAddReturnForm] = useState(false);
+  const [showAddSettlementForm, setShowAddSettlementForm] = useState(false);
 
   // Forms & Modals
   const [skuForm, setSkuForm] = useState({ sku: '', title: '', category: '', onHandQty: '10', reorderPoint: '5', unitCost: '0' });
@@ -258,6 +293,83 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
   useEffect(() => {
     loadCommerceData();
   }, [statusFilter, dateRange]);
+
+  useEffect(() => {
+    if (!toast || toast.type !== 'ok') return;
+    const t = setTimeout(() => setToast(null), 4500);
+    return () => clearTimeout(t);
+  }, [toast]);
+
+  const exportCsvFile = (filename: string, headers: string[], rows: Array<Array<unknown>>) => {
+    const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const lines = [headers.map(csvCell).join(','), ...rows.map((r) => r.map(csvCell).join(','))];
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const printOnlineOrderSlip = (ord: any) => {
+    const esc = (v: unknown) =>
+      String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    const itemsRows = (ord.items || [])
+      .map(
+        (it: any, i: number) => `
+      <tr>
+        <td style="border:1px solid #222;padding:6px;text-align:center;">${i + 1}</td>
+        <td style="border:1px solid #222;padding:6px;font-weight:700;">${esc(it.garmentName || it.name || 'Item')}${it.sku ? ` <span style="color:#555;">(${esc(it.sku)})</span>` : ''}</td>
+        <td style="border:1px solid #222;padding:6px;text-align:center;font-weight:700;">${esc(it.quantity || 1)}</td>
+        <td style="border:1px solid #222;padding:6px;text-align:right;font-weight:700;">${esc(INR(it.totalPrice ?? it.unitPrice))}</td>
+      </tr>`
+      )
+      .join('');
+    printHtmlDocument(`<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Online Order ${esc(ord.orderId)}</title>
+      <style>@page{size:A4 portrait;margin:12mm;}body{font-family:Arial,sans-serif;color:#111;margin:0;}table{width:100%;border-collapse:collapse;margin-top:12px;}</style>
+      </head><body>
+      <div style="border-bottom:2px solid #111;padding-bottom:8px;display:flex;justify-content:space-between;align-items:flex-end;">
+        <div><h1 style="margin:0;font-size:18pt;">GIRIRAJ CITY GARMENTS</h1><div style="font-size:9pt;color:#555;">Online Order Invoice &amp; Packing Slip</div></div>
+        <div style="text-align:right;font-size:10pt;"><strong>Order:</strong> ${esc(ord.orderId)}<br/><strong>Status:</strong> ${esc(friendlyLabel(ord.status))}</div>
+      </div>
+      <div style="margin-top:12px;font-size:10pt;line-height:1.6;">
+        <strong>Customer:</strong> ${esc(ord.customerName)} (${esc(ord.customerPhone)})<br/>
+        <strong>Delivery Address:</strong> ${esc(ord.deliveryAddress || '—')}<br/>
+        ${ord.specialInstructions ? `<strong>Special Instructions:</strong> ${esc(ord.specialInstructions)}<br/>` : ''}
+      </div>
+      <table>
+        <thead><tr style="background:#f5f0e6;"><th style="border:1px solid #222;padding:6px;width:40px;">#</th><th style="border:1px solid #222;padding:6px;text-align:left;">Product / Garment</th><th style="border:1px solid #222;padding:6px;width:60px;">Qty</th><th style="border:1px solid #222;padding:6px;width:110px;text-align:right;">Amount</th></tr></thead>
+        <tbody>${itemsRows || '<tr><td colspan="4" style="border:1px solid #222;padding:10px;text-align:center;">No items</td></tr>'}</tbody>
+      </table>
+      <div style="margin-top:14px;text-align:right;font-size:11pt;line-height:1.7;">
+        <div>Total Amount: <strong>${esc(INR(ord.totalAmount))}</strong></div>
+        <div>Paid: <strong>${esc(INR(ord.advanceAmount))}</strong></div>
+        <div>Balance Due: <strong>${esc(INR(ord.balanceAmount))}</strong></div>
+      </div>
+      </body></html>`);
+  };
+
+  const printCommerceReportsSummary = () => {
+    const esc = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    printHtmlDocument(`<!DOCTYPE html><html><head><meta charset="utf-8"/><title>Giriraj Commerce Analytics Report</title>
+      <style>@page{size:A4 portrait;margin:12mm;}body{font-family:Arial,sans-serif;color:#111;margin:0;}h1{margin:0;font-size:18pt;}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;}.card{border:1.5px solid #222;border-radius:6px;padding:12px;font-size:10pt;line-height:1.7;}</style>
+      </head><body>
+      <div style="border-bottom:2px solid #111;padding-bottom:8px;display:flex;justify-content:space-between;">
+        <div><h1>GIRIRAJ CITY GARMENTS — E-COMMERCE REPORT</h1><div style="font-size:9pt;color:#555;">Generated on ${esc(new Date().toLocaleString('en-IN'))}</div></div>
+      </div>
+      <div class="grid">
+        <div class="card"><strong>Sales Summary</strong><br/>Orders: ${esc(reportsData?.sales?.orderCount ?? 0)}<br/>Gross Value: ${esc(INR(reportsData?.sales?.grossOrderValue))}<br/>Discounts: ${esc(INR(reportsData?.sales?.discounts))}</div>
+        <div class="card"><strong>Inventory Summary</strong><br/>Total SKUs: ${esc(reportsData?.inventory?.totalSkus ?? 0)}<br/>Available Units: ${esc(reportsData?.inventory?.totalAvailableUnits ?? 0)}<br/>Valuation: ${esc(INR(reportsData?.inventory?.valuation))}</div>
+        <div class="card"><strong>Operations Summary</strong><br/>Total Shipments: ${esc(reportsData?.operations?.totalShipments ?? 0)}<br/>Delivered: ${esc(reportsData?.operations?.deliveredShipments ?? 0)}<br/>Returns: ${esc(reportsData?.operations?.totalReturns ?? 0)} (${esc(reportsData?.operations?.returnRatePct ?? 0)}%)</div>
+        <div class="card"><strong>Financial Summary</strong><br/>Collected: ${esc(INR(reportsData?.financial?.collected))}<br/>Net Settled: ${esc(INR(reportsData?.financial?.settled))}<br/>Refunds: ${esc(INR(reportsData?.financial?.refunded))}</div>
+      </div></body></html>`);
+  };
 
   const apiCall = async (url: string, method: string, body?: any, successMsg?: string) => {
     setToast(null);
@@ -498,10 +610,82 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
     },
   ];
 
+  const qLower = globalSearch.trim().toLowerCase();
+
   const filteredInventory = inventoryItems.filter((it) => {
-    if (inventoryFilter === 'ALL') return true;
-    return it.healthStatus === inventoryFilter;
+    if (inventoryFilter !== 'ALL' && it.healthStatus !== inventoryFilter) return false;
+    if (!qLower) return true;
+    return (
+      String(it.sku || '').toLowerCase().includes(qLower) ||
+      String(it.title || '').toLowerCase().includes(qLower) ||
+      String(it.category || '').toLowerCase().includes(qLower)
+    );
   });
+
+  const filteredOrders = orders.filter((ord) => {
+    if (!qLower) return true;
+    return (
+      String(ord.orderId || '').toLowerCase().includes(qLower) ||
+      String(ord.customerName || '').toLowerCase().includes(qLower) ||
+      String(ord.customerPhone || '').toLowerCase().includes(qLower) ||
+      String(ord.erpReference || '').toLowerCase().includes(qLower)
+    );
+  });
+
+  const filteredInbound = inboundShipments.filter((s) => {
+    if (!qLower) return true;
+    return (
+      String(s.shipmentId || '').toLowerCase().includes(qLower) ||
+      String(s.supplierName || '').toLowerCase().includes(qLower) ||
+      String(s.poNumber || '').toLowerCase().includes(qLower) ||
+      (s.items || []).some((i: any) => String(i.sku || '').toLowerCase().includes(qLower))
+    );
+  });
+
+  const filteredFulfilment = fulfilmentShipments.filter((sh) => {
+    if (!qLower) return true;
+    return (
+      String(sh.shipmentId || '').toLowerCase().includes(qLower) ||
+      String(sh.orderId || '').toLowerCase().includes(qLower) ||
+      String(sh.carrier || '').toLowerCase().includes(qLower) ||
+      String(sh.trackingNumber || '').toLowerCase().includes(qLower)
+    );
+  });
+
+  const filteredReturns = returnsList.filter((r) => {
+    if (!qLower) return true;
+    return (
+      String(r.returnId || '').toLowerCase().includes(qLower) ||
+      String(r.orderId || '').toLowerCase().includes(qLower) ||
+      String(r.reason || '').toLowerCase().includes(qLower)
+    );
+  });
+
+  const filteredCustomers = customers.filter((c) => {
+    if (!qLower) return true;
+    return (
+      String(c.customerId || '').toLowerCase().includes(qLower) ||
+      String(c.customerName || '').toLowerCase().includes(qLower) ||
+      String(c.primaryPhone || '').toLowerCase().includes(qLower) ||
+      String(c.email || '').toLowerCase().includes(qLower)
+    );
+  });
+
+  const filteredSettlements = settlements.filter((s) => {
+    if (!qLower) return true;
+    return (
+      String(s.settlementId || '').toLowerCase().includes(qLower) ||
+      String(s.gateway || '').toLowerCase().includes(qLower) ||
+      String(s.referenceNotes || '').toLowerCase().includes(qLower)
+    );
+  });
+
+  const sidebarBadges: Partial<Record<CommerceTab, number>> = {
+    ORDERS: orders.filter((o) => o.status === 'NEW' || o.status === 'CONFIRMED').length,
+    INVENTORY: inventoryItems.filter((i) => i.healthStatus === 'LOW_STOCK' || i.healthStatus === 'OUT_OF_STOCK').length,
+    FULFILMENT: fulfilmentShipments.filter((s) => s.fulfillmentStatus !== 'DELIVERED').length,
+    RETURNS: returnsList.filter((r) => r.status !== 'REFUNDED' && r.status !== 'REJECTED').length,
+  };
 
   const kpis = opsOverview?.kpis || {};
   const actionCentre = opsOverview?.actionCentre || {};
@@ -601,7 +785,14 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                         }`}
                       >
                         <span className={isActive ? 'text-[#D6B66B]' : 'text-white/75'}>{item.icon}</span>
-                        {(!sidebarCollapsed || mobileMenuOpen) && <span className="truncate">{item.label}</span>}
+                        {(!sidebarCollapsed || mobileMenuOpen) && (
+                          <span className="truncate flex-1 text-left">{item.label}</span>
+                        )}
+                        {(!sidebarCollapsed || mobileMenuOpen) && (sidebarBadges[item.id] ?? 0) > 0 && (
+                          <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-[#D6B66B]/20 text-[#D6B66B] tabular-nums">
+                            {sidebarBadges[item.id]}
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -683,12 +874,22 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
             <div className="relative w-56 sm:w-80 hidden sm:block">
               <Search className="w-3.5 h-3.5 text-[#4A3E2D] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
-                type="search"
+                type="text"
                 value={globalSearch}
                 onChange={(e) => setGlobalSearch(e.target.value)}
                 placeholder="Search orders, SKUs, customers..."
-                className="w-full h-8 pl-8 pr-3 text-xs rounded-[7px] border border-[#EFE8D8] bg-[#FFFDF7] text-[#080808] placeholder:text-[#4A3E2D]/80 focus:outline-none focus:border-[#D6B66B]"
+                className="w-full h-8 !pl-8 pr-7 text-xs rounded-[7px] border border-[#EFE8D8] bg-[#FFFDF7] text-[#080808] placeholder:text-[#4A3E2D]/80 focus:outline-none focus:border-[#D6B66B]"
               />
+              {globalSearch && (
+                <button
+                  type="button"
+                  onClick={() => setGlobalSearch('')}
+                  aria-label="Clear search"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#4A3E2D] hover:text-[#080808] cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
 
@@ -732,7 +933,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               <div>
                 <h2 className="text-2xl font-black text-[#080808]">Business Overview</h2>
                 <p className="text-xs text-[#4A3E2D]">
-                  Live Commerce Seller Operations (`commerce_*`). Workshop ERP stays strictly separate until manual SEND TO ERP.
+                  Live E-Commerce Storefront Operations. Workshop ERP stays separate until you click Send to ERP.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -783,6 +984,48 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 >
                   <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
                   <span>Refresh</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Actions Strip */}
+            <div className="bg-white border border-[#EFE8D8] rounded-[8px] px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#5A4B32]">Quick Actions</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigateTab('CATALOGUE')}
+                  className="h-8 px-3 rounded-[7px] bg-[#080808] text-[#D6B66B] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Manage Products</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateTab('ORDERS')}
+                  className="h-8 px-3 rounded-[7px] border border-[#D6B66B] bg-[#FFFDF7] hover:bg-[#F5EBD0] text-[#080808] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <ShoppingBag className="w-3.5 h-3.5 text-[#8F702E]" />
+                  <span>Online Orders ({orders.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowAddSkuForm(true);
+                    navigateTab('INVENTORY');
+                  }}
+                  className="h-8 px-3 rounded-[7px] border border-[#EFE8D8] bg-[#FFFDF7] hover:border-[#D6B66B] text-[#080808] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Boxes className="w-3.5 h-3.5 text-[#8F702E]" />
+                  <span>Add Stock SKU</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={onOpenStorefront}
+                  className="h-8 px-3 rounded-[7px] border border-[#EFE8D8] bg-[#FFFDF7] hover:border-[#D6B66B] text-[#080808] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <ExternalLink className="w-3.5 h-3.5 text-[#8F702E]" />
+                  <span>Open Live Store</span>
                 </button>
               </div>
             </div>
@@ -1169,34 +1412,46 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
 
         {/* INVENTORY & REPLENISHMENT */}
         {activeTab === 'INVENTORY' && (
-          <div className="space-y-5">
+          <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-2xl font-black">Inventory Health &amp; Replenishment</h2>
+                <h2 className="text-2xl font-black">Inventory &amp; Stock Management</h2>
                 <p className="text-xs text-[#4A3E2D]">
-                  Available = On-Hand − Reserved − Damaged. Velocity &amp; restock suggestions computed from Commerce orders.
+                  Available Stock = On-Hand − Reserved − Damaged. Showing {filteredInventory.length} of {inventoryItems.length} SKUs.
                 </p>
               </div>
-              <select
-                value={inventoryFilter}
-                onChange={(e) => setInventoryFilter(e.target.value)}
-                className="px-3 py-2 text-xs font-semibold bg-white border border-[#EFE8D8] rounded-lg"
-              >
-                <option value="ALL">All Health States</option>
-                {['HEALTHY', 'LOW_STOCK', 'OUT_OF_STOCK', 'EXCESS', 'SLOW_MOVING', 'AGED', 'DAMAGED', 'RESERVED'].map((s) => (
-                  <option key={s} value={s}>{s}</option>
-                ))}
-              </select>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={inventoryFilter}
+                  onChange={(e) => setInventoryFilter(e.target.value)}
+                  className="h-9 px-3 text-xs font-bold bg-white border border-[#EFE8D8] rounded-lg cursor-pointer"
+                >
+                  <option value="ALL">All Stock Statuses</option>
+                  {['HEALTHY', 'LOW_STOCK', 'OUT_OF_STOCK', 'EXCESS', 'SLOW_MOVING', 'AGED', 'DAMAGED', 'RESERVED'].map((s) => (
+                    <option key={s} value={s}>{friendlyLabel(s)}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setShowAddSkuForm((v) => !v)}
+                  className="h-9 px-3.5 rounded-lg bg-[#080808] text-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add / Update SKU</span>
+                  {showAddSkuForm ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
+              </div>
             </div>
 
-            <form onSubmit={handleUpsertSku} className="bg-white border border-[#EFE8D8] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end">
+            {showAddSkuForm && (
+            <form onSubmit={handleUpsertSku} className="bg-white border-2 border-[#D6B66B]/60 rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">SKU *</label>
                 <input
                   value={skuForm.sku}
                   onChange={(e) => setSkuForm({ ...skuForm, sku: e.target.value })}
                   placeholder="GCG-KRT-001"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg"
                   required
                 />
               </div>
@@ -1206,7 +1461,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   value={skuForm.title}
                   onChange={(e) => setSkuForm({ ...skuForm, title: e.target.value })}
                   placeholder="Crimson Silk Kurthi"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg"
                   required
                 />
               </div>
@@ -1216,86 +1471,94 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   type="number"
                   value={skuForm.onHandQty}
                   onChange={(e) => setSkuForm({ ...skuForm, onHandQty: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Reorder Pt</label>
+                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Reorder Point</label>
                 <input
                   type="number"
                   value={skuForm.reorderPoint}
                   onChange={(e) => setSkuForm({ ...skuForm, reorderPoint: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg"
                 />
               </div>
               <button
                 type="submit"
-                className="px-3.5 py-2 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                className="h-9 px-3.5 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-extrabold inline-flex items-center justify-center gap-1 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Add / Update SKU</span>
+                <span>Save SKU</span>
               </button>
             </form>
+            )}
 
             <div className="bg-white border border-[#EFE8D8] rounded-[8px] overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#FFFDF7] border-b border-[#EFE8D8] text-[#4A3E2D] uppercase">
+                <thead className="bg-[#080808] text-[#D6B66B] uppercase text-[11px]">
                   <tr>
-                    <th className="p-3">SKU &amp; Title</th>
-                    <th className="p-3">On Hand / Avail</th>
-                    <th className="p-3">Reserved / Dmg</th>
-                    <th className="p-3">Health</th>
-                    <th className="p-3">30d Velocity / Restock</th>
+                    <th className="p-3">SKU &amp; Product</th>
+                    <th className="p-3">On Hand / Available</th>
+                    <th className="p-3">Reserved / Damaged</th>
+                    <th className="p-3">Stock Health</th>
+                    <th className="p-3">30d Sales / Restock</th>
                     <th className="p-3">Quick Adjust</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filteredInventory.map((it) => (
-                    <tr key={it.sku} className="border-b border-[#F3EEE6] last:border-b-0">
+                    <tr key={it.sku} className="border-b border-[#F3EEE6] last:border-b-0 hover:bg-[#FFFDF7]">
                       <td className="p-3">
-                        <p className="font-bold">{it.sku}</p>
+                        <p className="font-bold text-[#080808]">{it.sku}</p>
                         <p className="text-[11px] text-[#4A3E2D]">{it.title}</p>
                       </td>
                       <td className="p-3 font-bold">
                         {it.onHandQty} / <span className="text-[#8F702E]">{it.availableQty}</span>
                       </td>
                       <td className="p-3 text-[#4A3E2D]">
-                        {it.reservedQty} res · {it.damagedQty} dmg
+                        {it.reservedQty} reserved · {it.damagedQty} damaged
                       </td>
                       <td className="p-3">
-                        <span className="px-2 py-0.5 rounded-[5px] text-[10px] font-bold bg-[#FFFDF7] border border-[#EFE8D8]">
-                          {it.healthStatus}
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${HEALTH_BADGE_STYLE[it.healthStatus] || 'bg-[#FFFDF7] border-[#EFE8D8] text-[#080808]'}`}>
+                          {friendlyLabel(it.healthStatus)}
                         </span>
                       </td>
                       <td className="p-3">
                         {it.velocity?.insufficientHistory ? (
-                          <span className="text-[11px] text-[#4A3E2D]">Insufficient sales history</span>
+                          <span className="text-[11px] text-[#7F899F]">New / No 30d sales yet</span>
                         ) : (
                           <span className="text-[11px] font-semibold">
-                            {it.velocity?.units30d}u / 30d · Suggest +{it.suggestedReplenishment}
+                            {it.velocity?.units30d} sold / 30d · Restock +{it.suggestedReplenishment}
                           </span>
                         )}
                       </td>
                       <td className="p-3">
-                        <div className="flex gap-1">
+                        <div className="flex flex-wrap gap-1">
+                          <button
+                            type="button"
+                            onClick={() => handleAdjustStock(it.sku, 1, 0, 'Quick +1 restock')}
+                            className="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[10px] cursor-pointer"
+                          >
+                            +1
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleAdjustStock(it.sku, 5, 0, 'Quick +5 restock')}
-                            className="px-2 py-1 rounded bg-emerald-50 text-emerald-800 font-bold text-[10px] cursor-pointer"
+                            className="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[10px] cursor-pointer"
                           >
                             +5
                           </button>
                           <button
                             type="button"
                             onClick={() => handleAdjustStock(it.sku, -1, 0, 'Quick -1 write-off')}
-                            className="px-2 py-1 rounded bg-amber-50 text-amber-800 font-bold text-[10px] cursor-pointer"
+                            className="px-2 py-1 rounded bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[10px] cursor-pointer"
                           >
                             -1
                           </button>
                           <button
                             type="button"
                             onClick={() => handleAdjustStock(it.sku, 0, 1, 'Marked 1 damaged')}
-                            className="px-2 py-1 rounded bg-red-50 text-red-800 font-bold text-[10px] cursor-pointer"
+                            className="px-2 py-1 rounded bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200 font-bold text-[10px] cursor-pointer"
                           >
                             +1 Dmg
                           </button>
@@ -1304,7 +1567,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                     </tr>
                   ))}
                   {filteredInventory.length === 0 && (
-                    <tr><td colSpan={6} className="p-6 text-center text-[#4A3E2D]">No SKU inventory records yet.</td></tr>
+                    <tr><td colSpan={6} className="p-6 text-center text-[#4A3E2D]">No matching inventory SKUs found.</td></tr>
                   )}
                 </tbody>
               </table>
@@ -1314,22 +1577,34 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
 
         {/* INBOUND SHIPMENTS */}
         {activeTab === 'INBOUND' && (
-          <div className="space-y-5">
-            <div>
-              <h2 className="text-2xl font-black">Inbound Purchase Orders &amp; Receiving</h2>
-              <p className="text-xs text-[#4A3E2D]">
-                Partial receiving &amp; stock inspection. Only accepted units enter sellable Commerce inventory.
-              </p>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-2xl font-black">Inbound Purchase Orders &amp; Receiving</h2>
+                <p className="text-xs text-[#4A3E2D]">
+                  Inspect supplier deliveries before adding accepted units into sellable stock. ({filteredInbound.length} purchase orders)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddPoForm((v) => !v)}
+                className="h-9 px-3.5 rounded-lg bg-[#080808] text-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>New Purchase Order</span>
+                {showAddPoForm ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </button>
             </div>
 
-            <form onSubmit={handleCreateInbound} className="bg-white border border-[#EFE8D8] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end">
+            {showAddPoForm && (
+            <form onSubmit={handleCreateInbound} className="bg-white border-2 border-[#D6B66B]/60 rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Supplier *</label>
                 <input
                   value={poForm.supplierName}
                   onChange={(e) => setPoForm({ ...poForm, supplierName: e.target.value })}
                   placeholder="Jaipur Looms"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg"
                   required
                 />
               </div>
@@ -1339,7 +1614,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   value={poForm.poNumber}
                   onChange={(e) => setPoForm({ ...poForm, poNumber: e.target.value })}
                   placeholder="PO-2026-01"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg"
                 />
               </div>
               <div>
@@ -1348,7 +1623,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   value={poForm.sku}
                   onChange={(e) => setPoForm({ ...poForm, sku: e.target.value })}
                   placeholder="GCG-KRT-001"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg"
                   required
                 />
               </div>
@@ -1358,52 +1633,64 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   type="number"
                   value={poForm.orderedQty}
                   onChange={(e) => setPoForm({ ...poForm, orderedQty: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Unit Cost</label>
+                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Unit Cost (₹)</label>
                 <input
                   type="number"
                   value={poForm.purchasePrice}
                   onChange={(e) => setPoForm({ ...poForm, purchasePrice: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg"
                 />
               </div>
               <button
                 type="submit"
-                className="px-3.5 py-2 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-bold cursor-pointer"
+                className="h-9 px-3.5 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-extrabold cursor-pointer"
               >
-                Create Inbound PO
+                Create PO
               </button>
             </form>
+            )}
 
             <div className="space-y-3">
-              {inboundShipments.map((s) => (
+              {filteredInbound.map((s) => (
                 <div key={s.shipmentId} className="bg-white border border-[#EFE8D8] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="font-black text-sm">
-                      {s.shipmentId} · {s.supplierName} {s.poNumber ? `(${s.poNumber})` : ''}
-                    </p>
-                    <p className="text-xs text-[#4A3E2D] mt-0.5">
-                      Status: <strong>{s.status}</strong> · Items:{' '}
-                      {(s.items || []).map((i: any) => `${i.sku} (${i.acceptedQty}/${i.orderedQty} acc, ${i.damagedQty} dmg)`).join(', ')}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-black text-sm text-[#080808]">
+                        {s.shipmentId} · {s.supplierName} {s.poNumber ? `(${s.poNumber})` : ''}
+                      </p>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                        s.status === 'COMPLETED'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                          : s.status === 'CANCELLED'
+                            ? 'bg-rose-50 text-rose-800 border-rose-300'
+                            : 'bg-amber-50 text-amber-800 border-amber-300'
+                      }`}>
+                        {friendlyLabel(s.status)}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#4A3E2D] mt-1">
+                      Items:{' '}
+                      {(s.items || []).map((i: any) => `${i.sku} (${i.acceptedQty}/${i.orderedQty} accepted, ${i.damagedQty} damaged)`).join(', ')}
                     </p>
                   </div>
                   {s.status !== 'COMPLETED' && s.status !== 'CANCELLED' && (
                     <button
                       type="button"
                       onClick={() => openReceiveModal(s)}
-                      className="px-3.5 py-1.5 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-bold cursor-pointer"
+                      className="h-9 px-4 rounded-lg bg-[#080808] hover:bg-[#1E190C] text-[#D6B66B] text-xs font-extrabold cursor-pointer"
                     >
                       Receive &amp; Inspect
                     </button>
                   )}
                 </div>
               ))}
-              {inboundShipments.length === 0 && (
+              {filteredInbound.length === 0 && (
                 <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-6 text-center text-xs text-[#4A3E2D]">
-                  No inbound shipments yet.
+                  No matching inbound purchase orders found.
                 </div>
               )}
             </div>
@@ -1426,14 +1713,22 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 <>
                   <StatusBadge status={selectedOnlineOrder.status} domain="order" />
                   <StatusBadge status={selectedOnlineOrder.transferStatus} domain="fulfillment" />
+                  <button
+                    type="button"
+                    onClick={() => printOnlineOrderSlip(selectedOnlineOrder)}
+                    className="h-9 px-3.5 rounded-lg border border-[#EFE8D8] bg-white hover:bg-[#FAF4EB] text-[#080808] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>Print Slip</span>
+                  </button>
                   {selectedOnlineOrder.status === 'CONFIRMED' && selectedOnlineOrder.transferStatus === 'NOT_SENT' && (
                     <button
                       type="button"
                       onClick={() => setConfirmTransferOrder(selectedOnlineOrder)}
-                      className="px-4 py-2 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
+                      className="h-9 px-4 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Send className="w-3.5 h-3.5" />
-                      <span>SEND TO ERP</span>
+                      <span>Send to ERP</span>
                     </button>
                   )}
                 </>
@@ -1474,48 +1769,48 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="text-2xl font-black">Online Orders &amp; Manual ERP Handoff</h2>
+                <h2 className="text-2xl font-black">Online Orders</h2>
                 <p className="text-xs text-[#4A3E2D]">
-                  Confirm verified online orders, then click <strong>SEND TO ERP</strong> when ready for workshop production.
+                  Showing {filteredOrders.length} of {orders.length} online orders. Update status, print slips, start shipping, or send to ERP workshop.
                 </p>
               </div>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 text-xs font-semibold bg-white border border-[#EFE8D8] rounded-lg"
+                className="h-9 px-3 text-xs font-bold bg-white border border-[#EFE8D8] rounded-lg cursor-pointer"
               >
-                <option value="ALL">All Statuses</option>
+                <option value="ALL">All Statuses ({orders.length})</option>
                 {['NEW', 'CONFIRMED', 'PAYMENT_PENDING', 'PARTIALLY_PAID', 'PAID', 'PROCESSING', 'SENT_TO_ERP', 'READY_FOR_DISPATCH', 'DISPATCHED', 'DELIVERED', 'CANCELLED', 'REFUNDED'].map((s) => (
-                  <option key={s} value={s}>{s}</option>
+                  <option key={s} value={s}>{friendlyLabel(s)}</option>
                 ))}
               </select>
             </div>
 
-            {orders.length === 0 ? (
+            {filteredOrders.length === 0 ? (
               <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-8 text-center text-sm text-[#4A3E2D]">
-                No online orders in `commerce_orders` yet.
+                No matching online orders found.
               </div>
             ) : (
               <div className="space-y-3">
-                {orders.map((ord) => (
+                {filteredOrders.map((ord) => (
                   <div key={ord.orderId} className="bg-white border border-[#EFE8D8] rounded-[8px] p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <span className="font-black text-base">{ord.orderId}</span>
+                        <span className="font-black text-base text-[#080808]">{ord.orderId}</span>
                         <span className="ml-2 text-xs font-bold text-[#4A3E2D]">
                           {ord.customerName} ({ord.customerPhone})
                         </span>
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="px-2.5 py-0.5 rounded-[5px] text-[11px] font-bold bg-[#FFFDF7] border border-[#EFE8D8]">
-                          Order: {ord.status}
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FFFDF7] border border-[#EFE8D8]">
+                          {friendlyLabel(ord.status)}
                         </span>
-                        <span className="px-2.5 py-0.5 rounded-[5px] text-[11px] font-bold bg-[#F5EBD0] text-blue-800 border border-[#D58A24]/40">
-                          Transfer: {ord.transferStatus}
+                        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F5EBD0] text-[#5A4B32] border border-[#D6B66B]/60">
+                          ERP: {friendlyLabel(ord.transferStatus)}
                         </span>
                         {ord.erpReference && (
-                          <span className="px-2.5 py-0.5 rounded-[5px] text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                            {ord.erpReference} · {ord.productionStatus || 'RECEIVED'}
+                          <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                            {ord.erpReference} · {friendlyLabel(ord.productionStatus || 'RECEIVED')}
                           </span>
                         )}
                       </div>
@@ -1528,33 +1823,68 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                       <span>Items: <strong>{(ord.items || []).length}</strong></span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#F3EEE6]">
-                      <IconButton
-                        label={`Inspect order ${ord.orderId}`}
-                        onClick={() => setSelectedOnlineOrder(ord)}
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#F3EEE6]">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedOnlineOrder(ord)}
+                          className="h-8 px-3 rounded-lg border border-[#EFE8D8] bg-[#FFFDF7] hover:bg-[#FAF4EB] text-[#080808] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>View</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => printOnlineOrderSlip(ord)}
+                          className="h-8 px-3 rounded-lg border border-[#EFE8D8] bg-white hover:bg-[#FAF4EB] text-[#080808] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                          <span>Print Slip</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setFulfilForm((prev) => ({ ...prev, orderId: ord.orderId }));
+                            setShowAddFulfilForm(true);
+                            navigateTab('FULFILMENT');
+                          }}
+                          className="h-8 px-3 rounded-lg border border-[#EFE8D8] bg-white hover:border-[#D6B66B] text-[#080808] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Truck className="w-3.5 h-3.5 text-[#8F702E]" />
+                          <span>Ship</span>
+                        </button>
+                        {ord.status === 'NEW' && (
+                          <button
+                            type="button"
+                            onClick={() => handleStatusChange(ord.orderId, 'CONFIRMED')}
+                            className="h-8 px-3.5 rounded-lg bg-[#080808] hover:bg-[#1E190C] text-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Confirm Order</span>
+                          </button>
+                        )}
+                        {ord.status === 'CONFIRMED' && ord.transferStatus === 'NOT_SENT' && (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmTransferOrder(ord)}
+                            className="h-8 px-3.5 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Send className="w-3.5 h-3.5" />
+                            <span>Send to ERP</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <select
+                        value={ord.status}
+                        onChange={(e) => void handleStatusChange(ord.orderId, e.target.value)}
+                        aria-label={`Update status for ${ord.orderId}`}
+                        className="h-8 px-2.5 rounded-lg border border-[#D6B66B]/70 bg-[#FFFDF7] text-xs font-bold text-[#080808] cursor-pointer"
                       >
-                        <Eye className="w-4 h-4" />
-                      </IconButton>
-                      {ord.status === 'NEW' && (
-                        <button
-                          type="button"
-                          onClick={() => handleStatusChange(ord.orderId, 'CONFIRMED')}
-                          className="px-3.5 py-1.5 rounded-lg bg-[#080808] hover:bg-[#D6B66B] text-[#080808] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Confirm Order</span>
-                        </button>
-                      )}
-                      {ord.status === 'CONFIRMED' && ord.transferStatus === 'NOT_SENT' && (
-                        <button
-                          type="button"
-                          onClick={() => setConfirmTransferOrder(ord)}
-                          className="px-4 py-1.5 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
-                        >
-                          <Send className="w-3.5 h-3.5" />
-                          <span>SEND TO ERP</span>
-                        </button>
-                      )}
+                        {['NEW', 'CONFIRMED', 'PROCESSING', 'READY_FOR_DISPATCH', 'DISPATCHED', 'DELIVERED', 'CANCELLED'].map((st) => (
+                          <option key={st} value={st}>Status: {friendlyLabel(st)}</option>
+                        ))}
+                      </select>
                     </div>
                   </div>
                 ))}
@@ -1565,91 +1895,119 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
 
         {/* FULFILMENT */}
         {activeTab === 'FULFILMENT' && (
-          <div className="space-y-5">
-            <div>
-              <h2 className="text-2xl font-black">Fulfilment &amp; Shipment Tracking</h2>
-              <p className="text-xs text-[#4A3E2D]">
-                Supports both Ready-Stock (`GCG_FULFILLED`) and Made-to-Order (`ERP_PRODUCED`) workflows.
-              </p>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-2xl font-black">Picking, Packing &amp; Shipments</h2>
+                <p className="text-xs text-[#4A3E2D]">
+                  Track shipments for Ready Stock (Direct Ship) and Made to Order (Workshop) orders. ({filteredFulfilment.length} shipments)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddFulfilForm((v) => !v)}
+                className="h-9 px-3.5 rounded-lg bg-[#080808] text-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Start New Shipment</span>
+                {showAddFulfilForm ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </button>
             </div>
 
-            <form onSubmit={handleCreateFulfilment} className="bg-white border border-[#EFE8D8] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-5 gap-2.5 items-end">
+            {showAddFulfilForm && (
+            <form onSubmit={handleCreateFulfilment} className="bg-white border-2 border-[#D6B66B]/60 rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-5 gap-2.5 items-end">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Order ID *</label>
                 <input
+                  list="commerce-order-ids"
                   value={fulfilForm.orderId}
                   onChange={(e) => setFulfilForm({ ...fulfilForm, orderId: e.target.value })}
-                  placeholder="COM-..."
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                  placeholder="Select or type Order ID"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg"
                   required
                 />
+                <datalist id="commerce-order-ids">
+                  {orders.map((o) => (
+                    <option key={o.orderId} value={o.orderId}>{o.orderId} — {o.customerName}</option>
+                  ))}
+                </datalist>
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Path</label>
+                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Fulfilment Type</label>
                 <select
                   value={fulfilForm.fulfillmentPath}
                   onChange={(e) => setFulfilForm({ ...fulfilForm, fulfillmentPath: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg bg-white"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg bg-white"
                 >
-                  <option value="GCG_FULFILLED">GCG_FULFILLED</option>
-                  <option value="ERP_PRODUCED">ERP_PRODUCED</option>
+                  <option value="GCG_FULFILLED">Ready Stock (Direct Ship)</option>
+                  <option value="ERP_PRODUCED">Made to Order (Workshop)</option>
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Carrier</label>
+                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Courier / Carrier</label>
                 <input
                   value={fulfilForm.carrier}
                   onChange={(e) => setFulfilForm({ ...fulfilForm, carrier: e.target.value })}
                   placeholder="Delhivery / BlueDart"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Tracking #</label>
+                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Tracking / AWB #</label>
                 <input
                   value={fulfilForm.trackingNumber}
                   onChange={(e) => setFulfilForm({ ...fulfilForm, trackingNumber: e.target.value })}
                   placeholder="AWB12345"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg"
                 />
               </div>
               <button
                 type="submit"
-                className="px-3.5 py-2 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-bold cursor-pointer"
+                className="h-9 px-3.5 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-extrabold cursor-pointer"
               >
                 Start Picking
               </button>
             </form>
+            )}
 
             <div className="space-y-2.5">
-              {fulfilmentShipments.map((sh) => (
+              {filteredFulfilment.map((sh) => (
                 <div key={sh.shipmentId} className="bg-white border border-[#EFE8D8] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="font-black text-sm">
+                    <p className="font-black text-sm text-[#080808]">
                       {sh.shipmentId} · Order {sh.orderId}
                     </p>
-                    <p className="text-xs text-[#4A3E2D]">
-                      {sh.fulfillmentPath} · Status: <strong>{sh.fulfillmentStatus}</strong>
+                    <p className="text-xs text-[#4A3E2D] mt-0.5">
+                      {FULFILMENT_PATH_LABEL[sh.fulfillmentPath] || friendlyLabel(sh.fulfillmentPath)} · Current:{' '}
+                      <strong className="text-[#080808]">{friendlyLabel(sh.fulfillmentStatus)}</strong>
                       {sh.carrier ? ` · ${sh.carrier} (${sh.trackingNumber || 'No AWB'})` : ''}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {['PACKING', 'READY_TO_SHIP', 'SHIPPED', 'DELIVERED'].map((next) => (
-                      <button
-                        key={next}
-                        type="button"
-                        onClick={() => handleAdvanceFulfilment(sh.shipmentId, next)}
-                        className="px-2.5 py-1 rounded-lg border border-[#EFE8D8] hover:border-[#B89545] text-[11px] font-bold cursor-pointer"
-                      >
-                        {next}
-                      </button>
-                    ))}
+                    {['PICKING', 'PACKING', 'READY_TO_SHIP', 'SHIPPED', 'DELIVERED'].map((step) => {
+                      const isCurrent = sh.fulfillmentStatus === step;
+                      return (
+                        <button
+                          key={step}
+                          type="button"
+                          disabled={isCurrent}
+                          onClick={() => handleAdvanceFulfilment(sh.shipmentId, step)}
+                          className={`h-8 px-2.5 rounded-lg text-[11px] font-extrabold transition-colors ${
+                            isCurrent
+                              ? 'bg-[#080808] text-[#D6B66B] border border-[#080808] cursor-default'
+                              : 'bg-[#FFFDF7] border border-[#EFE8D8] hover:border-[#D6B66B] text-[#080808] cursor-pointer'
+                          }`}
+                        >
+                          {friendlyLabel(step)}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               ))}
-              {fulfilmentShipments.length === 0 && (
+              {filteredFulfilment.length === 0 && (
                 <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-6 text-center text-xs text-[#4A3E2D]">
-                  No fulfilment shipments created yet.
+                  No matching fulfilment shipments found.
                 </div>
               )}
             </div>
@@ -1658,32 +2016,50 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
 
         {/* RETURNS & REFUNDS */}
         {activeTab === 'RETURNS' && (
-          <div className="space-y-5">
-            <div>
-              <h2 className="text-2xl font-black">Returns, Inspection &amp; Independent Refunds</h2>
-              <p className="text-xs text-[#4A3E2D]">
-                Returned items are inspected before optional restock. Refunds remain inside Commerce ledgers.
-              </p>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-2xl font-black">Returns &amp; Refunds</h2>
+                <p className="text-xs text-[#4A3E2D]">
+                  Inspect returned items, approve restock, and issue customer refunds. ({filteredReturns.length} requests)
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddReturnForm((v) => !v)}
+                className="h-9 px-3.5 rounded-lg bg-[#080808] text-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Log Return Request</span>
+                {showAddReturnForm ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </button>
             </div>
 
-            <form onSubmit={handleCreateReturn} className="bg-white border border-[#EFE8D8] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end">
+            {showAddReturnForm && (
+            <form onSubmit={handleCreateReturn} className="bg-white border-2 border-[#D6B66B]/60 rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-6 gap-2.5 items-end">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Order ID *</label>
                 <input
+                  list="commerce-return-order-ids"
                   value={returnForm.orderId}
                   onChange={(e) => setReturnForm({ ...returnForm, orderId: e.target.value })}
-                  placeholder="COM-..."
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                  placeholder="Select or type Order ID"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg"
                   required
                 />
+                <datalist id="commerce-return-order-ids">
+                  {orders.map((o) => (
+                    <option key={o.orderId} value={o.orderId}>{o.orderId} — {o.customerName}</option>
+                  ))}
+                </datalist>
               </div>
               <div className="md:col-span-2">
-                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Reason *</label>
+                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Return Reason *</label>
                 <input
                   value={returnForm.reason}
                   onChange={(e) => setReturnForm({ ...returnForm, reason: e.target.value })}
                   placeholder="Size exchange / colour mismatch"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg"
                   required
                 />
               </div>
@@ -1693,7 +2069,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   value={returnForm.sku}
                   onChange={(e) => setReturnForm({ ...returnForm, sku: e.target.value })}
                   placeholder="GCG-KRT-001"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg"
                 />
               </div>
               <div>
@@ -1702,61 +2078,77 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   type="number"
                   value={returnForm.refundAmount}
                   onChange={(e) => setReturnForm({ ...returnForm, refundAmount: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg"
                 />
               </div>
               <button
                 type="submit"
-                className="px-3.5 py-2 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-bold cursor-pointer"
+                className="h-9 px-3.5 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-extrabold cursor-pointer"
               >
                 Create Return
               </button>
             </form>
+            )}
 
             <div className="space-y-2.5">
-              {returnsList.map((r) => (
+              {filteredReturns.map((r) => (
                 <div key={r.returnId} className="bg-white border border-[#EFE8D8] rounded-[8px] p-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="font-black text-sm">
-                      {r.returnId} · Order {r.orderId}
-                    </p>
-                    <p className="text-xs text-[#4A3E2D]">
-                      Status: <strong>{r.status}</strong> · Refund: {INR(r.refundAmount)} · Reason: {r.reason}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-black text-sm text-[#080808]">
+                        {r.returnId} · Order {r.orderId}
+                      </p>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                        r.status === 'REFUNDED'
+                          ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                          : r.status === 'ACCEPTED'
+                            ? 'bg-blue-50 text-blue-800 border-blue-300'
+                            : 'bg-amber-50 text-amber-800 border-amber-300'
+                      }`}>
+                        {friendlyLabel(r.status)}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#4A3E2D] mt-1">
+                      Refund: <strong>{INR(r.refundAmount)}</strong> · Reason: {r.reason}
                     </p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleUpdateReturn(
-                          r.returnId,
-                          { status: 'ACCEPTED', restockApproved: true, inspectionResult: 'SELLABLE' },
-                          `Return ${r.returnId} accepted & restocked.`,
-                        )
-                      }
-                      className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 text-[11px] font-bold cursor-pointer"
-                    >
-                      Accept &amp; Restock
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleUpdateReturn(
-                          r.returnId,
-                          { status: 'REFUNDED', refundAmount: Number(r.refundAmount || 0) },
-                          `Refund recorded for ${r.returnId}.`,
-                        )
-                      }
-                      className="px-2.5 py-1 rounded-lg bg-[#D6B66B] text-[#080808] text-[11px] font-bold cursor-pointer"
-                    >
-                      Issue Refund
-                    </button>
+                    {r.status !== 'ACCEPTED' && r.status !== 'REFUNDED' && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleUpdateReturn(
+                            r.returnId,
+                            { status: 'ACCEPTED', restockApproved: true, inspectionResult: 'SELLABLE' },
+                            `Return ${r.returnId} accepted & restocked.`,
+                          )
+                        }
+                        className="h-8 px-3 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold cursor-pointer"
+                      >
+                        Accept &amp; Restock
+                      </button>
+                    )}
+                    {r.status !== 'REFUNDED' && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleUpdateReturn(
+                            r.returnId,
+                            { status: 'REFUNDED', refundAmount: Number(r.refundAmount || 0) },
+                            `Refund recorded for ${r.returnId}.`,
+                          )
+                        }
+                        className="h-8 px-3 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-extrabold cursor-pointer"
+                      >
+                        Issue Refund
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
-              {returnsList.length === 0 && (
+              {filteredReturns.length === 0 && (
                 <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-6 text-center text-xs text-[#4A3E2D]">
-                  No return requests recorded yet.
+                  No matching return requests found.
                 </div>
               )}
             </div>
@@ -1766,30 +2158,64 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
         {/* CUSTOMERS */}
         {activeTab === 'CUSTOMERS' && (
           <div className="space-y-4">
-            <h2 className="text-2xl font-black">Online Customers (`commerce_customers`)</h2>
-            <div className="bg-white border border-[#EFE8D8] rounded-[8px] overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-2xl font-black">Online Customers</h2>
+                <p className="text-xs text-[#4A3E2D]">
+                  Showing {filteredCustomers.length} of {customers.length} storefront customers.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  exportCsvFile(
+                    `giriraj-online-customers-${new Date().toISOString().slice(0, 10)}.csv`,
+                    ['Customer ID', 'Name', 'Phone', 'Email', 'Orders'],
+                    filteredCustomers.map((c) => [c.customerId, c.customerName, c.primaryPhone, c.email || '', c._count?.orders ?? 0])
+                  )
+                }
+                className="h-9 px-3.5 rounded-lg border border-[#D6B66B] bg-[#FFFDF7] hover:bg-[#F5EBD0] text-[#080808] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-[#8F702E]" />
+                <span>Export CSV</span>
+              </button>
+            </div>
+            <div className="bg-white border border-[#EFE8D8] rounded-[8px] overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#FFFDF7] border-b border-[#EFE8D8] text-[#4A3E2D] uppercase">
+                <thead className="bg-[#080808] text-[#D6B66B] uppercase text-[11px]">
                   <tr>
                     <th className="p-3">Customer ID</th>
                     <th className="p-3">Name</th>
                     <th className="p-3">Phone</th>
                     <th className="p-3">Email</th>
                     <th className="p-3">Orders</th>
+                    <th className="p-3 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {customers.map((c) => (
-                    <tr key={c.customerId} className="border-b border-[#F3EEE6] last:border-b-0">
-                      <td className="p-3 font-bold">{c.customerId}</td>
-                      <td className="p-3 font-semibold">{c.customerName}</td>
+                  {filteredCustomers.map((c) => (
+                    <tr key={c.customerId} className="border-b border-[#F3EEE6] last:border-b-0 hover:bg-[#FFFDF7]">
+                      <td className="p-3 font-bold text-[#080808]">{c.customerId}</td>
+                      <td className="p-3 font-semibold text-[#080808]">{c.customerName}</td>
                       <td className="p-3">{c.primaryPhone}</td>
                       <td className="p-3">{c.email || '—'}</td>
                       <td className="p-3 font-bold">{c._count?.orders ?? 0}</td>
+                      <td className="p-3 text-right">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setGlobalSearch(c.primaryPhone || c.customerName || '');
+                            navigateTab('ORDERS');
+                          }}
+                          className="h-7 px-2.5 rounded-md border border-[#EFE8D8] bg-[#FFFDF7] hover:border-[#D6B66B] text-[11px] font-bold text-[#080808] cursor-pointer"
+                        >
+                          View Orders
+                        </button>
+                      </td>
                     </tr>
                   ))}
-                  {customers.length === 0 && (
-                    <tr><td colSpan={5} className="p-6 text-center text-[#4A3E2D]">No online customers recorded yet.</td></tr>
+                  {filteredCustomers.length === 0 && (
+                    <tr><td colSpan={6} className="p-6 text-center text-[#4A3E2D]">No matching online customers found.</td></tr>
                   )}
                 </tbody>
               </table>
@@ -1807,16 +2233,51 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
 
         {/* FINANCE & SETTLEMENTS */}
         {activeTab === 'FINANCE' && (
-          <div className="space-y-5">
-            <div>
-              <h2 className="text-2xl font-black">E-Commerce Finance &amp; Gateway Settlements</h2>
-              <p className="text-xs text-[#4A3E2D]">Online-only revenue, gateway fees, refunds, expenses, and payout batches.</p>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-2xl font-black">Finance &amp; Gateway Settlements</h2>
+                <p className="text-xs text-[#4A3E2D]">Online revenue, payment gateway fees, refunds, expenses, and payout batches.</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    exportCsvFile(
+                      `giriraj-commerce-settlements-${new Date().toISOString().slice(0, 10)}.csv`,
+                      ['Settlement ID', 'Gateway', 'Gross', 'Fees', 'Net Settled', 'Status', 'Reference'],
+                      filteredSettlements.map((s) => [
+                        s.settlementId,
+                        s.gateway,
+                        s.grossAmount,
+                        s.feeAmount,
+                        s.netSettled ?? s.netAmount,
+                        s.status,
+                        s.referenceNotes || '',
+                      ])
+                    )
+                  }
+                  className="h-9 px-3.5 rounded-lg border border-[#D6B66B] bg-[#FFFDF7] hover:bg-[#F5EBD0] text-[#080808] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 text-[#8F702E]" />
+                  <span>Export CSV</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAddSettlementForm((v) => !v)}
+                  className="h-9 px-3.5 rounded-lg bg-[#080808] text-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Record Settlement</span>
+                  {showAddSettlementForm ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
               <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-4">
                 <p className="text-[11px] uppercase text-[#4A3E2D] font-bold">Collected</p>
-                <p className="text-xl font-black mt-1">{INR(finance?.summary?.collected)}</p>
+                <p className="text-xl font-black mt-1 text-[#105C3B]">{INR(finance?.summary?.collected)}</p>
               </div>
               <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-4">
                 <p className="text-[11px] uppercase text-[#4A3E2D] font-bold">Gateway Fees</p>
@@ -1824,93 +2285,99 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               </div>
               <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-4">
                 <p className="text-[11px] uppercase text-[#4A3E2D] font-bold">Refunds</p>
-                <p className="text-xl font-black mt-1">{INR(finance?.summary?.refunded)}</p>
+                <p className="text-xl font-black mt-1 text-rose-700">{INR(finance?.summary?.refunded)}</p>
               </div>
               <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-4">
                 <p className="text-[11px] uppercase text-[#4A3E2D] font-bold">Expenses</p>
                 <p className="text-xl font-black mt-1">{INR(finance?.summary?.expenseTotal)}</p>
               </div>
-              <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-4">
+              <div className="bg-[#FFFDF7] border-2 border-[#D6B66B] rounded-[8px] p-4">
                 <p className="text-[11px] uppercase text-[#8F702E] font-bold">Net Online Profit</p>
-                <p className="text-xl font-black mt-1 text-[#8F702E]">{INR(finance?.summary?.netProfit)}</p>
+                <p className="text-xl font-black mt-1 text-[#080808]">{INR(finance?.summary?.netProfit)}</p>
               </div>
             </div>
 
-            <form onSubmit={handleAddSettlement} className="bg-white border border-[#EFE8D8] rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-5 gap-2.5 items-end">
+            {showAddSettlementForm && (
+            <form onSubmit={handleAddSettlement} className="bg-white border-2 border-[#D6B66B]/60 rounded-[8px] p-4 grid grid-cols-2 md:grid-cols-5 gap-2.5 items-end">
               <div>
                 <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Gateway</label>
                 <select
                   value={settlementForm.gateway}
                   onChange={(e) => setSettlementForm({ ...settlementForm, gateway: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg bg-white"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg bg-white"
                 >
-                  <option value="RAZORPAY">RAZORPAY</option>
-                  <option value="CASHFREE">CASHFREE</option>
+                  <option value="RAZORPAY">Razorpay</option>
+                  <option value="CASHFREE">Cashfree</option>
                   <option value="UPI">UPI</option>
-                  <option value="BANK_TRANSFER">BANK_TRANSFER</option>
+                  <option value="BANK_TRANSFER">Bank Transfer</option>
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Gross Amount *</label>
+                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Gross Amount (₹) *</label>
                 <input
                   type="number"
                   value={settlementForm.grossAmount}
                   onChange={(e) => setSettlementForm({ ...settlementForm, grossAmount: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg"
                   required
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Fee Amount</label>
+                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Fee Amount (₹)</label>
                 <input
                   type="number"
                   value={settlementForm.feeAmount}
                   onChange={(e) => setSettlementForm({ ...settlementForm, feeAmount: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg"
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Reference</label>
+                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">UTR / Reference</label>
                 <input
                   value={settlementForm.referenceNotes}
                   onChange={(e) => setSettlementForm({ ...settlementForm, referenceNotes: e.target.value })}
                   placeholder="UTR / Batch ref"
-                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                  className="w-full h-9 px-2.5 text-xs border border-[#EFE8D8] rounded-lg"
                 />
               </div>
               <button
                 type="submit"
-                className="px-3.5 py-2 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-bold cursor-pointer"
+                className="h-9 px-3.5 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-extrabold cursor-pointer"
               >
-                Record Settlement
+                Save Settlement
               </button>
             </form>
+            )}
 
-            <div className="bg-white border border-[#EFE8D8] rounded-[8px] overflow-hidden">
+            <div className="bg-white border border-[#EFE8D8] rounded-[8px] overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-[#FFFDF7] border-b border-[#EFE8D8] text-[#4A3E2D] uppercase">
+                <thead className="bg-[#080808] text-[#D6B66B] uppercase text-[11px]">
                   <tr>
                     <th className="p-3">Settlement ID</th>
                     <th className="p-3">Gateway</th>
                     <th className="p-3">Gross</th>
                     <th className="p-3">Fees</th>
-                    <th className="p-3">Net</th>
+                    <th className="p-3">Net Settled</th>
                     <th className="p-3">Status</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {settlements.map((s) => (
-                    <tr key={s.settlementId} className="border-b border-[#F3EEE6] last:border-b-0">
-                      <td className="p-3 font-bold">{s.settlementId}</td>
-                      <td className="p-3">{s.gateway}</td>
+                  {filteredSettlements.map((s) => (
+                    <tr key={s.settlementId} className="border-b border-[#F3EEE6] last:border-b-0 hover:bg-[#FFFDF7]">
+                      <td className="p-3 font-bold text-[#080808]">{s.settlementId}</td>
+                      <td className="p-3">{friendlyLabel(s.gateway)}</td>
                       <td className="p-3">{INR(s.grossAmount)}</td>
                       <td className="p-3">{INR(s.feeAmount)}</td>
                       <td className="p-3 font-black text-[#8F702E]">{INR(s.netSettled ?? s.netAmount)}</td>
-                      <td className="p-3 font-bold">{s.status}</td>
+                      <td className="p-3">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                          {friendlyLabel(s.status)}
+                        </span>
+                      </td>
                     </tr>
                   ))}
-                  {settlements.length === 0 && (
-                    <tr><td colSpan={6} className="p-6 text-center text-[#4A3E2D]">No gateway settlements recorded yet.</td></tr>
+                  {filteredSettlements.length === 0 && (
+                    <tr><td colSpan={6} className="p-6 text-center text-[#4A3E2D]">No matching gateway settlements found.</td></tr>
                   )}
                 </tbody>
               </table>
@@ -1920,10 +2387,20 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
 
         {/* REPORTS */}
         {activeTab === 'REPORTS' && (
-          <div className="space-y-5">
-            <div>
-              <h2 className="text-2xl font-black">Analytics &amp; Operational Reports</h2>
-              <p className="text-xs text-[#4A3E2D]">Computed from real Commerce tables (`commerce_*`) with zero fabricated estimates.</p>
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-2xl font-black">Analytics &amp; Operational Reports</h2>
+                <p className="text-xs text-[#4A3E2D]">Live sales, inventory, fulfilment, and financial summary.</p>
+              </div>
+              <button
+                type="button"
+                onClick={printCommerceReportsSummary}
+                className="h-9 px-4 rounded-lg bg-[#080808] text-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print Report Summary</span>
+              </button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-5 space-y-2 text-xs">
