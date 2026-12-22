@@ -15,6 +15,7 @@ import {
 import { useOrder } from '../../context/OrderContext';
 import { shopApi, type ShopOrderDTO } from '../../services/shopApi';
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
+import { printHtmlDocument } from '../../utils/printHtmlDocument';
 import {
   printOrderIntakeThreeFold,
   printOrderIntakePhotosSheet,
@@ -297,6 +298,149 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
     };
   };
 
+  const printDateWiseOrdersReport = (mode: 'THIS_WEEK' | 'COMPLETED' | 'FILTERED') => {
+    const now = Date.now();
+    const weekAgo = now - 7 * 86400_000;
+
+    let reportTitle = 'SHOP ORDERS REPORT (DATE-WISE)';
+    let targetList: ShopOrderDTO[] = [];
+
+    if (mode === 'COMPLETED') {
+      reportTitle = 'COMPLETED & DELIVERED SHOP ORDERS (DATE-WISE)';
+      targetList = orders.filter((o) => o.status === 'DELIVERED' || o.status === 'COMPLETED');
+    } else if (mode === 'THIS_WEEK') {
+      reportTitle = 'THIS WEEK SHOP ORDERS (LAST 7 DAYS — DATE-WISE)';
+      targetList = orders.filter((o) => {
+        const ts = Date.parse(o.createdAt || '');
+        return Number.isFinite(ts) && ts >= weekAgo;
+      });
+    } else {
+      reportTitle = 'FILTERED SHOP ORDERS (DATE-WISE)';
+      targetList = filteredOrders;
+    }
+
+    const sorted = [...targetList].sort((a, b) =>
+      String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+    );
+
+    const groups = new Map<string, ShopOrderDTO[]>();
+    for (const o of sorted) {
+      const day = String(o.createdAt || '').slice(0, 10) || 'Unknown Date';
+      if (!groups.has(day)) groups.set(day, []);
+      groups.get(day)!.push(o);
+    }
+
+    const esc = (v: unknown) =>
+      String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    const totalPieces = sorted.reduce(
+      (sum, o) =>
+        sum +
+        (Array.isArray(o.itemsJson)
+          ? o.itemsJson.reduce((s, it) => s + (Number(it.quantity) || 0), 0)
+          : 0),
+      0
+    );
+
+    const sectionsHtml =
+      groups.size === 0
+        ? `<p style="text-align:center;padding:12mm;color:#555;font-weight:700;">No orders found for this selection.</p>`
+        : Array.from(groups.entries())
+            .map(([day, list]) => {
+              const displayDay = day !== 'Unknown Date' ? formatDateDDMMYYYY(day) : day;
+              const rows = list
+                .map((o, i) => {
+                  const itemsStr = (Array.isArray(o.itemsJson) ? o.itemsJson : [])
+                    .filter((it) => (Number(it.quantity) || 0) > 0)
+                    .map((it) => `${it.label} ×${it.quantity}`)
+                    .join(', ');
+                  const stitchMatch = String(o.notes || '').match(/\[Stitching — ([^\]]+)\]/);
+                  const statusLabel = (o.status || 'NEW').replace(/_/g, ' ');
+                  return `<tr>
+                    <td style="text-align:center;font-weight:700;">${i + 1}</td>
+                    <td style="font-weight:900;">#${esc(o.billNumber)}</td>
+                    <td><strong>${esc(o.customer?.customerName || 'Customer')}</strong>${
+                    o.customer?.identification ? ` (${esc(o.customer.identification)})` : ''
+                  }<br/><span style="font-size:8pt;color:#444;">${esc(o.customer?.primaryPhone || '')} · R.NO: ${esc(
+                    o.shopCustomerId
+                  )}</span></td>
+                    <td><strong>${esc(o.section)}</strong>: ${esc(itemsStr || '—')}</td>
+                    <td style="text-align:center;font-weight:700;">${esc(
+                      o.dueDate ? formatDateDDMMYYYY(o.dueDate) : '—'
+                    )}</td>
+                    <td style="font-weight:800;">${esc(statusLabel)}${
+                    stitchMatch ? `<br/><span style="font-size:7.5pt;color:#7c5812;">${esc(stitchMatch[1])}</span>` : ''
+                  }</td>
+                  </tr>`;
+                })
+                .join('');
+
+              return `
+                <div class="date-block">
+                  <div class="date-hdr">DATE: ${esc(displayDay)} — ${list.length} ${
+                list.length === 1 ? 'Order' : 'Orders'
+              }</div>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th style="width:7%;">S.No</th>
+                        <th style="width:15%;">Bill No</th>
+                        <th style="width:24%;">Customer &amp; Phone</th>
+                        <th style="width:28%;">Section &amp; Dress Items</th>
+                        <th style="width:11%;">Due Date</th>
+                        <th style="width:15%;">Stage</th>
+                      </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                  </table>
+                </div>`;
+            })
+            .join('');
+
+    const printedOn = formatDateDDMMYYYY(new Date().toISOString().slice(0, 10));
+    const html = `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>${esc(reportTitle)} — Giriraj City Garments</title>
+  <style>
+    @page { size: A4 portrait; margin: 10mm; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #111; font-size: 9pt; }
+    .hdr { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #111; padding-bottom: 2.5mm; margin-bottom: 4mm; }
+    .brand { font-size: 13pt; font-weight: 900; letter-spacing: 0.4px; }
+    .sub { font-size: 9.5pt; font-weight: 800; color: #8b0000; margin-top: 1mm; }
+    .meta { text-align: right; font-size: 8.5pt; color: #333; line-height: 1.4; }
+    .date-block { margin-bottom: 5mm; page-break-inside: avoid; }
+    .date-hdr { background: #111; color: #d6b66b; font-weight: 900; font-size: 9pt; padding: 1.5mm 2.5mm; letter-spacing: 0.4px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border: 1px solid #222; padding: 1.4mm 1.8mm; text-align: left; vertical-align: top; }
+    th { background: #f4efe4; font-size: 8pt; font-weight: 900; text-transform: uppercase; }
+    td { font-size: 8.5pt; }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div>
+      <div class="brand">GIRIRAJ CITY GARMENTS</div>
+      <div class="sub">${esc(reportTitle)}</div>
+    </div>
+    <div class="meta">
+      <strong>Printed:</strong> ${esc(printedOn)}<br/>
+      <strong>Total Orders:</strong> ${sorted.length} · <strong>Total Pieces:</strong> ${totalPieces}
+    </div>
+  </div>
+  ${sectionsHtml}
+</body>
+</html>`;
+
+    printHtmlDocument(html);
+  };
+
   return (
     <div className="w-full px-3 sm:px-5 py-4 space-y-4">
       {/* Header */}
@@ -314,6 +458,36 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => printDateWiseOrdersReport('THIS_WEEK')}
+            className="h-10 px-3.5 rounded-[8px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#1c1a14]"
+            title="Print all orders from this week grouped by date"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>Print This Week</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => printDateWiseOrdersReport('COMPLETED')}
+            className="h-10 px-3.5 rounded-[8px] bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+            title="Print all completed & delivered orders grouped by date"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>Print Completed</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => printDateWiseOrdersReport('FILTERED')}
+            className="h-10 px-3 rounded-[8px] border border-[#D6B66B] bg-[#FFFDF7] hover:bg-[#F5EBD0] text-[#080808] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+            title="Print currently filtered orders grouped by date"
+          >
+            <Printer className="w-3.5 h-3.5 text-[#8F702E]" />
+            <span>Print View ({filteredOrders.length})</span>
+          </button>
+
           <button
             type="button"
             onClick={() => void loadShopOrders()}
