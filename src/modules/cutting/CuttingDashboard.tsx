@@ -435,16 +435,30 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
       return sortDirection === 'asc' ? sorted : [...sorted].reverse();
     }
 
+    const parseDateMs = (raw?: string): number => {
+      const s = String(raw || '').trim();
+      if (!s) return Number.MAX_SAFE_INTEGER;
+      // YYYY-MM-DD
+      const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (iso) return Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+      // DD-MM-YYYY or DD/MM/YYYY
+      const dmy = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})/);
+      if (dmy) return Date.UTC(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
+      const parsed = Date.parse(s);
+      return Number.isFinite(parsed) ? parsed : Number.MAX_SAFE_INTEGER;
+    };
+
     return [...matched].sort((a, b) => {
       let diff = 0;
       if (sortField === 'dueDate') {
-        const dateA = a.billing.dueDate || '9999-99-99';
-        const dateB = b.billing.dueDate || '9999-99-99';
-        diff = dateA.localeCompare(dateB);
+        const msA = parseDateMs(a.billing?.dueDate);
+        const msB = parseDateMs(b.billing?.dueDate);
+        diff = msA - msB;
+        if (diff === 0) {
+          diff = parseDateMs(getOrderDateStr(a)) - parseDateMs(getOrderDateStr(b));
+        }
       } else if (sortField === 'orderDate') {
-        const dateA = getOrderDateStr(a);
-        const dateB = getOrderDateStr(b);
-        diff = dateA.localeCompare(dateB);
+        diff = parseDateMs(getOrderDateStr(a)) - parseDateMs(getOrderDateStr(b));
       }
       return sortDirection === 'asc' ? diff : -diff;
     });
@@ -678,14 +692,20 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
         </select>
 
         <select
-          value={sortField}
-          onChange={(e) => handleSortChange(e.target.value as any)}
+          value={`${sortField}:${sortDirection}`}
+          onChange={(e) => {
+            const [f, d] = e.target.value.split(':') as [SortField, 'asc' | 'desc'];
+            setSortField(f);
+            setSortDirection(d);
+          }}
           aria-label="Sort Orders"
           className="h-9 px-2.5 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-xs font-bold text-[#111111] cursor-pointer"
         >
-          <option value="dueDate">Sort: Due Date</option>
-          <option value="priority">Sort: Priority</option>
-          <option value="orderDate">Sort: Order Date</option>
+          <option value="dueDate:asc">Sort: Due Date (Soonest First)</option>
+          <option value="dueDate:desc">Sort: Due Date (Latest First)</option>
+          <option value="fcfs:asc">Sort: FCFS / Priority</option>
+          <option value="orderDate:desc">Sort: Order Date (Newest)</option>
+          <option value="orderDate:asc">Sort: Order Date (Oldest)</option>
         </select>
       </div>
 

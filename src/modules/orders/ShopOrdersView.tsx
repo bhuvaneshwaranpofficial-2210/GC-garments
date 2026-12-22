@@ -214,12 +214,22 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
         );
       });
 
+    const parseDateMs = (raw?: string): number => {
+      const s = String(raw || '').trim();
+      if (!s) return Number.MAX_SAFE_INTEGER;
+      const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (iso) return Date.UTC(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+      const dmy = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})/);
+      if (dmy) return Date.UTC(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1]));
+      const parsed = Date.parse(s);
+      return Number.isFinite(parsed) ? parsed : Number.MAX_SAFE_INTEGER;
+    };
+
     return [...list].sort((a, b) => {
       if (sortBy === 'OLDEST') return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
       if (sortBy === 'DUE_SOON') {
-        const da = a.dueDate || '9999-12-31';
-        const db = b.dueDate || '9999-12-31';
-        return da.localeCompare(db);
+        const diff = parseDateMs(a.dueDate) - parseDateMs(b.dueDate);
+        return diff !== 0 ? diff : String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
       }
       if (sortBy === 'NAME_AZ') {
         return String(a.customer?.customerName || '').localeCompare(String(b.customer?.customerName || ''));
