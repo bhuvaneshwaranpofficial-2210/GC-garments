@@ -629,7 +629,7 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
                   className="h-9 px-3 rounded-[8px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5" />
-                  <span>Print Range ({filteredOrders.length})</span>
+                  <span>Print Order List ({filteredOrders.length})</span>
                 </button>
               </div>
             )}
