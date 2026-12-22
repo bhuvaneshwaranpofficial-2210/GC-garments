@@ -68,8 +68,10 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
   const [sectionFilter, setSectionFilter] = useState<'ALL' | 'BLOUSE' | 'CHUDIDAR'>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [priorityFilter, setPriorityFilter] = useState<'ALL' | 'Urgent' | 'Normal'>('ALL');
-  const [dateFilter, setDateFilter] = useState<'ALL' | 'TODAY' | 'YESTERDAY' | 'LAST_7' | 'CUSTOM'>('ALL');
+  const [dateFilter, setDateFilter] = useState<'ALL' | 'TODAY' | 'YESTERDAY' | 'LAST_7' | 'CUSTOM' | 'RANGE'>('ALL');
   const [customDate, setCustomDate] = useState<string>('');
+  const [rangeFrom, setRangeFrom] = useState<string>('');
+  const [rangeTo, setRangeTo] = useState<string>('');
   const [sortBy, setSortBy] = useState<'NEWEST' | 'OLDEST' | 'DUE_SOON' | 'NAME_AZ'>('NEWEST');
   const [measModalOrder, setMeasModalOrder] = useState<ShopOrderDTO | null>(null);
   const [measValues, setMeasValues] = useState<Record<string, string>>({});
@@ -192,6 +194,11 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
           return Number.isFinite(ts) && ts >= sevenDaysAgo;
         }
         if (dateFilter === 'CUSTOM' && customDate) return orderDay === customDate;
+        if (dateFilter === 'RANGE') {
+          if (rangeFrom && orderDay < rangeFrom) return false;
+          if (rangeTo && orderDay > rangeTo) return false;
+          return true;
+        }
         return true;
       })
       .filter((o) => {
@@ -219,7 +226,7 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
       }
       return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
     });
-  }, [orders, searchQuery, sectionFilter, statusFilter, priorityFilter, dateFilter, customDate, sortBy]);
+  }, [orders, searchQuery, sectionFilter, statusFilter, priorityFilter, dateFilter, customDate, rangeFrom, rangeTo, sortBy]);
 
   const getDbMeasurements = (ord: ShopOrderDTO): Record<string, string> => {
     const out: Record<string, string> = {};
@@ -315,7 +322,15 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
         return Number.isFinite(ts) && ts >= weekAgo;
       });
     } else {
-      reportTitle = 'FILTERED SHOP ORDERS (DATE-WISE)';
+      if (dateFilter === 'RANGE' && (rangeFrom || rangeTo)) {
+        const fromTxt = rangeFrom ? formatDateDDMMYYYY(rangeFrom) : 'Start';
+        const toTxt = rangeTo ? formatDateDDMMYYYY(rangeTo) : 'Today';
+        reportTitle = `SHOP ORDERS (${fromTxt} TO ${toTxt} — DATE-WISE)`;
+      } else if (dateFilter === 'CUSTOM' && customDate) {
+        reportTitle = `SHOP ORDERS (${formatDateDDMMYYYY(customDate)})`;
+      } else {
+        reportTitle = 'FILTERED SHOP ORDERS (DATE-WISE)';
+      }
       targetList = filteredOrders;
     }
 
@@ -598,6 +613,7 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
                 { key: 'YESTERDAY', label: 'Yesterday' },
                 { key: 'LAST_7', label: 'Last 7 Days' },
                 { key: 'CUSTOM', label: 'Pick Date' },
+                { key: 'RANGE', label: 'Date Range' },
               ] as const
             ).map((df) => (
               <button
@@ -620,6 +636,32 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
                 onChange={(e) => setCustomDate(e.target.value)}
                 className="h-9 px-2.5 rounded-[8px] border-2 border-[#D6B66B] bg-white text-xs font-bold text-[#080808]"
               />
+            )}
+            {dateFilter === 'RANGE' && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[11px] font-bold text-[#5A4B32]">From</span>
+                <input
+                  type="date"
+                  value={rangeFrom}
+                  onChange={(e) => setRangeFrom(e.target.value)}
+                  className="h-9 px-2.5 rounded-[8px] border-2 border-[#D6B66B] bg-white text-xs font-bold text-[#080808]"
+                />
+                <span className="text-[11px] font-bold text-[#5A4B32]">To</span>
+                <input
+                  type="date"
+                  value={rangeTo}
+                  onChange={(e) => setRangeTo(e.target.value)}
+                  className="h-9 px-2.5 rounded-[8px] border-2 border-[#D6B66B] bg-white text-xs font-bold text-[#080808]"
+                />
+                <button
+                  type="button"
+                  onClick={() => printDateWiseOrdersReport('FILTERED')}
+                  className="h-9 px-3 rounded-[8px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print Range ({filteredOrders.length})</span>
+                </button>
+              </div>
             )}
           </div>
 
