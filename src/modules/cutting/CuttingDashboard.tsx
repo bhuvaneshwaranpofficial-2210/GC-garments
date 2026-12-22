@@ -527,449 +527,178 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
   }
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 py-3.5 sm:py-4 space-y-4 text-[#111111]">
-      {/* Unified Header Card */}
-      <div className="bg-white border border-[#EFE8D8] rounded-[10px] p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-11 h-11 rounded-[8px] bg-[#111111] text-white flex items-center justify-center shrink-0">
-            <Scissors className="w-5 h-5" />
+    <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 py-3 space-y-3 text-[#111111]">
+      {/* Compact Header + Mini Stat Pills */}
+      <div className="bg-white border border-[#EFE8D8] rounded-[10px] px-4 py-3 shadow-2xs flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="w-9 h-9 rounded-[8px] bg-[#111111] text-[#D6B66B] flex items-center justify-center shrink-0">
+            <Scissors className="w-4 h-4" />
           </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2.5 flex-wrap">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[#111111]">
-                Cutting / Admin Panel
-              </h1>
-              <span className="bg-[#FFFDF7] border border-[#EFE8D8] text-[#111111] text-[11px] font-semibold px-2.5 py-0.5 rounded-[6px] uppercase tracking-wider">
-                Unified Workspace
-              </span>
-            </div>
-            <p className="text-sm text-[#4A3E2D] mt-0.5 truncate">
-              Order Monitoring, Unnoted Queue, Manual Conversion Entry &amp; All 3 Cutting Printouts
+          <div>
+            <h1 className="text-base sm:text-lg font-black text-[#111111] leading-tight">
+              Cutting / Admin Panel
+            </h1>
+            <p className="text-[11px] font-semibold text-[#5A4B32]">
+              {filteredOrders.length} {filteredOrders.length === 1 ? 'order' : 'orders'} in queue
             </p>
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            checkDbHealth();
-            refreshOrders(false);
-          }}
-          disabled={isSyncing}
-          className="h-10 px-4 bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] rounded-[8px] text-xs sm:text-sm font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer shadow-2xs disabled:opacity-60 shrink-0"
-          title="Refresh queue from MariaDB"
-        >
-          <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
-          <span>{isSyncing ? 'Syncing...' : 'Refresh Records'}</span>
-        </button>
-      </div>
-
-      <div className="space-y-6">
-        {/* DATE RANGE FILTER BAR (Today, Yesterday, This Week, This Month, Custom Date Range) */}
-        <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs font-black text-[#1A1710] uppercase tracking-wider flex items-center gap-1.5 mr-1">
-              <Calendar className="w-4 h-4" />
-              <span>Date Filter:</span>
-            </span>
-            {(
-              [
-                { id: 'ALL_DATES', label: 'All Dates' },
-                { id: 'TODAY', label: 'Today' },
-                { id: 'YESTERDAY', label: 'Yesterday' },
-                { id: 'THIS_WEEK', label: 'This Week' },
-                { id: 'THIS_MONTH', label: 'This Month' },
-                { id: 'CUSTOM', label: 'Custom Range' },
-              ] as { id: DateRangeFilter; label: string }[]
-            ).map((dTab) => (
-              <button
-                key={dTab.id}
-                type="button"
-                onClick={() => setDateRangeFilter(dTab.id)}
-                className={`px-3.5 py-1.5 rounded-[8px] text-xs font-bold transition-all cursor-pointer ${
-                  dateRangeFilter === dTab.id
-                    ? 'bg-[#1A1710] text-white shadow-xs'
-                    : 'bg-[#FFFDF7] hover:bg-[#EFE8D8]/50 text-[#111111] border border-[#EFE8D8]'
+        {/* Compact Clickable KPI Strip */}
+        <div className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              { id: 'TODAY_ORDERS', label: 'Today', count: dashboardMetrics.todaysOrdersCount },
+              { id: 'PREVIOUS_PENDING', label: 'Prev Pending', count: dashboardMetrics.previousPendingCount },
+              { id: 'UNNOTED', label: 'Unnoted', count: dashboardMetrics.unnotedCount },
+              { id: 'COMPLETED_NEXT_STAGE', label: 'Done', count: dashboardMetrics.completedNextStageCount },
+              { id: 'TOTAL_PENDING', label: 'Pending', count: dashboardMetrics.totalPendingCount },
+            ] as const
+          ).map((kpi) => (
+            <button
+              key={kpi.id}
+              type="button"
+              onClick={() => setActiveFilter(activeFilter === kpi.id ? 'ALL' : kpi.id)}
+              className={`h-9 px-3 rounded-[8px] border text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                activeFilter === kpi.id
+                  ? 'bg-[#111111] text-[#D6B66B] border-[#111111]'
+                  : 'bg-[#FFFDF7] text-[#111111] border-[#EFE8D8] hover:border-[#D6B66B]'
+              }`}
+            >
+              <span>{kpi.label}</span>
+              <span
+                className={`px-1.5 py-0.5 rounded text-[11px] font-black ${
+                  activeFilter === kpi.id ? 'bg-[#D6B66B]/20 text-[#D6B66B]' : 'bg-[#EFE8D8] text-[#111111]'
                 }`}
               >
-                {dTab.label}
-              </button>
-            ))}
-          </div>
+                {kpi.count}
+              </span>
+            </button>
+          ))}
 
-          {dateRangeFilter === 'CUSTOM' && (
-            <div className="flex items-center gap-2 flex-wrap">
-              <input
-                type="date"
-                value={customStartDate}
-                onChange={(e) => setCustomStartDate(e.target.value)}
-                className="h-9 px-3 rounded-lg border border-[#EFE8D8] bg-[#FFFDF7] text-xs font-bold text-[#111111]"
-                aria-label="Custom Start Date"
-              />
-              <span className="text-xs font-bold text-[#4A3E2D]">to</span>
-              <input
-                type="date"
-                value={customEndDate}
-                onChange={(e) => setCustomEndDate(e.target.value)}
-                className="h-9 px-3 rounded-lg border border-[#EFE8D8] bg-[#FFFDF7] text-xs font-bold text-[#111111]"
-                aria-label="Custom End Date"
-              />
-            </div>
+          <button
+            type="button"
+            onClick={() => {
+              checkDbHealth();
+              refreshOrders(false);
+            }}
+            disabled={isSyncing}
+            className="h-9 px-3.5 bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] rounded-[8px] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
+            title="Refresh queue from MariaDB"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
+            <span>{isSyncing ? 'Syncing...' : 'Refresh'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Single Compact Search & Filter Bar */}
+      <div className="bg-white rounded-[10px] border border-[#EFE8D8] px-3.5 py-2.5 shadow-2xs flex flex-wrap items-center gap-2.5">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="w-4 h-4 text-[#5A4B32] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search Bill No, Customer, R.NO, Phone..."
+            className="w-full h-9 !pl-9 pr-12 bg-[#FFFDF7] focus:bg-white border border-[#EFE8D8] focus:border-[#D6B66B] rounded-[8px] text-xs font-semibold text-[#111111] focus:outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[#5A4B32] hover:text-[#111111] cursor-pointer"
+            >
+              Clear
+            </button>
           )}
         </div>
 
-        {/* SECTION 1: FIVE REQUIRED ORDER OVERVIEW CARDS (From Live Database Records) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          {/* 1. Today's Orders */}
-          <button
-            type="button"
-            onClick={() => setActiveFilter(activeFilter === 'TODAY_ORDERS' ? 'ALL' : 'TODAY_ORDERS')}
-            className={`p-4 rounded-[8px] border text-left transition-all shadow-xs cursor-pointer ${
-              activeFilter === 'TODAY_ORDERS'
-                ? 'bg-[#1A1710] text-white border-[#111111] ring-2 ring-[#1A1710]/30'
-                : 'bg-white border-[#EFE8D8] hover:border-[#1A1710]'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span
-                className={`text-xs font-black uppercase tracking-wider ${
-                  activeFilter === 'TODAY_ORDERS' ? 'text-[#E8DDEC]' : 'text-[#4A3E2D]'
-                }`}
-              >
-                1. Today&apos;s Orders
-              </span>
-              <div
-                className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold ${
-                  activeFilter === 'TODAY_ORDERS' ? 'bg-white/15 text-white' : 'bg-[#1A1710]/10 text-[#1A1710]'
-                }`}
-              >
-                <Calendar className="w-4 h-4" />
-              </div>
-            </div>
-            <div
-              className={`text-3xl font-black ${
-                activeFilter === 'TODAY_ORDERS' ? 'text-white' : 'text-[#1A1710]'
-              }`}
-            >
-              {dashboardMetrics.todaysOrdersCount}
-            </div>
-            <div
-              className={`text-[11px] font-semibold mt-1 ${
-                activeFilter === 'TODAY_ORDERS' ? 'text-[#E8DDEC]' : 'text-[#4A3E2D]'
-              }`}
-            >
-              Orders received today
-            </div>
-          </button>
+        <select
+          value={dateRangeFilter}
+          onChange={(e) => setDateRangeFilter(e.target.value as DateRangeFilter)}
+          aria-label="Date Filter"
+          className="h-9 px-2.5 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-xs font-bold text-[#111111] cursor-pointer"
+        >
+          <option value="ALL_DATES">Date: All Dates</option>
+          <option value="TODAY">Date: Today</option>
+          <option value="YESTERDAY">Date: Yesterday</option>
+          <option value="THIS_WEEK">Date: This Week</option>
+          <option value="THIS_MONTH">Date: This Month</option>
+          <option value="CUSTOM">Date: Custom Range</option>
+        </select>
 
-          {/* 2. Previous Pending Orders */}
-          <button
-            type="button"
-            onClick={() => setActiveFilter(activeFilter === 'PREVIOUS_PENDING' ? 'ALL' : 'PREVIOUS_PENDING')}
-            className={`p-4 rounded-[8px] border text-left transition-all shadow-xs cursor-pointer ${
-              activeFilter === 'PREVIOUS_PENDING'
-                ? 'bg-[#1A1710] text-white border-[#111111] ring-2 ring-[#1A1710]/30'
-                : 'bg-white border-[#EFE8D8] hover:border-[#4A3E2D]'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span
-                className={`text-xs font-black uppercase tracking-wider ${
-                  activeFilter === 'PREVIOUS_PENDING' ? 'text-[#E8DDEC]' : 'text-[#4A3E2D]'
-                }`}
-              >
-                2. Previous Pending
-              </span>
-              <div
-                className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold ${
-                  activeFilter === 'PREVIOUS_PENDING' ? 'bg-white/15 text-white' : 'bg-amber-100 text-amber-800'
-                }`}
-              >
-                <Clock className="w-4 h-4" />
-              </div>
-            </div>
-            <div
-              className={`text-3xl font-black ${
-                activeFilter === 'PREVIOUS_PENDING' ? 'text-white' : 'text-amber-700'
-              }`}
-            >
-              {dashboardMetrics.previousPendingCount}
-            </div>
-            <div
-              className={`text-[11px] font-semibold mt-1 ${
-                activeFilter === 'PREVIOUS_PENDING' ? 'text-[#E8DDEC]' : 'text-[#4A3E2D]'
-              }`}
-            >
-              Earlier orders still pending
-            </div>
-          </button>
-
-          {/* 3. Unnoted Orders */}
-          <button
-            type="button"
-            onClick={() => setActiveFilter(activeFilter === 'UNNOTED' ? 'ALL' : 'UNNOTED')}
-            className={`p-4 rounded-[8px] border text-left transition-all shadow-xs cursor-pointer ${
-              activeFilter === 'UNNOTED'
-                ? 'bg-[#1A1710] text-white border-[#111111] ring-2 ring-[#1A1710]/30'
-                : 'bg-white border-[#EFE8D8] hover:border-red-400'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span
-                className={`text-xs font-black uppercase tracking-wider ${
-                  activeFilter === 'UNNOTED' ? 'text-[#E8DDEC]' : 'text-[#4A3E2D]'
-                }`}
-              >
-                3. Unnoted Orders
-              </span>
-              <div
-                className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold ${
-                  activeFilter === 'UNNOTED' ? 'bg-white/15 text-white' : 'bg-red-100 text-red-700'
-                }`}
-              >
-                <Bell className="w-4 h-4" />
-              </div>
-            </div>
-            <div
-              className={`text-3xl font-black ${
-                activeFilter === 'UNNOTED' ? 'text-white' : 'text-red-700'
-              }`}
-            >
-              {dashboardMetrics.unnotedCount}
-            </div>
-            <div
-              className={`text-[11px] font-semibold mt-1 ${
-                activeFilter === 'UNNOTED' ? 'text-[#E8DDEC]' : 'text-[#4A3E2D]'
-              }`}
-            >
-              Not yet noted in cutting
-            </div>
-          </button>
-
-          {/* 4. Completed Next-Stage Orders */}
-          <button
-            type="button"
-            onClick={() => setActiveFilter(activeFilter === 'COMPLETED_NEXT_STAGE' ? 'ALL' : 'COMPLETED_NEXT_STAGE')}
-            className={`p-4 rounded-[8px] border text-left transition-all shadow-xs cursor-pointer ${
-              activeFilter === 'COMPLETED_NEXT_STAGE'
-                ? 'bg-[#16834A] text-white border-[#126C3C] ring-2 ring-[#16834A]/30'
-                : 'bg-white border-[#EFE8D8] hover:border-emerald-400'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span
-                className={`text-xs font-black uppercase tracking-wider ${
-                  activeFilter === 'COMPLETED_NEXT_STAGE' ? 'text-emerald-100' : 'text-[#4A3E2D]'
-                }`}
-              >
-                4. Completed Next-Stage
-              </span>
-              <div
-                className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold ${
-                  activeFilter === 'COMPLETED_NEXT_STAGE' ? 'bg-white/15 text-white' : 'bg-emerald-100 text-[#16834A]'
-                }`}
-              >
-                <CheckCircle2 className="w-4 h-4" />
-              </div>
-            </div>
-            <div
-              className={`text-3xl font-black ${
-                activeFilter === 'COMPLETED_NEXT_STAGE' ? 'text-white' : 'text-[#16834A]'
-              }`}
-            >
-              {dashboardMetrics.completedNextStageCount}
-            </div>
-            <div
-              className={`text-[11px] font-semibold mt-1 ${
-                activeFilter === 'COMPLETED_NEXT_STAGE' ? 'text-emerald-100' : 'text-[#4A3E2D]'
-              }`}
-            >
-              Moved to next production stage
-            </div>
-          </button>
-
-          {/* 5. Total Pending Orders */}
-          <button
-            type="button"
-            onClick={() => setActiveFilter(activeFilter === 'TOTAL_PENDING' ? 'ALL' : 'TOTAL_PENDING')}
-            className={`p-4 rounded-[8px] border text-left transition-all shadow-xs cursor-pointer ${
-              activeFilter === 'TOTAL_PENDING'
-                ? 'bg-[#1A1710] text-white border-[#111111] ring-2 ring-[#1A1710]/30'
-                : 'bg-white border-[#EFE8D8] hover:border-[#1A1710]'
-            }`}
-          >
-            <div className="flex items-center justify-between mb-2">
-              <span
-                className={`text-xs font-black uppercase tracking-wider ${
-                  activeFilter === 'TOTAL_PENDING' ? 'text-[#E8DDEC]' : 'text-[#4A3E2D]'
-                }`}
-              >
-                5. Total Pending
-              </span>
-              <div
-                className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold ${
-                  activeFilter === 'TOTAL_PENDING' ? 'bg-white/15 text-white' : 'bg-[#FFFDF7] text-[#1A1710]'
-                }`}
-              >
-                <Layers className="w-4 h-4" />
-              </div>
-            </div>
-            <div
-              className={`text-3xl font-black ${
-                activeFilter === 'TOTAL_PENDING' ? 'text-white' : 'text-[#111111]'
-              }`}
-            >
-              {dashboardMetrics.totalPendingCount}
-            </div>
-            <div
-              className={`text-[11px] font-semibold mt-1 ${
-                activeFilter === 'TOTAL_PENDING' ? 'text-[#E8DDEC]' : 'text-[#4A3E2D]'
-              }`}
-            >
-              All orders awaiting processing
-            </div>
-          </button>
-        </div>
-
-        {/* SECTION 2: SEARCH, FILTERS & SORT CONTROLS */}
-        <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-4 sm:p-5 shadow-xs space-y-4">
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
-            {/* Search Input */}
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-[#4A3E2D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by Bill No (e.g. GG-2025-0842), Customer Name, R.NO, or Phone..."
-                className="w-full h-10 !pl-10 pr-16 bg-[#FFFDF7] hover:bg-white focus:bg-white border border-[#EFE8D8] focus:border-[#B89545] rounded-[8px] text-sm font-medium text-[#111111] focus:outline-none transition-all placeholder:text-[#4A3E2D]"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-bold text-[#4A3E2D] hover:text-[#111111]"
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-
-            {/* Quick Sort Dropdown */}
-            <div className="flex items-center gap-2 flex-shrink-0">
-              <span className="text-sm font-bold text-[#4A3E2D] hidden sm:inline">Sort:</span>
-              <div className="flex items-center gap-1 bg-[#F5EBD0] p-1 rounded-[8px] border border-[#EFE8D8]">
-                <button
-                  type="button"
-                  onClick={() => handleSortChange('dueDate')}
-                  className={`px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                    sortField === 'dueDate' ? 'bg-[#1A1710] text-white shadow' : 'text-[#111111] hover:bg-[#F5EBD0]'
-                  }`}
-                >
-                  <span>Due Date</span>
-                  {sortField === 'dueDate' && <ArrowUpDown className="w-3.5 h-3.5" />}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleSortChange('priority')}
-                  className={`px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                    sortField === 'priority' ? 'bg-[#1A1710] text-white shadow' : 'text-[#111111] hover:bg-[#F5EBD0]'
-                  }`}
-                >
-                  <span>Priority</span>
-                  {sortField === 'priority' && <ArrowUpDown className="w-3.5 h-3.5" />}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => handleSortChange('orderDate')}
-                  className={`px-3 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                    sortField === 'orderDate' ? 'bg-[#1A1710] text-white shadow' : 'text-[#111111] hover:bg-[#F5EBD0]'
-                  }`}
-                >
-                  <span>Order Date</span>
-                  {sortField === 'orderDate' && <ArrowUpDown className="w-3.5 h-3.5" />}
-                </button>
-              </div>
-            </div>
+        {dateRangeFilter === 'CUSTOM' && (
+          <div className="flex items-center gap-1.5">
+            <input
+              type="date"
+              value={customStartDate}
+              onChange={(e) => setCustomStartDate(e.target.value)}
+              className="h-9 px-2 rounded-[8px] border border-[#D6B66B] bg-white text-xs font-bold text-[#111111]"
+              aria-label="Custom Start Date"
+            />
+            <span className="text-xs font-bold text-[#5A4B32]">to</span>
+            <input
+              type="date"
+              value={customEndDate}
+              onChange={(e) => setCustomEndDate(e.target.value)}
+              className="h-9 px-2 rounded-[8px] border border-[#D6B66B] bg-white text-xs font-bold text-[#111111]"
+              aria-label="Custom End Date"
+            />
           </div>
+        )}
 
-          {/* Filter Pills Bar */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#EFE8D8]">
-            <span className="text-xs font-bold text-[#4A3E2D] uppercase tracking-wider mr-1 flex items-center gap-1 flex-shrink-0">
-              <Filter className="w-3.5 h-3.5" /> Status:
-            </span>
+        <select
+          value={activeFilter}
+          onChange={(e) => setActiveFilter(e.target.value as FilterTab)}
+          aria-label="Status Filter"
+          className="h-9 px-2.5 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-xs font-bold text-[#111111] cursor-pointer"
+        >
+          <option value="ALL">Status: All</option>
+          <option value="UNNOTED">Unnoted ({dashboardMetrics.unnotedCount})</option>
+          <option value="NOTED">Noted ({dashboardMetrics.notedCount})</option>
+          <option value="TODAY_ORDERS">Today ({dashboardMetrics.todaysOrdersCount})</option>
+          <option value="PREVIOUS_PENDING">Prev Pending ({dashboardMetrics.previousPendingCount})</option>
+          <option value="IMMEDIATE_ATTENTION">Immediate Attention ({dashboardMetrics.immediateAttentionCount})</option>
+          <option value="IN_CUTTING">In Cutting</option>
+          <option value="COMPLETED_NEXT_STAGE">Completed Next-Stage</option>
+          <option value="ON_HOLD">On Hold</option>
+        </select>
 
-            {[
-              { id: 'UNNOTED', label: `Unnoted (${dashboardMetrics.unnotedCount})` },
-              { id: 'NOTED', label: `Noted (${dashboardMetrics.notedCount})` },
-              { id: 'TODAY_ORDERS', label: `Today (${dashboardMetrics.todaysOrdersCount})` },
-              { id: 'PREVIOUS_PENDING', label: `Prev Pending (${dashboardMetrics.previousPendingCount})` },
-              { id: 'IMMEDIATE_ATTENTION', label: `Immediate Attention (${dashboardMetrics.immediateAttentionCount})` },
-              { id: 'IN_CUTTING', label: 'In Cutting' },
-              { id: 'COMPLETED_NEXT_STAGE', label: 'Completed Next-Stage' },
-              { id: 'ON_HOLD', label: 'On Hold' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveFilter(tab.id as FilterTab)}
-                className={`px-3.5 py-1.5 rounded-[8px] text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                  activeFilter === tab.id
-                    ? 'bg-[#1A1710] text-white shadow-xs'
-                    : 'bg-[#FFFDF7] hover:bg-[#EFE8D8]/60 text-[#111111] border border-[#EFE8D8]'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+        <select
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value as any)}
+          aria-label="Order Type Filter"
+          className="h-9 px-2.5 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-xs font-bold text-[#111111] cursor-pointer"
+        >
+          <option value="ALL">Type: All ({dateFilteredOrders.length})</option>
+          <option value="BLOUSE">Blouse ({dateFilteredOrders.filter((o) => o.cuttingOrderType === 'BLOUSE').length})</option>
+          <option value="KURTHI">Kurthi ({dateFilteredOrders.filter((o) => o.cuttingOrderType === 'KURTHI').length})</option>
+          <option value="UNCLASSIFIED">Unclassified ({dateFilteredOrders.filter((o) => !o.cuttingOrderType).length})</option>
+        </select>
 
-          {/* Workspace Order Type Quick Filter Bar */}
-          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#EFE8D8]">
-            <span className="text-xs font-bold text-[#4A3E2D] uppercase tracking-wider mr-1 flex-shrink-0">
-              Workspace Type:
-            </span>
-            {(
-              [
-                { id: 'ALL', label: `All Types (${dateFilteredOrders.length})` },
-                { id: 'BLOUSE', label: `BLOUSE (${dateFilteredOrders.filter((o) => o.cuttingOrderType === 'BLOUSE').length})` },
-                { id: 'KURTHI', label: `KURTHI (${dateFilteredOrders.filter((o) => o.cuttingOrderType === 'KURTHI').length})` },
-                { id: 'UNCLASSIFIED', label: `Unclassified (${dateFilteredOrders.filter((o) => !o.cuttingOrderType).length})` },
-              ] as const
-            ).map((tf) => (
-              <button
-                key={tf.id}
-                type="button"
-                onClick={() => setTypeFilter(tf.id)}
-                className={`px-3 py-1 rounded-[7px] text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                  typeFilter === tf.id
-                    ? 'bg-[#D6B66B] text-[#080808] shadow-2xs'
-                    : 'bg-[#FFFDF7] hover:bg-[#EFE8D8]/60 text-[#111111] border border-[#EFE8D8]'
-                }`}
-              >
-                {tf.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <select
+          value={sortField}
+          onChange={(e) => handleSortChange(e.target.value as any)}
+          aria-label="Sort Orders"
+          className="h-9 px-2.5 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-xs font-bold text-[#111111] cursor-pointer"
+        >
+          <option value="dueDate">Sort: Due Date</option>
+          <option value="priority">Sort: Priority</option>
+          <option value="orderDate">Sort: Order Date</option>
+        </select>
+      </div>
 
-        {/* SECTION 3: CUTTING / ADMIN WORK QUEUE TABLE */}
+      {/* Work Queue Table */}
+      <div className="space-y-3">
         <div className="bg-white rounded-[10px] border border-[#EFE8D8] shadow-2xs overflow-visible">
-          <div className="px-5 py-4 border-b border-[#EFE8D8] flex items-center justify-between flex-wrap gap-2">
-            <div>
-              <h2 className="text-xl font-black text-[#1A1710] tracking-tight">
-                Cutting &amp; Admin Work Queue ({filteredOrders.length} Orders)
-              </h2>
-              <p className="text-xs text-[#4A3E2D] font-semibold mt-0.5">
-                Open any order to access Printout 1 (Customer Details), Printout 2 (Measurements), Manual Conversion Entry &amp; Printout 3 (Conversion).
-              </p>
-            </div>
-
-            <div className="text-xs text-[#4A3E2D] font-semibold hidden sm:block">
+          <div className="px-4 py-2.5 border-b border-[#EFE8D8] flex items-center justify-between gap-2">
+            <h2 className="text-sm font-black text-[#1A1710]">
+              Work Queue ({filteredOrders.length} Orders)
+            </h2>
+            <span className="text-[11px] text-[#5A4B32] font-semibold">
               Sorted by: <span className="uppercase text-[#111111]">{sortField} ({sortDirection})</span>
-            </div>
+            </span>
           </div>
 
           {filteredOrders.length === 0 ? (
