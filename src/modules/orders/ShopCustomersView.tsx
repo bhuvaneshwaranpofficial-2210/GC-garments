@@ -1,11 +1,57 @@
 import React, { useEffect, useState } from 'react';
-import { Search, Users, Ruler, RefreshCw } from 'lucide-react';
+import { Search, Users, Ruler, RefreshCw, Pencil, X, Save, Loader2 } from 'lucide-react';
 import { shopApi, type ShopCustomerDTO } from '../../services/shopApi';
+import { useOrder } from '../../context/OrderContext';
+
+const ALL_MEAS_FIELDS = [
+  { key: '01', label: 'Shoulder' },
+  { key: '02', label: 'Upper Chest' },
+  { key: '03', label: 'Lower Chest' },
+  { key: '04', label: 'Upper Hip' },
+  { key: 'BH', label: 'Blouse Height' },
+  { key: 'SC', label: 'Sh to Centre' },
+  { key: 'SLC', label: 'Sh to Lower Chest' },
+  { key: '06', label: 'Waist' },
+  { key: '05', label: 'Lower Hip' },
+  { key: '07', label: 'Seat' },
+  { key: 'HT', label: 'Top Height' },
+  { key: 'SLIT', label: 'Slit Height' },
+  { key: '20', label: 'Armhole' },
+  { key: 'SL1', label: 'Sleeve Length' },
+  { key: 'SLR', label: 'Sleeve Round' },
+  { key: '22', label: 'Front Neck' },
+  { key: '23', label: 'Back Neck' },
+  { key: '19', label: 'Bottom Height' },
+  { key: 'BR', label: 'Bottom Round' },
+] as const;
 
 export const ShopCustomersView: React.FC = () => {
+  const { showToast } = useOrder();
   const [customers, setCustomers] = useState<ShopCustomerDTO[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
+
+  const [editTarget, setEditTarget] = useState<ShopCustomerDTO | null>(null);
+  const [editTab, setEditTab] = useState<'DETAILS' | 'MEASUREMENTS'>('DETAILS');
+  const [saving, setSaving] = useState(false);
+
+  // Editable Customer Details state
+  const [customerName, setCustomerName] = useState('');
+  const [identification, setIdentification] = useState('');
+  const [oldRNo, setOldRNo] = useState('');
+  const [relationshipType, setRelationshipType] = useState('D/O');
+  const [relationName, setRelationName] = useState('');
+  const [primaryPhone, setPrimaryPhone] = useState('');
+  const [secondaryPhone, setSecondaryPhone] = useState('');
+  const [doorNo, setDoorNo] = useState('');
+  const [street, setStreet] = useState('');
+  const [areaLocation, setAreaLocation] = useState('');
+  const [city, setCity] = useState('');
+  const [district, setDistrict] = useState('');
+  const [pinCode, setPinCode] = useState('');
+
+  // Editable Measurements state
+  const [measValues, setMeasValues] = useState<Record<string, string>>({});
 
   const loadCustomers = async (q = '') => {
     setLoading(true);
@@ -25,6 +71,105 @@ export const ShopCustomersView: React.FC = () => {
     }, 200);
     return () => clearTimeout(timer);
   }, [searchQuery]);
+
+  const openEditModal = (c: ShopCustomerDTO, initialTab: 'DETAILS' | 'MEASUREMENTS' = 'DETAILS') => {
+    setEditTarget(c);
+    setEditTab(initialTab);
+    setCustomerName(c.customerName || '');
+    setIdentification(c.identification || '');
+    setOldRNo(c.oldRNo || '');
+    setRelationshipType(c.relationshipType || 'D/O');
+    setRelationName(c.relationName || '');
+    setPrimaryPhone(c.primaryPhone || '');
+    setSecondaryPhone(c.secondaryPhone || '');
+    setDoorNo(c.doorNo || '');
+    setStreet(c.street || '');
+    setAreaLocation(c.areaLocation || '');
+    setCity(c.city || '');
+    setDistrict(c.district || '');
+    setPinCode(c.pinCode || '');
+
+    const existingMeas: Record<string, string> = {};
+    const rawMeas = c.measurements?.measurementsJson;
+    if (rawMeas && typeof rawMeas === 'object') {
+      for (const [k, v] of Object.entries(rawMeas)) {
+        if (v !== undefined && v !== null && String(v).trim() !== '') {
+          existingMeas[k] = String(v).trim();
+        }
+      }
+    }
+    setMeasValues(existingMeas);
+  };
+
+  const handleSaveAll = async () => {
+    if (!editTarget) return;
+    if (!customerName.trim() || !primaryPhone.trim()) {
+      showToast('Customer Name and Primary Phone are required.', 'warning');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const assembledAddress = [
+        doorNo.trim() ? `No. ${doorNo.trim()}` : '',
+        street.trim(),
+        areaLocation.trim(),
+        city.trim(),
+        district.trim(),
+        pinCode.trim() ? `PIN: ${pinCode.trim()}` : '',
+      ]
+        .filter(Boolean)
+        .join(', ');
+
+      const custRes = await shopApi.saveCustomer({
+        shopCustomerId: editTarget.shopCustomerId,
+        oldRNo: oldRNo.trim(),
+        customerName: customerName.trim(),
+        identification: identification.trim(),
+        relationshipType,
+        relationName: relationName.trim(),
+        primaryPhone: primaryPhone.trim(),
+        secondaryPhone: secondaryPhone.trim(),
+        doorNo: doorNo.trim(),
+        street: street.trim(),
+        areaLocation: areaLocation.trim(),
+        city: city.trim(),
+        district: district.trim(),
+        pinCode: pinCode.trim(),
+        fullAddress: assembledAddress || editTarget.fullAddress || '',
+      });
+
+      if (!custRes.ok || !custRes.customer) {
+        showToast(custRes.error || 'Could not update customer details.', 'warning');
+        return;
+      }
+
+      const cleanedMeas: Record<string, string> = {};
+      for (const [k, v] of Object.entries(measValues)) {
+        const trimmed = String(v || '').trim();
+        if (trimmed) cleanedMeas[k] = trimmed;
+      }
+
+      const measRes = await shopApi.saveCustomerMeasurements(
+        custRes.customer.shopCustomerId,
+        cleanedMeas,
+        'in'
+      );
+
+      if (!measRes.ok) {
+        showToast(measRes.error || 'Customer saved, but measurements failed to save.', 'warning');
+      } else {
+        showToast(`Updated ${customerName.trim()} & saved ${Object.keys(cleanedMeas).length} measurements.`, 'success');
+      }
+
+      setEditTarget(null);
+      await loadCustomers(searchQuery.trim());
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to save customer updates.', 'warning');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-5">
@@ -72,18 +217,19 @@ export const ShopCustomersView: React.FC = () => {
               <th className="py-3 px-3.5">Phone</th>
               <th className="py-3 px-3.5">Address</th>
               <th className="py-3 px-3.5">Measurements</th>
+              <th className="py-3 px-3.5 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#EFE8D8]">
             {loading ? (
               <tr>
-                <td colSpan={5} className="py-10 text-center text-sm font-semibold text-[#5A4B32]">
+                <td colSpan={6} className="py-10 text-center text-sm font-semibold text-[#5A4B32]">
                   Loading shop customers...
                 </td>
               </tr>
             ) : customers.length === 0 ? (
               <tr>
-                <td colSpan={5} className="py-10 text-center text-sm font-semibold text-[#5A4B32]">
+                <td colSpan={6} className="py-10 text-center text-sm font-semibold text-[#5A4B32]">
                   No matching shop customers found.
                 </td>
               </tr>
@@ -116,20 +262,33 @@ export const ShopCustomersView: React.FC = () => {
                       <div>{c.primaryPhone}</div>
                       {c.secondaryPhone && <div className="text-[10px] text-[#5A4B32]">Alt: {c.secondaryPhone}</div>}
                     </td>
-                    <td className="py-3 px-3.5 text-[#4A3E2D] max-w-[280px] truncate">
+                    <td className="py-3 px-3.5 text-[#4A3E2D] max-w-[260px] truncate">
                       {c.fullAddress || '—'}
                     </td>
                     <td className="py-3 px-3.5 whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase border ${
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(c, 'MEASUREMENTS')}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase border cursor-pointer transition-colors ${
                           measCount > 0
-                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                            : 'bg-amber-50 text-amber-800 border-amber-300'
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                            : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
                         }`}
+                        title="Click to view or edit measurements"
                       >
                         <Ruler className="w-3 h-3" />
                         <span>{measCount > 0 ? `${measCount} Saved` : 'Pending'}</span>
-                      </span>
+                      </button>
+                    </td>
+                    <td className="py-3 px-3.5 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(c, 'DETAILS')}
+                        className="h-8 px-3 rounded-[7px] bg-[#080808] hover:bg-[#1f1c16] text-[#D6B66B] border border-[#D6B66B]/60 text-[11px] font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        <span>Edit</span>
+                      </button>
                     </td>
                   </tr>
                 );
@@ -138,6 +297,224 @@ export const ShopCustomersView: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      {/* Edit Customer Details & Measurements Modal */}
+      {editTarget && (
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+          <div className="bg-white rounded-[16px] border-2 border-[#D6B66B] w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="bg-[#080808] text-white px-5 py-4 flex items-center justify-between">
+              <div>
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#D6B66B]">
+                  Edit Shop Customer — {editTarget.shopCustomerId}
+                  {editTarget.oldRNo ? ` (Old: ${editTarget.oldRNo})` : ''}
+                </p>
+                <h2 className="text-base font-black">{customerName || editTarget.customerName}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setEditTarget(null)}
+                className="w-8 h-8 rounded-[8px] bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Modal Tabs */}
+            <div className="px-5 pt-3 bg-[#FAF4EB] border-b border-[#EFE8D8] flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setEditTab('DETAILS')}
+                className={`px-4 py-2 rounded-t-[8px] text-xs font-extrabold cursor-pointer border-b-2 ${
+                  editTab === 'DETAILS'
+                    ? 'bg-white text-[#080808] border-[#080808]'
+                    : 'text-[#5A4B32] border-transparent hover:text-[#080808]'
+                }`}
+              >
+                1. Customer Details
+              </button>
+              <button
+                type="button"
+                onClick={() => setEditTab('MEASUREMENTS')}
+                className={`px-4 py-2 rounded-t-[8px] text-xs font-extrabold cursor-pointer border-b-2 inline-flex items-center gap-1.5 ${
+                  editTab === 'MEASUREMENTS'
+                    ? 'bg-white text-[#080808] border-[#080808]'
+                    : 'text-[#5A4B32] border-transparent hover:text-[#080808]'
+                }`}
+              >
+                <Ruler className="w-3.5 h-3.5" />
+                <span>2. Measurements ({Object.values(measValues).filter((v) => v.trim()).length} saved)</span>
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-5 overflow-y-auto flex-1">
+              {editTab === 'DETAILS' ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
+                  <div>
+                    <label className="block font-extrabold uppercase text-[#4A3E2D] mb-1">Customer Name *</label>
+                    <input
+                      type="text"
+                      value={customerName}
+                      onChange={(e) => setCustomerName(e.target.value)}
+                      className="w-full h-10 px-3 rounded-[8px] border border-[#D6B66B]/70 bg-[#FFFDF7] font-bold text-[#080808]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-extrabold uppercase text-[#4A3E2D] mb-1">Identification (Optional)</label>
+                    <input
+                      type="text"
+                      value={identification}
+                      onChange={(e) => setIdentification(e.target.value)}
+                      className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] font-bold text-[#080808]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-extrabold uppercase text-[#4A3E2D] mb-1">Primary Phone *</label>
+                    <input
+                      type="tel"
+                      value={primaryPhone}
+                      onChange={(e) => setPrimaryPhone(e.target.value)}
+                      className="w-full h-10 px-3 rounded-[8px] border border-[#D6B66B]/70 bg-[#FFFDF7] font-bold text-[#080808]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-extrabold uppercase text-[#4A3E2D] mb-1">Secondary Phone</label>
+                    <input
+                      type="tel"
+                      value={secondaryPhone}
+                      onChange={(e) => setSecondaryPhone(e.target.value)}
+                      className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] font-bold text-[#080808]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-extrabold uppercase text-[#4A3E2D] mb-1">Old R.No</label>
+                    <input
+                      type="text"
+                      value={oldRNo}
+                      onChange={(e) => setOldRNo(e.target.value)}
+                      className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] font-bold text-[#080808]"
+                    />
+                  </div>
+                  <div className="grid grid-cols-3 gap-2">
+                    <div>
+                      <label className="block font-extrabold uppercase text-[#4A3E2D] mb-1">Rel</label>
+                      <select
+                        value={relationshipType}
+                        onChange={(e) => setRelationshipType(e.target.value)}
+                        className="w-full h-10 px-2 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] font-bold text-[#080808]"
+                      >
+                        <option value="D/O">D/O</option>
+                        <option value="W/O">W/O</option>
+                        <option value="C/O">C/O</option>
+                        <option value="S/O">S/O</option>
+                      </select>
+                    </div>
+                    <div className="col-span-2">
+                      <label className="block font-extrabold uppercase text-[#4A3E2D] mb-1">Relation Name</label>
+                      <input
+                        type="text"
+                        value={relationName}
+                        onChange={(e) => setRelationName(e.target.value)}
+                        className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] font-bold text-[#080808]"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block font-extrabold uppercase text-[#4A3E2D] mb-1">Door No</label>
+                    <input
+                      type="text"
+                      value={doorNo}
+                      onChange={(e) => setDoorNo(e.target.value)}
+                      className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] font-bold text-[#080808]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-extrabold uppercase text-[#4A3E2D] mb-1">Street</label>
+                    <input
+                      type="text"
+                      value={street}
+                      onChange={(e) => setStreet(e.target.value)}
+                      className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] font-bold text-[#080808]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-extrabold uppercase text-[#4A3E2D] mb-1">Area / Location</label>
+                    <input
+                      type="text"
+                      value={areaLocation}
+                      onChange={(e) => setAreaLocation(e.target.value)}
+                      className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] font-bold text-[#080808]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-extrabold uppercase text-[#4A3E2D] mb-1">City</label>
+                    <input
+                      type="text"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] font-bold text-[#080808]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-extrabold uppercase text-[#4A3E2D] mb-1">District</label>
+                    <input
+                      type="text"
+                      value={district}
+                      onChange={(e) => setDistrict(e.target.value)}
+                      className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] font-bold text-[#080808]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-extrabold uppercase text-[#4A3E2D] mb-1">PIN Code</label>
+                    <input
+                      type="text"
+                      value={pinCode}
+                      onChange={(e) => setPinCode(e.target.value)}
+                      className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] font-bold text-[#080808]"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                  {ALL_MEAS_FIELDS.map((f) => (
+                    <div key={f.key}>
+                      <label className="block font-extrabold text-[#4A3E2D] mb-1">
+                        {f.label} <span className="text-[10px] text-[#8F702E]">({f.key})</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={measValues[f.key] || ''}
+                        onChange={(e) => setMeasValues((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                        placeholder="inches"
+                        className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] focus:border-[#080808] bg-[#FFFDF7] font-bold text-[#080808]"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="px-5 py-3.5 bg-[#FAF4EB] border-t border-[#EFE8D8] flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setEditTarget(null)}
+                className="h-10 px-4 rounded-[8px] border border-[#D6B66B] bg-white text-xs font-extrabold text-[#080808] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => void handleSaveAll()}
+                className="h-10 px-5 rounded-[8px] bg-[#080808] text-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+              >
+                {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                <span>{saving ? 'Saving...' : 'Save Details & Measurements'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
