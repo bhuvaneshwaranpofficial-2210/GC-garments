@@ -326,7 +326,14 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
       nickname: ord.customer?.identification || undefined,
       relationshipType: ord.customer?.relationshipType,
       relationName: ord.customer?.relationName || undefined,
-      phones: [ord.customer?.primaryPhone || '', ord.customer?.secondaryPhone || ''].filter(Boolean),
+      phones: [
+        ord.customer?.primaryPhone || '',
+        ord.customer?.secondaryPhone || '',
+        ...(Array.isArray(ord.customer?.additionalPhonesJson) ? ord.customer.additionalPhonesJson : []),
+        ...(Array.isArray(ord.customer?.additionalPhones) ? ord.customer.additionalPhones : []),
+      ]
+        .filter((v, idx, arr) => Boolean(v) && arr.indexOf(v) === idx)
+        .slice(0, 5),
       address: ord.customer?.fullAddress || '',
       section: ord.section === 'CHUDIDAR' ? 'CHUDIDAR' : 'BLOUSE',
       items: Array.isArray(ord.itemsJson) ? ord.itemsJson : [],

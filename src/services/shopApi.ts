@@ -7,6 +7,9 @@ export interface ShopCustomerDTO {
   relationName: string;
   primaryPhone: string;
   secondaryPhone: string;
+  additionalPhones?: string[];
+  additionalPhonesJson?: string[] | null;
+  allPhones?: string[];
   doorNo: string;
   street: string;
   areaLocation: string;

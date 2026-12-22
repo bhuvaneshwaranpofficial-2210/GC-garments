@@ -65,6 +65,40 @@ function toPrismaRelationship(val: unknown): 'W_O' | 'D_O' | 'S_O' | 'None' {
   return 'None';
 }
 
+function extractUpTo5Phones(
+  primary?: unknown,
+  secondary?: unknown,
+  additionalJson?: unknown,
+  phonesTable?: Array<{ rawPhone?: string | null }>
+): { primaryPhone: string; secondaryPhone: string; additionalPhones: string[]; allPhones: string[] } {
+  const seen = new Set<string>();
+  const ordered: string[] = [];
+  const push = (val: unknown) => {
+    const cleaned = String(val || '').trim();
+    if (!cleaned) return;
+    const norm = cleaned.replace(/\D/g, '') || cleaned.toLowerCase();
+    if (seen.has(norm)) return;
+    seen.add(norm);
+    if (ordered.length < 5) ordered.push(cleaned);
+  };
+
+  push(primary);
+  push(secondary);
+  if (Array.isArray(additionalJson)) {
+    for (const p of additionalJson) push(p);
+  }
+  if (Array.isArray(phonesTable)) {
+    for (const row of phonesTable) push(row?.rawPhone);
+  }
+
+  return {
+    primaryPhone: ordered[0] || '',
+    secondaryPhone: ordered[1] || '',
+    additionalPhones: ordered.slice(2, 5),
+    allPhones: ordered.slice(0, 5),
+  };
+}
+
 // GET /api/shop/customers (searches shop_customers AND existing 4,000+ legacy shop customers)
 router.get('/customers', async (req: Request, res: Response) => {
   try {
@@ -80,73 +114,104 @@ router.get('/customers', async (req: Request, res: Response) => {
       }),
       prisma.customer.findMany({
         where: { isArchived: false },
-        include: { addresses: true, masterMeasurements: true },
+        include: {
+          addresses: true,
+          masterMeasurements: true,
+          phones: { orderBy: { slotOrder: 'asc' } },
+        },
         orderBy: { customerId: 'asc' },
         take: 5000,
       }),
     ]);
 
+    const legacyById = new Map(allLegacyRows.map((c) => [c.customerId, c]));
+
+    const normalizedShopRows = allShopRows.map((c) => {
+      const legacyMatch = legacyById.get(c.shopCustomerId);
+      const mergedPhones = extractUpTo5Phones(
+        c.primaryPhone,
+        c.secondaryPhone,
+        c.additionalPhonesJson ?? legacyMatch?.additionalPhonesJson,
+        legacyMatch?.phones
+      );
+      return {
+        ...c,
+        primaryPhone: mergedPhones.primaryPhone,
+        secondaryPhone: mergedPhones.secondaryPhone,
+        additionalPhones: mergedPhones.additionalPhones,
+        allPhones: mergedPhones.allPhones,
+      };
+    });
+
     const shopRows = q
-      ? allShopRows.filter(
+      ? normalizedShopRows.filter(
           (c) =>
             String(c.customerName || '').toLowerCase().includes(q) ||
             String(c.identification || '').toLowerCase().includes(q) ||
-            String(c.primaryPhone || '').toLowerCase().includes(q) ||
-            String(c.secondaryPhone || '').toLowerCase().includes(q) ||
+            c.allPhones.some((ph) => ph.toLowerCase().includes(q)) ||
             String(c.shopCustomerId || '').toLowerCase().includes(q) ||
             String(c.oldRNo || '').toLowerCase().includes(q)
         )
-      : allShopRows;
+      : normalizedShopRows;
+
+    const mappedAllLegacy = allLegacyRows.map((c) => {
+      const addr = c.addresses?.[0];
+      const masterJson =
+        c.masterMeasurements?.longDressJson && typeof c.masterMeasurements.longDressJson === 'object'
+          ? (c.masterMeasurements.longDressJson as Record<string, string>)
+          : null;
+      const phoneSet = extractUpTo5Phones(
+        c.primaryPhone,
+        c.secondaryPhone,
+        c.additionalPhonesJson,
+        c.phones
+      );
+      return {
+        shopCustomerId: c.customerId,
+        oldRNo: c.oldRNo || '',
+        customerName: c.customerName,
+        identification: '',
+        relationshipType: fromPrismaRelationship(c.relationshipType),
+        relationName: c.husbandName || c.fatherName || '',
+        primaryPhone: phoneSet.primaryPhone,
+        secondaryPhone: phoneSet.secondaryPhone,
+        additionalPhones: phoneSet.additionalPhones,
+        allPhones: phoneSet.allPhones,
+        doorNo: addr?.doorNo || '',
+        street: addr?.street || '',
+        areaLocation: addr?.areaLocation || '',
+        city: addr?.city || '',
+        district: addr?.district || addr?.state || '',
+        pinCode: addr?.pinCode || '',
+        fullAddress: addr?.fullAddress || '',
+        measurements: masterJson
+          ? {
+              shopCustomerId: c.customerId,
+              unit: String(c.measurementUnit || 'in'),
+              measurementsJson: masterJson,
+              updatedAt: c.updatedAt,
+            }
+          : null,
+      };
+    });
 
     const legacyRows = q
-      ? allLegacyRows.filter(
+      ? mappedAllLegacy.filter(
           (c) =>
             String(c.customerName || '').toLowerCase().includes(q) ||
-            String(c.primaryPhone || '').toLowerCase().includes(q) ||
-            String(c.secondaryPhone || '').toLowerCase().includes(q) ||
-            String(c.customerId || '').toLowerCase().includes(q) ||
+            c.allPhones.some((ph) => ph.toLowerCase().includes(q)) ||
+            String(c.shopCustomerId || '').toLowerCase().includes(q) ||
             String(c.oldRNo || '').toLowerCase().includes(q)
         )
-      : allLegacyRows;
+      : mappedAllLegacy;
 
     // Deduplicate against ALL shop_customers rows (not just filtered) so edited legacy records never duplicate
-    const seenIds = new Set(allShopRows.map((r) => r.shopCustomerId));
-    const seenPhones = new Set(allShopRows.map((r) => r.primaryPhone).filter(Boolean));
+    const seenIds = new Set(normalizedShopRows.map((r) => r.shopCustomerId));
+    const seenPhones = new Set(normalizedShopRows.map((r) => r.primaryPhone).filter(Boolean));
 
-    const mappedLegacy = legacyRows
-      .filter((c) => !seenIds.has(c.customerId) && (!c.primaryPhone || !seenPhones.has(c.primaryPhone)))
-      .map((c) => {
-        const addr = c.addresses?.[0];
-        const masterJson =
-          c.masterMeasurements?.longDressJson && typeof c.masterMeasurements.longDressJson === 'object'
-            ? (c.masterMeasurements.longDressJson as Record<string, string>)
-            : null;
-        return {
-          shopCustomerId: c.customerId,
-          oldRNo: c.oldRNo || '',
-          customerName: c.customerName,
-          identification: '',
-          relationshipType: fromPrismaRelationship(c.relationshipType),
-          relationName: c.husbandName || c.fatherName || '',
-          primaryPhone: c.primaryPhone || '',
-          secondaryPhone: c.secondaryPhone || '',
-          doorNo: addr?.doorNo || '',
-          street: addr?.street || '',
-          areaLocation: addr?.areaLocation || '',
-          city: addr?.city || '',
-          district: addr?.district || addr?.state || '',
-          pinCode: addr?.pinCode || '',
-          fullAddress: addr?.fullAddress || '',
-          measurements: masterJson
-            ? {
-                shopCustomerId: c.customerId,
-                unit: String(c.measurementUnit || 'in'),
-                measurementsJson: masterJson,
-                updatedAt: c.updatedAt,
-              }
-            : null,
-        };
-      });
+    const mappedLegacy = legacyRows.filter(
+      (c) => !seenIds.has(c.shopCustomerId) && (!c.primaryPhone || !seenPhones.has(c.primaryPhone))
+    );
 
     const combined = [...shopRows, ...mappedLegacy].slice(0, limit);
     res.json({ ok: true, customers: combined });
@@ -160,7 +225,11 @@ router.post('/customers', async (req: Request, res: Response) => {
   try {
     const prisma = getPrisma();
     const body = req.body || {};
-    const rawPhoneDigits = String(body.primaryPhone || '').replace(/\D/g, '');
+    const phoneInput = Array.isArray(body.allPhones)
+      ? extractUpTo5Phones(body.allPhones[0], body.allPhones[1], body.allPhones.slice(2))
+      : extractUpTo5Phones(body.primaryPhone, body.secondaryPhone, body.additionalPhones ?? body.additionalPhonesJson);
+
+    const rawPhoneDigits = String(phoneInput.primaryPhone || '').replace(/\D/g, '');
     const primaryPhone = rawPhoneDigits.length > 10 ? rawPhoneDigits.slice(-10) : rawPhoneDigits;
     const customerName = String(body.customerName || '').trim();
     let targetId = String(body.shopCustomerId || '').trim();
@@ -189,7 +258,8 @@ router.post('/customers', async (req: Request, res: Response) => {
     const relTypeDisplay = fromPrismaRelationship(body.relationshipType);
     const relationName = String(body.relationName || '').trim();
     const oldRNo = String(body.oldRNo || '').trim();
-    const secondaryPhone = String(body.secondaryPhone || '').trim();
+    const secondaryPhone = phoneInput.secondaryPhone;
+    const additionalPhones = phoneInput.additionalPhones;
     const doorNo = String(body.doorNo || '').trim();
     const street = String(body.street || '').trim();
     const areaLocation = String(body.areaLocation || '').trim();
@@ -208,6 +278,7 @@ router.post('/customers', async (req: Request, res: Response) => {
         relationName,
         primaryPhone,
         secondaryPhone,
+        additionalPhonesJson: additionalPhones,
         doorNo,
         street,
         areaLocation,
@@ -225,6 +296,7 @@ router.post('/customers', async (req: Request, res: Response) => {
         relationName,
         primaryPhone,
         secondaryPhone,
+        additionalPhonesJson: additionalPhones,
         doorNo,
         street,
         areaLocation,
@@ -253,8 +325,23 @@ router.post('/customers', async (req: Request, res: Response) => {
           fatherName: prismaRel !== 'W_O' ? relationName : legacyExisting.fatherName,
           primaryPhone,
           secondaryPhone,
+          additionalPhonesJson: additionalPhones,
         },
       });
+
+      // Sync customer_phones table (up to 5 unique numbers)
+      const all5 = extractUpTo5Phones(primaryPhone, secondaryPhone, additionalPhones).allPhones;
+      await prisma.customerPhone.deleteMany({ where: { customerId: targetId } });
+      for (let i = 0; i < all5.length; i++) {
+        const rawPh = all5[i];
+        const norm10 = rawPh.replace(/\D/g, '').slice(-10) || rawPh.slice(0, 16);
+        const slotType = i === 0 ? 'PRIMARY' : i === 1 ? 'SECONDARY' : 'ADDITIONAL';
+        await prisma.customerPhone.upsert({
+          where: { customerId_normalized10: { customerId: targetId, normalized10: norm10 } },
+          update: { slotType, slotOrder: i + 1, rawPhone: rawPh },
+          create: { customerId: targetId, slotType, slotOrder: i + 1, rawPhone: rawPh, normalized10: norm10 },
+        });
+      }
 
       const defaultAddr = legacyExisting.addresses?.[0];
       if (defaultAddr) {
@@ -288,7 +375,13 @@ router.post('/customers', async (req: Request, res: Response) => {
       }
     }
 
-    res.json({ ok: true, customer: saved });
+    const savedWithPhones = {
+      ...saved,
+      additionalPhones,
+      allPhones: extractUpTo5Phones(saved.primaryPhone, saved.secondaryPhone, additionalPhones).allPhones,
+    };
+
+    res.json({ ok: true, customer: savedWithPhones });
   } catch (err: any) {
     res.status(500).json({ ok: false, error: err?.message || 'Failed to save shop customer' });
   }
@@ -312,7 +405,7 @@ router.put('/customers/:id/measurements', async (req: Request, res: Response) =>
     const existingShopCust = await prisma.shopCustomer.findUnique({ where: { shopCustomerId } });
     const legacyCust = await prisma.customer.findUnique({
       where: { customerId: shopCustomerId },
-      include: { addresses: true },
+      include: { addresses: true, phones: { orderBy: { slotOrder: 'asc' } } },
     });
 
     if (!existingShopCust) {
@@ -320,6 +413,12 @@ router.put('/customers/:id/measurements', async (req: Request, res: Response) =>
         return res.status(404).json({ ok: false, error: `Customer ${shopCustomerId} not found in database.` });
       }
       const addr = legacyCust.addresses?.[0];
+      const legacyPhones = extractUpTo5Phones(
+        legacyCust.primaryPhone,
+        legacyCust.secondaryPhone,
+        legacyCust.additionalPhonesJson,
+        legacyCust.phones
+      );
       await prisma.shopCustomer.create({
         data: {
           shopCustomerId: legacyCust.customerId,
@@ -328,8 +427,9 @@ router.put('/customers/:id/measurements', async (req: Request, res: Response) =>
           identification: '',
           relationshipType: fromPrismaRelationship(legacyCust.relationshipType),
           relationName: legacyCust.husbandName || legacyCust.fatherName || '',
-          primaryPhone: legacyCust.primaryPhone || '',
-          secondaryPhone: legacyCust.secondaryPhone || '',
+          primaryPhone: legacyPhones.primaryPhone,
+          secondaryPhone: legacyPhones.secondaryPhone,
+          additionalPhonesJson: legacyPhones.additionalPhones,
           doorNo: addr?.doorNo || '',
           street: addr?.street || '',
           areaLocation: addr?.areaLocation || '',

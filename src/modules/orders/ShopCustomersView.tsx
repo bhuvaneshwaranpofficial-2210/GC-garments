@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Search, Users, Ruler, RefreshCw, Pencil, X, Save, Loader2 } from 'lucide-react';
+import { Search, Users, Ruler, RefreshCw, Pencil, X, Save, Loader2, Plus, Trash2 } from 'lucide-react';
 import { shopApi, type ShopCustomerDTO } from '../../services/shopApi';
 import { useOrder } from '../../context/OrderContext';
 
@@ -59,8 +59,7 @@ export const ShopCustomersView: React.FC = () => {
   const [oldRNo, setOldRNo] = useState('');
   const [relationshipType, setRelationshipType] = useState('D/O');
   const [relationName, setRelationName] = useState('');
-  const [primaryPhone, setPrimaryPhone] = useState('');
-  const [secondaryPhone, setSecondaryPhone] = useState('');
+  const [phones, setPhones] = useState<string[]>(['']);
   const [doorNo, setDoorNo] = useState('');
   const [street, setStreet] = useState('');
   const [areaLocation, setAreaLocation] = useState('');
@@ -98,8 +97,20 @@ export const ShopCustomersView: React.FC = () => {
     setOldRNo(c.oldRNo || '');
     setRelationshipType(c.relationshipType || 'D/O');
     setRelationName(c.relationName || '');
-    setPrimaryPhone(c.primaryPhone || '');
-    setSecondaryPhone(c.secondaryPhone || '');
+    const loadedPhones: string[] = [];
+    const pushPh = (val?: string | null) => {
+      const s = String(val || '').trim();
+      if (s && !loadedPhones.includes(s) && loadedPhones.length < 5) loadedPhones.push(s);
+    };
+    if (Array.isArray(c.allPhones) && c.allPhones.length > 0) {
+      c.allPhones.forEach(pushPh);
+    } else {
+      pushPh(c.primaryPhone);
+      pushPh(c.secondaryPhone);
+      if (Array.isArray(c.additionalPhones)) c.additionalPhones.forEach(pushPh);
+      if (Array.isArray(c.additionalPhonesJson)) c.additionalPhonesJson.forEach(pushPh);
+    }
+    setPhones(loadedPhones.length > 0 ? loadedPhones : ['']);
     setDoorNo(c.doorNo || '');
     setStreet(c.street || '');
     setAreaLocation(c.areaLocation || '');
@@ -124,8 +135,12 @@ export const ShopCustomersView: React.FC = () => {
 
   const handleSaveAll = async () => {
     if (!editTarget) return;
-    if (!customerName.trim() || !primaryPhone.trim()) {
-      showToast('Customer Name and Primary Phone are required.', 'warning');
+    const cleanedPhones = phones
+      .map((p) => String(p || '').trim())
+      .filter(Boolean)
+      .slice(0, 5);
+    if (!customerName.trim() || cleanedPhones.length === 0) {
+      showToast('Customer Name and at least 1 Primary Phone are required.', 'warning');
       return;
     }
 
@@ -149,8 +164,10 @@ export const ShopCustomersView: React.FC = () => {
         identification: identification.trim(),
         relationshipType,
         relationName: relationName.trim(),
-        primaryPhone: primaryPhone.trim(),
-        secondaryPhone: secondaryPhone.trim(),
+        primaryPhone: cleanedPhones[0] || '',
+        secondaryPhone: cleanedPhones[1] || '',
+        additionalPhones: cleanedPhones.slice(2, 5),
+        allPhones: cleanedPhones,
         doorNo: doorNo.trim(),
         street: street.trim(),
         areaLocation: areaLocation.trim(),
@@ -280,8 +297,22 @@ export const ShopCustomersView: React.FC = () => {
                       )}
                     </td>
                     <td className="py-3 px-3.5 font-bold text-[#080808] whitespace-nowrap">
-                      <div>{c.primaryPhone}</div>
-                      {c.secondaryPhone && <div className="text-[10px] text-[#5A4B32]">Alt: {c.secondaryPhone}</div>}
+                      {(() => {
+                        const list =
+                          Array.isArray(c.allPhones) && c.allPhones.length > 0
+                            ? c.allPhones.slice(0, 5)
+                            : [c.primaryPhone, c.secondaryPhone, ...(c.additionalPhones || [])].filter(Boolean).slice(0, 5);
+                        return (
+                          <div className="space-y-0.5">
+                            <div>{list[0] || '—'}</div>
+                            {list.slice(1).map((ph, idx) => (
+                              <div key={`${c.shopCustomerId}-ph-${idx}`} className="text-[10px] text-[#5A4B32]">
+                                #{idx + 2}: {ph}
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="py-3 px-3.5 text-[#4A3E2D] max-w-[260px] truncate">
                       {c.fullAddress || '—'}
@@ -389,23 +420,50 @@ export const ShopCustomersView: React.FC = () => {
                       className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] font-bold text-[#080808]"
                     />
                   </div>
-                  <div>
-                    <label className="block font-extrabold uppercase text-[#4A3E2D] mb-1">Primary Phone *</label>
-                    <input
-                      type="tel"
-                      value={primaryPhone}
-                      onChange={(e) => setPrimaryPhone(e.target.value)}
-                      className="w-full h-10 px-3 rounded-[8px] border border-[#D6B66B]/70 bg-[#FFFDF7] font-bold text-[#080808]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-extrabold uppercase text-[#4A3E2D] mb-1">Secondary Phone</label>
-                    <input
-                      type="tel"
-                      value={secondaryPhone}
-                      onChange={(e) => setSecondaryPhone(e.target.value)}
-                      className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] font-bold text-[#080808]"
-                    />
+                  <div className="sm:col-span-2 bg-[#FFFDF7] border border-[#D6B66B]/60 rounded-[10px] p-3 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <label className="block font-extrabold uppercase text-[#4A3E2D]">
+                        Mobile / Phone Numbers ({phones.length}/5 Max) *
+                      </label>
+                      {phones.length < 5 && (
+                        <button
+                          type="button"
+                          onClick={() => setPhones((prev) => (prev.length < 5 ? [...prev, ''] : prev))}
+                          className="h-7 px-2.5 rounded-[6px] bg-[#080808] text-[#D6B66B] text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>Add Number</span>
+                        </button>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {phones.map((ph, idx) => (
+                        <div key={`edit-phone-${idx}`} className="flex items-center gap-1.5">
+                          <span className="w-16 shrink-0 text-[10px] font-extrabold uppercase text-[#5A4B32]">
+                            {idx === 0 ? 'Primary *' : `Phone ${idx + 1}`}
+                          </span>
+                          <input
+                            type="tel"
+                            value={ph}
+                            onChange={(e) =>
+                              setPhones((prev) => prev.map((item, i) => (i === idx ? e.target.value : item)))
+                            }
+                            placeholder={idx === 0 ? 'Primary mobile' : `Mobile / Landline ${idx + 1}`}
+                            className="flex-1 h-9 px-2.5 rounded-[7px] border border-[#D6B66B]/70 bg-white font-bold text-[#080808]"
+                          />
+                          {idx > 0 && (
+                            <button
+                              type="button"
+                              onClick={() => setPhones((prev) => prev.filter((_, i) => i !== idx))}
+                              className="w-8 h-9 rounded-[7px] border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 flex items-center justify-center cursor-pointer"
+                              title="Remove phone number"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                   <div>
                     <label className="block font-extrabold uppercase text-[#4A3E2D] mb-1">Old R.No</label>

@@ -2138,6 +2138,7 @@ model ShopCustomer {
   relationName     String   @default("") @map("relation_name") @db.VarChar(160)
   primaryPhone     String   @map("primary_phone") @db.VarChar(32)
   secondaryPhone   String   @default("") @map("secondary_phone") @db.VarChar(32)
+  additionalPhonesJson Json? @map("additional_phones_json")
   doorNo           String   @default("") @map("door_no") @db.VarChar(64)
   street           String   @default("") @db.VarChar(160)
   areaLocation     String   @default("") @map("area_location") @db.VarChar(160)

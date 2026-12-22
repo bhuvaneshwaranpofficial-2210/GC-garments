@@ -84,7 +84,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
   const [nickname, setNickname] = useState('');
   const [relationType, setRelationType] = useState<RelationshipType>('D/O');
   const [relationName, setRelationName] = useState('');
-  const [altPhone, setAltPhone] = useState('');
+  const [extraPhones, setExtraPhones] = useState<string[]>([]);
   const [doorNo, setDoorNo] = useState('');
   const [street, setStreet] = useState('');
   const [area, setArea] = useState('');
@@ -258,12 +258,25 @@ export const OrderIntakeQuickPage: React.FC = () => {
 
   const handlePickExisting = (c: any) => {
     setSelectedExisting(c);
-    setPhone(c.primaryPhone || '');
+    const loaded: string[] = [];
+    const pushPh = (v?: string | null) => {
+      const s = String(v || '').trim();
+      if (s && !loaded.includes(s) && loaded.length < 5) loaded.push(s);
+    };
+    if (Array.isArray(c.allPhones) && c.allPhones.length > 0) {
+      c.allPhones.forEach(pushPh);
+    } else {
+      pushPh(c.primaryPhone);
+      pushPh(c.secondaryPhone);
+      if (Array.isArray(c.additionalPhones)) c.additionalPhones.forEach(pushPh);
+      if (Array.isArray(c.additionalPhonesJson)) c.additionalPhonesJson.forEach(pushPh);
+    }
+    setPhone(loaded[0] || '');
+    setExtraPhones(loaded.slice(1, 5));
     setName(c.customerName || '');
     setNickname(c.nickname || '');
     setRelationType((c.relationshipType as RelationshipType) || 'D/O');
     setRelationName(c.fatherName || c.husbandName || '');
-    setAltPhone(c.secondaryPhone || '');
     setDoorNo(c.doorNo || '');
     setStreet(c.street || '');
     setArea(c.areaLocation || '');
@@ -364,7 +377,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
       nickname: nickname.trim() || undefined,
       relationshipType: relationType,
       relationName: relationName.trim() || undefined,
-      phones: [phone.trim(), altPhone.trim()].filter(Boolean),
+      phones: [phone.trim(), ...extraPhones.map((p) => p.trim())].filter(Boolean).slice(0, 5),
       address: assembledAddress,
       section,
       items: activeItemList.filter((i) => i.quantity > 0),
@@ -407,7 +420,13 @@ export const OrderIntakeQuickPage: React.FC = () => {
         .filter(Boolean)
         .join(', ');
 
-      // 1. Save / upsert customer in isolated shop_customers table
+      // 1. Save / upsert customer in isolated shop_customers table (with up to 5 phone numbers)
+      const cleanedExtraPhones = extraPhones
+        .map((p) => p.trim())
+        .filter((p) => Boolean(p) && p !== cleanPhone)
+        .slice(0, 4);
+      const all5Phones = [cleanPhone, ...cleanedExtraPhones].slice(0, 5);
+
       const custRes = await shopApi.saveCustomer({
         shopCustomerId: selectedExisting?.shopCustomerId || selectedExisting?.customerId || undefined,
         oldRNo: selectedExisting?.oldRNo || '',
@@ -415,8 +434,10 @@ export const OrderIntakeQuickPage: React.FC = () => {
         identification: nickname.trim(),
         relationshipType: relationType,
         relationName: relationName.trim(),
-        primaryPhone: cleanPhone,
-        secondaryPhone: altPhone.trim(),
+        primaryPhone: all5Phones[0] || cleanPhone,
+        secondaryPhone: all5Phones[1] || '',
+        additionalPhones: all5Phones.slice(2, 5),
+        allPhones: all5Phones,
         doorNo: doorNo.trim(),
         street: street.trim(),
         areaLocation: area.trim(),
@@ -512,7 +533,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
     setNickname('');
     setRelationType('D/O');
     setRelationName('');
-    setAltPhone('');
+    setExtraPhones([]);
     setDoorNo('');
     setStreet('');
     setArea('');
@@ -630,7 +651,11 @@ export const OrderIntakeQuickPage: React.FC = () => {
                           {c.oldRNo ? ` (Old: ${c.oldRNo})` : ''}
                         </span>
                       </p>
-                      <p className="text-xs text-[#4A3E2D]">{c.primaryPhone}</p>
+                      <p className="text-xs text-[#4A3E2D]">
+                        {Array.isArray(c.allPhones) && c.allPhones.length > 0
+                          ? c.allPhones.slice(0, 5).join(' · ')
+                          : c.primaryPhone}
+                      </p>
                     </div>
                     <span className="text-xs font-extrabold text-[#080808] px-2.5 py-1 rounded bg-[#D6B66B]/30">
                       Select
@@ -821,6 +846,50 @@ export const OrderIntakeQuickPage: React.FC = () => {
               placeholder="6-digit Pincode"
               className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-sm font-semibold"
             />
+          </div>
+
+          <div className="sm:col-span-3 pt-2 border-t border-[#F4EFE4] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-extrabold uppercase text-[#4A3E2D]">
+                Additional Mobile / Phone Numbers ({1 + extraPhones.length}/5 Max)
+              </span>
+              {extraPhones.length < 4 && (
+                <button
+                  type="button"
+                  onClick={() => setExtraPhones((prev) => (prev.length < 4 ? [...prev, ''] : prev))}
+                  className="h-8 px-3 rounded-[7px] bg-[#080808] text-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Add Phone</span>
+                </button>
+              )}
+            </div>
+            {extraPhones.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {extraPhones.map((ph, idx) => (
+                  <div key={`extra-ph-${idx}`} className="flex items-center gap-1.5">
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      value={ph}
+                      onChange={(e) =>
+                        setExtraPhones((prev) => prev.map((item, i) => (i === idx ? e.target.value : item)))
+                      }
+                      placeholder={`Phone ${idx + 2}`}
+                      className="flex-1 h-10 px-3 rounded-[8px] border border-[#D6B66B]/60 bg-[#FFFDF7] text-sm font-bold text-[#080808]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setExtraPhones((prev) => prev.filter((_, i) => i !== idx))}
+                      className="w-9 h-10 rounded-[8px] border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 flex items-center justify-center cursor-pointer"
+                      title="Remove phone number"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>
