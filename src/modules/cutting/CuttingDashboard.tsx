@@ -220,6 +220,7 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
   const [searchQuery, setSearchQuery] = useState('');
   const [activeFilter, setActiveFilter] = useState<FilterTab>('UNNOTED');
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'BLOUSE' | 'KURTHI' | 'UNCLASSIFIED'>('ALL');
+  const [dateType, setDateType] = useState<'ORDER_DATE' | 'DUE_DATE'>('ORDER_DATE');
   const [dateRangeFilter, setDateRangeFilter] = useState<DateRangeFilter>('ALL_DATES');
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
@@ -246,23 +247,48 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
     return monday.toISOString().split('T')[0];
   }, []);
 
+  const weekEndStr = useMemo(() => {
+    const d = new Date(weekStartStr + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + 6);
+    return d.toISOString().split('T')[0];
+  }, [weekStartStr]);
+
   const monthStartStr = useMemo(() => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
   }, []);
 
-  const getOrderDateStr = (order: Order): string => {
-    if (order.billing?.orderDate && /^\d{4}-\d{2}-\d{2}/.test(order.billing.orderDate)) {
-      return order.billing.orderDate.slice(0, 10);
-    }
-    if (order.customer?.date && /^\d{4}-\d{2}-\d{2}/.test(order.customer.date)) {
-      return order.customer.date.slice(0, 10);
-    }
-    if (order.createdAt && /^\d{4}-\d{2}-\d{2}/.test(order.createdAt)) {
-      return order.createdAt.slice(0, 10);
-    }
-    return todayStr;
+  const monthEndStr = useMemo(() => {
+    const d = new Date();
+    const lastDay = new Date(Date.UTC(d.getFullYear(), d.getMonth() + 1, 0));
+    return lastDay.toISOString().split('T')[0];
+  }, []);
+
+  const normalizeIsoDay = (raw?: string): string => {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+    const dmy = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})/);
+    if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+    const parsed = Date.parse(s);
+    if (Number.isFinite(parsed)) return new Date(parsed).toISOString().split('T')[0];
+    return '';
   };
+
+  const getOrderDateStr = (order: Order): string => {
+    return (
+      normalizeIsoDay(order.billing?.orderDate) ||
+      normalizeIsoDay(order.customer?.date) ||
+      normalizeIsoDay(order.createdAt) ||
+      todayStr
+    );
+  };
+
+  const getDueDateStr = (order: Order): string => normalizeIsoDay(order.billing?.dueDate);
+
+  const getSelectedDateStr = (order: Order): string =>
+    dateType === 'DUE_DATE' ? getDueDateStr(order) : getOrderDateStr(order);
 
   // Compute cutting status safely for each order
   const getOrderCuttingStatus = (order: Order): CuttingStatus => {
@@ -318,23 +344,28 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
     return false;
   };
 
-  // Filter orders by selected date range
+  // Filter orders by selected date type (Order Date or Due Date) and date range
   const dateFilteredOrders = useMemo(() => {
     return savedOrders.filter((order) => {
-      const ordDate = getOrderDateStr(order);
       if (dateRangeFilter === 'ALL_DATES') return true;
-      if (dateRangeFilter === 'TODAY') return ordDate === todayStr;
-      if (dateRangeFilter === 'YESTERDAY') return ordDate === yesterdayStr;
-      if (dateRangeFilter === 'THIS_WEEK') return ordDate >= weekStartStr && ordDate <= todayStr;
-      if (dateRangeFilter === 'THIS_MONTH') return ordDate >= monthStartStr && ordDate <= todayStr;
+      const targetDate = getSelectedDateStr(order);
+      if (!targetDate) return false;
+      if (dateRangeFilter === 'TODAY') return targetDate === todayStr;
+      if (dateRangeFilter === 'YESTERDAY') return targetDate === yesterdayStr;
+      if (dateRangeFilter === 'THIS_WEEK') {
+        return targetDate >= weekStartStr && targetDate <= (dateType === 'DUE_DATE' ? weekEndStr : todayStr);
+      }
+      if (dateRangeFilter === 'THIS_MONTH') {
+        return targetDate >= monthStartStr && targetDate <= (dateType === 'DUE_DATE' ? monthEndStr : todayStr);
+      }
       if (dateRangeFilter === 'CUSTOM') {
-        if (customStartDate && ordDate < customStartDate) return false;
-        if (customEndDate && ordDate > customEndDate) return false;
+        if (customStartDate && targetDate < customStartDate) return false;
+        if (customEndDate && targetDate > customEndDate) return false;
         return true;
       }
       return true;
     });
-  }, [savedOrders, dateRangeFilter, customStartDate, customEndDate, todayStr, yesterdayStr, weekStartStr, monthStartStr]);
+  }, [savedOrders, dateType, dateRangeFilter, customStartDate, customEndDate, todayStr, yesterdayStr, weekStartStr, weekEndStr, monthStartStr, monthEndStr]);
 
   // Live Dashboard Metrics from actual database records
   const dashboardMetrics = useMemo(() => {
@@ -627,6 +658,16 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
             </button>
           )}
         </div>
+
+        <select
+          value={dateType}
+          onChange={(e) => setDateType(e.target.value as 'ORDER_DATE' | 'DUE_DATE')}
+          aria-label="Date Type"
+          className="h-9 px-2.5 rounded-[8px] border border-[#D6B66B] bg-[#FFFDF7] text-xs font-extrabold text-[#111111] cursor-pointer"
+        >
+          <option value="ORDER_DATE">Date Type: Order Date</option>
+          <option value="DUE_DATE">Date Type: Due Date</option>
+        </select>
 
         <select
           value={dateRangeFilter}

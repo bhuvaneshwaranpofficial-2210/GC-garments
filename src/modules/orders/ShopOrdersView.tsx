@@ -68,6 +68,7 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
   const [sectionFilter, setSectionFilter] = useState<'ALL' | 'BLOUSE' | 'CHUDIDAR'>('ALL');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [priorityFilter, setPriorityFilter] = useState<'ALL' | 'Urgent' | 'Normal'>('ALL');
+  const [dateType, setDateType] = useState<'ORDER_DATE' | 'DUE_DATE'>('ORDER_DATE');
   const [dateFilter, setDateFilter] = useState<'ALL' | 'TODAY' | 'YESTERDAY' | 'LAST_7' | 'CUSTOM' | 'RANGE'>('ALL');
   const [customDate, setCustomDate] = useState<string>('');
   const [rangeFrom, setRangeFrom] = useState<string>('');
@@ -175,32 +176,52 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
     }
   };
 
-  const filteredOrders = useMemo(() => {
+  const normalizeIsoDay = (raw?: string): string => {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+    const dmy = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})/);
+    if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+    const parsed = Date.parse(s);
+    if (Number.isFinite(parsed)) return new Date(parsed).toISOString().slice(0, 10);
+    return '';
+  };
+
+  const getOrderFilterDay = (o: ShopOrderDTO): string =>
+    dateType === 'DUE_DATE' ? normalizeIsoDay(o.dueDate) : normalizeIsoDay(o.createdAt);
+
+  const matchesSelectedDateFilter = (o: ShopOrderDTO): boolean => {
+    if (dateFilter === 'ALL') return true;
+    const targetDay = getOrderFilterDay(o);
+    if (!targetDay) return false;
     const todayStr = new Date().toISOString().slice(0, 10);
     const yesterdayStr = new Date(Date.now() - 86400_000).toISOString().slice(0, 10);
-    const sevenDaysAgo = Date.now() - 7 * 86400_000;
+    const sevenDaysAgoStr = new Date(Date.now() - 7 * 86400_000).toISOString().slice(0, 10);
+    const nextSevenDaysStr = new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10);
 
+    if (dateFilter === 'TODAY') return targetDay === todayStr;
+    if (dateFilter === 'YESTERDAY') return targetDay === yesterdayStr;
+    if (dateFilter === 'LAST_7') {
+      return dateType === 'DUE_DATE'
+        ? targetDay >= todayStr && targetDay <= nextSevenDaysStr
+        : targetDay >= sevenDaysAgoStr && targetDay <= todayStr;
+    }
+    if (dateFilter === 'CUSTOM' && customDate) return targetDay === customDate;
+    if (dateFilter === 'RANGE') {
+      if (rangeFrom && targetDay < rangeFrom) return false;
+      if (rangeTo && targetDay > rangeTo) return false;
+      return true;
+    }
+    return true;
+  };
+
+  const filteredOrders = useMemo(() => {
     const list = orders
       .filter((o) => (sectionFilter === 'ALL' ? true : o.section === sectionFilter))
       .filter((o) => (statusFilter === 'ALL' ? true : (o.status || 'NEW') === statusFilter))
       .filter((o) => (priorityFilter === 'ALL' ? true : o.priority === priorityFilter))
-      .filter((o) => {
-        if (dateFilter === 'ALL') return true;
-        const orderDay = String(o.createdAt || '').slice(0, 10);
-        if (dateFilter === 'TODAY') return orderDay === todayStr;
-        if (dateFilter === 'YESTERDAY') return orderDay === yesterdayStr;
-        if (dateFilter === 'LAST_7') {
-          const ts = Date.parse(o.createdAt || '');
-          return Number.isFinite(ts) && ts >= sevenDaysAgo;
-        }
-        if (dateFilter === 'CUSTOM' && customDate) return orderDay === customDate;
-        if (dateFilter === 'RANGE') {
-          if (rangeFrom && orderDay < rangeFrom) return false;
-          if (rangeTo && orderDay > rangeTo) return false;
-          return true;
-        }
-        return true;
-      })
+      .filter((o) => matchesSelectedDateFilter(o))
       .filter((o) => {
         const q = searchQuery.trim().toLowerCase();
         if (!q) return true;
@@ -236,7 +257,7 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
       }
       return String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
     });
-  }, [orders, searchQuery, sectionFilter, statusFilter, priorityFilter, dateFilter, customDate, rangeFrom, rangeTo, sortBy]);
+  }, [orders, searchQuery, sectionFilter, statusFilter, priorityFilter, dateType, dateFilter, customDate, rangeFrom, rangeTo, sortBy]);
 
   const getDbMeasurements = (ord: ShopOrderDTO): Record<string, string> => {
     const out: Record<string, string> = {};
@@ -322,6 +343,7 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
     let reportTitle = 'SHOP ORDERS REPORT (DATE-WISE)';
     let targetList: ShopOrderDTO[] = [];
 
+    const dateTypeLabel = dateType === 'DUE_DATE' ? 'BY DUE DATE' : 'BY ORDER DATE';
     if (mode === 'COMPLETED') {
       reportTitle = 'COMPLETED & DELIVERED SHOP ORDERS (DATE-WISE)';
       targetList = orders.filter((o) => o.status === 'DELIVERED' || o.status === 'COMPLETED');
@@ -335,22 +357,22 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
       if (dateFilter === 'RANGE' && (rangeFrom || rangeTo)) {
         const fromTxt = rangeFrom ? formatDateDDMMYYYY(rangeFrom) : 'Start';
         const toTxt = rangeTo ? formatDateDDMMYYYY(rangeTo) : 'Today';
-        reportTitle = `SHOP ORDERS (${fromTxt} TO ${toTxt} — DATE-WISE)`;
+        reportTitle = `SHOP ORDERS (${fromTxt} TO ${toTxt} — ${dateTypeLabel})`;
       } else if (dateFilter === 'CUSTOM' && customDate) {
-        reportTitle = `SHOP ORDERS (${formatDateDDMMYYYY(customDate)})`;
+        reportTitle = `SHOP ORDERS (${formatDateDDMMYYYY(customDate)} — ${dateTypeLabel})`;
       } else {
-        reportTitle = 'FILTERED SHOP ORDERS (DATE-WISE)';
+        reportTitle = `FILTERED SHOP ORDERS (${dateTypeLabel})`;
       }
       targetList = filteredOrders;
     }
 
     const sorted = [...targetList].sort((a, b) =>
-      String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+      getOrderFilterDay(a).localeCompare(getOrderFilterDay(b))
     );
 
     const groups = new Map<string, ShopOrderDTO[]>();
     for (const o of sorted) {
-      const day = String(o.createdAt || '').slice(0, 10) || 'Unknown Date';
+      const day = getOrderFilterDay(o) || 'Unknown Date';
       if (!groups.has(day)) groups.set(day, []);
       groups.get(day)!.push(o);
     }
@@ -539,21 +561,7 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
               { key: 'DELIVERED', label: '11. Delivered' },
             ] as const
           ).map((st) => {
-            const todayStr = new Date().toISOString().slice(0, 10);
-            const yesterdayStr = new Date(Date.now() - 86400_000).toISOString().slice(0, 10);
-            const sevenDaysAgo = Date.now() - 7 * 86400_000;
-            const dateScoped = orders.filter((o) => {
-              if (dateFilter === 'ALL') return true;
-              const orderDay = String(o.createdAt || '').slice(0, 10);
-              if (dateFilter === 'TODAY') return orderDay === todayStr;
-              if (dateFilter === 'YESTERDAY') return orderDay === yesterdayStr;
-              if (dateFilter === 'LAST_7') {
-                const ts = Date.parse(o.createdAt || '');
-                return Number.isFinite(ts) && ts >= sevenDaysAgo;
-              }
-              if (dateFilter === 'CUSTOM' && customDate) return orderDay === customDate;
-              return true;
-            });
+            const dateScoped = orders.filter((o) => matchesSelectedDateFilter(o));
             const count =
               st.key === 'ALL'
                 ? dateScoped.length
@@ -585,13 +593,21 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#F4EFE4]">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#5A4B32]">Date:</span>
+            <select
+              value={dateType}
+              onChange={(e) => setDateType(e.target.value as 'ORDER_DATE' | 'DUE_DATE')}
+              aria-label="Date Type"
+              className="h-9 px-2.5 rounded-[8px] border-2 border-[#D6B66B] bg-[#FFFDF7] text-xs font-extrabold text-[#080808] cursor-pointer"
+            >
+              <option value="ORDER_DATE">Date Type: Order Date</option>
+              <option value="DUE_DATE">Date Type: Due Date</option>
+            </select>
             {(
               [
                 { key: 'ALL', label: 'All Dates' },
                 { key: 'TODAY', label: 'Today' },
                 { key: 'YESTERDAY', label: 'Yesterday' },
-                { key: 'LAST_7', label: 'Last 7 Days' },
+                { key: 'LAST_7', label: dateType === 'DUE_DATE' ? 'Next 7 Days' : 'Last 7 Days' },
                 { key: 'CUSTOM', label: 'Pick Date' },
                 { key: 'RANGE', label: 'Date Range' },
               ] as const
@@ -610,12 +626,22 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
               </button>
             ))}
             {dateFilter === 'CUSTOM' && (
-              <input
-                type="date"
-                value={customDate}
-                onChange={(e) => setCustomDate(e.target.value)}
-                className="h-9 px-2.5 rounded-[8px] border-2 border-[#D6B66B] bg-white text-xs font-bold text-[#080808]"
-              />
+              <div className="flex flex-wrap items-center gap-1.5">
+                <input
+                  type="date"
+                  value={customDate}
+                  onChange={(e) => setCustomDate(e.target.value)}
+                  className="h-9 px-2.5 rounded-[8px] border-2 border-[#D6B66B] bg-white text-xs font-bold text-[#080808]"
+                />
+                <button
+                  type="button"
+                  onClick={() => printDateWiseOrdersReport('FILTERED')}
+                  className="h-9 px-3 rounded-[8px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print Order List ({filteredOrders.length})</span>
+                </button>
+              </div>
             )}
             {dateFilter === 'RANGE' && (
               <div className="flex flex-wrap items-center gap-1.5">
