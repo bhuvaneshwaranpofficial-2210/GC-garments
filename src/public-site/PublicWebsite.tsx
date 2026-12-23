@@ -9,8 +9,7 @@ import { CartDrawer } from './CartDrawer';
 export type { CartEntry } from './InfoPages';
 import type { DesignStudioConfig } from './DesignStudioPage';
 
-const TailoringPage = lazy(() => import('./TailoringPage').then((m) => ({ default: m.TailoringPage })));
-const TailoringLandingPage = lazy(() => import('./TailoringLandingPage').then((m) => ({ default: m.TailoringLandingPage })));
+const KioskCustomTailoring = lazy(() => import('../pages/Page1Customer').then((m) => ({ default: m.Page1Customer })));
 const TailoringAppointmentPage = lazy(() => import('./TailoringAppointmentPage').then((m) => ({ default: m.TailoringAppointmentPage })));
 const OrderTrackingPage = lazy(() => import('./OrderTrackingPage').then((m) => ({ default: m.OrderTrackingPage })));
 const CustomerAccountPage = lazy(() => import('./CustomerAccountPage').then((m) => ({ default: m.CustomerAccountPage })));
@@ -553,26 +552,6 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
             onOpenProduct={handleOpenProduct}
           />
         )}
-        {activePage === 'TAILORING' && !tailoringStepSlug && (
-          <TailoringLandingPage
-            onStartTailoring={(garmentName) => {
-              if (garmentName) setTailoringCategory(garmentName);
-              setTailoringStepSlug('select-garment');
-              if (typeof window !== 'undefined') {
-                window.history.pushState({ page: 'TAILORING', tailoringStep: 'select-garment' }, '', '/custom-tailoring/select-garment');
-              }
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onBookAppointment={() => {
-              setTailoringStepSlug('appointment');
-              if (typeof window !== 'undefined') {
-                window.history.pushState({ page: 'TAILORING', tailoringStep: 'appointment' }, '', '/custom-tailoring/appointment');
-              }
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onOpenDesignStudio={() => setActivePage('DESIGN_STUDIO')}
-          />
-        )}
         {activePage === 'TAILORING' && tailoringStepSlug === 'appointment' && (
           <TailoringAppointmentPage
             loggedInCustomer={loggedInCustomer}
@@ -584,43 +563,26 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
             }}
           />
         )}
-        {activePage === 'TAILORING' && tailoringStepSlug && tailoringStepSlug !== 'appointment' && (
-          <TailoringPage
-            initialCategory={tailoringCategory}
-            initialStepSlug={tailoringStepSlug}
-            initialDesignConfig={studioDesignConfig}
-            loggedInCustomer={loggedInCustomer}
-            onLoginCustomer={setLoggedInCustomer}
-            onTrackOrder={handleTrackOrder}
-            onOpenMyTailoring={(reqId) => {
-              setAccountSection('tailoring-requests');
-              if (reqId) setTrackingOrderId(reqId);
-              setActivePageState('ACCOUNT');
-              if (typeof window !== 'undefined') {
-                const target = reqId
-                  ? `/my-account/tailoring/${encodeURIComponent(reqId)}`
-                  : '/my-account/tailoring';
-                window.history.pushState({ page: 'ACCOUNT', accountSection: 'tailoring-requests', orderId: reqId }, '', target);
-              }
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onBookAppointment={() => {
-              setTailoringStepSlug('appointment');
-              if (typeof window !== 'undefined') {
-                window.history.pushState({ page: 'TAILORING', tailoringStep: 'appointment' }, '', '/custom-tailoring/appointment');
-              }
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onStepUrlChange={(stepSlug) => {
-              setTailoringStepSlug(stepSlug);
-              if (typeof window !== 'undefined') {
-                const target = `/custom-tailoring/${stepSlug}`;
-                if (window.location.pathname !== target) {
-                  window.history.pushState({ page: 'TAILORING', tailoringStep: stepSlug }, '', target);
+        {activePage === 'TAILORING' && tailoringStepSlug !== 'appointment' && (
+          <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
+            <KioskCustomTailoring
+              publicOnlineMode
+              loggedInCustomer={loggedInCustomer}
+              onTrackOrder={handleTrackOrder}
+              onOpenMyTailoring={(reqId) => {
+                setAccountSection('tailoring-requests');
+                if (reqId) setTrackingOrderId(reqId);
+                setActivePageState('ACCOUNT');
+                if (typeof window !== 'undefined') {
+                  const target = reqId
+                    ? `/my-account/tailoring/${encodeURIComponent(reqId)}`
+                    : '/my-account/tailoring';
+                  window.history.pushState({ page: 'ACCOUNT', accountSection: 'tailoring-requests', orderId: reqId }, '', target);
                 }
-              }
-            }}
-          />
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+          </div>
         )}
         {activePage === 'DESIGN_STUDIO' && (
           <DesignStudioPage

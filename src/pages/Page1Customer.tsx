@@ -38,7 +38,11 @@ import { getGarmentSpecBadges } from '../data/garmentSpecifications';
 import { CustomDueDateCalendar } from '../components/CustomDueDateCalendar';
 
 interface Page1CustomerProps {
-  onOpenSearch: () => void;
+  onOpenSearch?: () => void;
+  publicOnlineMode?: boolean;
+  loggedInCustomer?: CustomerRecord | null;
+  onTrackOrder?: (orderId: string) => void;
+  onOpenMyTailoring?: (requestId?: string) => void;
 }
 
 type IntakeStep = 1 | 2 | 3 | 4 | 5;
@@ -53,7 +57,13 @@ const STEP_ITEMS: { step: IntakeStep; code: string; label: string; title: string
 
 const INTAKE_STEP_STORAGE_KEY = 'gcg_walkin_intake_step_v1';
 
-export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) => {
+export const Page1Customer: React.FC<Page1CustomerProps> = ({
+  onOpenSearch = () => {},
+  publicOnlineMode = false,
+  loggedInCustomer = null,
+  onTrackOrder,
+  onOpenMyTailoring,
+}) => {
   const {
     order,
     customers,
@@ -94,6 +104,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
   }, [intakeStep]);
   const [customerMode, setCustomerMode] = useState<boolean>(false);
   const [showWelcome, setShowWelcome] = useState<boolean>(() => {
+    if (publicOnlineMode) return false;
     try {
       return sessionStorage.getItem('gcg_walkin_show_welcome_v1') === '1';
     } catch {
@@ -634,9 +645,24 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Automatic kiosk reset after 30s on the Order Success Screen
+  // Pre-fill Step 1 fields from logged-in website customer in Online Public Mode
   useEffect(() => {
-    if (!submittedReceipt) return;
+    if (!publicOnlineMode || !loggedInCustomer) return;
+    setNameInput((prev) => prev || loggedInCustomer.customerName || '');
+    setPhoneInput((prev) => prev || loggedInCustomer.primaryPhone || '');
+    setAltPhoneInput((prev) => prev || loggedInCustomer.secondaryPhone || '');
+    setEmailInput((prev) => prev || String((loggedInCustomer as any).email || ''));
+    setDoorNoInput((prev) => prev || loggedInCustomer.doorNo || '');
+    setStreetInput((prev) => prev || loggedInCustomer.street || '');
+    setAreaInput((prev) => prev || loggedInCustomer.areaLocation || '');
+    setLocalityInput((prev) => prev || loggedInCustomer.city || '');
+    setDistrictInput((prev) => prev || loggedInCustomer.state || '');
+    setPinCodeInput((prev) => prev || loggedInCustomer.pinCode || '');
+  }, [publicOnlineMode, loggedInCustomer]);
+
+  // Automatic kiosk reset after 30s on the Order Success Screen (Walk-in Kiosk only)
+  useEffect(() => {
+    if (!submittedReceipt || publicOnlineMode) return;
     setAutoResetSeconds(30);
     const interval = window.setInterval(() => {
       setAutoResetSeconds((prev) => {
@@ -668,6 +694,90 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
 
     setIsSubmittingOrder(true);
     try {
+      if (publicOnlineMode) {
+        const assembledAddress = [
+          doorNoInput.trim() ? `No. ${doorNoInput.trim()}` : '',
+          streetInput.trim(),
+          areaInput.trim(),
+          localityInput.trim(),
+          districtInput.trim(),
+          pinCodeInput.trim() ? `PIN: ${pinCodeInput.trim()}` : '',
+        ]
+          .filter(Boolean)
+          .join(', ');
+
+        const firstSpec = order.garmentSpecs[0];
+        const primaryGarmentType = firstSpec?.category || firstSpec?.title || 'Blouse';
+        const activeItems = (order.garmentQuantities || [])
+          .filter((g) => Math.floor(Number(g.quantity) || 0) > 0)
+          .map((g) => ({ label: g.label, quantity: Math.floor(Number(g.quantity) || 0) }));
+
+        const summaryLines = order.garmentSpecs.map((sp, i) => {
+          const badges = getGarmentSpecBadges(sp);
+          return `${i + 1}. ${sp.title || sp.category}${badges.length ? ` (${badges.join(', ')})` : ''}${
+            sp.customerInstructions ? ` — ${sp.customerInstructions}` : ''
+          }`;
+        });
+
+        const pubRes = await fetch('/api/public/tailoring/requests', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            customerId: loggedInCustomer?.customerId || undefined,
+            customerName,
+            phone: cleanPhone,
+            email: emailInput.trim(),
+            deliveryAddress: assembledAddress || order.customer.fullAddress || '',
+            garmentType: primaryGarmentType,
+            customisationMethod: 'CATALOGUE_DESIGN',
+            designSelection: {
+              frontNeckName: firstSpec?.frontNeckDesign || 'Standard',
+              backNeckName: firstSpec?.backNeckDesign || 'Standard',
+              sleeveStyle: firstSpec?.sleeveType || 'Standard',
+              liningOption: firstSpec?.lining === 'No' ? 'WITHOUT_LINING' : 'WITH_LINING',
+              designNotes: summaryLines.join('\n'),
+              garmentSpecs: order.garmentSpecs,
+            },
+            fabricSelection: {
+              mode: 'OWN_FABRIC',
+              ownFabricNotes: notesInput.trim() || 'Online Kiosk Custom Tailoring Order',
+            },
+            measurementMethod: 'IN_STORE',
+            measurementUnit: 'in',
+            measurementSnapshot: order.measurements || {},
+            instructions: [
+              order.billing?.dueDate ? `Preferred Due Date: ${order.billing.dueDate}` : '',
+              notesInput.trim(),
+              ...summaryLines,
+            ]
+              .filter(Boolean)
+              .join(' | '),
+          }),
+        });
+        const pubData = await pubRes.json().catch(() => ({}));
+        if (!pubRes.ok || !pubData?.ok || !pubData?.request) {
+          setStepError(pubData?.error || 'Unable to submit your custom tailoring order. Please try again.');
+          return;
+        }
+
+        setSubmittedReceipt({
+          orderId: pubData.request.requestId,
+          customerName,
+          submittedAt: new Date().toLocaleString('en-IN', {
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+          totalGarments: order.garmentSpecs.length,
+          items: activeItems,
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
       const persisted = await submitOrder();
       if (!persisted) {
         setStepError('Unable to save your order right now. Your details and photos are preserved — please tap Confirm & Submit Order to retry.');
@@ -788,18 +898,55 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({ onOpenSearch }) =>
           </div>
 
           <div className="flex flex-col items-center gap-3 pt-2">
-            <button
-              type="button"
-              onClick={handleFinishAndResetKiosk}
-              style={{ backgroundColor: '#D6B66B', color: '#080808', padding: '18px 48px' }}
-              className="min-h-[76px] rounded-[16px] border-2 border-[#FFFDF7] text-2xl font-black uppercase tracking-wider inline-flex items-center gap-3 shadow-xl cursor-pointer hover:brightness-105"
-            >
-              <span>Finish &amp; Start New Order</span>
-              <ArrowRight className="w-7 h-7 stroke-[2.75]" />
-            </button>
-            <p className="text-xs sm:text-sm text-[#EFE8D8]/70">
-              Automatically returning to the Welcome Screen in <strong>{autoResetSeconds}s</strong> for the next customer.
-            </p>
+            {publicOnlineMode ? (
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                {onTrackOrder && (
+                  <button
+                    type="button"
+                    onClick={() => onTrackOrder(submittedReceipt.orderId)}
+                    style={{ backgroundColor: '#D6B66B', color: '#080808' }}
+                    className="h-14 px-8 rounded-[12px] border-2 border-[#FFFDF7] text-base font-black uppercase tracking-wider inline-flex items-center gap-2 shadow-xl cursor-pointer hover:brightness-105"
+                  >
+                    <span>Track Order</span>
+                    <ArrowRight className="w-5 h-5" />
+                  </button>
+                )}
+                {onOpenMyTailoring && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenMyTailoring(submittedReceipt.orderId)}
+                    className="h-14 px-7 rounded-[12px] border-2 border-[#D6B66B] bg-[#1A160B] text-[#D6B66B] text-base font-black uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer hover:bg-[#2A2414]"
+                  >
+                    <span>My Tailoring Requests</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleFinishAndResetKiosk();
+                    setShowWelcome(false);
+                  }}
+                  className="h-14 px-7 rounded-[12px] border border-white/30 bg-white/10 text-white text-sm font-bold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer hover:bg-white/20"
+                >
+                  <span>Start New Order</span>
+                </button>
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={handleFinishAndResetKiosk}
+                  style={{ backgroundColor: '#D6B66B', color: '#080808', padding: '18px 48px' }}
+                  className="min-h-[76px] rounded-[16px] border-2 border-[#FFFDF7] text-2xl font-black uppercase tracking-wider inline-flex items-center gap-3 shadow-xl cursor-pointer hover:brightness-105"
+                >
+                  <span>Finish &amp; Start New Order</span>
+                  <ArrowRight className="w-7 h-7 stroke-[2.75]" />
+                </button>
+                <p className="text-xs sm:text-sm text-[#EFE8D8]/70">
+                  Automatically returning to the Welcome Screen in <strong>{autoResetSeconds}s</strong> for the next customer.
+                </p>
+              </>
+            )}
           </div>
         </div>
       ) : showWelcome ? (
