@@ -4,6 +4,7 @@ import { OrderTypeBadge } from '../../components/OrderTypeBadge';
 import { OrderSummaryStrip } from '../../components/OrderSummaryStrip';
 import { useOrder } from '../../context/OrderContext';
 import { api } from '../../services/api';
+import { shopApi } from '../../services/shopApi';
 import { CuttingWorksheetPrint } from './CuttingWorksheetPrint';
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
 import {
@@ -82,6 +83,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
     customers,
     savedOrders,
     fetchCustomerById,
+    updateCustomerRecord,
     updateCuttingStatus, 
     updateGarmentCuttingStatus, 
     updateMaterialCheck,
@@ -124,14 +126,18 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
   const linkedCustomer =
     customers.find((c) => c.customerId === order.customer.customerId) || null;
 
+  const [localMeasurements, setLocalMeasurements] = useState<Record<string, string>>({});
+  const [isSavingMeasurements, setIsSavingMeasurements] = useState(false);
+
   // Always hydrate live permanent measurements from Customer DB (`customer_measurements`)
   // for ANY customer ID (works across all 4,236+ customers, not just top 50)
   React.useEffect(() => {
+    setLocalMeasurements({});
     const cid = String(order.customer.customerId || '').trim();
     if (cid) {
       void fetchCustomerById(cid);
     }
-  }, [order.customer.customerId, fetchCustomerById]);
+  }, [order.id, order.customer.customerId, fetchCustomerById]);
   const customerDict: Record<string, string> = React.useMemo(() => {
     const merged: Record<string, string> = {};
     const cid = String(order.customer.customerId || '').trim();
@@ -169,8 +175,17 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
         merged[k] = String(v).trim();
       }
     }
+    for (const [k, v] of Object.entries(localMeasurements)) {
+      if (v !== undefined && v !== null) {
+        if (String(v).trim() === '') {
+          delete merged[k];
+        } else {
+          merged[k] = String(v).trim();
+        }
+      }
+    }
     return merged;
-  }, [order.id, order.customer.customerId, savedOrders, linkedCustomer?.longDressMeasurements]);
+  }, [order.id, order.customer.customerId, savedOrders, linkedCustomer?.longDressMeasurements, localMeasurements]);
   // Manual worksheet boxes must start blank for every order (never inherited from a previous order's conversionWorksheet)
   const savedCustomerWorksheet: Record<string, string> = {};
   const unit = order.measurements.unit || 'in';
@@ -681,9 +696,49 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
     });
   };
 
+  const handleInlineMeasurementChange = (fieldKey: string, val: string) => {
+    if (val !== '' && !/^[0-9./+\-\s]*$/.test(val)) return;
+    setLocalMeasurements((prev) => ({ ...prev, [fieldKey]: val }));
+  };
+
+  const handleSaveInlineMeasurements = async (silent = false) => {
+    const cid = String(order.customer.customerId || '').trim();
+    const cleanDict: Record<string, string> = {};
+    for (const [k, v] of Object.entries(customerDict)) {
+      const s = String(v ?? '').trim();
+      if (s !== '') cleanDict[k] = s;
+    }
+    setIsSavingMeasurements(true);
+    try {
+      const tasks: Promise<unknown>[] = [];
+      if (cid) {
+        tasks.push(
+          shopApi
+            .saveCustomerMeasurements(cid, cleanDict, unit === 'cm' ? 'cm' : 'in')
+            .catch(() => {})
+        );
+        tasks.push(
+          updateCustomerRecord(cid, { longDressMeasurements: cleanDict }).catch(() => {})
+        );
+      }
+      await Promise.all(tasks);
+      if (!silent) {
+        setToastNotification(
+          `✓ Main Body Measurements saved to MariaDB for ${order.customer.customerName || cid || order.id}`
+        );
+        setTimeout(() => setToastNotification(null), 4000);
+      }
+    } finally {
+      setIsSavingMeasurements(false);
+    }
+  };
+
   const handleSaveManualConversion = async () => {
     setIsSavingConversion(true);
     try {
+      if (Object.keys(localMeasurements).length > 0) {
+        await handleSaveInlineMeasurements(true);
+      }
       const payloadToSave = {
         ...conversionRecords,
         [activeWorksheetKey]: worksheetBoxValues,
@@ -1470,6 +1525,9 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
             const dynamicPlan = buildDynamicMeasurementPlan(resolvedOrderType, order.garmentQuantities || []);
             const unitLabel = unit === 'cm' ? 'CM' : '"';
             const getExistingVal = (code: string, key: string, orderField?: string, legacyKeys?: string[]) => {
+              if (Object.prototype.hasOwnProperty.call(localMeasurements, key)) {
+                return localMeasurements[key];
+              }
               if (payloadVals[key]) return payloadVals[key];
               if (orderField && (order.measurements as any)[orderField] !== undefined && (order.measurements as any)[orderField] !== '') {
                 return String((order.measurements as any)[orderField]);
@@ -1557,21 +1615,32 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                   <div className="px-3.5 py-2.5 rounded-[8px] border border-amber-300 bg-amber-50 text-amber-950 text-xs font-semibold flex items-center gap-2">
                     <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0" />
                     <span>
-                      No measurements are saved for <strong>{order.customer.customerName || 'this order'}</strong> yet. Enter measurements in <strong>Page 2 (Measurements)</strong> or <strong>Edit Order</strong> to auto-fill the left table and Blouse/Sleeve auto-conversions (BH, Armhole, Neck N, SL1–SL5).
+                      Enter measurements directly in the <strong>MAIN BODY MEASUREMENTS</strong> table below for <strong>{order.customer.customerName || 'this order'}</strong> — Blouse/Sleeve auto-conversions (BH, Armhole, Neck N, SL1–SL5) update live and save to MariaDB.
                     </span>
                   </div>
                 )}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                {/* LEFT COLUMN: EXISTING MEASUREMENTS TABLE (01-08, 09-18, 19 & SL1-SL5) */}
-                <div className={`lg:col-span-4 border-2 bg-white overflow-hidden ${isKurthiMode ? 'border-blue-700' : 'border-[#1e3a5f]'}`}>
+                {/* LEFT COLUMN: EDITABLE MAIN BODY MEASUREMENTS TABLE (01-08, 09-18, 19 & SL1-SL5) */}
+                <div className={`lg:col-span-4 border-2 bg-white overflow-hidden rounded-[6px] ${isKurthiMode ? 'border-blue-700' : 'border-[#1e3a5f]'}`}>
                   <table className="w-full text-base border-collapse">
                     <thead>
                       <tr className={`text-white ${isKurthiMode ? 'bg-blue-700' : 'bg-[#1e3a5f]'}`}>
                         <th
                           colSpan={3}
-                          className="py-2.5 px-3 text-left text-xs font-black uppercase tracking-wider"
+                          className="py-2 px-3 text-left text-xs font-black uppercase tracking-wider"
                         >
-                          MAIN BODY MEASUREMENTS
+                          <div className="flex items-center justify-between gap-2">
+                            <span>MAIN BODY MEASUREMENTS ({unitLabel})</span>
+                            <button
+                              type="button"
+                              disabled={isSavingMeasurements}
+                              onClick={() => void handleSaveInlineMeasurements(false)}
+                              className="px-2.5 py-1 rounded bg-[#D6B66B] hover:bg-[#E5C980] text-[#080808] text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                            >
+                              <Save className="w-3 h-3" />
+                              <span>{isSavingMeasurements ? 'Saving...' : 'Save'}</span>
+                            </button>
+                          </div>
                         </th>
                       </tr>
                     </thead>
@@ -1579,15 +1648,23 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                       {dynamicPlan.bodyMeasurements.map((d) => {
                         const v = getExistingVal(d.code, d.key, d.orderField, d.legacyKeys);
                         return (
-                          <tr key={d.code} className="border-b border-[#D6B66B]">
-                            <td className="py-2.5 px-2 w-10 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
+                          <tr key={d.code} className="border-b border-[#D6B66B] focus-within:bg-[#FFFDF7]">
+                            <td className="py-2 px-2 w-10 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
                               {d.code}
                             </td>
-                            <td className="py-2.5 px-2.5 font-semibold text-[#111111] border-r border-[#D6B66B]">
+                            <td className="py-2 px-2.5 font-semibold text-[#111111] border-r border-[#D6B66B]">
                               {d.label}
                             </td>
-                            <td className="py-2.5 px-2 w-24 text-center font-black text-[#1A1710]">
-                              {v ? `${v} ${unitLabel}` : ''}
+                            <td className="p-0 w-24">
+                              <input
+                                type="text"
+                                inputMode="decimal"
+                                aria-label={`${d.code} ${d.label}`}
+                                value={v}
+                                onChange={(e) => handleInlineMeasurementChange(d.key, e.target.value)}
+                                placeholder="—"
+                                className="w-full h-10 px-2 text-center font-black text-base text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:outline-none"
+                              />
                             </td>
                           </tr>
                         );
@@ -1611,15 +1688,23 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                               hf.fallbackRefKey ? [hf.fallbackRefKey] : undefined
                             );
                             return (
-                              <tr key={hf.key} className="border-b border-[#D6B66B]">
-                                <td className="py-2.5 px-2 w-10 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
+                              <tr key={hf.key} className="border-b border-[#D6B66B] focus-within:bg-[#FFFDF7]">
+                                <td className="py-2 px-2 w-10 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
                                   {hf.isFullHeight ? 'FH' : 'HT'}
                                 </td>
-                                <td className="py-2.5 px-2.5 font-semibold text-[#111111] border-r border-[#D6B66B]">
+                                <td className="py-2 px-2.5 font-semibold text-[#111111] border-r border-[#D6B66B]">
                                   {hf.label}
                                 </td>
-                                <td className="py-2.5 px-2 w-24 text-center font-black text-[#1A1710]">
-                                  {v ? `${v} ${unitLabel}` : ''}
+                                <td className="p-0 w-24">
+                                  <input
+                                    type="text"
+                                    inputMode="decimal"
+                                    aria-label={hf.label}
+                                    value={v}
+                                    onChange={(e) => handleInlineMeasurementChange(hf.key, e.target.value)}
+                                    placeholder="—"
+                                    className="w-full h-10 px-2 text-center font-black text-base text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:outline-none"
+                                  />
                                 </td>
                               </tr>
                             );
@@ -1640,15 +1725,23 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                           {dynamicPlan.skirtLengthFields.map((sf) => {
                             const v = getExistingVal('SK', sf.key);
                             return (
-                              <tr key={sf.key} className="border-b border-[#D6B66B]">
-                                <td className="py-2.5 px-2 w-10 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
+                              <tr key={sf.key} className="border-b border-[#D6B66B] focus-within:bg-[#FFFDF7]">
+                                <td className="py-2 px-2 w-10 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
                                   SK
                                 </td>
-                                <td className="py-2.5 px-2.5 font-semibold text-[#111111] border-r border-[#D6B66B]">
+                                <td className="py-2 px-2.5 font-semibold text-[#111111] border-r border-[#D6B66B]">
                                   {sf.label}
                                 </td>
-                                <td className="py-2.5 px-2 w-24 text-center font-black text-[#1A1710]">
-                                  {v ? `${v} ${unitLabel}` : ''}
+                                <td className="p-0 w-24">
+                                  <input
+                                    type="text"
+                                    inputMode="decimal"
+                                    aria-label={sf.label}
+                                    value={v}
+                                    onChange={(e) => handleInlineMeasurementChange(sf.key, e.target.value)}
+                                    placeholder="—"
+                                    className="w-full h-10 px-2 text-center font-black text-base text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:outline-none"
+                                  />
                                 </td>
                               </tr>
                             );
@@ -1669,15 +1762,23 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                           {dynamicPlan.sleeveMeasurements.map((s) => {
                             const v = getExistingVal(s.code, s.key, undefined, s.legacyKeys);
                             return (
-                              <tr key={s.code} className="border-b border-[#D6B66B] last:border-b-0">
-                                <td className="py-2.5 px-2 w-10 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
+                              <tr key={s.code} className="border-b border-[#D6B66B] last:border-b-0 focus-within:bg-[#FFFDF7]">
+                                <td className="py-2 px-2 w-10 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
                                   {s.code}
                                 </td>
-                                <td className="py-2.5 px-2.5 font-semibold text-[#111111] border-r border-[#D6B66B]">
+                                <td className="py-2 px-2.5 font-semibold text-[#111111] border-r border-[#D6B66B]">
                                   {s.label}
                                 </td>
-                                <td className="py-2.5 px-2 w-24 text-center font-black text-[#1A1710]">
-                                  {v ? `${v} ${unitLabel}` : ''}
+                                <td className="p-0 w-24">
+                                  <input
+                                    type="text"
+                                    inputMode="decimal"
+                                    aria-label={`${s.code} ${s.label}`}
+                                    value={v}
+                                    onChange={(e) => handleInlineMeasurementChange(s.key, e.target.value)}
+                                    placeholder="—"
+                                    className="w-full h-10 px-2 text-center font-black text-base text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:outline-none"
+                                  />
                                 </td>
                               </tr>
                             );

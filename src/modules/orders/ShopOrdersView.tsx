@@ -726,27 +726,24 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
               <th className="py-3 px-3.5">Section &amp; Items</th>
               <th className="py-3 px-3.5">Due Date</th>
               <th className="py-3 px-3.5">Workflow &amp; Priority</th>
-              <th className="py-3 px-3.5">Measurements</th>
               <th className="py-3 px-3.5 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#EFE8D8]">
             {loading ? (
               <tr>
-                <td colSpan={9} className="py-10 text-center text-sm font-semibold text-[#5A4B32]">
+                <td colSpan={8} className="py-10 text-center text-sm font-semibold text-[#5A4B32]">
                   Loading Shop Orders...
                 </td>
               </tr>
             ) : filteredOrders.length === 0 ? (
               <tr>
-                <td colSpan={9} className="py-10 text-center text-sm font-semibold text-[#5A4B32]">
+                <td colSpan={8} className="py-10 text-center text-sm font-semibold text-[#5A4B32]">
                   No Shop Orders yet. Use <strong>+ Order Intake</strong> in the sidebar to create one.
                 </td>
               </tr>
             ) : (
               filteredOrders.map((ord) => {
-                const dbMeas = getDbMeasurements(ord);
-                const hasMeas = Object.keys(dbMeas).length > 0;
                 const photoCount = Array.isArray(ord.photosJson)
                   ? ord.photosJson.filter((m) => !m.isDrawing).length
                   : 0;
@@ -842,27 +839,8 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
                         ) : null;
                       })()}
                     </td>
-                    <td className="py-3 px-3.5 whitespace-nowrap">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase border ${
-                          hasMeas
-                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                            : 'bg-amber-50 text-amber-800 border-amber-300'
-                        }`}
-                      >
-                        {hasMeas ? 'Done (Saved)' : 'Pending'}
-                      </span>
-                    </td>
                     <td className="py-3 px-3.5 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => openMeasurementsModal(ord)}
-                          className="h-8 px-2.5 rounded-[6px] bg-[#080808] text-[#D6B66B] text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          <Ruler className="w-3.5 h-3.5" />
-                          <span>Measurements</span>
-                        </button>
                         <button
                           type="button"
                           onClick={() => printOrderIntakeThreeFold(toPrintData(ord))}
