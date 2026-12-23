@@ -277,6 +277,10 @@ export const HomePage: React.FC<HomePageProps> = ({
         subtitleColor: cmsHeroSlide.subtitleColor || '#4A3E2D',
         focalX: cmsHeroSlide.focalX ?? 60,
         focalY: cmsHeroSlide.focalY ?? 15,
+        desktopZoom: cmsHeroSlide.desktopZoom ?? 100,
+        mobileFocalX: cmsHeroSlide.mobileFocalX ?? 50,
+        mobileFocalY: cmsHeroSlide.mobileFocalY ?? 15,
+        mobileZoom: cmsHeroSlide.mobileZoom ?? 100,
       }
     : {
         eyebrow: siteCfg?.hero?.eyebrow || 'Giriraj City Garments',
@@ -338,6 +342,10 @@ export const HomePage: React.FC<HomePageProps> = ({
           subtitleColor: s.subtitleColor || '#4A3E2D',
           focalX: s.focalX ?? 60,
           focalY: s.focalY ?? 15,
+          desktopZoom: s.desktopZoom ?? 100,
+          mobileFocalX: s.mobileFocalX ?? 50,
+          mobileFocalY: s.mobileFocalY ?? 15,
+          mobileZoom: s.mobileZoom ?? 100,
         };
       })
     : [heroData];

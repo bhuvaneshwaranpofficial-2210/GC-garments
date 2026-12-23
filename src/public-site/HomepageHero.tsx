@@ -16,6 +16,10 @@ export interface HeroBannerData {
   subtitleColor?: string;
   focalX?: number;
   focalY?: number;
+  desktopZoom?: number;
+  mobileFocalX?: number;
+  mobileFocalY?: number;
+  mobileZoom?: number;
 }
 
 interface HomepageHeroProps {
@@ -188,8 +192,8 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                   key={sIdx}
                   className={`w-full shrink-0 grid items-stretch ${isForcedMobile ? 'grid-cols-1' : isForcedDesktop ? 'grid-cols-12' : 'grid-cols-1 lg:grid-cols-12'}`}
                 >
-                  {/* MOBILE FIRST: Static-Height Portrait Couture Image */}
-                  <div className={`${isForcedMobile ? 'block' : isForcedDesktop ? 'hidden' : 'lg:hidden'} relative w-full h-[360px] sm:h-[410px] overflow-hidden bg-[#EFE4D4]`}>
+                  {/* MOBILE & TABLET FIRST: Dynamic Art-Directed Portrait Couture Image */}
+                  <div className={`${isForcedMobile ? 'block h-[330px]' : isForcedDesktop ? 'hidden' : 'lg:hidden h-[320px] sm:h-[420px] md:h-[460px]'} relative w-full overflow-hidden bg-[#EFE4D4]`}>
                     {customMediaMobile ? (
                       <img
                         src={customMediaMobile}
@@ -198,10 +202,18 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                         height={960}
                         {...(sIdx === 0 ? ({ fetchpriority: 'high' } as any) : {})}
                         decoding="async"
+                        style={{
+                          objectPosition: `${slide.mobileFocalX ?? slide.focalX ?? 50}% ${slide.mobileFocalY ?? 15}%`,
+                          transform:
+                            slide.mobileZoom && slide.mobileZoom !== 100
+                              ? `scale(${slide.mobileZoom / 100})`
+                              : undefined,
+                          transformOrigin: `${slide.mobileFocalX ?? slide.focalX ?? 50}% ${slide.mobileFocalY ?? 15}%`,
+                        }}
                         onError={(e) => {
                           e.currentTarget.style.display = 'none';
                         }}
-                        className="w-full h-full object-cover object-top"
+                        className="w-full h-full object-cover transition-transform duration-500 ease-out"
                       />
                     ) : null}
                     <div
@@ -210,8 +222,8 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                     />
                   </div>
 
-                  {/* EDITORIAL CONTENT COLUMN (Desktop Left / Mobile Below Image) */}
-                  <div className={`${isForcedMobile ? '' : isForcedDesktop ? 'col-span-5' : 'lg:col-span-5'} relative z-10 flex flex-col justify-center px-12 sm:px-14 lg:pl-16 lg:pr-6 py-5 sm:py-7 lg:py-10`}>
+                  {/* EDITORIAL CONTENT COLUMN (Desktop Left / Mobile & Tablet Below Image) */}
+                  <div className={`${isForcedMobile ? 'px-5 py-5' : isForcedDesktop ? 'col-span-5 pl-16 pr-6 py-10' : 'lg:col-span-5 px-5 sm:px-10 md:px-12 lg:pl-16 lg:pr-6 py-5 sm:py-7 lg:py-10'} relative z-10 flex flex-col justify-center`}>
                     <div className="max-w-[460px] space-y-3 sm:space-y-4">
                       <div className="inline-flex items-center gap-2.5">
                         <span aria-hidden="true" className="h-px w-6 bg-[#D6B66B]" />
@@ -280,7 +292,14 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                         height={720}
                         {...(sIdx === 0 ? ({ fetchpriority: 'high' } as any) : {})}
                         decoding="async"
-                        style={{ objectPosition: `${slide.focalX ?? 68}% ${slide.focalY ?? 12}%` }}
+                        style={{
+                          objectPosition: `${slide.focalX ?? 68}% ${slide.focalY ?? 12}%`,
+                          transform:
+                            slide.desktopZoom && slide.desktopZoom !== 100
+                              ? `scale(${slide.desktopZoom / 100})`
+                              : undefined,
+                          transformOrigin: `${slide.focalX ?? 68}% ${slide.focalY ?? 12}%`,
+                        }}
                         onError={(e) => {
                           e.currentTarget.style.display = 'none';
                         }}

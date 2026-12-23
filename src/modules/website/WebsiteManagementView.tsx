@@ -590,6 +590,10 @@ export const WebsiteManagementView: React.FC = () => {
                           textPosition: 'bottom',
                           focalX: 50,
                           focalY: 20,
+                          desktopZoom: 100,
+                          mobileFocalX: 50,
+                          mobileFocalY: 15,
+                          mobileZoom: 100,
                           overlayOpacity: 55,
                           sortOrder: heroSlides.length,
                           startDate: '',
@@ -664,6 +668,10 @@ export const WebsiteManagementView: React.FC = () => {
                         subtitleColor: previewSlide.subtitleColor || '#4A3E2D',
                         focalX: previewSlide.focalX ?? 68,
                         focalY: previewSlide.focalY ?? 12,
+                        desktopZoom: previewSlide.desktopZoom ?? 100,
+                        mobileFocalX: previewSlide.mobileFocalX ?? 50,
+                        mobileFocalY: previewSlide.mobileFocalY ?? 15,
+                        mobileZoom: previewSlide.mobileZoom ?? 100,
                       }}
                       slides={heroSlides.map((s: any) => ({
                         eyebrow: s.eyebrow || 'Giriraj City Garments',
@@ -679,6 +687,10 @@ export const WebsiteManagementView: React.FC = () => {
                         subtitleColor: s.subtitleColor || '#4A3E2D',
                         focalX: s.focalX ?? 68,
                         focalY: s.focalY ?? 12,
+                        desktopZoom: s.desktopZoom ?? 100,
+                        mobileFocalX: s.mobileFocalX ?? 50,
+                        mobileFocalY: s.mobileFocalY ?? 15,
+                        mobileZoom: s.mobileZoom ?? 100,
                       }))}
                       slideCount={heroSlides.length}
                       heroIndex={safeHeroPreviewIndex}
@@ -930,11 +942,94 @@ export const WebsiteManagementView: React.FC = () => {
                       })}
                     </div>
 
-                    <div className="flex items-center gap-3 text-xs">
-                      <label className="font-semibold text-[#4A3E2D]">Focal X ({slide.focalX ?? 50}%)</label>
-                      <input type="range" min={0} max={100} value={slide.focalX ?? 50} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], focalX: Number(e.target.value) }; setHeroSlides(next); }} className="flex-1" />
-                      <label className="font-semibold text-[#4A3E2D]">Focal Y ({slide.focalY ?? 20}%)</label>
-                      <input type="range" min={0} max={100} value={slide.focalY ?? 20} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], focalY: Number(e.target.value) }; setHeroSlides(next); }} className="flex-1" />
+                    <div className="p-3 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8] space-y-2.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold uppercase tracking-wider text-[#8F702E]">Desktop Image Alignment</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const next = [...heroSlides];
+                            next[idx] = { ...next[idx], focalX: 65, focalY: 15, desktopZoom: 100 };
+                            setHeroSlides(next);
+                            setHeroPreviewMode('desktop');
+                          }}
+                          className="text-[11px] font-semibold text-[#4A3E2D] hover:text-[#080808] underline cursor-pointer"
+                        >
+                          Reset Desktop
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center">
+                        <label className="flex items-center gap-2 font-semibold text-[#4A3E2D]">
+                          <span className="w-16 shrink-0">X ({slide.focalX ?? 50}%)</span>
+                          <input type="range" min={0} max={100} value={slide.focalX ?? 50} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], focalX: Number(e.target.value) }; setHeroSlides(next); setHeroPreviewMode('desktop'); }} className="flex-1" />
+                        </label>
+                        <label className="flex items-center gap-2 font-semibold text-[#4A3E2D]">
+                          <span className="w-16 shrink-0">Y ({slide.focalY ?? 20}%)</span>
+                          <input type="range" min={0} max={100} value={slide.focalY ?? 20} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], focalY: Number(e.target.value) }; setHeroSlides(next); setHeroPreviewMode('desktop'); }} className="flex-1" />
+                        </label>
+                        <label className="flex items-center gap-2 font-semibold text-[#4A3E2D]">
+                          <span className="w-20 shrink-0">Zoom ({slide.desktopZoom ?? 100}%)</span>
+                          <input type="range" min={100} max={145} value={slide.desktopZoom ?? 100} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], desktopZoom: Number(e.target.value) }; setHeroSlides(next); setHeroPreviewMode('desktop'); }} className="flex-1" />
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="p-3 rounded-lg bg-[#FFFDF7] border border-[#D6B66B]/60 space-y-2.5 text-xs">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-bold uppercase tracking-wider text-[#080808] flex items-center gap-1.5">
+                          <Smartphone className="w-3.5 h-3.5 text-[#8F702E]" />
+                          <span>Mobile Image Alignment &amp; Zoom</span>
+                        </span>
+                        <div className="flex flex-wrap gap-1">
+                          {[
+                            { label: 'Top', x: 50, y: 10 },
+                            { label: 'Center', x: 50, y: 50 },
+                            { label: 'Bottom', x: 50, y: 90 },
+                            { label: 'Left', x: 20, y: 20 },
+                            { label: 'Right', x: 80, y: 20 },
+                          ].map((preset) => (
+                            <button
+                              key={preset.label}
+                              type="button"
+                              onClick={() => {
+                                const next = [...heroSlides];
+                                next[idx] = { ...next[idx], mobileFocalX: preset.x, mobileFocalY: preset.y };
+                                setHeroSlides(next);
+                                setHeroPreviewMode('mobile');
+                              }}
+                              className="px-2 py-0.5 rounded border border-[#D6B66B]/60 bg-white hover:bg-[#080808] hover:text-[#E8CC86] text-[10px] font-bold cursor-pointer transition-colors"
+                            >
+                              {preset.label}
+                            </button>
+                          ))}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const next = [...heroSlides];
+                              next[idx] = { ...next[idx], mobileFocalX: 50, mobileFocalY: 15, mobileZoom: 100 };
+                              setHeroSlides(next);
+                              setHeroPreviewMode('mobile');
+                            }}
+                            className="px-2 py-0.5 rounded text-[10px] font-semibold text-[#4A3E2D] underline cursor-pointer"
+                          >
+                            Reset
+                          </button>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center">
+                        <label className="flex items-center gap-2 font-semibold text-[#4A3E2D]">
+                          <span className="w-16 shrink-0">X ({slide.mobileFocalX ?? 50}%)</span>
+                          <input type="range" min={0} max={100} value={slide.mobileFocalX ?? 50} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], mobileFocalX: Number(e.target.value) }; setHeroSlides(next); setHeroPreviewMode('mobile'); }} className="flex-1" />
+                        </label>
+                        <label className="flex items-center gap-2 font-semibold text-[#4A3E2D]">
+                          <span className="w-16 shrink-0">Y ({slide.mobileFocalY ?? 15}%)</span>
+                          <input type="range" min={0} max={100} value={slide.mobileFocalY ?? 15} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], mobileFocalY: Number(e.target.value) }; setHeroSlides(next); setHeroPreviewMode('mobile'); }} className="flex-1" />
+                        </label>
+                        <label className="flex items-center gap-2 font-semibold text-[#4A3E2D]">
+                          <span className="w-20 shrink-0">Zoom ({slide.mobileZoom ?? 100}%)</span>
+                          <input type="range" min={100} max={145} value={slide.mobileZoom ?? 100} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], mobileZoom: Number(e.target.value) }; setHeroSlides(next); setHeroPreviewMode('mobile'); }} className="flex-1" />
+                        </label>
+                      </div>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <input type="date" value={slide.startDate || ''} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], startDate: e.target.value }; setHeroSlides(next); }} className="px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg" />

@@ -2,7 +2,28 @@ import React, { useState } from 'react';
 import { CustomerRecord } from '../types/order';
 import { useOrder } from '../context/OrderContext';
 import { api } from '../services/api';
-import { User, LogOut, Save, BookOpen, AlertCircle, Lock, Eye, EyeOff, Mail, CheckCircle2, ShieldCheck, Link2 } from 'lucide-react';
+import {
+  User,
+  LogOut,
+  Save,
+  BookOpen,
+  AlertCircle,
+  Lock,
+  Eye,
+  EyeOff,
+  Mail,
+  CheckCircle2,
+  ShieldCheck,
+  Link2,
+  Package,
+  Scissors,
+  Ruler,
+  Sparkles,
+  MapPin,
+  CreditCard,
+  Heart,
+  ArrowRight,
+} from 'lucide-react';
 import { CustomerSecuritySessionsPanel } from './CustomerSecuritySessionsPanel';
 import { CustomerWhatsAppConsentPanel } from './CustomerWhatsAppConsentPanel';
 import { SmsOtpPanel } from './SmsOtpPanel';
@@ -997,147 +1018,265 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
   }
 
   const myOrders = savedOrders.filter((o) => o.customer.customerId === loggedInCustomer.customerId);
+  const totalOrdersCount = commerceOrders.length + myOrders.length;
+  const initials = (loggedInCustomer.customerName || 'G')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() || '')
+    .join('');
+
+  const tabMeta: Record<string, { icon: React.ComponentType<{ className?: string }>; count?: number }> = {
+    profile: { icon: User },
+    orders: { icon: Package, count: totalOrdersCount },
+    'tailoring-requests': { icon: Scissors, count: tailoringRequests.length },
+    measurements: { icon: Ruler, count: savedProfiles.length },
+    designs: { icon: Sparkles, count: savedDesigns.length },
+    addresses: { icon: MapPin, count: customerAddresses.length },
+    payments: { icon: CreditCard, count: totalOrdersCount },
+    wishlist: { icon: Heart, count: wishlistCount },
+    security: { icon: ShieldCheck },
+  };
 
   return (
-    <div className="max-w-[1160px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-      <div className="panel-luxury rounded-[14px] border border-[#EFE8D8] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-[10px] bg-[#F5EBD0] text-[#111111] flex items-center justify-center">
-            <User className="w-6 h-6 text-[#A88236]" />
+    <div className="max-w-[1200px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8 space-y-5 sm:space-y-6">
+      {/* Luxury Obsidian × Gold Member Header Banner */}
+      <div className="relative rounded-[20px] bg-[#0B0908] text-white border border-[#D6B66B]/55 overflow-hidden p-5 sm:p-7 shadow-[0_20px_50px_-22px_rgba(8,8,8,0.65)]">
+        <div aria-hidden="true" className="absolute inset-0 gcg-futuristic-grid opacity-70 pointer-events-none" />
+        <div
+          aria-hidden="true"
+          className="gcg-orb-glow pointer-events-none absolute -top-20 -right-20 w-72 h-72 rounded-full blur-[90px]"
+          style={{ background: 'radial-gradient(circle, rgba(214,182,107,0.34) 0%, rgba(214,182,107,0) 70%)' }}
+        />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-[14px] bg-gradient-to-br from-[#E8CC86] via-[#C8A252] to-[#8F702E] text-[#0B0908] font-luxury-serif text-2xl font-bold flex items-center justify-center shrink-0 shadow-lg">
+              {initials || 'G'}
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full gcg-hud-glass text-[10px] font-bold uppercase tracking-[0.18em] text-[#E8CC86]">
+                  <ShieldCheck className="w-3 h-3" />
+                  <span>GCG Member</span>
+                </span>
+                <span className="text-[11px] font-semibold text-[#FAF6F0]/70 truncate">
+                  ID: {loggedInCustomer.customerId}
+                </span>
+              </div>
+              <h1 className="font-luxury-serif text-2xl sm:text-3xl font-bold text-white mt-1 truncate">
+                {loggedInCustomer.customerName}
+              </h1>
+              {loggedInCustomer.primaryPhone && (
+                <p className="text-xs text-[#E8CC86]/85 mt-0.5">+91 {loggedInCustomer.primaryPhone}</p>
+              )}
+            </div>
           </div>
-          <div>
-            <span className="text-xs font-bold uppercase text-[#111111]">
-              Customer ID: {loggedInCustomer.customerId}
-            </span>
-            <h1 className="font-luxury-serif text-2xl font-bold text-[#080808]">{loggedInCustomer.customerName}</h1>
+          <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+            {onOpenTailoring && (
+              <button
+                type="button"
+                onClick={() => onOpenTailoring()}
+                className="gcg-shimmer-btn min-h-[42px] px-4 py-2 rounded-[10px] bg-gradient-to-r from-[#C8A252] to-[#E4C578] text-[#0B0908] text-xs font-extrabold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer shadow-md"
+              >
+                <Scissors className="w-3.5 h-3.5" />
+                <span>Custom Tailoring</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="min-h-[42px] px-4 py-2 rounded-[10px] gcg-hud-glass hover:bg-white/15 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-all"
+            >
+              <LogOut className="w-3.5 h-3.5 text-[#E8CC86]" />
+              <span>Sign Out</span>
+            </button>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={handleSignOut}
-          className="px-4 py-2 rounded-[8px] border border-[#EFE8D8] hover:border-[#111111] text-xs font-semibold flex items-center gap-1.5 cursor-pointer self-start sm:self-auto transition-colors"
-        >
-          <LogOut className="w-3.5 h-3.5" />
-          <span>Sign Out</span>
-        </button>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {ACCOUNT_TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            onClick={() => selectSection(t.id)}
-            className={`px-4 py-2 rounded-[8px] text-xs font-semibold border transition-colors cursor-pointer ${
-              activeSection === t.id
-                ? 'bg-[#111111] text-white border-[#111111]'
-                : 'bg-white text-[#080808] border-[#EFE8D8] hover:border-[#111111]'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+      {/* Dynamic Horizontal Swipeable Tab Navigation (Mobile & Tablet Friendly, Zero Wrapping Pileup) */}
+      <div className="bg-white/90 backdrop-blur-sm border border-[#E5D4A6] rounded-[14px] p-1.5 shadow-xs">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar snap-x snap-mandatory">
+          {ACCOUNT_TABS.map((t) => {
+            const meta = tabMeta[t.id];
+            const Icon = meta?.icon || User;
+            const isActive = activeSection === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => selectSection(t.id)}
+                className={`snap-start shrink-0 min-h-[42px] px-3.5 sm:px-4 py-2 rounded-[10px] text-xs font-bold inline-flex items-center gap-2 transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-gradient-to-b from-[#1A1510] to-[#0B0908] text-[#E8CC86] border border-[#D6B66B] shadow-sm'
+                    : 'bg-transparent text-[#4A3E2D] border border-transparent hover:bg-[#FAF6F0] hover:text-[#0B0908]'
+                }`}
+              >
+                <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#D6B66B]' : 'text-[#8F702E]'}`} />
+                <span className="whitespace-nowrap">{t.label}</span>
+                {typeof meta?.count === 'number' && meta.count > 0 && (
+                  <span
+                    className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold leading-none ${
+                      isActive ? 'bg-[#D6B66B] text-[#0B0908]' : 'bg-[#F5EBD0] text-[#8F702E]'
+                    }`}
+                  >
+                    {meta.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Edit Personal Info (updates existing customerId) */}
-      {(activeSection === 'profile' || activeSection === 'addresses') && (
-        <div className="panel-luxury rounded-[14px] border border-[#EFE8D8] p-6 space-y-4">
-          <h2 className="font-luxury-serif text-xl font-bold text-[#080808]">
-            {activeSection === 'addresses' ? 'Saved Address' : 'Personal Information'}
-          </h2>
-          {savedMsg && <p className="text-xs font-semibold text-[#111111]">{savedMsg}</p>}
-          {error && <p className="text-xs font-semibold text-[#111111]">{error}</p>}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Full Name</label>
-              <input
-                type="text"
-                value={editName}
-                onChange={(e) => setEditName(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Mobile Number</label>
-              <input
-                type="tel"
-                value={editPhone}
-                onChange={(e) => setEditPhone(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Door No</label>
-              <input
-                type="text"
-                placeholder="e.g. 12/4A"
-                value={editDoorNo}
-                onChange={(e) => setEditDoorNo(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Street</label>
-              <input
-                type="text"
-                placeholder="Street / Road name"
-                value={editStreet}
-                onChange={(e) => setEditStreet(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Area</label>
-              <input
-                type="text"
-                placeholder="Area / Colony"
-                value={editArea}
-                onChange={(e) => setEditArea(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Locality / City</label>
-              <input
-                type="text"
-                placeholder="Locality / Town / City"
-                value={editLocality}
-                onChange={(e) => setEditLocality(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">District</label>
-              <input
-                type="text"
-                placeholder="District"
-                value={editDistrict}
-                onChange={(e) => setEditDistrict(e.target.value)}
-                className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Pincode *</label>
-              <input
-                required
-                type="text"
-                inputMode="numeric"
-                maxLength={6}
-                placeholder="6-digit Pincode"
-                value={editPinCode}
-                onChange={(e) => setEditPinCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                className="w-full px-4 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm focus:outline-none focus:border-[#D6B66B]"
-              />
-            </div>
+      {/* PROFILE TAB ONLY: Overview KPI Cards + Personal Details (Zero Duplication) */}
+      {activeSection === 'profile' && (
+        <div className="space-y-5">
+          {/* Quick Account Overview Grid */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            {[
+              { id: 'orders', label: 'My Orders', count: totalOrdersCount, sub: 'Ready-to-wear & Atelier', icon: Package },
+              { id: 'tailoring-requests', label: 'Tailoring Requests', count: tailoringRequests.length, sub: 'Quotes & live stitching', icon: Scissors },
+              { id: 'addresses', label: 'Saved Addresses', count: customerAddresses.length, sub: 'Delivery locations', icon: MapPin },
+              { id: 'designs', label: 'Saved Designs', count: savedDesigns.length, sub: 'Reusable custom styles', icon: Sparkles },
+            ].map((card) => {
+              const Icon = card.icon;
+              return (
+                <button
+                  key={card.id}
+                  type="button"
+                  onClick={() => selectSection(card.id)}
+                  className="gcg-card-3d text-left p-4 sm:p-5 rounded-[14px] bg-white border border-[#E5D4A6] hover:border-[#D6B66B] space-y-2 cursor-pointer"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="w-9 h-9 rounded-[10px] bg-[#FAF6F0] border border-[#E5D4A6] flex items-center justify-center text-[#8F702E]">
+                      <Icon className="w-4 h-4" />
+                    </span>
+                    <ArrowRight className="w-4 h-4 text-[#8F702E]" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-extrabold text-[#0B0908]">{card.count}</p>
+                    <p className="text-xs font-bold text-[#0B0908] mt-0.5">{card.label}</p>
+                    <p className="text-[11px] text-[#5C4E3A]">{card.sub}</p>
+                  </div>
+                </button>
+              );
+            })}
           </div>
-          <button
-            type="button"
-            onClick={handleUpdateProfile}
-            className="px-6 py-2.5 rounded-[8px] bg-[#111111] hover:bg-[#111111] text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition-colors"
-          >
-            <Save className="w-3.5 h-3.5" />
-            <span>Save Profile</span>
-          </button>
+
+          <div className="panel-luxury rounded-[16px] border border-[#E5D4A6] p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-luxury-serif text-xl sm:text-2xl font-bold text-[#0B0908]">
+                  Personal Information
+                </h2>
+                <p className="text-xs text-[#5C4E3A] mt-0.5">
+                  Keep your profile and primary contact details up to date. Manage additional delivery addresses in the Addresses tab.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => selectSection('security')}
+                className="px-3.5 py-1.5 rounded-[8px] border border-[#E5D4A6] bg-[#FAF6F0] hover:border-[#0B0908] text-xs font-bold text-[#0B0908] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-[#8F702E]" />
+                <span>Manage Security</span>
+              </button>
+            </div>
+            {savedMsg && <p className="p-3 rounded-[10px] bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-900">{savedMsg}</p>}
+            {error && <p className="p-3 rounded-[10px] bg-red-50 border border-red-200 text-xs font-semibold text-red-800">{error}</p>}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Full Name</label>
+                <input
+                  type="text"
+                  value={editName}
+                  onChange={(e) => setEditName(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-[10px] border border-[#E5D4A6] bg-[#FAF6F0]/40 text-sm focus:outline-none focus:border-[#0B0908]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Mobile Number</label>
+                <input
+                  type="tel"
+                  value={editPhone}
+                  onChange={(e) => setEditPhone(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-[10px] border border-[#E5D4A6] bg-[#FAF6F0]/40 text-sm focus:outline-none focus:border-[#0B0908]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Door / Flat No</label>
+                <input
+                  type="text"
+                  placeholder="e.g. 12/4A"
+                  value={editDoorNo}
+                  onChange={(e) => setEditDoorNo(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-[10px] border border-[#E5D4A6] bg-[#FAF6F0]/40 text-sm focus:outline-none focus:border-[#0B0908]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Street / Road</label>
+                <input
+                  type="text"
+                  placeholder="Street / Road name"
+                  value={editStreet}
+                  onChange={(e) => setEditStreet(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-[10px] border border-[#E5D4A6] bg-[#FAF6F0]/40 text-sm focus:outline-none focus:border-[#0B0908]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Area / Colony</label>
+                <input
+                  type="text"
+                  placeholder="Area / Colony"
+                  value={editArea}
+                  onChange={(e) => setEditArea(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-[10px] border border-[#E5D4A6] bg-[#FAF6F0]/40 text-sm focus:outline-none focus:border-[#0B0908]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">City / Town</label>
+                <input
+                  type="text"
+                  placeholder="Locality / Town / City"
+                  value={editLocality}
+                  onChange={(e) => setEditLocality(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-[10px] border border-[#E5D4A6] bg-[#FAF6F0]/40 text-sm focus:outline-none focus:border-[#0B0908]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">District / State</label>
+                <input
+                  type="text"
+                  placeholder="District / State"
+                  value={editDistrict}
+                  onChange={(e) => setEditDistrict(e.target.value)}
+                  className="w-full px-4 py-2.5 rounded-[10px] border border-[#E5D4A6] bg-[#FAF6F0]/40 text-sm focus:outline-none focus:border-[#0B0908]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">PIN Code *</label>
+                <input
+                  required
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  placeholder="6-digit PIN Code"
+                  value={editPinCode}
+                  onChange={(e) => setEditPinCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  className="w-full px-4 py-2.5 rounded-[10px] border border-[#E5D4A6] bg-[#FAF6F0]/40 text-sm focus:outline-none focus:border-[#0B0908]"
+                />
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleUpdateProfile}
+              className="gcg-shimmer-btn min-h-[46px] px-7 py-2.5 rounded-[10px] bg-gradient-to-b from-[#1A1510] to-[#0B0908] text-[#E8CC86] border border-[#D6B66B] text-xs font-extrabold uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer shadow-sm transition-all active:scale-[0.98]"
+            >
+              <Save className="w-4 h-4" />
+              <span>Save Profile</span>
+            </button>
+          </div>
         </div>
       )}
 
@@ -1341,8 +1480,8 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
         </div>
       )}
 
-      {/* Account Security — Connected Methods, Set/Change Password & Active Sessions */}
-      {(activeSection === 'profile' || activeSection === 'security') && (
+      {/* Account Security — STRICTLY on Security Tab (Removed Duplication from Profile) */}
+      {activeSection === 'security' && (
         <>
           <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-6 space-y-4">
             <h2 className="font-luxury-serif text-xl font-bold text-[#080808] flex items-center gap-2">
@@ -1737,23 +1876,39 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
       )}
 
       {activeSection === 'payments' && (
-        <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-6 space-y-4">
-          <h2 className="font-luxury-serif text-xl font-bold text-[#080808]">Payment &amp; Balance History</h2>
-          {myOrders.length === 0 ? (
+        <div className="panel-luxury rounded-[16px] border border-[#E5D4A6] p-5 sm:p-6 space-y-4">
+          <h2 className="font-luxury-serif text-xl sm:text-2xl font-bold text-[#0B0908]">Payment &amp; Balance History</h2>
+          {commerceOrders.length === 0 && myOrders.length === 0 ? (
             <p className="text-sm text-[#4A3E2D]">No payment records found yet.</p>
           ) : (
-            <div className="space-y-2.5">
-              {myOrders.map((ord) => (
-                <div key={ord.id} className="p-4 rounded-[8px] border border-[#EFE8D8] flex flex-wrap items-center justify-between gap-3">
+            <div className="space-y-3">
+              {commerceOrders.map((ord) => (
+                <div key={`pay-c-${ord.orderId}`} className="p-4 rounded-[12px] bg-[#FAF6F0]/60 border border-[#E5D4A6] flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-sm font-bold text-[#080808]">Order #{ord.customer.billNumber || ord.id}</p>
-                    <p className="text-xs text-[#4A3E2D]">Date: {ord.customer.date}</p>
+                    <p className="text-sm font-bold text-[#0B0908]">Online Order #{ord.orderNumber || ord.orderId}</p>
+                    <p className="text-xs text-[#5C4E3A]">Status: <strong>{ord.paymentStatus || 'PENDING'}</strong></p>
                   </div>
                   <div className="text-right text-xs">
-                    <p className="font-bold text-[#080808]">
+                    <p className="font-bold text-[#0B0908] luxury-price">
+                      Total: ₹{Number(ord.totalAmount || 0).toLocaleString('en-IN')}
+                    </p>
+                    <p className="text-[#5C4E3A] luxury-price">
+                      Balance: ₹{Number(ord.balanceAmount || 0).toLocaleString('en-IN')}
+                    </p>
+                  </div>
+                </div>
+              ))}
+              {myOrders.map((ord) => (
+                <div key={`pay-e-${ord.id}`} className="p-4 rounded-[12px] bg-white border border-[#E5D4A6] flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-bold text-[#0B0908]">Atelier Order #{ord.customer.billNumber || ord.id}</p>
+                    <p className="text-xs text-[#5C4E3A]">Date: {ord.customer.date}</p>
+                  </div>
+                  <div className="text-right text-xs">
+                    <p className="font-bold text-[#0B0908] luxury-price">
                       Total: ₹{Number((ord as any).pricing?.totalAmount ?? (ord as any).payment?.totalAmount ?? 0).toLocaleString('en-IN')}
                     </p>
-                    <p className="text-[#4A3E2D]">
+                    <p className="text-[#5C4E3A] luxury-price">
                       Advance Paid: ₹{Number((ord as any).pricing?.advancePaid ?? (ord as any).payment?.advancePaid ?? 0).toLocaleString('en-IN')}
                     </p>
                   </div>
@@ -1764,151 +1919,166 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
         </div>
       )}
 
-      {/* My Orders / Tailoring Requests */}
-      {(activeSection === 'orders' || activeSection === 'tailoring-requests' || activeSection === 'profile') && (
-        <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-6 space-y-4">
-          <h2 className="font-luxury-serif text-xl font-bold text-[#080808] flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-[#111111]" />
-            <span>
-              {activeSection === 'tailoring-requests' ? 'Tailoring Requests' : 'My Orders'} ({myOrders.length})
-            </span>
-          </h2>
-          {activeSection === 'tailoring-requests' && (
-            <div className="space-y-3 pb-4 border-b border-[#EFE8D8]">
-              {quoteActionMsg && (
-                <p className="p-3 rounded-[8px] bg-[#FFFDF7] border border-[#D6B66B] text-xs font-semibold text-[#080808]">
-                  {quoteActionMsg}
-                </p>
-              )}
-              {tailoringRequests.length === 0 ? (
-                <div className="p-4 rounded-[8px] bg-[#FFFDF7] border border-[#EFE8D8] text-xs text-[#4A3E2D] flex flex-wrap items-center justify-between gap-3">
-                  <span>No custom tailoring requests submitted yet.</span>
-                  {onOpenTailoring && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenTailoring()}
-                      className="px-4 py-2 rounded-[6px] bg-[#080808] text-[#D6B66B] font-semibold cursor-pointer"
-                    >
-                      Start Custom Tailoring →
-                    </button>
-                  )}
-                </div>
-              ) : (
-                tailoringRequests.map((tr) => {
-                  const isHighlighted = initialOrderId && tr.requestId === initialOrderId;
-                  const q = tr.activeQuotation;
-                  const stageIdx =
-                    tr.status === 'SENT_TO_ERP'
-                      ? 4
-                      : tr.status === 'ADVANCE_PAID_READY_FOR_ERP'
-                        ? 3
-                        : tr.status === 'APPROVED_AWAITING_PAYMENT'
-                          ? 2
-                          : tr.status === 'QUOTED'
-                            ? 1
-                            : 0;
-                  return (
-                    <div
-                      key={tr.requestId}
-                      className={`p-4 rounded-[10px] border space-y-3 ${
-                        isHighlighted ? 'border-[#D6B66B] bg-[#FFFDF7] ring-1 ring-[#D6B66B]' : 'border-[#EFE8D8] bg-white'
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div>
-                          <p className="font-bold text-sm text-[#080808]">
-                            {tr.requestId} — {tr.garmentType}
-                          </p>
-                          <p className="text-xs text-[#4A3E2D] mt-0.5">
-                            Status: <strong>{String(tr.status || '').replace(/_/g, ' ')}</strong> · Payment:{' '}
-                            <strong>{String(tr.paymentStatus || 'PAYMENT_ON_HOLD').replace(/_/g, ' ')}</strong>
-                            {tr.erpReference ? ` · ERP Ref: ${tr.erpReference}` : ''}
-                          </p>
-                          {tr.designSelection && (
-                            <p className="text-[11px] text-[#4A3E2D] mt-1">
-                              Front: {tr.designSelection.frontNeckName || 'Standard'} · Back: {tr.designSelection.backNeckName || 'Standard'} · Sleeve: {tr.designSelection.sleeveStyle || 'Standard'}
-                            </p>
-                          )}
-                        </div>
-                        {q && (
-                          <div className="text-right text-xs space-y-1">
-                            <p className="font-bold text-sm text-[#080808]">
-                              Quotation v{q.version}: ₹{Number(q.totalQuotation || 0).toLocaleString('en-IN')}
-                            </p>
-                            <p className="text-[11px] text-[#4A3E2D]">
-                              Stitching ₹{Number(q.stitchingCharge || 0)} · Fabric ₹{Number(q.fabricCharge || 0)} · Custom ₹{Number(q.customisationCharge || 0)} · Tax ₹{Number(q.taxAmount || 0)}
-                            </p>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Read-only 5-stage progress bar */}
-                      <div className="grid grid-cols-5 gap-1 text-[10px]">
-                        {['Submitted', 'Quoted', 'Approved', 'Advance Paid', 'In ERP Production'].map((lbl, i) => (
-                          <div
-                            key={lbl}
-                            className={`px-2 py-1 rounded text-center font-semibold ${
-                              i <= stageIdx ? 'bg-[#080808] text-[#D6B66B]' : 'bg-[#FFFDF7] text-[#4A3E2D] border border-[#EFE8D8]'
-                            }`}
-                          >
-                            {lbl}
-                          </div>
-                        ))}
-                      </div>
-
-                      {/* Customer Quotation & Advance Payment Actions */}
-                      <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-                        {q && tr.status === 'QUOTED' && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => void handleQuotationAction(tr.requestId, 'APPROVE')}
-                              className="px-3.5 py-1.5 rounded-[6px] bg-[#168451] text-white text-xs font-semibold cursor-pointer"
-                            >
-                              Approve Quotation
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleQuotationAction(tr.requestId, 'REQUEST_REVISION')}
-                              className="px-3.5 py-1.5 rounded-[6px] border border-[#D6B66B] bg-[#FFFDF7] text-[#080808] text-xs font-semibold cursor-pointer"
-                            >
-                              Request Revision
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => void handleQuotationAction(tr.requestId, 'REJECT')}
-                              className="px-3.5 py-1.5 rounded-[6px] border border-[#B42335]/40 text-[#B42335] text-xs font-semibold cursor-pointer"
-                            >
-                              Reject Quotation
-                            </button>
-                          </>
-                        )}
-                        {tr.status === 'APPROVED_AWAITING_PAYMENT' && (
-                          <button
-                            type="button"
-                            disabled={payingAdvanceId === tr.requestId}
-                            onClick={() => void handlePayAdvance(tr)}
-                            className="px-4 py-1.5 rounded-[6px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B] text-xs font-semibold cursor-pointer disabled:opacity-50"
-                          >
-                            {payingAdvanceId === tr.requestId ? 'Preparing Payment...' : 'Pay Advance Online'}
-                          </button>
-                        )}
-                        {tr.commerceOrderId && (
-                          <button
-                            type="button"
-                            onClick={() => onTrackOrder(tr.commerceOrderId)}
-                            className="px-3.5 py-1.5 rounded-[6px] border border-[#EFE8D8] text-xs font-semibold text-[#080808] cursor-pointer"
-                          >
-                            Track Order →
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })
+      {/* TAILORING REQUESTS TAB ONLY (No Duplicated Orders List Below) */}
+      {activeSection === 'tailoring-requests' && (
+        <div className="panel-luxury rounded-[16px] border border-[#E5D4A6] p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-luxury-serif text-xl sm:text-2xl font-bold text-[#0B0908] flex items-center gap-2">
+              <Scissors className="w-5 h-5 text-[#8F702E]" />
+              <span>Custom Tailoring Requests ({tailoringRequests.length})</span>
+            </h2>
+            {onOpenTailoring && (
+              <button
+                type="button"
+                onClick={() => onOpenTailoring()}
+                className="gcg-shimmer-btn px-4 py-2 rounded-[10px] bg-gradient-to-b from-[#1A1510] to-[#0B0908] text-[#E8CC86] border border-[#D6B66B] text-xs font-extrabold uppercase tracking-wider cursor-pointer"
+              >
+                New Custom Order →
+              </button>
+            )}
+          </div>
+          {quoteActionMsg && (
+            <p className="p-3 rounded-[10px] bg-[#FAF6F0] border border-[#D6B66B] text-xs font-semibold text-[#0B0908]">
+              {quoteActionMsg}
+            </p>
+          )}
+          {tailoringRequests.length === 0 ? (
+            <div className="p-5 rounded-[12px] bg-[#FAF6F0] border border-[#E5D4A6] text-sm text-[#4A3E2D] flex flex-wrap items-center justify-between gap-3">
+              <span>No custom tailoring requests submitted yet.</span>
+              {onOpenTailoring && (
+                <button
+                  type="button"
+                  onClick={() => onOpenTailoring()}
+                  className="gcg-shimmer-btn px-5 py-2.5 rounded-[10px] bg-[#0B0908] text-[#E8CC86] border border-[#D6B66B] text-xs font-bold uppercase tracking-wider cursor-pointer"
+                >
+                  Start Custom Tailoring →
+                </button>
               )}
             </div>
+          ) : (
+            <div className="space-y-3">
+              {tailoringRequests.map((tr) => {
+                const isHighlighted = initialOrderId && tr.requestId === initialOrderId;
+                const q = tr.activeQuotation;
+                const stageIdx =
+                  tr.status === 'SENT_TO_ERP'
+                    ? 4
+                    : tr.status === 'ADVANCE_PAID_READY_FOR_ERP'
+                      ? 3
+                      : tr.status === 'APPROVED_AWAITING_PAYMENT'
+                        ? 2
+                        : tr.status === 'QUOTED'
+                          ? 1
+                          : 0;
+                return (
+                  <div
+                    key={tr.requestId}
+                    className={`p-4 sm:p-5 rounded-[14px] border space-y-3 ${
+                      isHighlighted ? 'border-[#D6B66B] bg-[#FAF6F0] ring-1 ring-[#D6B66B]' : 'border-[#E5D4A6] bg-white'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="font-bold text-sm sm:text-base text-[#0B0908]">
+                          {tr.requestId} — {tr.garmentType}
+                        </p>
+                        <p className="text-xs text-[#4A3E2D] mt-0.5">
+                          Status: <strong>{String(tr.status || '').replace(/_/g, ' ')}</strong> · Payment:{' '}
+                          <strong>{String(tr.paymentStatus || 'PAYMENT_ON_HOLD').replace(/_/g, ' ')}</strong>
+                          {tr.erpReference ? ` · ERP Ref: ${tr.erpReference}` : ''}
+                        </p>
+                        {tr.designSelection && (
+                          <p className="text-[11px] text-[#5C4E3A] mt-1">
+                            Front: {tr.designSelection.frontNeckName || 'Standard'} · Back: {tr.designSelection.backNeckName || 'Standard'} · Sleeve: {tr.designSelection.sleeveStyle || 'Standard'}
+                          </p>
+                        )}
+                      </div>
+                      {q && (
+                        <div className="text-left sm:text-right text-xs space-y-1">
+                          <p className="font-bold text-sm text-[#0B0908] luxury-price">
+                            Quotation v{q.version}: ₹{Number(q.totalQuotation || 0).toLocaleString('en-IN')}
+                          </p>
+                          <p className="text-[11px] text-[#5C4E3A]">
+                            Stitching ₹{Number(q.stitchingCharge || 0)} · Fabric ₹{Number(q.fabricCharge || 0)} · Custom ₹{Number(q.customisationCharge || 0)} · Tax ₹{Number(q.taxAmount || 0)}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 text-[10px]">
+                      {['Submitted', 'Quoted', 'Approved', 'Advance Paid', 'In Production'].map((lbl, i) => (
+                        <div
+                          key={lbl}
+                          className={`px-2 py-1.5 rounded-[6px] text-center font-bold ${
+                            i <= stageIdx ? 'bg-[#0B0908] text-[#E8CC86]' : 'bg-[#FAF6F0] text-[#5C4E3A] border border-[#E5D4A6]'
+                          }`}
+                        >
+                          {lbl}
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+                      {q && tr.status === 'QUOTED' && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => void handleQuotationAction(tr.requestId, 'APPROVE')}
+                            className="px-4 py-2 rounded-[8px] bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer"
+                          >
+                            Approve Quotation
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleQuotationAction(tr.requestId, 'REQUEST_REVISION')}
+                            className="px-4 py-2 rounded-[8px] border border-[#D6B66B] bg-[#FAF6F0] text-[#0B0908] text-xs font-bold cursor-pointer"
+                          >
+                            Request Revision
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void handleQuotationAction(tr.requestId, 'REJECT')}
+                            className="px-4 py-2 rounded-[8px] border border-[#B42335]/40 text-[#B42335] text-xs font-bold cursor-pointer"
+                          >
+                            Reject
+                          </button>
+                        </>
+                      )}
+                      {tr.status === 'APPROVED_AWAITING_PAYMENT' && (
+                        <button
+                          type="button"
+                          disabled={payingAdvanceId === tr.requestId}
+                          onClick={() => void handlePayAdvance(tr)}
+                          className="gcg-shimmer-btn px-4 py-2 rounded-[8px] bg-[#0B0908] text-[#E8CC86] border border-[#D6B66B] text-xs font-bold cursor-pointer disabled:opacity-50"
+                        >
+                          {payingAdvanceId === tr.requestId ? 'Preparing Payment...' : 'Pay Advance Online'}
+                        </button>
+                      )}
+                      {tr.commerceOrderId && (
+                        <button
+                          type="button"
+                          onClick={() => onTrackOrder(tr.commerceOrderId)}
+                          className="px-4 py-2 rounded-[8px] border border-[#E5D4A6] bg-[#FAF6F0] text-xs font-bold text-[#0B0908] cursor-pointer"
+                        >
+                          Track Order →
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           )}
+        </div>
+      )}
+
+      {/* ORDERS TAB ONLY (No Duplication in Profile or Tailoring Tabs) */}
+      {activeSection === 'orders' && (
+        <div className="panel-luxury rounded-[16px] border border-[#E5D4A6] p-5 sm:p-6 space-y-4">
+          <h2 className="font-luxury-serif text-xl sm:text-2xl font-bold text-[#0B0908] flex items-center gap-2">
+            <BookOpen className="w-5 h-5 text-[#8F702E]" />
+            <span>My Orders ({totalOrdersCount})</span>
+          </h2>
           {initialOrderId && (
             <div className="p-3 rounded-[8px] bg-[#FFFDF7] border border-[#111111]/30 text-xs text-[#080808] flex items-center justify-between">
               <span>Selected Order Reference: <strong>{initialOrderId}</strong></span>

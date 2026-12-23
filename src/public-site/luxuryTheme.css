@@ -6,39 +6,47 @@
  * ============================================================================ */
 
 .luxury-root {
-  --gcg-cream: #F5EBD0;
-  --gcg-text-secondary: #7A5E2A;
-  --gcg-border: #E5D4A6;
-  --gcg-border-strong: #D6B66B;
+  /* Royal Couture Palette: Obsidian Espresso × Alabaster Silk × Burnished Champagne Gold × Royal Burgundy */
+  --gcg-obsidian: #0B0908;
+  --gcg-rich-black: #16110E;
+  --gcg-warm-ivory: #FAF6F0;
+  --gcg-cream: #F3E9D8;
+  --gcg-champagne-gold: #C8A252;
+  --gcg-metallic-gold: #B08839;
+  --gcg-deep-gold: #8A6724;
+  --gcg-burgundy: #6E1E2B;
+  --gcg-text-secondary: #6E5327;
+  --gcg-border: #E5D5B5;
+  --gcg-border-strong: #C8A252;
 
   --gcg-font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --gcg-font-serif: "Cormorant Garamond", Georgia, serif;
 
   /* Luxury Radius Scale */
-  --gcg-radius-control: 7px;
-  --gcg-radius-btn: 7px;
-  --gcg-radius-card: 10px;
-  --gcg-radius-panel: 12px;
-  --gcg-radius-modal: 14px;
+  --gcg-radius-control: 9px;
+  --gcg-radius-btn: 10px;
+  --gcg-radius-card: 14px;
+  --gcg-radius-panel: 16px;
+  --gcg-radius-modal: 18px;
 
   /* Public-Site Container & Density Scale */
   --gcg-container-standard: 1240px;
   --gcg-container-wide: 1360px;
   --gcg-container-reading: 820px;
   --gcg-max-width: var(--gcg-container-wide);
-  --gcg-transition: 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  --gcg-transition: 240ms cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Compact Fluid Public Typography Scale (100% zoom balanced) */
-  --gcg-text-hero: clamp(1.5rem, 2.2vw, 2.125rem);
-  --gcg-text-page-title: clamp(1.375rem, 1.8vw, 1.875rem);
-  --gcg-text-section-title: clamp(1.125rem, 1.4vw, 1.4375rem);
+  /* Responsive Fluid Public Typography Scale (Mobile -> Tablet -> Desktop) */
+  --gcg-text-hero: clamp(1.65rem, 2.5vw, 2.35rem);
+  --gcg-text-page-title: clamp(1.45rem, 2vw, 2rem);
+  --gcg-text-section-title: clamp(1.2rem, 1.6vw, 1.55rem);
   --gcg-text-body: 0.875rem;
 
-  background-color: var(--gcg-warm-ivory, #FFFDF7);
-  color: var(--gcg-obsidian, #080808);
+  background-color: var(--gcg-warm-ivory, #FAF6F0);
+  color: var(--gcg-obsidian, #0B0908);
   font-family: var(--gcg-font-sans) !important;
   font-size: var(--gcg-text-body);
-  line-height: 1.45;
+  line-height: 1.5;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
@@ -499,4 +507,30 @@
 
 .luxury-root .gcg-ken-burns {
   animation: gcgKenBurns 11s ease-out forwards;
+}
+
+/* Dynamic Mobile & Tablet Polish */
+.luxury-root .no-scrollbar {
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 1024px) {
+  .luxury-root h1.gcg-hero-headline {
+    font-size: clamp(1.85rem, 4.8vw, 2.75rem) !important;
+    line-height: 1.1 !important;
+  }
+  .luxury-root .panel-luxury,
+  .luxury-root .card-luxury {
+    border-radius: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  .luxury-root .btn-luxury-primary,
+  .luxury-root .btn-luxury-secondary,
+  .luxury-root .btn-luxury-champagne {
+    min-height: 44px;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
 }
