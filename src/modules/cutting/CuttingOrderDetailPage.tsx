@@ -566,8 +566,11 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
 
   const customerDefaultsFingerprint = JSON.stringify(customerExistingDefaults);
 
+  const resolvedCustomerId = String(linkedCustomer?.customerId || order.customer?.customerId || '').trim();
+
   // Reset worksheet state whenever switching to a different order or resolved order type,
-  // and hydrate strictly from the matching Blouse or Kurthi DB collection (never mix records).
+  // and hydrate strictly from the matching Blouse or Kurthi DB collection (auto-filling from
+  // the customer's saved reusable conversion profile when this is a new/next order).
   useEffect(() => {
     let cancelled = false;
     const existing = order.conversionRecords || {};
@@ -590,31 +593,59 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
     });
 
     if (resolvedOrderType === 'BLOUSE') {
-      api.getConversionRecord('saree', order.id)
+      api.getConversionRecord('saree', order.id, resolvedCustomerId)
         .then((sareeRec) => {
           if (cancelled || !sareeRec?.worksheet) return;
+          const loadedWs = stripEmptyWorksheetEntries(sareeRec.worksheet);
+          const loadedOverrides: Record<string, boolean> = {};
+          if (loadedWs.main_ah && loadedWs.main_ah !== (loadedWs.ah_entry_box || '')) {
+            loadedOverrides.main_ah = true;
+          }
+          if (Object.keys(loadedOverrides).length > 0) {
+            setManualOverridesByTab((prev) => ({
+              ...prev,
+              BLOUSE: { ...prev.BLOUSE, ...loadedOverrides },
+            }));
+          }
           setConversionRecords((prev) => ({
             ...prev,
             __WORKSHEET__: computeAutoMainFields(
-              { ...customerExistingDefaults, ...stripEmptyWorksheetEntries(sareeRec.worksheet) },
-              {},
+              { ...customerExistingDefaults, ...loadedWs },
+              loadedOverrides,
               false
             ),
           }));
+          if (sareeRec.fromCustomerProfile) {
+            setSavedDbStatus('Auto-filled from Customer Saved Conversion');
+          }
         })
         .catch(() => {});
     } else if (resolvedOrderType === 'KURTHI') {
-      api.getConversionRecord('kurthi', order.id)
+      api.getConversionRecord('kurthi', order.id, resolvedCustomerId)
         .then((kurthiRec) => {
           if (cancelled || !kurthiRec?.worksheet) return;
+          const loadedWs = stripEmptyWorksheetEntries(kurthiRec.worksheet);
+          const loadedOverrides: Record<string, boolean> = {};
+          if (loadedWs.main_ah && loadedWs.main_ah !== (loadedWs.ah_entry_box || '')) {
+            loadedOverrides.main_ah = true;
+          }
+          if (Object.keys(loadedOverrides).length > 0) {
+            setManualOverridesByTab((prev) => ({
+              ...prev,
+              KURTHI: { ...prev.KURTHI, ...loadedOverrides },
+            }));
+          }
           setConversionRecords((prev) => ({
             ...prev,
             __WORKSHEET_KURTHI__: computeAutoMainFields(
-              { ...customerExistingDefaults, ...stripEmptyWorksheetEntries(kurthiRec.worksheet) },
-              {},
+              { ...customerExistingDefaults, ...loadedWs },
+              loadedOverrides,
               true
             ),
           }));
+          if (kurthiRec.fromCustomerProfile) {
+            setSavedDbStatus('Auto-filled from Customer Saved Conversion');
+          }
         })
         .catch(() => {});
     }
@@ -622,7 +653,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
     return () => {
       cancelled = true;
     };
-  }, [order.id, resolvedOrderType]);
+  }, [order.id, resolvedOrderType, resolvedCustomerId]);
 
   const worksheetBoxValues: Record<string, string> = computeAutoMainFields(
     {
@@ -766,9 +797,9 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
       setConversionRecords(payloadToSave);
       await saveOrderConversionRecords(order.id, payloadToSave);
 
-      // Also persist conversion worksheet directly so standalone Shop Orders always save to MariaDB
+      // Also persist conversion worksheet directly for BOTH this order AND the customer's reusable profile
       const commonMeta = {
-        customerId: order.customer?.customerId || '',
+        customerId: resolvedCustomerId || order.customer?.customerId || '',
         customerName: order.customer?.customerName || '',
         billNumber: order.customer?.billNumber || '',
         unit: order.measurements?.unit || 'in',
@@ -782,9 +813,9 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
 
       const timeLabel = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
       if (savedConvOk) {
-        setSavedDbStatus(`Measurements & Conversions Saved · ${timeLabel}`);
+        setSavedDbStatus(`Saved for Order & Customer · ${timeLabel}`);
         setToastNotification(
-          `✓ Measurements & Conversions saved to MariaDB for Order #${order.customer?.billNumber || order.id}`
+          `✓ Measurements & Conversions saved for Order #${order.customer?.billNumber || order.id} & Customer Profile (auto-fills next order)`
         );
       } else {
         setSavedDbStatus(`Save failed — check login / retry`);

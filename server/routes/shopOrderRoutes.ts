@@ -481,6 +481,9 @@ router.get('/orders', async (_req: Request, res: Response) => {
   }
 });
 
+// Recent clientOrderKey idempotency cache (prevents duplicate inserts on double-tap / retry / refresh)
+const recentShopOrderKeys = new Map<string, { orderId: string; createdAt: number }>();
+
 // POST /api/shop/orders
 router.post('/orders', async (req: Request, res: Response) => {
   try {
@@ -489,6 +492,55 @@ router.post('/orders', async (req: Request, res: Response) => {
     const shopCustomerId = String(body.shopCustomerId || '').trim();
     if (!shopCustomerId) {
       return res.status(400).json({ ok: false, error: 'shopCustomerId is required.' });
+    }
+
+    const clientOrderKey = String(body.clientOrderKey || '').trim();
+    const now = Date.now();
+    // Prune stale idempotency keys older than 15 minutes
+    for (const [k, v] of recentShopOrderKeys.entries()) {
+      if (now - v.createdAt > 15 * 60 * 1000) recentShopOrderKeys.delete(k);
+    }
+
+    if (clientOrderKey && recentShopOrderKeys.has(clientOrderKey)) {
+      const cached = recentShopOrderKeys.get(clientOrderKey)!;
+      const existingByKey = await prisma.shopOrder.findUnique({
+        where: { id: cached.orderId },
+        include: { customer: { include: { measurements: true } } },
+      });
+      if (existingByKey) {
+        return res.status(200).json({ ok: true, order: existingByKey, deduplicated: true });
+      }
+    }
+
+    const normalizedSection = body.section === 'CHUDIDAR' ? 'CHUDIDAR' : 'BLOUSE';
+    const normalizedDueDate = String(body.dueDate || '');
+    const normalizedItems = Array.isArray(body.items) ? body.items : [];
+    const normalizedNotes = String(body.notes || '');
+
+    // Guard against accidental rapid duplicate submission (same customer + section + dueDate + items + notes within 60s)
+    const sixtySecondsAgo = new Date(now - 60 * 1000);
+    const recentSameCustomer = await prisma.shopOrder.findMany({
+      where: {
+        shopCustomerId,
+        section: normalizedSection,
+        dueDate: normalizedDueDate,
+        createdAt: { gte: sixtySecondsAgo },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+      include: { customer: { include: { measurements: true } } },
+    });
+    const incomingItemsSig = JSON.stringify(normalizedItems);
+    const exactRecentMatch = recentSameCustomer.find(
+      (ord) =>
+        JSON.stringify(Array.isArray(ord.itemsJson) ? ord.itemsJson : []) === incomingItemsSig &&
+        String(ord.notes || '') === normalizedNotes
+    );
+    if (exactRecentMatch) {
+      if (clientOrderKey) {
+        recentShopOrderKeys.set(clientOrderKey, { orderId: exactRecentMatch.id, createdAt: now });
+      }
+      return res.status(200).json({ ok: true, order: exactRecentMatch, deduplicated: true });
     }
 
     const billNumber = await allocateNextShopBillNumber();
@@ -500,14 +552,14 @@ router.post('/orders', async (req: Request, res: Response) => {
         billNumber,
         shopCustomerId,
         customerIntakeType: body.customerIntakeType === 'EXISTING' ? 'EXISTING' : 'NEW',
-        section: body.section === 'CHUDIDAR' ? 'CHUDIDAR' : 'BLOUSE',
+        section: normalizedSection,
         status: String(body.status || 'NEW'),
         priority: body.priority === 'Urgent' ? 'Urgent' : 'Normal',
-        dueDate: String(body.dueDate || ''),
-        itemsJson: Array.isArray(body.items) ? body.items : [],
+        dueDate: normalizedDueDate,
+        itemsJson: normalizedItems,
         photosJson: Array.isArray(body.photos) ? body.photos : [],
         measurementsJson: body.measurements && typeof body.measurements === 'object' ? body.measurements : undefined,
-        notes: String(body.notes || ''),
+        notes: normalizedNotes,
       },
       include: {
         customer: {
@@ -515,6 +567,10 @@ router.post('/orders', async (req: Request, res: Response) => {
         },
       },
     });
+
+    if (clientOrderKey) {
+      recentShopOrderKeys.set(clientOrderKey, { orderId: created.id, createdAt: now });
+    }
 
     res.status(201).json({ ok: true, order: created });
   } catch (err: any) {
@@ -534,7 +590,13 @@ router.patch('/orders/:id', async (req: Request, res: Response) => {
       data: {
         ...(body.status !== undefined ? { status: String(body.status) } : {}),
         ...(body.priority !== undefined ? { priority: body.priority === 'Urgent' ? 'Urgent' : 'Normal' } : {}),
+        ...(body.section !== undefined ? { section: body.section === 'CHUDIDAR' ? 'CHUDIDAR' : 'BLOUSE' } : {}),
+        ...(body.customerIntakeType !== undefined
+          ? { customerIntakeType: body.customerIntakeType === 'EXISTING' ? 'EXISTING' : 'NEW' }
+          : {}),
         ...(body.dueDate !== undefined ? { dueDate: String(body.dueDate) } : {}),
+        ...(Array.isArray(body.items) ? { itemsJson: body.items } : {}),
+        ...(Array.isArray(body.photos) ? { photosJson: body.photos } : {}),
         ...(body.notes !== undefined ? { notes: String(body.notes) } : {}),
         ...(body.measurements !== undefined ? { measurementsJson: body.measurements } : {}),
       },

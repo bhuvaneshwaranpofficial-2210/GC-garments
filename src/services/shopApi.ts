@@ -97,6 +97,7 @@ export const shopApi = {
   },
 
   async createOrder(payload: {
+    clientOrderKey?: string;
     shopCustomerId: string;
     customerIntakeType: 'NEW' | 'EXISTING';
     section: 'BLOUSE' | 'CHUDIDAR';
@@ -104,7 +105,7 @@ export const shopApi = {
     items: Array<{ label: string; quantity: number }>;
     photos: Array<{ id?: string; url: string; label?: string; isDrawing?: boolean }>;
     notes?: string;
-  }): Promise<{ ok: boolean; order?: ShopOrderDTO; error?: string }> {
+  }): Promise<{ ok: boolean; order?: ShopOrderDTO; deduplicated?: boolean; error?: string }> {
     const res = await fetch('/api/shop/orders', {
       method: 'POST',
       headers: getAuthHeaders(),
@@ -119,7 +120,11 @@ export const shopApi = {
     patch: {
       status?: string;
       priority?: 'Normal' | 'Urgent';
+      section?: 'BLOUSE' | 'CHUDIDAR';
+      customerIntakeType?: 'NEW' | 'EXISTING';
       dueDate?: string;
+      items?: Array<{ label: string; quantity: number }>;
+      photos?: Array<{ id?: string; url: string; label?: string; isDrawing?: boolean }>;
       notes?: string;
       measurements?: Record<string, string>;
     }

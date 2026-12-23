@@ -210,6 +210,10 @@ export const OrderIntakeQuickPage: React.FC = () => {
   };
 
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const [clientOrderKey, setClientOrderKey] = useState<string>(
+    () => `intake-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  );
   const [attemptedSubmit, setAttemptedSubmit] = useState(false);
   const [savedOrderRef, setSavedOrderRef] = useState<{ billNumber: string; rNo: string } | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -399,6 +403,8 @@ export const OrderIntakeQuickPage: React.FC = () => {
   };
 
   const handleSaveOrder = async (): Promise<QuickIntakePrintData | null> => {
+    // Synchronous guard to prevent duplicate order creation on double-tap / fast re-click
+    if (savingRef.current) return null;
     setErrorMsg(null);
     setAttemptedSubmit(true);
     const cleanPhone = phone.replace(/\D/g, '').slice(-10);
@@ -407,7 +413,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
     if (!name.trim()) missing.push('Customer Name');
     if (!dueDate.trim()) missing.push('Due Date');
     if (missing.length > 0) {
-      setErrorMsg(`Please fill required fields before saving or printing: ${missing.join(', ')}.`);
+      setErrorMsg(`Please fill required fields before saving: ${missing.join(', ')}.`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return null;
     }
@@ -416,6 +422,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
       return null;
     }
 
+    savingRef.current = true;
     setSaving(true);
     try {
       const assembledAddress = [
@@ -501,18 +508,32 @@ export const OrderIntakeQuickPage: React.FC = () => {
         }
       }
 
-      // 3. Save order in isolated shop_orders table (storing only Backblaze URLs)
-      const ordRes = await shopApi.createOrder({
-        shopCustomerId: savedShopCustomer.shopCustomerId,
-        customerIntakeType: customerMode,
-        section,
-        dueDate: dueDate || '',
-        items: activeItemList.filter((i) => i.quantity > 0),
-        photos: [...photos, ...uploadedDrawings],
-        notes: fold3Notes.trim()
-          ? `${textNotes.trim()}\n---FOLD3---\n${fold3Notes.trim()}`
-          : textNotes.trim() || '',
-      });
+      // 3. Save order in isolated shop_orders table (if already saved, UPDATE existing order — never create duplicates)
+      const combinedNotes = fold3Notes.trim()
+        ? `${textNotes.trim()}\n---FOLD3---\n${fold3Notes.trim()}`
+        : textNotes.trim() || '';
+      const filteredItems = activeItemList.filter((i) => i.quantity > 0);
+      const allPhotos = [...photos, ...uploadedDrawings];
+
+      const ordRes = savedOrderRef
+        ? await shopApi.updateOrder(savedOrderRef.billNumber, {
+            customerIntakeType: customerMode,
+            section,
+            dueDate: dueDate || '',
+            items: filteredItems,
+            photos: allPhotos,
+            notes: combinedNotes,
+          })
+        : await shopApi.createOrder({
+            clientOrderKey,
+            shopCustomerId: savedShopCustomer.shopCustomerId,
+            customerIntakeType: customerMode,
+            section,
+            dueDate: dueDate || '',
+            items: filteredItems,
+            photos: allPhotos,
+            notes: combinedNotes,
+          });
 
       if (!ordRes.ok || !ordRes.order) {
         setErrorMsg(ordRes.error || 'Could not save shop order.');
@@ -524,12 +545,18 @@ export const OrderIntakeQuickPage: React.FC = () => {
         rNo: savedShopCustomer.shopCustomerId,
       };
       setSavedOrderRef(ref);
-      showToast(`Shop Order #${ref.billNumber} saved to Shop DB!`, 'success');
+      showToast(
+        savedOrderRef
+          ? `Shop Order #${ref.billNumber} updated in Shop DB!`
+          : `Shop Order #${ref.billNumber} saved to Shop DB!`,
+        'success'
+      );
       return buildPrintData(ref.billNumber, ref.rNo);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Could not save order.');
       return null;
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -561,6 +588,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
     setFold3Notes('');
     setDrawingPanels([]);
     setSavedOrderRef(null);
+    setClientOrderKey(`intake-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
     setAttemptedSubmit(false);
     setErrorMsg(null);
   };
@@ -1251,17 +1279,25 @@ export const OrderIntakeQuickPage: React.FC = () => {
             className="h-12 px-6 rounded-[10px] bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-            <span>{saving ? 'Saving...' : 'Save Order'}</span>
+            <span>{saving ? 'Saving...' : savedOrderRef ? 'Update Saved Order' : 'Save Order'}</span>
           </button>
 
           <button
             type="button"
-            disabled={saving}
-            onClick={async () => {
-              const data = savedOrderRef ? buildPrintData() : await handleSaveOrder();
-              if (data) printOrderIntakeThreeFold(data);
+            disabled={saving || !savedOrderRef}
+            onClick={() => {
+              if (!savedOrderRef) {
+                setErrorMsg('Please click "Save Order" first before printing.');
+                return;
+              }
+              printOrderIntakeThreeFold(buildPrintData());
             }}
-            className="h-12 px-6 rounded-[10px] bg-[#080808] hover:bg-[#1A160B] text-[#D6B66B] border-2 border-[#D6B66B] text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer"
+            title={!savedOrderRef ? 'Click Save Order first to enable printing' : 'Print Three-Fold'}
+            className={`h-12 px-6 rounded-[10px] border-2 text-sm font-extrabold inline-flex items-center gap-2 ${
+              savedOrderRef
+                ? 'bg-[#080808] hover:bg-[#1A160B] text-[#D6B66B] border-[#D6B66B] cursor-pointer'
+                : 'bg-[#F3EFE6] text-[#9A8E7A] border-[#EFE8D8] cursor-not-allowed'
+            }`}
           >
             <Printer className="w-4 h-4" />
             <span>Print Three-Fold</span>
@@ -1269,16 +1305,21 @@ export const OrderIntakeQuickPage: React.FC = () => {
 
           {(() => {
             const totalSheetCount = photos.length + drawingPanels.filter((d) => Boolean(d.dataUrl)).length;
+            const canPrintSheet = Boolean(savedOrderRef) && totalSheetCount > 0;
             return (
               <button
                 type="button"
-                disabled={totalSheetCount === 0}
-                onClick={async () => {
-                  const data = savedOrderRef ? buildPrintData() : await handleSaveOrder();
-                  if (data) printOrderIntakePhotosSheet(data);
+                disabled={!canPrintSheet}
+                onClick={() => {
+                  if (!savedOrderRef) {
+                    setErrorMsg('Please click "Save Order" first before printing.');
+                    return;
+                  }
+                  printOrderIntakePhotosSheet(buildPrintData());
                 }}
+                title={!savedOrderRef ? 'Click Save Order first to enable printing' : 'Print Images & Drawings'}
                 className={`h-12 px-6 rounded-[10px] border-2 text-sm font-extrabold inline-flex items-center gap-2 ${
-                  totalSheetCount > 0
+                  canPrintSheet
                     ? 'bg-white hover:bg-[#F5EBD0] text-[#080808] border-[#080808] cursor-pointer'
                     : 'bg-[#F3EFE6] text-[#9A8E7A] border-[#EFE8D8] cursor-not-allowed'
                 }`}

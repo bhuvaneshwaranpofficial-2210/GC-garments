@@ -381,11 +381,16 @@ export const api = {
   // Dedicated Saree/Blouse & Kurthi Conversion DB APIs
   async getConversionRecord(
     type: 'saree' | 'kurthi',
-    orderId: string
-  ): Promise<{ worksheet?: Record<string, string>; unit?: 'in' | 'cm' } | null> {
+    orderId: string,
+    customerId?: string
+  ): Promise<{ worksheet?: Record<string, string>; unit?: 'in' | 'cm'; fromCustomerProfile?: boolean } | null> {
     try {
-      const data = await apiRequest<{ ok: boolean; conversion?: { worksheet?: Record<string, string>; unit?: 'in' | 'cm' } | null }>(
-        `${API_BASE}/erp/conversions/${type}/${encodeURIComponent(orderId)}`,
+      const qs = customerId ? `?customerId=${encodeURIComponent(customerId)}` : '';
+      const data = await apiRequest<{
+        ok: boolean;
+        conversion?: { worksheet?: Record<string, string>; unit?: 'in' | 'cm'; fromCustomerProfile?: boolean } | null;
+      }>(
+        `${API_BASE}/erp/conversions/${type}/${encodeURIComponent(orderId)}${qs}`,
         { signal: AbortSignal.timeout(5000) }
       );
       return data?.conversion || null;

@@ -3398,6 +3398,19 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     return null;
   };
 
+  const resolveConversionCustomerId = async (orderId: string, explicitCustomerId?: string): Promise<string> => {
+    const direct = String(explicitCustomerId || '').trim();
+    if (direct) return direct;
+    const shopOrd = await prisma.shopOrder
+      .findUnique({ where: { id: orderId }, select: { shopCustomerId: true } })
+      .catch(() => null);
+    if (shopOrd?.shopCustomerId) return String(shopOrd.shopCustomerId).trim();
+    const erpOrd = await prisma.order
+      .findUnique({ where: { id: orderId }, select: { customerId: true } })
+      .catch(() => null);
+    return String(erpOrd?.customerId || '').trim();
+  };
+
   router.get('/conversions/:type/:orderId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const convType = mapConvType(String(req.params.type || ''));
@@ -3411,7 +3424,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       if (doc) {
         return res.json({
           ok: true,
-          conversion: { ...doc, worksheet: doc.worksheetJson },
+          conversion: { ...doc, worksheet: doc.worksheetJson, fromCustomerProfile: false },
         });
       }
       const shopKey = `SHOP_CONV_${convType}_${orderId}`;
@@ -3420,9 +3433,39 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         const d: any = shopRow.dataJson;
         return res.json({
           ok: true,
-          conversion: { ...d, worksheet: d.worksheet || d.worksheetJson || {} },
+          conversion: { ...d, worksheet: d.worksheet || d.worksheetJson || {}, fromCustomerProfile: false },
         });
       }
+
+      // Fallback for new / next orders: auto-fill from this customer's saved reusable conversion profile
+      const resolvedCustomerId = await resolveConversionCustomerId(
+        orderId,
+        String(req.query.customerId || '').trim()
+      );
+      if (resolvedCustomerId) {
+        const custKey = `CUST_CONV_${convType}_${resolvedCustomerId}`;
+        const custRow = await prisma.siteContent.findUnique({ where: { key: custKey } }).catch(() => null);
+        if (custRow && custRow.dataJson && typeof custRow.dataJson === 'object') {
+          const d: any = custRow.dataJson;
+          return res.json({
+            ok: true,
+            conversion: { ...d, worksheet: d.worksheet || d.worksheetJson || {}, fromCustomerProfile: true },
+          });
+        }
+        const latestCustDoc = await prisma.manualConversion
+          .findFirst({
+            where: { customerId: resolvedCustomerId, conversionType: convType },
+            orderBy: { updatedAt: 'desc' },
+          })
+          .catch(() => null);
+        if (latestCustDoc) {
+          return res.json({
+            ok: true,
+            conversion: { ...latestCustDoc, worksheet: latestCustDoc.worksheetJson, fromCustomerProfile: true },
+          });
+        }
+      }
+
       return res.json({ ok: true, conversion: null });
     } catch (error: any) {
       return res.status(500).json({ error: error.message });
@@ -3438,6 +3481,37 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       const orderId = String(req.params.orderId);
       const { customerId, customerName, billNumber, unit, worksheet } = req.body || {};
       const cleanWorksheet = worksheet && typeof worksheet === 'object' ? worksheet : {};
+      const resolvedCustomerId = await resolveConversionCustomerId(orderId, customerId);
+      const normalizedUnit = unit === 'cm' ? 'cm' : 'in';
+
+      // Always save customer-level reusable conversion profile so future orders auto-fill automatically
+      if (resolvedCustomerId) {
+        const custKey = `CUST_CONV_${convType}_${resolvedCustomerId}`;
+        const custPayload = {
+          customerId: resolvedCustomerId,
+          customerName: customerName || '',
+          lastOrderId: orderId,
+          lastBillNumber: billNumber || '',
+          conversionType: convType,
+          unit: normalizedUnit,
+          worksheet: cleanWorksheet,
+          worksheetJson: cleanWorksheet,
+          updatedBy: req.user?.username || '',
+          updatedAt: new Date().toISOString(),
+        };
+        await prisma.siteContent.upsert({
+          where: { key: custKey },
+          update: { dataJson: custPayload as any, updatedBy: req.user?.username || 'STAFF' },
+          create: {
+            key: custKey,
+            section: 'CUSTOMER_CONVERSION',
+            title: `Customer Conversion ${resolvedCustomerId} (${convType})`,
+            dataJson: custPayload as any,
+            updatedBy: req.user?.username || 'STAFF',
+          },
+        });
+      }
+
       const orderExists = await prisma.order.findUnique({ where: { id: orderId }, select: { id: true } });
 
       if (orderExists) {
@@ -3450,10 +3524,10 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
             },
           },
           update: {
-            customerId: customerId || '',
+            customerId: resolvedCustomerId || '',
             customerName: customerName || '',
             billNumber: billNumber || '',
-            unit: unit === 'cm' ? 'cm' : 'in',
+            unit: normalizedUnit,
             worksheetJson: cleanWorksheet,
             updatedBy: req.user?.username || '',
           },
@@ -3461,10 +3535,10 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
             orderId,
             conversionType: convType,
             garmentKey: 'DEFAULT',
-            customerId: customerId || '',
+            customerId: resolvedCustomerId || '',
             customerName: customerName || '',
             billNumber: billNumber || '',
-            unit: unit === 'cm' ? 'cm' : 'in',
+            unit: normalizedUnit,
             worksheetJson: cleanWorksheet,
             updatedBy: req.user?.username || '',
           },
@@ -3481,10 +3555,10 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         orderId,
         conversionType: convType,
         garmentKey: 'DEFAULT',
-        customerId: customerId || '',
+        customerId: resolvedCustomerId || '',
         customerName: customerName || '',
         billNumber: billNumber || '',
-        unit: unit === 'cm' ? 'cm' : 'in',
+        unit: normalizedUnit,
         worksheet: cleanWorksheet,
         worksheetJson: cleanWorksheet,
         updatedBy: req.user?.username || '',
