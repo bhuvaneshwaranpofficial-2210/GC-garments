@@ -222,22 +222,22 @@ export const FabricCatalogueAdminPanel: React.FC = () => {
     setUploading(true);
     setMsg(null);
     try {
-      const dataUrl = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error('Failed to read image file.'));
-        reader.readAsDataURL(file);
-      });
-      const res = await fetch('/api/catalog/upload-image', {
+      const formData = new FormData();
+      formData.append('image', file);
+      formData.append('category', 'CATALOG_PRODUCT');
+      formData.append('title', name.trim() || file.name);
+      formData.append('notes', 'Tailoring Fabric Catalogue Image');
+
+      const res = await fetch('/api/media/upload', {
         method: 'POST',
         credentials: 'include',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify({ dataUrl, filename: file.name, category: 'TAILORING_FABRIC' }),
+        headers: getAuthHeaders(),
+        body: formData,
       });
       const json = await res.json().catch(() => ({}));
-      const uploadedUrl = json?.url || json?.imageUrl || json?.mediaUrl || '';
+      const uploadedUrl = json?.media?.url || json?.url || '';
       if (!res.ok || !uploadedUrl) {
-        setMsg({ type: 'err', text: json?.error || 'Image upload failed.' });
+        setMsg({ type: 'err', text: json?.error || 'Backblaze B2 image upload failed.' });
         return;
       }
       if (isPrimary) {
@@ -245,7 +245,10 @@ export const FabricCatalogueAdminPanel: React.FC = () => {
       } else {
         setGalleryImages((prev) => Array.from(new Set([...prev, uploadedUrl])));
       }
-      setMsg({ type: 'ok', text: `Uploaded ${file.name} cleanly.` });
+      setMsg({
+        type: 'ok',
+        text: `Uploaded ${file.name} to Backblaze B2 (${json?.media?.storageType || 'BACKBLAZE_B2'}).`,
+      });
     } catch (err: any) {
       setMsg({ type: 'err', text: err?.message || 'Image upload error.' });
     } finally {

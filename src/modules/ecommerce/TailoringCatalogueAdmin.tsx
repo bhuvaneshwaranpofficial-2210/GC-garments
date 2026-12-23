@@ -73,7 +73,7 @@ export const TailoringCatalogueAdmin: React.FC = () => {
 
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       credentials: 'include',
       body: JSON.stringify(body),
     });
@@ -91,7 +91,7 @@ export const TailoringCatalogueAdmin: React.FC = () => {
     e.preventDefault();
     const res = await fetch('/api/admin/tailoring/settings', {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
       credentials: 'include',
       body: JSON.stringify({ advancePercentage, deliveryCharge }),
     });
