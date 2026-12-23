@@ -25,6 +25,8 @@ import {
   ChevronDown,
   ChevronUp,
   Sparkles,
+  Lock,
+  Mail,
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { api, getAuthHeaders } from '../services/api';
@@ -86,9 +88,10 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
     showToast,
   } = useOrder();
 
+  const stepStorageKey = publicOnlineMode ? 'gcg_online_tailoring_step_v1' : INTAKE_STEP_STORAGE_KEY;
   const [intakeStep, setIntakeStep] = useState<IntakeStep>(() => {
     try {
-      const saved = Number(sessionStorage.getItem(INTAKE_STEP_STORAGE_KEY));
+      const saved = Number(sessionStorage.getItem(stepStorageKey));
       if (saved >= 1 && saved <= 5) return saved as IntakeStep;
     } catch {}
     return 1;
@@ -97,11 +100,13 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
 
   useEffect(() => {
     try {
-      sessionStorage.setItem(INTAKE_STEP_STORAGE_KEY, String(intakeStep));
+      sessionStorage.setItem(stepStorageKey, String(intakeStep));
       setProgressSavedAt('Progress saved');
-      window.dispatchEvent(new CustomEvent('gcg:walkin-intake-step', { detail: intakeStep }));
+      if (!publicOnlineMode) {
+        window.dispatchEvent(new CustomEvent('gcg:walkin-intake-step', { detail: intakeStep }));
+      }
     } catch {}
-  }, [intakeStep]);
+  }, [intakeStep, publicOnlineMode, stepStorageKey]);
   const [customerMode, setCustomerMode] = useState<boolean>(false);
   const [showWelcome, setShowWelcome] = useState<boolean>(() => {
     if (publicOnlineMode) return false;
@@ -276,8 +281,9 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
     return () => window.removeEventListener('gcg:walkin-reset-kiosk', onResetKiosk);
   }, []);
 
-  // Sync local Step 1 fields when an existing customer is loaded into context
+  // Sync local Step 1 fields when an existing customer is loaded into context (Walk-in ERP only)
   useEffect(() => {
+    if (publicOnlineMode) return;
     if (order.customer.customerId && order.customer.customerName && order.customer.customerId !== selectedExistingId) {
       setSelectedExistingId(order.customer.customerId);
       setCustomerTypeMode('EXISTING');
@@ -296,11 +302,12 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
       setPinCodeInput(order.customer.pinCode || '');
       setNotesInput(order.measurements?.notes || '');
     }
-  }, [order.customer.customerId]);
+  }, [order.customer.customerId, publicOnlineMode]);
 
-  // Fetch unified shared catalogue from backend
+  // Fetch unified shared catalogue from backend (public endpoint for online customers, ERP endpoint for walk-in kiosk)
   useEffect(() => {
-    fetch('/api/erp/walkin-intake/catalogue', { credentials: 'include', headers: getAuthHeaders() })
+    const catalogueUrl = publicOnlineMode ? '/api/public/tailoring/catalogue' : '/api/erp/walkin-intake/catalogue';
+    fetch(catalogueUrl, publicOnlineMode ? undefined : { credentials: 'include', headers: getAuthHeaders() })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.ok && Array.isArray(d.designs)) {
@@ -308,10 +315,14 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
         }
       })
       .catch(() => {});
-  }, []);
+  }, [publicOnlineMode]);
 
-  // Existing customer detection when mobile number has 10 digits
+  // Existing customer detection when mobile number has 10 digits (DISABLED in publicOnlineMode to protect customer PII)
   useEffect(() => {
+    if (publicOnlineMode) {
+      setLookupMatches([]);
+      return;
+    }
     const clean = phoneInput.replace(/\D/g, '').slice(-10);
     if (clean.length < 10) {
       setLookupMatches([]);
@@ -346,7 +357,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
         }
       })
       .catch(() => {});
-  }, [phoneInput, customers]);
+  }, [phoneInput, customers, publicOnlineMode]);
 
   const startKioskSession = async () => {
     try {
@@ -428,8 +439,23 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
       fullAddress: assembledAddress,
     };
 
-    // If an existing customer was not yet selected, check if register or update is needed
-    if (!selectedExistingId) {
+    if (publicOnlineMode) {
+      if (emailInput.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.trim())) {
+        setStepError('Please enter a valid email address or leave it blank.');
+        return;
+      }
+      if (pinCodeInput.trim() && pinCodeInput.trim().length !== 6) {
+        setStepError('Please enter a valid 6-digit PIN code or leave it blank.');
+        return;
+      }
+      updateCustomer({
+        customerName: trimmedName,
+        primaryPhone: cleanPhone,
+        secondaryPhone: altPhoneInput.trim(),
+        customerIntakeType: 'NEW',
+        ...addressFields,
+      });
+    } else if (!selectedExistingId) {
       const res = await registerCustomer({
         customerName: trimmedName,
         relationshipType: relationshipTypeInput,
@@ -529,29 +555,55 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
     try {
       const currentImgs = Array.isArray(spec.referenceImages) ? [...spec.referenceImages] : [];
       const pieceLabel = spec.title || spec.category || `Garment ${pieceIdx + 1}`;
-      const res = await api.uploadOrderReferenceImage({
-        file,
-        orderId: order.id || '',
-        garmentItemId: spec.id,
-        garmentType: pieceLabel,
-        customerId: order.customer.customerId || '',
-        branchId: order.branchId || 'BR-001',
-        title: `${pieceLabel} — Camera Photo`,
-        notes: 'Walk-in garment camera capture',
-      });
-      if (res.ok && res.media) {
-        const newImg: OrderReferenceImage = {
-          id: res.media.fileId,
-          mediaId: res.media.fileId,
-          url: res.media.url,
-          title: res.media.title || `${pieceLabel} — Photo`,
-          notes: res.media.notes || '',
+      if (publicOnlineMode) {
+        const fd = new FormData();
+        fd.append('image', file);
+        fd.append('garmentType', pieceLabel);
+        fd.append('title', `${pieceLabel} — Reference Photo`);
+        const uploadRes = await fetch('/api/public/tailoring/upload-photo', {
+          method: 'POST',
+          body: fd,
+        });
+        const uploadJson = await uploadRes.json().catch(() => ({}));
+        if (uploadRes.ok && uploadJson?.ok && uploadJson?.media) {
+          const newImg: OrderReferenceImage = {
+            id: uploadJson.media.fileId,
+            mediaId: uploadJson.media.fileId,
+            url: uploadJson.media.url,
+            title: uploadJson.media.title || `${pieceLabel} — Photo`,
+            notes: uploadJson.media.notes || '',
+            garmentItemId: spec.id,
+            garmentType: pieceLabel,
+          };
+          updateGarmentSpec(pieceIdx, { referenceImages: [...currentImgs, newImg] });
+        } else {
+          setPhotoError(uploadJson?.error || 'Failed to upload reference photo. Please try a JPG, PNG, or WEBP under 10 MB.');
+        }
+      } else {
+        const res = await api.uploadOrderReferenceImage({
+          file,
+          orderId: order.id || '',
           garmentItemId: spec.id,
           garmentType: pieceLabel,
-        };
-        updateGarmentSpec(pieceIdx, { referenceImages: [...currentImgs, newImg] });
-      } else {
-        setPhotoError(res.error || 'Failed to save captured photo.');
+          customerId: order.customer.customerId || '',
+          branchId: order.branchId || 'BR-001',
+          title: `${pieceLabel} — Camera Photo`,
+          notes: 'Walk-in garment camera capture',
+        });
+        if (res.ok && res.media) {
+          const newImg: OrderReferenceImage = {
+            id: res.media.fileId,
+            mediaId: res.media.fileId,
+            url: res.media.url,
+            title: res.media.title || `${pieceLabel} — Photo`,
+            notes: res.media.notes || '',
+            garmentItemId: spec.id,
+            garmentType: pieceLabel,
+          };
+          updateGarmentSpec(pieceIdx, { referenceImages: [...currentImgs, newImg] });
+        } else {
+          setPhotoError(res.error || 'Failed to save captured photo.');
+        }
       }
     } catch (err: any) {
       setPhotoError(err?.message || 'Camera photo upload failed.');
@@ -636,10 +688,12 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
     setHasChosenGarmentGroup(false);
     setStepError(null);
     setIntakeStep(1);
-    setShowWelcome(true);
+    setShowWelcome(!publicOnlineMode);
     try {
-      sessionStorage.removeItem(INTAKE_STEP_STORAGE_KEY);
-      sessionStorage.setItem('gcg_walkin_show_welcome_v1', '1');
+      sessionStorage.removeItem(stepStorageKey);
+      if (!publicOnlineMode) {
+        sessionStorage.setItem('gcg_walkin_show_welcome_v1', '1');
+      }
     } catch {}
     createNewOrder();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1039,38 +1093,88 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
         </div>
       ) : (
       <>
-      {/* Top Kiosk Header */}
-      <div className="bg-white border border-[#EFE8D8] rounded-[14px] p-4 sm:px-6 sm:py-4 flex flex-wrap items-center justify-between gap-3 shadow-xs">
+      {/* Top Kiosk / Online Studio Header */}
+      <div className="bg-white border border-[#E5D7B8] rounded-[16px] p-4 sm:px-6 sm:py-4 flex flex-wrap items-center justify-between gap-3 shadow-[0_6px_24px_rgba(18,14,8,0.05)]">
         <div className="flex items-center gap-4 min-w-0">
-          <div className="hidden sm:block shrink-0">
-            <BrandLogo variant="compact" />
-          </div>
+          {!publicOnlineMode && (
+            <div className="hidden sm:block shrink-0">
+              <BrandLogo variant="compact" />
+            </div>
+          )}
           <div className="min-w-0">
             <div className="flex items-center gap-2.5 flex-wrap">
               <span className="text-xs font-extrabold uppercase tracking-[0.18em] text-[#8F702E]">
                 STEP {intakeStep} OF 5 — {activeStepMeta.title}
               </span>
-              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#FFFDF7] border border-[#EFE8D8] text-[#105C3B]">
-                ✓ {progressSavedAt}
-              </span>
+              {publicOnlineMode ? (
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-[#F5FBF7] border border-emerald-200 text-emerald-800">
+                  <Lock className="w-3 h-3" />
+                  <span>Private &amp; Encrypted</span>
+                </span>
+              ) : (
+                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#FFFDF7] border border-[#EFE8D8] text-[#105C3B]">
+                  ✓ {progressSavedAt}
+                </span>
+              )}
             </div>
-            <h1 className="font-luxury-serif text-3xl sm:text-4xl font-bold text-[#080808] mt-0.5 truncate">
-              {intakeStep === 1 && 'Tell us about yourself'}
-              {intakeStep === 2 && 'Select the garments you brought'}
-              {intakeStep === 3 && 'Take photographs of your garments'}
-              {intakeStep === 4 && 'Tell us how you want each garment customized'}
-              {intakeStep === 5 && 'Review everything and submit'}
+            <h1 className="font-luxury-serif text-2xl sm:text-4xl font-bold text-[#080808] mt-0.5 truncate">
+              {publicOnlineMode ? (
+                <>
+                  {intakeStep === 1 && 'Your Contact & Delivery Details'}
+                  {intakeStep === 2 && 'Choose Your Custom Garments'}
+                  {intakeStep === 3 && 'Upload Fabric or Design Photos'}
+                  {intakeStep === 4 && 'Customize Neck, Sleeve & Fit Details'}
+                  {intakeStep === 5 && 'Review & Place Custom Order'}
+                </>
+              ) : (
+                <>
+                  {intakeStep === 1 && 'Tell us about yourself'}
+                  {intakeStep === 2 && 'Select the garments you brought'}
+                  {intakeStep === 3 && 'Take photographs of your garments'}
+                  {intakeStep === 4 && 'Tell us how you want each garment customized'}
+                  {intakeStep === 5 && 'Review everything and submit'}
+                </>
+              )}
             </h1>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {!customerMode ? (
+          {publicOnlineMode ? (
+            <button
+              type="button"
+              onClick={() => {
+                clearOrder();
+                setIntakeStep(1);
+                try { sessionStorage.removeItem(stepStorageKey); } catch {}
+                setNameInput(loggedInCustomer?.customerName || '');
+                setPhoneInput(loggedInCustomer?.primaryPhone || '');
+                setAltPhoneInput(loggedInCustomer?.secondaryPhone || '');
+                setEmailInput(String((loggedInCustomer as any)?.email || ''));
+                setDoorNoInput(loggedInCustomer?.doorNo || '');
+                setStreetInput(loggedInCustomer?.street || '');
+                setAreaInput(loggedInCustomer?.areaLocation || '');
+                setLocalityInput(loggedInCustomer?.city || '');
+                setDistrictInput(loggedInCustomer?.state || '');
+                setPinCodeInput(loggedInCustomer?.pinCode || '');
+                setNotesInput('');
+                setSelectedExistingId('');
+                setLookupMatches([]);
+                setCustomerTypeMode('NEW');
+                setHasChosenGarmentGroup(false);
+                setStepError(null);
+              }}
+              className="min-h-[44px] px-4 rounded-[12px] border border-[#DFC996] bg-[#FFFDF7] hover:bg-[#080808] hover:text-[#E8CC86] hover:border-[#080808] text-xs font-extrabold uppercase tracking-wider text-[#4A3E2D] inline-flex items-center gap-2 cursor-pointer transition-all shadow-xs active:scale-[0.98]"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Start Over</span>
+            </button>
+          ) : !customerMode ? (
             <>
               <button
                 type="button"
                 onClick={onOpenSearch}
-                className="min-h-[48px] px-4 rounded-[10px] border border-[#EFE8D8] bg-[#FFFDF7] text-sm font-semibold text-[#080808] inline-flex items-center gap-2 cursor-pointer"
+                className="min-h-[48px] px-4 rounded-[10px] border border-[#EFE8D8] bg-[#FFFDF7] hover:border-[#D6B66B] text-sm font-semibold text-[#080808] inline-flex items-center gap-2 cursor-pointer transition-all"
               >
                 <Search className="w-4 h-4 text-[#8F702E]" />
                 <span>Find Customer</span>
@@ -1078,7 +1182,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
               <button
                 type="button"
                 onClick={() => void startKioskSession()}
-                className="min-h-[48px] px-4 rounded-[10px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer"
+                className="min-h-[48px] px-4 rounded-[10px] bg-[#080808] text-[#D6B66B] border border-[#D6B66B] hover:brightness-110 text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-all"
               >
                 <ShieldCheck className="w-4 h-4" />
                 <span>Customer Tablet Mode</span>
@@ -1088,7 +1192,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
                 onClick={() => {
                   clearOrder();
                   setIntakeStep(1);
-                  try { sessionStorage.removeItem(INTAKE_STEP_STORAGE_KEY); } catch {}
+                  try { sessionStorage.removeItem(stepStorageKey); } catch {}
                   setNameInput('');
                   setPhoneInput('');
                   setAltPhoneInput('');
@@ -1103,7 +1207,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
                   setCustomerTypeMode('NEW');
                   setHasChosenGarmentGroup(false);
                 }}
-                className="min-h-[48px] px-4 rounded-[10px] border border-[#EFE8D8] text-sm font-semibold text-[#4A3E2D] inline-flex items-center gap-1.5 cursor-pointer"
+                className="min-h-[48px] px-4 rounded-[10px] border border-[#EFE8D8] hover:border-[#D6B66B] text-sm font-semibold text-[#4A3E2D] inline-flex items-center gap-1.5 cursor-pointer transition-all"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Reset</span>
@@ -1124,11 +1228,12 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
         </div>
       </div>
 
-      {/* 5-Step Kiosk Progress Indicator */}
-      <div className="grid grid-cols-5 gap-3">
+      {/* 5-Step Progress Indicator */}
+      <div className="grid grid-cols-5 gap-2 sm:gap-3">
         {STEP_ITEMS.map((item) => {
           const active = intakeStep === item.step;
           const done = intakeStep > item.step;
+          const stepLabel = publicOnlineMode && item.step === 1 ? 'DETAILS' : item.label;
           return (
             <button
               key={item.step}
@@ -1141,21 +1246,21 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
                   setIntakeStep(item.step);
                 }
               }}
-              className={`min-h-[68px] px-4 py-3 rounded-[14px] border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2 ${
+              className={`min-h-[64px] px-3 sm:px-4 py-3 rounded-[14px] border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2 active:scale-[0.99] ${
                 active
-                  ? 'bg-[#080808] text-[#D6B66B] border-[#D6B66B] shadow-md'
+                  ? 'bg-gradient-to-b from-[#17140E] to-[#080808] text-[#E8CC86] border-[#D6B66B] shadow-[0_10px_24px_rgba(8,8,8,0.18)]'
                   : done
-                    ? 'bg-emerald-600 text-white border-emerald-700 shadow-xs'
-                    : 'bg-[#FFFDF7] text-[#4A3E2D] border-[#D6B66B]/40 hover:border-[#D6B66B]'
+                    ? 'bg-emerald-700 text-white border-emerald-800 shadow-xs hover:bg-emerald-800'
+                    : 'bg-[#FFFDF7] text-[#4A3E2D] border-[#E5D7B8] hover:border-[#D6B66B] hover:bg-white'
               }`}
             >
               <div className="min-w-0">
-                <span className="block text-xs font-extrabold tracking-wider opacity-85">{item.code}</span>
-                <span className="block text-base sm:text-lg font-extrabold truncate">{item.label}</span>
+                <span className="block text-[11px] font-extrabold tracking-widest opacity-80">{item.code}</span>
+                <span className="block text-xs sm:text-base font-extrabold truncate">{stepLabel}</span>
               </div>
               {done && (
-                <span className="w-7 h-7 rounded-full bg-white text-emerald-700 flex items-center justify-center shrink-0 hidden sm:flex">
-                  <CheckCircle2 className="w-5 h-5 stroke-[2.5]" />
+                <span className="w-6 h-6 rounded-full bg-white text-emerald-700 items-center justify-center shrink-0 hidden sm:flex">
+                  <CheckCircle2 className="w-4 h-4 stroke-[2.5]" />
                 </span>
               )}
             </button>
@@ -1208,171 +1313,251 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
 
       {/* ══ STEP 1: CUSTOMER DETAILS ══ */}
       {intakeStep === 1 && (
-        <div className="bg-white border border-[#EFE8D8] rounded-[12px] p-5 sm:p-6 space-y-5 shadow-xs">
+        <div className="bg-white border border-[#E5D7B8] rounded-[16px] p-5 sm:p-7 space-y-5 shadow-[0_6px_24px_rgba(18,14,8,0.04)]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-luxury-serif text-xl font-bold text-[#080808] flex items-center gap-2">
+              <h2 className="font-luxury-serif text-xl sm:text-2xl font-bold text-[#080808] flex items-center gap-2">
                 <User className="w-5 h-5 text-[#8F702E]" />
-                <span>Customer Details</span>
+                <span>{publicOnlineMode ? 'Contact & Delivery Information' : 'Customer Details'}</span>
               </h2>
-              <p className="text-xs text-[#4A3E2D] mt-0.5">
-                Enter your mobile number to check for an existing GCG profile or create a new customer profile.
+              <p className="text-xs sm:text-sm text-[#4A3E2D] mt-0.5">
+                {publicOnlineMode
+                  ? 'Enter your contact and delivery details so our master tailors can share your quotation and deliver your custom garments.'
+                  : 'Enter your mobile number to check for an existing GCG profile or create a new customer profile.'}
               </p>
             </div>
 
-            <div className="inline-flex rounded-[8px] border border-[#D6B66B] bg-[#FFFDF7] p-0.5 text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => {
-                  setCustomerTypeMode('NEW');
-                  setSelectedExistingId('');
-                }}
-                className={`px-3.5 py-1.5 rounded-[6px] cursor-pointer transition-colors ${
-                  customerTypeMode === 'NEW'
-                    ? 'bg-[#080808] text-[#D6B66B]'
-                    : 'text-[#4A3E2D] hover:text-[#080808]'
-                }`}
-              >
-                New Customer
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setCustomerTypeMode('EXISTING');
-                  onOpenSearch();
-                }}
-                className={`px-3.5 py-1.5 rounded-[6px] cursor-pointer transition-colors flex items-center gap-1.5 ${
-                  customerTypeMode === 'EXISTING'
-                    ? 'bg-[#080808] text-[#D6B66B]'
-                    : 'text-[#4A3E2D] hover:text-[#080808]'
-                }`}
-              >
-                <Search className="w-3.5 h-3.5" />
-                <span>Existing Customer</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-base sm:text-lg font-extrabold uppercase text-[#080808] mb-1.5">
-                Mobile Number *
-              </label>
-              <div className="flex items-center h-[64px] rounded-[12px] border-2 border-[#D6B66B]/60 focus-within:border-[#080808] bg-[#FFFDF7] px-4 gap-3">
-                <Phone className="w-6 h-6 text-[#8F702E] shrink-0" />
-                <input
-                  autoFocus
-                  type="tel"
-                  inputMode="numeric"
-                  value={phoneInput}
-                  onChange={(e) => {
-                    setPhoneInput(e.target.value);
+            {!publicOnlineMode && (
+              <div className="inline-flex rounded-[10px] border border-[#D6B66B] bg-[#FFFDF7] p-0.5 text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomerTypeMode('NEW');
                     setSelectedExistingId('');
                   }}
-                  placeholder="10-digit mobile number"
-                  className="flex-1 min-w-0 h-full !border-0 !bg-transparent !p-0 !shadow-none focus:!outline-none text-xl font-bold"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="block text-base sm:text-lg font-extrabold uppercase text-[#080808] mb-1.5">
-                  Customer Name *
-                </label>
-                <input
-                  type="text"
-                  value={nameInput}
-                  onChange={(e) => setNameInput(e.target.value)}
-                  placeholder="Full name"
-                  className="w-full h-[64px] px-4 rounded-[12px] border-2 border-[#D6B66B]/60 focus:border-[#080808] bg-[#FFFDF7] text-xl font-bold"
-                />
-              </div>
-              <div>
-                <label className="block text-base sm:text-lg font-extrabold uppercase text-[#080808] mb-1.5">
-                  Identification (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={nicknameInput}
-                  onChange={(e) => setNicknameInput(e.target.value)}
-                  placeholder="Optional identification"
-                  className="w-full h-[64px] px-4 rounded-[12px] border-2 border-[#D6B66B]/60 focus:border-[#080808] bg-[#FFFDF7] text-xl font-bold"
-                />
-              </div>
-            </div>
-
-            {/* Surname / Relation (D/O, S/O, W/O) */}
-            <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-              <div className="sm:col-span-5">
-                <label className="block text-base font-extrabold uppercase text-[#080808] mb-1.5">
-                  Relation (Surname)
-                </label>
-                <div className="grid grid-cols-3 gap-2">
-                  {(['D/O', 'S/O', 'W/O'] as RelationshipType[]).map((rel) => (
-                    <button
-                      key={rel}
-                      type="button"
-                      onClick={() => setRelationshipTypeInput(rel)}
-                      className={`h-[60px] rounded-[12px] border-2 text-lg font-extrabold cursor-pointer transition-all ${
-                        relationshipTypeInput === rel
-                          ? 'bg-[#080808] text-[#D6B66B] border-[#D6B66B] shadow-sm'
-                          : 'bg-[#FFFDF7] text-[#4A3E2D] border-[#EFE8D8] hover:border-[#D6B66B]'
-                      }`}
-                    >
-                      {rel}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="sm:col-span-7">
-                <label className="block text-base font-extrabold uppercase text-[#080808] mb-1.5">
-                  {relationshipTypeInput === 'W/O'
-                    ? 'Husband Name (Surname)'
-                    : 'Father / Guardian Name (Surname)'}
-                </label>
-                <input
-                  type="text"
-                  value={fatherNameInput}
-                  onChange={(e) => setFatherNameInput(e.target.value)}
-                  placeholder={
-                    relationshipTypeInput === 'W/O'
-                      ? 'Husband / family name'
-                      : 'Father / family name'
-                  }
-                  className="w-full h-[60px] px-4 rounded-[12px] border-2 border-[#D6B66B]/60 focus:border-[#080808] bg-[#FFFDF7] text-lg font-bold"
-                />
-              </div>
-            </div>
-
-            {/* Existing Customer Detection Banner */}
-            {lookupMatches.length > 0 && (
-              <div className="sm:col-span-2 p-3.5 rounded-[10px] bg-[#FFFDF7] border border-[#D6B66B] space-y-2">
-                <p className="text-xs font-bold text-[#8F702E]">
-                  Existing customer found. Is this you? Tap to reuse your saved profile &amp; measurements:
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {lookupMatches.map((m) => (
-                    <button
-                      key={m.customerId}
-                      type="button"
-                      onClick={() => handleSelectExistingCustomer(m)}
-                      className={`px-3.5 py-2 rounded-[8px] border text-xs font-semibold cursor-pointer flex items-center gap-2 ${
-                        selectedExistingId === m.customerId
-                          ? 'bg-[#080808] text-[#D6B66B] border-[#080808]'
-                          : 'bg-white text-[#080808] border-[#EFE8D8] hover:border-[#D6B66B]'
-                      }`}
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>
-                        {m.customerName} · {m.primaryPhone}
-                        {m.city ? ` (${m.city})` : ''}
-                      </span>
-                    </button>
-                  ))}
-                </div>
+                  className={`px-3.5 py-1.5 rounded-[8px] cursor-pointer transition-colors ${
+                    customerTypeMode === 'NEW'
+                      ? 'bg-[#080808] text-[#D6B66B]'
+                      : 'text-[#4A3E2D] hover:text-[#080808]'
+                  }`}
+                >
+                  New Customer
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomerTypeMode('EXISTING');
+                    onOpenSearch();
+                  }}
+                  className={`px-3.5 py-1.5 rounded-[8px] cursor-pointer transition-colors flex items-center gap-1.5 ${
+                    customerTypeMode === 'EXISTING'
+                      ? 'bg-[#080808] text-[#D6B66B]'
+                      : 'text-[#4A3E2D] hover:text-[#080808]'
+                  }`}
+                >
+                  <Search className="w-3.5 h-3.5" />
+                  <span>Existing Customer</span>
+                </button>
               </div>
             )}
+          </div>
+
+          {publicOnlineMode && (
+            <div className="p-3.5 sm:p-4 rounded-[12px] bg-[#F6FBF8] border border-emerald-200/90 flex items-start gap-3">
+              <div className="w-9 h-9 rounded-full bg-emerald-700 text-white flex items-center justify-center shrink-0 mt-0.5">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div className="text-xs sm:text-sm text-emerald-950 leading-relaxed">
+                <p className="font-extrabold text-emerald-900">Your Personal Data Is Protected</p>
+                <p className="text-emerald-800/90 mt-0.5">
+                  Your name, mobile number, and address are encrypted in transit and used exclusively for your custom tailoring order and delivery. Customer profiles are never publicly searchable or shared.
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {publicOnlineMode ? (
+              <>
+                <div>
+                  <label className="block text-sm font-extrabold uppercase tracking-wide text-[#080808] mb-1.5">
+                    Full Name *
+                  </label>
+                  <div className="flex items-center h-[56px] rounded-[12px] border-2 border-[#E5D7B8] focus-within:border-[#080808] bg-[#FFFDF7] px-4 gap-3 transition-colors">
+                    <User className="w-5 h-5 text-[#8F702E] shrink-0" />
+                    <input
+                      autoFocus
+                      type="text"
+                      autoComplete="name"
+                      value={nameInput}
+                      onChange={(e) => setNameInput(e.target.value)}
+                      placeholder="Enter your full name"
+                      className="flex-1 min-w-0 h-full !border-0 !bg-transparent !p-0 !shadow-none focus:!outline-none text-base font-bold text-[#080808]"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-extrabold uppercase tracking-wide text-[#080808] mb-1.5">
+                    Mobile Number (WhatsApp) *
+                  </label>
+                  <div className="flex items-center h-[56px] rounded-[12px] border-2 border-[#E5D7B8] focus-within:border-[#080808] bg-[#FFFDF7] px-4 gap-3 transition-colors">
+                    <Phone className="w-5 h-5 text-[#8F702E] shrink-0" />
+                    <input
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel"
+                      value={phoneInput}
+                      onChange={(e) => {
+                        setPhoneInput(e.target.value.replace(/\D/g, '').slice(0, 10));
+                        setSelectedExistingId('');
+                      }}
+                      placeholder="10-digit mobile number"
+                      className="flex-1 min-w-0 h-full !border-0 !bg-transparent !p-0 !shadow-none focus:!outline-none text-base font-bold text-[#080808]"
+                    />
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div>
+                  <label className="block text-base sm:text-lg font-extrabold uppercase text-[#080808] mb-1.5">
+                    Mobile Number *
+                  </label>
+                  <div className="flex items-center h-[64px] rounded-[12px] border-2 border-[#D6B66B]/60 focus-within:border-[#080808] bg-[#FFFDF7] px-4 gap-3">
+                    <Phone className="w-6 h-6 text-[#8F702E] shrink-0" />
+                    <input
+                      autoFocus
+                      type="tel"
+                      inputMode="numeric"
+                      value={phoneInput}
+                      onChange={(e) => {
+                        setPhoneInput(e.target.value);
+                        setSelectedExistingId('');
+                      }}
+                      placeholder="10-digit mobile number"
+                      className="flex-1 min-w-0 h-full !border-0 !bg-transparent !p-0 !shadow-none focus:!outline-none text-xl font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-base sm:text-lg font-extrabold uppercase text-[#080808] mb-1.5">
+                      Customer Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={nameInput}
+                      onChange={(e) => setNameInput(e.target.value)}
+                      placeholder="Full name"
+                      className="w-full h-[64px] px-4 rounded-[12px] border-2 border-[#D6B66B]/60 focus:border-[#080808] bg-[#FFFDF7] text-xl font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-base sm:text-lg font-extrabold uppercase text-[#080808] mb-1.5">
+                      Identification (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={nicknameInput}
+                      onChange={(e) => setNicknameInput(e.target.value)}
+                      placeholder="Optional identification"
+                      className="w-full h-[64px] px-4 rounded-[12px] border-2 border-[#D6B66B]/60 focus:border-[#080808] bg-[#FFFDF7] text-xl font-bold"
+                    />
+                  </div>
+                </div>
+
+                {/* Surname / Relation (D/O, S/O, W/O) */}
+                <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                  <div className="sm:col-span-5">
+                    <label className="block text-base font-extrabold uppercase text-[#080808] mb-1.5">
+                      Relation (Surname)
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(['D/O', 'S/O', 'W/O'] as RelationshipType[]).map((rel) => (
+                        <button
+                          key={rel}
+                          type="button"
+                          onClick={() => setRelationshipTypeInput(rel)}
+                          className={`h-[60px] rounded-[12px] border-2 text-lg font-extrabold cursor-pointer transition-all ${
+                            relationshipTypeInput === rel
+                              ? 'bg-[#080808] text-[#D6B66B] border-[#D6B66B] shadow-sm'
+                              : 'bg-[#FFFDF7] text-[#4A3E2D] border-[#EFE8D8] hover:border-[#D6B66B]'
+                          }`}
+                        >
+                          {rel}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="sm:col-span-7">
+                    <label className="block text-base font-extrabold uppercase text-[#080808] mb-1.5">
+                      {relationshipTypeInput === 'W/O'
+                        ? 'Husband Name (Surname)'
+                        : 'Father / Guardian Name (Surname)'}
+                    </label>
+                    <input
+                      type="text"
+                      value={fatherNameInput}
+                      onChange={(e) => setFatherNameInput(e.target.value)}
+                      placeholder={
+                        relationshipTypeInput === 'W/O'
+                          ? 'Husband / family name'
+                          : 'Father / family name'
+                      }
+                      className="w-full h-[60px] px-4 rounded-[12px] border-2 border-[#D6B66B]/60 focus:border-[#080808] bg-[#FFFDF7] text-lg font-bold"
+                    />
+                  </div>
+                </div>
+
+                {/* Existing Customer Detection Banner (Walk-in ERP only) */}
+                {lookupMatches.length > 0 && (
+                  <div className="sm:col-span-2 p-3.5 rounded-[10px] bg-[#FFFDF7] border border-[#D6B66B] space-y-2">
+                    <p className="text-xs font-bold text-[#8F702E]">
+                      Existing customer found. Is this you? Tap to reuse your saved profile &amp; measurements:
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      {lookupMatches.map((m) => (
+                        <button
+                          key={m.customerId}
+                          type="button"
+                          onClick={() => handleSelectExistingCustomer(m)}
+                          className={`px-3.5 py-2 rounded-[8px] border text-xs font-semibold cursor-pointer flex items-center gap-2 ${
+                            selectedExistingId === m.customerId
+                              ? 'bg-[#080808] text-[#D6B66B] border-[#080808]'
+                              : 'bg-white text-[#080808] border-[#EFE8D8] hover:border-[#D6B66B]'
+                          }`}
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>
+                            {m.customerName} · {m.primaryPhone}
+                            {m.city ? ` (${m.city})` : ''}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            )}
+
+            <div>
+              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">
+                {publicOnlineMode ? 'Email Address (For Quotation & Order Updates)' : 'Email (Optional)'}
+              </label>
+              <div className="flex items-center h-11 rounded-[10px] border border-[#E5D7B8] focus-within:border-[#080808] bg-white px-3.5 gap-2.5">
+                <Mail className="w-4 h-4 text-[#8F702E] shrink-0" />
+                <input
+                  type="email"
+                  autoComplete="email"
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  placeholder="you@example.com"
+                  className="flex-1 min-w-0 h-full !border-0 !bg-transparent !p-0 !shadow-none focus:!outline-none text-sm"
+                />
+              </div>
+            </div>
 
             <div>
               <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">
@@ -1382,108 +1567,105 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
                 type="tel"
                 inputMode="numeric"
                 value={altPhoneInput}
-                onChange={(e) => setAltPhoneInput(e.target.value)}
-                placeholder="Alternate mobile number"
-                className="w-full h-10 px-4 rounded-[8px] border border-[#EFE8D8] text-sm"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">
-                Email (Optional)
-              </label>
-              <input
-                type="email"
-                value={emailInput}
-                onChange={(e) => setEmailInput(e.target.value)}
-                placeholder="you@example.com"
-                className="w-full h-10 px-4 rounded-[8px] border border-[#EFE8D8] text-sm"
+                onChange={(e) => setAltPhoneInput(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                placeholder="Alternate 10-digit mobile number"
+                className="w-full h-11 px-4 rounded-[10px] border border-[#E5D7B8] focus:border-[#080808] bg-white text-sm"
               />
             </div>
 
             <div className="sm:col-span-2 grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-              {/* Left Column: Address Details in single vertical column */}
-              <div className="space-y-3 p-4 rounded-[10px] bg-[#FFFDF7] border border-[#EFE8D8]">
-                <div className="flex items-center gap-1.5 text-xs font-bold uppercase text-[#8F702E]">
+              {/* Left Column: Address Details */}
+              <div className="space-y-3 p-4 rounded-[12px] bg-[#FFFDF7] border border-[#E5D7B8]">
+                <div className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#8F702E]">
                   <MapPin className="w-3.5 h-3.5" />
-                  <span>Address Details (Optional)</span>
+                  <span>{publicOnlineMode ? 'Delivery / Pickup Address' : 'Address Details (Optional)'}</span>
                 </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-[#4A3E2D] mb-1">Door No</label>
-                  <input
-                    type="text"
-                    value={doorNoInput}
-                    onChange={(e) => setDoorNoInput(e.target.value)}
-                    placeholder="e.g. 12/4A"
-                    className="w-full h-9 px-3.5 rounded-[8px] border border-[#EFE8D8] bg-white text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-[#4A3E2D] mb-1">Street</label>
-                  <input
-                    type="text"
-                    value={streetInput}
-                    onChange={(e) => setStreetInput(e.target.value)}
-                    placeholder="Street / Road name"
-                    className="w-full h-9 px-3.5 rounded-[8px] border border-[#EFE8D8] bg-white text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-[#4A3E2D] mb-1">Area</label>
-                  <input
-                    type="text"
-                    value={areaInput}
-                    onChange={(e) => setAreaInput(e.target.value)}
-                    placeholder="Area / Colony"
-                    className="w-full h-9 px-3.5 rounded-[8px] border border-[#EFE8D8] bg-white text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-[#4A3E2D] mb-1">Locality / City</label>
-                  <input
-                    type="text"
-                    value={localityInput}
-                    onChange={(e) => setLocalityInput(e.target.value)}
-                    placeholder="Locality / Town / City"
-                    className="w-full h-9 px-3.5 rounded-[8px] border border-[#EFE8D8] bg-white text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-[#4A3E2D] mb-1">District</label>
-                  <input
-                    type="text"
-                    value={districtInput}
-                    onChange={(e) => setDistrictInput(e.target.value)}
-                    placeholder="District"
-                    className="w-full h-9 px-3.5 rounded-[8px] border border-[#EFE8D8] bg-white text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase text-[#4A3E2D] mb-1">Pincode</label>
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={6}
-                    value={pinCodeInput}
-                    onChange={(e) => setPinCodeInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="6-digit Pincode"
-                    className="w-full h-9 px-3.5 rounded-[8px] border border-[#EFE8D8] bg-white text-sm"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-[#4A3E2D] mb-1">
+                      {publicOnlineMode ? 'House / Flat No' : 'Door No'}
+                    </label>
+                    <input
+                      type="text"
+                      value={doorNoInput}
+                      onChange={(e) => setDoorNoInput(e.target.value)}
+                      placeholder="e.g. 12/4A"
+                      className="w-full h-10 px-3.5 rounded-[8px] border border-[#E5D7B8] focus:border-[#080808] bg-white text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-[#4A3E2D] mb-1">Street / Road</label>
+                    <input
+                      type="text"
+                      value={streetInput}
+                      onChange={(e) => setStreetInput(e.target.value)}
+                      placeholder="Street / Road name"
+                      className="w-full h-10 px-3.5 rounded-[8px] border border-[#E5D7B8] focus:border-[#080808] bg-white text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-[#4A3E2D] mb-1">Area / Landmark</label>
+                    <input
+                      type="text"
+                      value={areaInput}
+                      onChange={(e) => setAreaInput(e.target.value)}
+                      placeholder="Area / Colony"
+                      className="w-full h-10 px-3.5 rounded-[8px] border border-[#E5D7B8] focus:border-[#080808] bg-white text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-[#4A3E2D] mb-1">City / Town</label>
+                    <input
+                      type="text"
+                      value={localityInput}
+                      onChange={(e) => setLocalityInput(e.target.value)}
+                      placeholder="City / Town"
+                      className="w-full h-10 px-3.5 rounded-[8px] border border-[#E5D7B8] focus:border-[#080808] bg-white text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-[#4A3E2D] mb-1">
+                      {publicOnlineMode ? 'State / District' : 'District'}
+                    </label>
+                    <input
+                      type="text"
+                      value={districtInput}
+                      onChange={(e) => setDistrictInput(e.target.value)}
+                      placeholder={publicOnlineMode ? 'State / District' : 'District'}
+                      className="w-full h-10 px-3.5 rounded-[8px] border border-[#E5D7B8] focus:border-[#080808] bg-white text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-[#4A3E2D] mb-1">PIN Code</label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={pinCodeInput}
+                      onChange={(e) => setPinCodeInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="6-digit PIN code"
+                      className="w-full h-10 px-3.5 rounded-[8px] border border-[#E5D7B8] focus:border-[#080808] bg-white text-sm"
+                    />
+                  </div>
                 </div>
               </div>
 
               {/* Right Column: Special Instructions */}
               <div className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">
-                    Special Instructions (Optional)
+                <div className="p-4 rounded-[12px] bg-[#FFFDF7] border border-[#E5D7B8]">
+                  <label className="block text-xs font-extrabold uppercase tracking-wider text-[#8F702E] mb-2">
+                    Special Instructions &amp; Occasion Notes (Optional)
                   </label>
                   <textarea
-                    rows={5}
+                    rows={6}
                     value={notesInput}
                     onChange={(e) => setNotesInput(e.target.value)}
-                    placeholder="Occasion date, comfort preferences, or general notes..."
-                    className="w-full px-4 py-2 rounded-[8px] border border-[#EFE8D8] text-sm"
+                    placeholder={
+                      publicOnlineMode
+                        ? 'Share your wedding/event date, fabric pickup preference, fitting comfort notes, or any special tailoring requests...'
+                        : 'Occasion date, comfort preferences, or general notes...'
+                    }
+                    className="w-full px-4 py-3 rounded-[10px] border border-[#E5D7B8] focus:border-[#080808] bg-white text-sm"
                   />
                 </div>
               </div>
@@ -1491,19 +1673,26 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
           </div>
 
           <div className="pt-4 border-t border-[#EFE8D8] flex flex-wrap items-center justify-between gap-3">
-            <button
-              type="button"
-              disabled={savingDraft}
-              onClick={() => void handleSaveDraftClick()}
-              className="min-h-[56px] px-5 py-3 rounded-[10px] border border-[#EFE8D8] text-sm font-bold text-[#080808] inline-flex items-center gap-2 cursor-pointer"
-            >
-              <Save className="w-4 h-4 text-[#8F702E]" />
-              <span>{savingDraft ? 'Saving...' : 'Save Draft'}</span>
-            </button>
+            {!publicOnlineMode ? (
+              <button
+                type="button"
+                disabled={savingDraft}
+                onClick={() => void handleSaveDraftClick()}
+                className="min-h-[54px] px-5 py-3 rounded-[12px] border-2 border-[#E5D7B8] bg-[#FFFDF7] hover:border-[#D6B66B] hover:bg-white text-sm font-bold text-[#080808] inline-flex items-center gap-2 cursor-pointer transition-all active:scale-[0.98]"
+              >
+                <Save className="w-4 h-4 text-[#8F702E]" />
+                <span>{savingDraft ? 'Saving...' : 'Save Draft'}</span>
+              </button>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5C4E3A]">
+                <Lock className="w-3.5 h-3.5 text-emerald-700" />
+                <span>No payment required — quotation shared after review</span>
+              </span>
+            )}
             <button
               type="button"
               onClick={() => void handleStep1Continue()}
-              className="min-h-[64px] px-8 py-3.5 rounded-[12px] bg-[#080808] text-[#D6B66B] border-2 border-[#D6B66B] text-base font-extrabold uppercase tracking-wider inline-flex items-center gap-2.5 cursor-pointer shadow-sm"
+              className="min-h-[58px] px-8 py-3.5 rounded-[14px] bg-gradient-to-b from-[#17140E] to-[#080808] text-[#E8CC86] border-2 border-[#D6B66B] hover:border-[#E8CC86] hover:shadow-[0_12px_30px_rgba(214,182,107,0.3)] text-sm sm:text-base font-extrabold uppercase tracking-wider inline-flex items-center gap-2.5 cursor-pointer shadow-[0_8px_22px_rgba(8,8,8,0.18)] transition-all active:scale-[0.98]"
             >
               <span>Continue to Garments</span>
               <ArrowRight className="w-5 h-5" />
@@ -1604,17 +1793,17 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
             <button
               type="button"
               onClick={() => setIntakeStep(1)}
-              className="min-h-[58px] px-6 py-3 rounded-[10px] border-2 border-[#EFE8D8] text-base font-bold inline-flex items-center gap-2 cursor-pointer"
+              className="min-h-[56px] px-6 py-3 rounded-[12px] border-2 border-[#E5D7B8] bg-[#FFFDF7] hover:border-[#D6B66B] hover:bg-white text-sm sm:text-base font-bold text-[#080808] inline-flex items-center gap-2 cursor-pointer transition-all active:scale-[0.98]"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-5 h-5 text-[#8F702E]" />
               <span>Back</span>
             </button>
             <button
               type="button"
               onClick={handleStep2Continue}
-              className="min-h-[64px] px-8 py-3.5 rounded-[12px] bg-[#080808] text-[#D6B66B] border-2 border-[#D6B66B] text-base font-extrabold uppercase tracking-wider inline-flex items-center gap-2.5 cursor-pointer shadow-sm"
+              className="min-h-[58px] px-8 py-3.5 rounded-[14px] bg-gradient-to-b from-[#17140E] to-[#080808] text-[#E8CC86] border-2 border-[#D6B66B] hover:border-[#E8CC86] hover:shadow-[0_12px_30px_rgba(214,182,107,0.3)] text-sm sm:text-base font-extrabold uppercase tracking-wider inline-flex items-center gap-2.5 cursor-pointer shadow-[0_8px_22px_rgba(8,8,8,0.18)] transition-all active:scale-[0.98]"
             >
-              <span>Continue to Garment Photos</span>
+              <span>{publicOnlineMode ? 'Continue to Reference Photos' : 'Continue to Garment Photos'}</span>
               <ArrowRight className="w-5 h-5" />
             </button>
           </div>
@@ -1623,14 +1812,16 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
 
       {/* ══ STEP 3: INDIVIDUAL GARMENT PHOTOGRAPHY ══ */}
       {intakeStep === 3 && (
-        <div className="bg-white border border-[#EFE8D8] rounded-[12px] p-5 sm:p-6 space-y-5 shadow-xs">
+        <div className="bg-white border border-[#E5D7B8] rounded-[16px] p-5 sm:p-6 space-y-5 shadow-[0_6px_24px_rgba(18,14,8,0.04)]">
           <div>
-            <h2 className="font-luxury-serif text-xl font-bold text-[#080808] flex items-center gap-2">
+            <h2 className="font-luxury-serif text-xl sm:text-2xl font-bold text-[#080808] flex items-center gap-2">
               <Camera className="w-5 h-5 text-[#8F702E]" />
-              <span>Individual Garment Photography</span>
+              <span>{publicOnlineMode ? 'Fabric & Design Reference Photos (Optional)' : 'Individual Garment Photography'}</span>
             </h2>
-            <p className="text-xs text-[#4A3E2D] mt-0.5">
-              Capture photographs directly using your camera for each garment piece. Photos are stored securely in private GCG storage and linked strictly to that garment piece.
+            <p className="text-xs sm:text-sm text-[#4A3E2D] mt-0.5">
+              {publicOnlineMode
+                ? 'Upload photos of your saree, fabric, or design inspiration for each garment (optional). All photos are stored securely in private encrypted cloud storage.'
+                : 'Capture photographs directly using your camera for each garment piece. Photos are stored securely in private GCG storage and linked strictly to that garment piece.'}
             </p>
           </div>
 
@@ -1693,20 +1884,20 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
                           <button
                             type="button"
                             disabled={isUploadingThis}
-                            onClick={() => openLiveCamera(idx)}
-                            className="min-h-[60px] px-5 rounded-[12px] bg-[#080808] text-[#D6B66B] border-2 border-[#D6B66B] text-base font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                            onClick={() => galleryInputRefs.current[idx]?.click()}
+                            className="min-h-[52px] px-5 rounded-[12px] bg-gradient-to-b from-[#17140E] to-[#080808] text-[#E8CC86] border-2 border-[#D6B66B] hover:border-[#E8CC86] text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-all shadow-sm active:scale-[0.98]"
                           >
-                            {isUploadingThis ? <Loader2 className="w-5 h-5 animate-spin" /> : <Camera className="w-5 h-5" />}
-                            <span>Take Photo</span>
+                            {isUploadingThis ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                            <span>{publicOnlineMode ? 'Upload Photo' : 'Gallery'}</span>
                           </button>
                           <button
                             type="button"
                             disabled={isUploadingThis}
-                            onClick={() => galleryInputRefs.current[idx]?.click()}
-                            className="min-h-[60px] px-5 rounded-[12px] border-2 border-[#D6B66B] bg-white text-[#080808] text-base font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                            onClick={() => openLiveCamera(idx)}
+                            className="min-h-[52px] px-4 rounded-[12px] border-2 border-[#DFC996] bg-white hover:border-[#080808] text-[#080808] text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-all active:scale-[0.98]"
                           >
-                            <Upload className="w-5 h-5 text-[#8F702E]" />
-                            <span>Gallery</span>
+                            <Camera className="w-4 h-4 text-[#8F702E]" />
+                            <span>{publicOnlineMode ? 'Camera' : 'Take Photo'}</span>
                           </button>
                         </div>
                       </div>
@@ -1746,9 +1937,9 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
             <button
               type="button"
               onClick={() => setIntakeStep(2)}
-              className="min-h-[58px] px-6 py-3 rounded-[10px] border-2 border-[#EFE8D8] text-base font-bold inline-flex items-center gap-2 cursor-pointer"
+              className="min-h-[56px] px-6 py-3 rounded-[12px] border-2 border-[#E5D7B8] bg-[#FFFDF7] hover:border-[#D6B66B] hover:bg-white text-sm sm:text-base font-bold text-[#080808] inline-flex items-center gap-2 cursor-pointer transition-all active:scale-[0.98]"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-5 h-5 text-[#8F702E]" />
               <span>Back</span>
             </button>
             <button
@@ -1757,9 +1948,9 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
                 setIntakeStep(4);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="min-h-[64px] px-8 py-3.5 rounded-[12px] bg-[#080808] text-[#D6B66B] border-2 border-[#D6B66B] text-base font-extrabold uppercase tracking-wider inline-flex items-center gap-2.5 cursor-pointer shadow-sm"
+              className="min-h-[58px] px-8 py-3.5 rounded-[14px] bg-gradient-to-b from-[#17140E] to-[#080808] text-[#E8CC86] border-2 border-[#D6B66B] hover:border-[#E8CC86] hover:shadow-[0_12px_30px_rgba(214,182,107,0.3)] text-sm sm:text-base font-extrabold uppercase tracking-wider inline-flex items-center gap-2.5 cursor-pointer shadow-[0_8px_22px_rgba(8,8,8,0.18)] transition-all active:scale-[0.98]"
             >
-              <span>Continue to Design Assignment</span>
+              <span>{publicOnlineMode ? 'Continue to Design Studio' : 'Continue to Design Assignment'}</span>
               <ArrowRight className="w-5 h-5" />
             </button>
           </div>
@@ -1789,9 +1980,9 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
             <button
               type="button"
               onClick={() => setIntakeStep(3)}
-              className="min-h-[58px] px-6 py-3 rounded-[10px] border-2 border-[#EFE8D8] text-base font-bold inline-flex items-center gap-2 cursor-pointer"
+              className="min-h-[56px] px-6 py-3 rounded-[12px] border-2 border-[#E5D7B8] bg-[#FFFDF7] hover:border-[#D6B66B] hover:bg-white text-sm sm:text-base font-bold text-[#080808] inline-flex items-center gap-2 cursor-pointer transition-all active:scale-[0.98]"
             >
-              <ArrowLeft className="w-5 h-5" />
+              <ArrowLeft className="w-5 h-5 text-[#8F702E]" />
               <span>Back</span>
             </button>
             <button
@@ -1800,9 +1991,9 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
                 setIntakeStep(5);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="min-h-[64px] px-8 py-3.5 rounded-[12px] bg-[#080808] text-[#D6B66B] border-2 border-[#D6B66B] text-base font-extrabold uppercase tracking-wider inline-flex items-center gap-2.5 cursor-pointer shadow-sm"
+              className="min-h-[58px] px-8 py-3.5 rounded-[14px] bg-gradient-to-b from-[#17140E] to-[#080808] text-[#E8CC86] border-2 border-[#D6B66B] hover:border-[#E8CC86] hover:shadow-[0_12px_30px_rgba(214,182,107,0.3)] text-sm sm:text-base font-extrabold uppercase tracking-wider inline-flex items-center gap-2.5 cursor-pointer shadow-[0_8px_22px_rgba(8,8,8,0.18)] transition-all active:scale-[0.98]"
             >
-              <span>Review Complete Intake</span>
+              <span>{publicOnlineMode ? 'Review Your Order' : 'Review Complete Intake'}</span>
               <ArrowRight className="w-5 h-5" />
             </button>
           </div>
@@ -1811,28 +2002,35 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
 
       {/* ══ STEP 5: REVIEW & CONFIRMATION ══ */}
       {intakeStep === 5 && (
-        <div className="bg-white border border-[#EFE8D8] rounded-[12px] p-5 sm:p-6 space-y-5 shadow-xs">
+        <div className="bg-white border border-[#E5D7B8] rounded-[16px] p-5 sm:p-6 space-y-5 shadow-[0_6px_24px_rgba(18,14,8,0.04)]">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] pb-3">
             <div>
-              <h2 className="font-luxury-serif text-xl font-bold text-[#080808] flex items-center gap-2">
+              <h2 className="font-luxury-serif text-xl sm:text-2xl font-bold text-[#080808] flex items-center gap-2">
                 <FileText className="w-5 h-5 text-[#8F702E]" />
                 <span>Review &amp; Confirmation</span>
               </h2>
-              <p className="text-xs text-[#4A3E2D] mt-0.5">
-                Verify customer details, individual garment photos, and all assigned designs before continuing to Measurements &amp; Billing.
+              <p className="text-xs sm:text-sm text-[#4A3E2D] mt-0.5">
+                {publicOnlineMode
+                  ? 'Review your contact details, reference photos, and custom design selections before placing your tailoring order.'
+                  : 'Verify customer details, individual garment photos, and all assigned designs before continuing to Measurements & Billing.'}
               </p>
             </div>
           </div>
 
           {/* Customer Summary */}
-          <div className="p-4 rounded-[10px] bg-[#FFFDF7] border border-[#EFE8D8] flex flex-wrap items-start justify-between gap-3 text-xs">
+          <div className="p-4 rounded-[12px] bg-[#FFFDF7] border border-[#E5D7B8] flex flex-wrap items-start justify-between gap-3 text-xs">
             <div className="space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#8F702E]">Customer Summary</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#8F702E]">
+                {publicOnlineMode ? 'Contact & Delivery Summary' : 'Customer Summary'}
+              </span>
               <p className="text-sm font-bold text-[#080808]">
                 {order.customer.customerName || nameInput} · {order.customer.primaryPhone || phoneInput}
               </p>
-              {order.customer.customerId && (
+              {!publicOnlineMode && order.customer.customerId && (
                 <p className="text-[#4A3E2D]">Customer ID: <strong>{order.customer.customerId}</strong></p>
+              )}
+              {publicOnlineMode && emailInput.trim() && (
+                <p className="text-[#4A3E2D]">Email: <strong>{emailInput.trim()}</strong></p>
               )}
               {(order.customer.fullAddress || doorNoInput || streetInput || areaInput || localityInput || districtInput || pinCodeInput) && (
                 <p className="text-[#4A3E2D]">
@@ -1843,15 +2041,15 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
                 </p>
               )}
               {order.billing?.dueDate && (
-                <p className="text-[#4A3E2D]">Due Date: <strong>{order.billing.dueDate}</strong></p>
+                <p className="text-[#4A3E2D]">Preferred Delivery Date: <strong>{order.billing.dueDate}</strong></p>
               )}
             </div>
             <button
               type="button"
               onClick={() => setIntakeStep(1)}
-              className="px-3 py-1 rounded-[6px] border border-[#EFE8D8] bg-white font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-[10px] border border-[#DFC996] bg-white hover:bg-[#080808] hover:text-[#E8CC86] hover:border-[#080808] text-xs font-extrabold uppercase tracking-wider text-[#080808] cursor-pointer transition-all"
             >
-              Edit Customer
+              {publicOnlineMode ? 'Edit Details' : 'Edit Customer'}
             </button>
           </div>
 
@@ -1925,13 +2123,17 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
           </div>
 
           {/* Final Customer Confirmation Banner */}
-          <div className="p-4 sm:p-5 rounded-[12px] bg-[#FFFDF7] border-2 border-[#D6B66B] flex flex-wrap items-center justify-between gap-3">
+          <div className="p-4 sm:p-5 rounded-[14px] bg-[#FFFDF7] border-2 border-[#D6B66B] flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-base sm:text-lg font-extrabold text-[#080808]">
-                Please check your order details carefully before submitting.
+                {publicOnlineMode
+                  ? 'Ready to send your custom tailoring order to our atelier?'
+                  : 'Please check your order details carefully before submitting.'}
               </p>
               <p className="text-xs sm:text-sm text-[#4A3E2D] mt-0.5">
-                Your order will be sent directly to Giriraj City Garments Order Book with all {totalGarments} garment(s), photos, and design selections.
+                {publicOnlineMode
+                  ? `No upfront payment is charged now. Our master tailors will review all ${totalGarments} garment(s), photos, and design selections and share a transparent quotation via WhatsApp or email before stitching begins.`
+                  : `Your order will be sent directly to Giriraj City Garments Order Book with all ${totalGarments} garment(s), photos, and design selections.`}
               </p>
             </div>
           </div>
@@ -1942,35 +2144,43 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
                 type="button"
                 disabled={isSubmittingOrder}
                 onClick={() => setIntakeStep(4)}
-                className="min-h-[58px] px-6 py-3 rounded-[10px] border-2 border-[#EFE8D8] text-base font-bold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                className="min-h-[56px] px-6 py-3 rounded-[12px] border-2 border-[#E5D7B8] bg-[#FFFDF7] hover:border-[#D6B66B] hover:bg-white text-sm sm:text-base font-bold text-[#080808] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-all active:scale-[0.98]"
               >
-                <ArrowLeft className="w-5 h-5" />
+                <ArrowLeft className="w-5 h-5 text-[#8F702E]" />
                 <span>Go Back &amp; Edit</span>
               </button>
-              <button
-                type="button"
-                disabled={savingDraft || isSubmittingOrder}
-                onClick={() => void handleSaveDraftClick()}
-                className="min-h-[58px] px-5 py-3 rounded-[10px] border-2 border-[#D6B66B] bg-[#FFFDF7] text-sm font-bold text-[#080808] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                <Save className="w-4 h-4 text-[#8F702E]" />
-                <span>{savingDraft ? 'Saving...' : 'Save Draft'}</span>
-              </button>
+              {!publicOnlineMode && (
+                <button
+                  type="button"
+                  disabled={savingDraft || isSubmittingOrder}
+                  onClick={() => void handleSaveDraftClick()}
+                  className="min-h-[56px] px-5 py-3 rounded-[12px] border-2 border-[#D6B66B] bg-[#FFFDF7] hover:bg-white text-sm font-bold text-[#080808] inline-flex items-center gap-2 cursor-pointer disabled:opacity-50 transition-all active:scale-[0.98]"
+                >
+                  <Save className="w-4 h-4 text-[#8F702E]" />
+                  <span>{savingDraft ? 'Saving...' : 'Save Draft'}</span>
+                </button>
+              )}
             </div>
 
             <button
               type="button"
               disabled={isSubmittingOrder}
               onClick={() => void handleDirectSubmitOrder()}
-              className="min-h-[72px] px-9 py-4 rounded-[14px] bg-emerald-600 hover:bg-emerald-700 text-white text-xl font-extrabold uppercase tracking-wider inline-flex items-center gap-3 cursor-pointer shadow-lg disabled:opacity-60 disabled:cursor-not-allowed"
+              className="min-h-[64px] px-8 sm:px-10 py-4 rounded-[14px] bg-gradient-to-b from-[#17140E] to-[#080808] text-[#E8CC86] border-2 border-[#D6B66B] hover:border-[#F2DC9B] hover:shadow-[0_14px_36px_rgba(214,182,107,0.35)] text-base sm:text-lg font-extrabold uppercase tracking-wider inline-flex items-center gap-3 cursor-pointer shadow-[0_10px_28px_rgba(8,8,8,0.22)] transition-all active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {isSubmittingOrder ? (
-                <Loader2 className="w-7 h-7 animate-spin" />
+                <Loader2 className="w-6 h-6 animate-spin" />
               ) : (
-                <CheckCircle2 className="w-7 h-7 stroke-[2.5]" />
+                <CheckCircle2 className="w-6 h-6 stroke-[2.5] text-[#D6B66B]" />
               )}
-              <span>{isSubmittingOrder ? 'Submitting Order...' : 'Confirm & Submit Order'}</span>
-              {!isSubmittingOrder && <ArrowRight className="w-6 h-6 stroke-[2.5]" />}
+              <span>
+                {isSubmittingOrder
+                  ? 'Submitting Order...'
+                  : publicOnlineMode
+                    ? 'Place Custom Tailoring Order'
+                    : 'Confirm & Submit Order'}
+              </span>
+              {!isSubmittingOrder && <ArrowRight className="w-5 h-5 stroke-[2.5]" />}
             </button>
           </div>
         </div>

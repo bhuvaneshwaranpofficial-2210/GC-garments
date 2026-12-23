@@ -1,15 +1,22 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
+import multer from 'multer';
 import { getPrisma } from '../prisma';
 import { AuthenticatedRequest, createRateLimiter, requireAuth } from '../middleware/auth';
 import { requireCommerceOrErpStaff } from '../middleware/commerceAuth';
 import { notifyOrderConfirmed, notifyPaymentReceipt, notifyTailoringAppointment } from '../services/whatsapp/whatsappOutboxService';
 import { upsertOrderRecord } from '../repositories/orderRepository';
+import { saveBinaryImageToStorage } from '../services/mediaStorageService';
 
 export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Router {
   const router = Router();
   const prisma = getPrisma();
   const publicTailoringLimiter = createRateLimiter(15, 10 * 60 * 1000);
+  const publicPhotoUploadLimiter = createRateLimiter(25, 10 * 60 * 1000);
+  const publicPhotoUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024 },
+  });
 
   const noCache = (_req: Request, res: Response, next: () => void) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
@@ -54,6 +61,61 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
       .catch(() => null);
     return ec?.primaryPhone ? ec.primaryPhone.replace(/\D/g, '').slice(-10) : null;
   }
+
+  // ── 0. PUBLIC TAILORING CATALOGUE & REFERENCE PHOTO UPLOAD (ONLINE STUDIO) ─
+  router.get('/public/tailoring/catalogue', async (_req: Request, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    try {
+      const [garments, designs, works, customTypes] = await Promise.all([
+        prisma.tailoringGarment.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } }),
+        prisma.tailoringDesign.findMany({ where: { isActive: true }, orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }] }),
+        prisma.tailoringWork.findMany({ where: { isActive: true }, orderBy: { name: 'asc' } }),
+        readJson<any[]>('CUSTOM_GARMENT_TYPES', []),
+      ]);
+      return res.json({
+        ok: true,
+        garments,
+        designs,
+        works,
+        customGarmentTypes: customTypes,
+      });
+    } catch (err: any) {
+      return res.status(500).json({ error: err?.message || 'Failed to load tailoring catalogue' });
+    }
+  });
+
+  router.post('/public/tailoring/upload-photo', publicPhotoUploadLimiter, (req: Request, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ ok: false, error: 'Database unavailable.' });
+    publicPhotoUpload.single('image')(req as any, res as any, async (err: any) => {
+      if (err) {
+        return res.status(400).json({ ok: false, error: err.message || 'Image upload failed (max 10 MB).' });
+      }
+      const file = (req as any).file as Express.Multer.File | undefined;
+      if (!file || !file.buffer) {
+        return res.status(400).json({ ok: false, error: 'No image file provided.' });
+      }
+      try {
+        const garmentType = String(req.body?.garmentType || 'Custom Garment').trim().slice(0, 80);
+        const title = String(req.body?.title || `${garmentType} — Reference Photo`).trim().slice(0, 140);
+        const savedMedia = await saveBinaryImageToStorage({
+          buffer: file.buffer,
+          originalFilename: file.originalname || 'reference.jpg',
+          declaredMimeType: file.mimetype,
+          uploadedBy: 'ONLINE_CUSTOMER',
+          branchId: 'BR-001',
+          orderId: '',
+          customerId: '',
+          category: 'ORDER_REFERENCE',
+          title,
+          altText: title,
+          notes: 'Online custom tailoring fabric/design reference photo',
+        });
+        return res.status(201).json({ ok: true, media: savedMedia });
+      } catch (uploadErr: any) {
+        return res.status(400).json({ ok: false, error: uploadErr?.message || 'Failed to store reference image.' });
+      }
+    });
+  });
 
   // ── 1. MEASUREMENT PROFILES (VERSIONED, GARMENT-SPECIFIC, SESSION-PROTECTED) ─
   router.get('/public/tailoring/measurements', requireAuth, noCache, async (req: AuthenticatedRequest, res: Response) => {
