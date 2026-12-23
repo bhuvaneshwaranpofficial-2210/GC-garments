@@ -49,6 +49,7 @@ export const ShopCustomersView: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
 
+  const [modalOpen, setModalOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<ShopCustomerDTO | null>(null);
   const [editTab, setEditTab] = useState<'DETAILS' | 'MEASUREMENTS'>('DETAILS');
   const [saving, setSaving] = useState(false);
@@ -89,9 +90,29 @@ export const ShopCustomersView: React.FC = () => {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
+  const openAddModal = () => {
+    setEditTarget(null);
+    setEditTab('DETAILS');
+    setCustomerName('');
+    setIdentification('');
+    setOldRNo('');
+    setRelationshipType('D/O');
+    setRelationName('');
+    setPhones(['']);
+    setDoorNo('');
+    setStreet('');
+    setAreaLocation('');
+    setCity('');
+    setDistrict('');
+    setPinCode('');
+    setMeasValues({});
+    setModalOpen(true);
+  };
+
   const openEditModal = (c: ShopCustomerDTO, initialTab: 'DETAILS' | 'MEASUREMENTS' = 'DETAILS') => {
     setEditTarget(c);
     setEditTab(initialTab);
+    setModalOpen(true);
     setCustomerName(c.customerName || '');
     setIdentification(c.identification || '');
     setOldRNo(c.oldRNo || '');
@@ -134,7 +155,6 @@ export const ShopCustomersView: React.FC = () => {
   };
 
   const handleSaveAll = async () => {
-    if (!editTarget) return;
     const cleanedPhones = phones
       .map((p) => String(p || '').trim())
       .filter(Boolean)
@@ -158,7 +178,7 @@ export const ShopCustomersView: React.FC = () => {
         .join(', ');
 
       const custRes = await shopApi.saveCustomer({
-        shopCustomerId: editTarget.shopCustomerId,
+        shopCustomerId: editTarget?.shopCustomerId || undefined,
         oldRNo: oldRNo.trim(),
         customerName: customerName.trim(),
         identification: identification.trim(),
@@ -174,11 +194,11 @@ export const ShopCustomersView: React.FC = () => {
         city: city.trim(),
         district: district.trim(),
         pinCode: pinCode.trim(),
-        fullAddress: assembledAddress || editTarget.fullAddress || '',
+        fullAddress: assembledAddress || editTarget?.fullAddress || '',
       });
 
       if (!custRes.ok || !custRes.customer) {
-        showToast(custRes.error || 'Could not update customer details.', 'warning');
+        showToast(custRes.error || 'Could not save customer details.', 'warning');
         return;
       }
 
@@ -188,22 +208,35 @@ export const ShopCustomersView: React.FC = () => {
         if (trimmed) cleanedMeas[k] = trimmed;
       }
 
-      const measRes = await shopApi.saveCustomerMeasurements(
-        custRes.customer.shopCustomerId,
-        cleanedMeas,
-        'in'
-      );
-
-      if (!measRes.ok) {
-        showToast(measRes.error || 'Customer saved, but measurements failed to save.', 'warning');
+      const measCount = Object.keys(cleanedMeas).length;
+      if (measCount > 0 || editTarget) {
+        const measRes = await shopApi.saveCustomerMeasurements(
+          custRes.customer.shopCustomerId,
+          cleanedMeas,
+          'in'
+        );
+        if (!measRes.ok) {
+          showToast(measRes.error || 'Customer saved, but measurements failed to save.', 'warning');
+        } else {
+          showToast(
+            editTarget
+              ? `Updated ${customerName.trim()} & saved ${measCount} measurements.`
+              : `Added new customer ${customerName.trim()} (R.NO: ${custRes.customer.shopCustomerId})!`,
+            'success'
+          );
+        }
       } else {
-        showToast(`Updated ${customerName.trim()} & saved ${Object.keys(cleanedMeas).length} measurements.`, 'success');
+        showToast(
+          `Added new customer ${customerName.trim()} (R.NO: ${custRes.customer.shopCustomerId})!`,
+          'success'
+        );
       }
 
+      setModalOpen(false);
       setEditTarget(null);
       await loadCustomers(searchQuery.trim());
     } catch (err: any) {
-      showToast(err?.message || 'Failed to save customer updates.', 'warning');
+      showToast(err?.message || 'Failed to save customer.', 'warning');
     } finally {
       setSaving(false);
     }
@@ -224,7 +257,7 @@ export const ShopCustomersView: React.FC = () => {
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative w-72">
             <Search className="w-4 h-4 text-[#8F702E] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -235,6 +268,14 @@ export const ShopCustomersView: React.FC = () => {
               className="w-full h-10 !pl-9 pr-3 rounded-[8px] border border-[#D6B66B]/60 bg-[#FFFDF7] text-xs font-bold"
             />
           </div>
+          <button
+            type="button"
+            onClick={openAddModal}
+            className="h-10 px-4 rounded-[8px] bg-[#080808] hover:bg-[#1f1c16] text-[#D6B66B] border border-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer shadow-xs"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Customer</span>
+          </button>
           <button
             type="button"
             onClick={() => void loadCustomers(searchQuery.trim())}
@@ -350,21 +391,27 @@ export const ShopCustomersView: React.FC = () => {
         </table>
       </div>
 
-      {/* Edit Customer Details & Measurements Modal */}
-      {editTarget && (
+      {/* Add / Edit Customer Details & Measurements Modal */}
+      {modalOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
           <div className="bg-white rounded-[16px] border-2 border-[#D6B66B] w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
             <div className="bg-[#080808] text-white px-5 py-4 flex items-center justify-between">
               <div>
                 <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#D6B66B]">
-                  Edit Shop Customer — {editTarget.shopCustomerId}
-                  {editTarget.oldRNo ? ` (Old: ${editTarget.oldRNo})` : ''}
+                  {editTarget
+                    ? `Edit Shop Customer — ${editTarget.shopCustomerId}${editTarget.oldRNo ? ` (Old: ${editTarget.oldRNo})` : ''}`
+                    : 'Add New Shop Customer (Auto R.NO)'}
                 </p>
-                <h2 className="text-base font-black">{customerName || editTarget.customerName}</h2>
+                <h2 className="text-base font-black">
+                  {customerName || editTarget?.customerName || 'New Customer'}
+                </h2>
               </div>
               <button
                 type="button"
-                onClick={() => setEditTarget(null)}
+                onClick={() => {
+                  setModalOpen(false);
+                  setEditTarget(null);
+                }}
                 className="w-8 h-8 rounded-[8px] bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -623,7 +670,10 @@ export const ShopCustomersView: React.FC = () => {
             <div className="px-5 py-3.5 bg-[#FAF4EB] border-t border-[#EFE8D8] flex items-center justify-end gap-2.5">
               <button
                 type="button"
-                onClick={() => setEditTarget(null)}
+                onClick={() => {
+                  setModalOpen(false);
+                  setEditTarget(null);
+                }}
                 className="h-10 px-4 rounded-[8px] border border-[#D6B66B] bg-white text-xs font-extrabold text-[#080808] cursor-pointer"
               >
                 Cancel
@@ -635,7 +685,13 @@ export const ShopCustomersView: React.FC = () => {
                 className="h-10 px-5 rounded-[8px] bg-[#080808] text-[#D6B66B] text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                <span>{saving ? 'Saving...' : 'Save Details & Measurements'}</span>
+                <span>
+                  {saving
+                    ? 'Saving...'
+                    : editTarget
+                      ? 'Save Details & Measurements'
+                      : 'Create Customer'}
+                </span>
               </button>
             </div>
           </div>

@@ -176,6 +176,29 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
       ? ` <span style="font-size:8.5pt;font-weight:800;color:#111;">(Old: ${esc(data.oldRNo)})</span>`
       : '';
 
+  const activeDrawings = (data.drawingPanels || []).filter((d) => Boolean(d?.dataUrl));
+  const unifiedFold2Sketch =
+    activeDrawings.length === 1 &&
+    (activeDrawings[0].label === 'Fold 2 Sketch' || activeDrawings[0].dataUrl.startsWith('data:image/png'))
+      ? activeDrawings[0]
+      : null;
+  const drawingCols = activeDrawings.length <= 1 ? 1 : activeDrawings.length <= 4 ? 2 : 3;
+  const drawingMaxH = activeDrawings.length <= 1 ? '62mm' : activeDrawings.length <= 2 ? '46mm' : '30mm';
+  const fold2DrawingsHtml =
+    activeDrawings.length > 0 && !unifiedFold2Sketch
+      ? `<div style="display:grid;grid-template-columns:repeat(${drawingCols},minmax(0,1fr));gap:1.5mm;width:100%;margin-top:${data.textNotes && data.textNotes.trim() ? '1.5mm' : '0'};flex:1;min-height:0;align-content:start;">
+          ${activeDrawings
+            .map(
+              (d, idx) => `
+            <div style="border:1px solid #cbd5e1;border-radius:3px;padding:1mm;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;">
+              <div style="font-size:6.5pt;font-weight:900;color:#444;text-transform:uppercase;width:100%;text-align:left;margin-bottom:0.5mm;">${esc(d.label || `Sketch ${idx + 1}`)}</div>
+              <img src="${esc(d.dataUrl)}" alt="${esc(d.label || `Sketch ${idx + 1}`)}" style="width:100%;max-height:${drawingMaxH};object-fit:contain;display:block;" />
+            </div>`
+            )
+            .join('')}
+        </div>`
+      : '';
+
   const html = `<!DOCTYPE html>
 <html>
 <head>
@@ -265,20 +288,29 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
       </table>
     </div>
 
-    <!-- FOLD 2: TAILORING NOTES + MEASUREMENTS (NO DRAWINGS IN 3-FOLD) -->
+    <!-- FOLD 2: TAILORING NOTES + DRAWINGS TOGETHER & MEASUREMENTS -->
     <div class="fold fold-2">
       <div class="sec-title">
-        <span>FOLD 2 — TAILORING NOTES (BLANK FOR HANDWRITING)</span>
+        <span>FOLD 2 — TAILORING NOTES &amp; DRAWINGS</span>
         <span>MEASUREMENTS (${data.section === 'CHUDIDAR' ? 'CHUDIDAR / KURTHI' : 'BLOUSE'}) :</span>
       </div>
       <div class="fold2-grid">
-        <div class="fold2-left" style="display:flex;align-items:flex-start;justify-content:flex-start;overflow:hidden;">
+        <div class="fold2-left" style="position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;overflow:hidden;gap:1mm;">
           ${
             data.textNotes && data.textNotes.trim()
-              ? `<div style="padding:2mm;font-size:9pt;line-height:1.4;font-weight:700;color:#111;white-space:pre-wrap;word-break:break-word;width:100%;text-align:left;">${esc(data.textNotes.trim())}</div>`
-              : data.handwrittenNoteUrl
-                ? `<img src="${esc(data.handwrittenNoteUrl)}" alt="Handwritten Tailoring Notes" style="width:100%;height:100%;object-fit:contain;display:block;" />`
-                : ''
+              ? `<div style="position:relative;z-index:1;padding:1.2mm 1.5mm;font-size:8.8pt;line-height:1.45;font-weight:700;color:#111;white-space:pre-wrap;word-break:break-word;width:100%;text-align:left;${fold2DrawingsHtml ? 'border-bottom:1px dashed #cbd5e1;padding-bottom:1.5mm;' : ''}">${esc(data.textNotes.trim())}</div>`
+              : ''
+          }
+          ${
+            unifiedFold2Sketch
+              ? `<img src="${esc(unifiedFold2Sketch.dataUrl)}" alt="Fold 2 Sketch" style="position:absolute;inset:0;z-index:2;width:100%;height:100%;object-fit:fill;pointer-events:none;display:block;" />`
+              : ''
+          }
+          ${fold2DrawingsHtml}
+          ${
+            !data.textNotes?.trim() && activeDrawings.length === 0 && data.handwrittenNoteUrl
+              ? `<img src="${esc(data.handwrittenNoteUrl)}" alt="Handwritten Tailoring Notes" style="width:100%;height:100%;object-fit:contain;display:block;" />`
+              : ''
           }
         </div>
         <div class="fold2-right" style="padding:1.2mm;overflow:hidden;justify-content:flex-start;">
