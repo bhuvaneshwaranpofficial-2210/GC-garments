@@ -9,6 +9,7 @@ import {
 } from '../middleware/auth';
 import { requireCommerceWorkspaceAuth } from '../middleware/commerceAuth';
 import { invalidatePublicCache } from '../services/publicCacheService';
+import { notifyOrderDispatched, notifyOrderDelivered } from '../services/whatsapp/whatsappOutboxService';
 
 const INBOUND_STATUSES = [
   'DRAFT',
@@ -708,12 +709,36 @@ export function createCommerceOpsRouter(isDbConnected: () => boolean): Router {
         },
       });
       if (fulfillmentStatus === 'SHIPPED' || fulfillmentStatus === 'DELIVERED') {
-        await prisma.commerceOrder
+        const commOrd = await prisma.commerceOrder
           .update({
             where: { orderId: updated.orderId },
-            data: { status: fulfillmentStatus },
+            data: { status: fulfillmentStatus === 'SHIPPED' ? 'DISPATCHED' : 'DELIVERED' },
           })
-          .catch(() => {});
+          .catch(() => null);
+
+        if (commOrd?.customerPhone) {
+          if (fulfillmentStatus === 'SHIPPED') {
+            void notifyOrderDispatched({
+              orderId: commOrd.orderId,
+              orderNumber: commOrd.orderNumber || commOrd.orderId,
+              customerId: commOrd.customerId,
+              customerName: commOrd.customerName,
+              customerPhone: commOrd.customerPhone,
+              courierName: updated.carrier || undefined,
+              trackingId: updated.trackingNumber || undefined,
+              sourceTag: 'COMMERCE_SHIPMENT',
+            }).catch(() => {});
+          } else {
+            void notifyOrderDelivered({
+              orderId: commOrd.orderId,
+              orderNumber: commOrd.orderNumber || commOrd.orderId,
+              customerId: commOrd.customerId,
+              customerName: commOrd.customerName,
+              customerPhone: commOrd.customerPhone,
+              sourceTag: 'COMMERCE_SHIPMENT',
+            }).catch(() => {});
+          }
+        }
       }
       return res.json(jsonSafe({ ok: true, shipment: updated }));
     } catch (err: any) {

@@ -3,7 +3,7 @@ import crypto from 'crypto';
 import { getPrisma } from '../prisma';
 import { AuthenticatedRequest, createRateLimiter, requireAuth } from '../middleware/auth';
 import { requireCommerceOrErpStaff } from '../middleware/commerceAuth';
-import { notifyPaymentReceipt, notifyTailoringAppointment } from '../services/whatsapp/whatsappOutboxService';
+import { notifyOrderConfirmed, notifyPaymentReceipt, notifyTailoringAppointment } from '../services/whatsapp/whatsappOutboxService';
 import { upsertOrderRecord } from '../repositories/orderRepository';
 
 export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Router {
@@ -790,6 +790,19 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
     };
 
     await writeJson('COMMERCE_TAILORING_REQUESTS', 'TAILORING_REQUESTS', 'Commerce Tailoring Requests', all, 'COMMERCE_STAFF');
+
+    if (all[idx].phone) {
+      void notifyOrderConfirmed({
+        orderId: requestId,
+        orderNumber: requestId,
+        customerId: String(all[idx].customerId || ''),
+        customerName: String(all[idx].customerName || 'Customer'),
+        customerPhone: String(all[idx].phone),
+        garmentSummary: `Custom ${all[idx].garmentType || 'Garment'} Quote ₹${totalQuotation}`,
+        sourceTag: 'TAILORING_QUOTATION',
+      }).catch(() => {});
+    }
+
     return res.json({ ok: true, request: all[idx] });
   });
 
