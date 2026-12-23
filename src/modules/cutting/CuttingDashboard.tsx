@@ -1,10 +1,15 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useMemo, useEffect } from 'react';
 import { useOrder } from '../../context/OrderContext';
 import { Order, CuttingStatus } from '../../types/order';
 import { shopApi, type ShopOrderDTO } from '../../services/shopApi';
-import { CuttingOrderDetailPage } from './CuttingOrderDetailPage';
-import { CuttingWorksheetPrint } from './CuttingWorksheetPrint';
 import { OrderTypeBadge } from '../../components/OrderTypeBadge';
+
+const CuttingOrderDetailPage = lazy(() =>
+  import('./CuttingOrderDetailPage').then((m) => ({ default: m.CuttingOrderDetailPage }))
+);
+const CuttingWorksheetPrint = lazy(() =>
+  import('./CuttingWorksheetPrint').then((m) => ({ default: m.CuttingWorksheetPrint }))
+);
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
 import { computeSlaAging } from '../../utils/pipelineStage';
 import {
@@ -564,10 +569,12 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
 
   if (activeSelectedOrder) {
     return (
-      <CuttingOrderDetailPage
-        order={activeSelectedOrder}
-        onBack={() => setSelectedOrder(null)}
-      />
+      <Suspense fallback={<div className="p-8 text-center text-xs font-bold text-[#5A4B32]">Loading order details...</div>}>
+        <CuttingOrderDetailPage
+          order={activeSelectedOrder}
+          onBack={() => setSelectedOrder(null)}
+        />
+      </Suspense>
     );
   }
 
@@ -1014,10 +1021,12 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
       </div>
 
       {printOrder && (
-        <CuttingWorksheetPrint
-          order={printOrder}
-          onClose={() => setPrintOrder(null)}
-        />
+        <Suspense fallback={null}>
+          <CuttingWorksheetPrint
+            order={printOrder}
+            onClose={() => setPrintOrder(null)}
+          />
+        </Suspense>
       )}
 
       {/* Centered Delete Order Confirmation Modal */}

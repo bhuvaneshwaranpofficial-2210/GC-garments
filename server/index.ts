@@ -111,14 +111,14 @@ app.use((req: Request, res: Response, next) => {
   }
 
   res.setHeader(
-    'Content-Security-Policy-Report-Only',
+    'Content-Security-Policy',
     [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline' https://checkout.razorpay.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data: blob: https://girirajcitygarments.com https://*.backblazeb2.com",
-      "connect-src 'self' https://girirajcitygarments.com https://api.razorpay.com https://lumberjack.razorpay.com",
+      "connect-src 'self' https://girirajcitygarments.com https://*.backblazeb2.com https://api.razorpay.com https://lumberjack.razorpay.com",
       "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com",
       "frame-ancestors 'self'",
       "object-src 'none'",

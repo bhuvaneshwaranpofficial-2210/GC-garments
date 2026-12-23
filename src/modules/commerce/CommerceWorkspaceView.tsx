@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { useResizableSidebar } from '../../hooks/useResizableSidebar';
 import {
   ArrowLeft,
@@ -44,16 +44,33 @@ import {
 } from 'lucide-react';
 import { getAuthHeaders } from '../../services/api';
 import { printHtmlDocument } from '../../utils/printHtmlDocument';
-import { EcommerceManagementView } from '../ecommerce/EcommerceManagementView';
-import { BulkPricingSpreadsheetEditor } from './BulkPricingSpreadsheetEditor';
-import { WebsiteManagementView } from '../website/WebsiteManagementView';
-import { TailoringCatalogueAdmin } from '../ecommerce/TailoringCatalogueAdmin';
-import { StorefrontControlPanel } from '../ecommerce/StorefrontControlPanel';
-import { CollectionsManagerPanel } from './CollectionsManagerPanel';
-import { EditorialManagerPanel } from './EditorialManagerPanel';
-import { SeoIntelligencePanel } from './SeoIntelligencePanel';
 import { WorkspaceSwitcher } from '../../components/WorkspaceSwitcher';
 import { PageHeader, StatusBadge, IconButton } from '../../design-system';
+
+const EcommerceManagementView = lazy(() =>
+  import('../ecommerce/EcommerceManagementView').then((m) => ({ default: m.EcommerceManagementView }))
+);
+const BulkPricingSpreadsheetEditor = lazy(() =>
+  import('./BulkPricingSpreadsheetEditor').then((m) => ({ default: m.BulkPricingSpreadsheetEditor }))
+);
+const WebsiteManagementView = lazy(() =>
+  import('../website/WebsiteManagementView').then((m) => ({ default: m.WebsiteManagementView }))
+);
+const TailoringCatalogueAdmin = lazy(() =>
+  import('../ecommerce/TailoringCatalogueAdmin').then((m) => ({ default: m.TailoringCatalogueAdmin }))
+);
+const StorefrontControlPanel = lazy(() =>
+  import('../ecommerce/StorefrontControlPanel').then((m) => ({ default: m.StorefrontControlPanel }))
+);
+const CollectionsManagerPanel = lazy(() =>
+  import('./CollectionsManagerPanel').then((m) => ({ default: m.CollectionsManagerPanel }))
+);
+const EditorialManagerPanel = lazy(() =>
+  import('./EditorialManagerPanel').then((m) => ({ default: m.EditorialManagerPanel }))
+);
+const SeoIntelligencePanel = lazy(() =>
+  import('./SeoIntelligencePanel').then((m) => ({ default: m.SeoIntelligencePanel }))
+);
 
 type CommerceTab =
   | 'OVERVIEW'
@@ -911,6 +928,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
         </header>
 
         <main className="flex-1 px-3 sm:px-5 lg:px-6 py-3.5 sm:py-4 overflow-y-auto space-y-4">
+        <Suspense fallback={<div className="p-8 text-center text-xs font-bold text-[#5A4B32]">Loading workspace panel...</div>}>
         {toast && (
           <div
             className={`px-4 py-3 rounded-[6px] border text-xs font-semibold flex items-center justify-between ${
@@ -2431,6 +2449,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
             </div>
           </div>
         )}
+        </Suspense>
         </main>
       </div>
 
