@@ -3,11 +3,13 @@ import crypto from 'crypto';
 import { getPrisma } from '../prisma';
 import {
   AuthenticatedRequest,
+  createRateLimiter,
   requireAuth,
   requireStaff,
   requirePermission,
 } from '../middleware/auth';
 import { requireCommerceWorkspaceAuth } from '../middleware/commerceAuth';
+import { upsertOrderRecord } from '../repositories/orderRepository';
 import {
   dispatchTransactionalEmail,
   renderBrandedEmailHtml,
@@ -59,8 +61,10 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
   const jsonSafe = <T,>(val: T): T =>
     JSON.parse(JSON.stringify(val, (_k, v) => (typeof v === 'bigint' ? Number(v) : v)));
 
+  const publicCommerceLimiter = createRateLimiter(15, 10 * 60 * 1000);
+
   // ── 1. PUBLIC COMMERCE REGISTRATION & CHECKOUT (Strictly Commerce-Only) ───
-  router.post('/commerce/public/register', noCache, async (req: Request, res: Response) => {
+  router.post('/commerce/public/register', publicCommerceLimiter, noCache, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const customerName = String(req.body?.customerName || req.body?.name || '').trim();
@@ -94,7 +98,7 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
     }
   });
 
-  router.post('/commerce/public/orders', noCache, async (req: Request, res: Response) => {
+  router.post('/commerce/public/orders', publicCommerceLimiter, noCache, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
       const customerName = String(req.body?.customerName || '').trim();
@@ -105,9 +109,11 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
       const city = String(req.body?.city || '').trim();
       const state = String(req.body?.state || '').trim();
       const pinCode = String(req.body?.pinCode || '').trim();
-      const advanceAmount = Math.max(0, Number(req.body?.advanceAmount || 0));
+      // Security (S1): Never trust client-supplied advanceAmount or discountAmount on unverified public checkout.
+      // Orders always start PAYMENT_PENDING with 0 paid until verified by Razorpay signature/webhook.
+      const advanceAmount = 0;
       const shippingFee = Math.max(0, Number(req.body?.shippingFee || 0));
-      const discountAmount = Math.max(0, Number(req.body?.discountAmount || 0));
+      const discountAmount = 0;
       const specialInstructions = String(req.body?.specialInstructions || '');
       const idempotencyKey = req.body?.idempotencyKey ? String(req.body.idempotencyKey) : null;
 
@@ -544,6 +550,12 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
 
           return {
             status: 201,
+            mirrorMeta: {
+              erpReference,
+              idempotencyKey,
+              order,
+              fullAddress,
+            },
             body: {
               ok: true,
               handoff: {
@@ -562,6 +574,75 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
             },
           };
         });
+
+        // Mirror into ERP `orders` table so Online Cutting Admin displays this transferred order immediately
+        if (result.status === 201 && (result as any).mirrorMeta) {
+          const { erpReference, idempotencyKey: idem, order, fullAddress } = (result as any).mirrorMeta;
+          const allCats = (order.items || []).map((it: any) => `${it.category || ''} ${it.garmentName || ''}`).join(' ');
+          const cuttingOrderType = /blouse|saree/i.test(allCats) ? 'BLOUSE' : 'KURTHI';
+          const todayIso = new Date().toISOString().slice(0, 10);
+          const dueDateIso = order.deliveryDate
+            ? new Date(order.deliveryDate).toISOString().slice(0, 10)
+            : new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10);
+
+          await upsertOrderRecord({
+            id: erpReference,
+            serialNumber: erpReference,
+            branchId: 'BR-001',
+            orderSource: 'ONLINE',
+            cuttingOrderType,
+            idempotencyKey: idem,
+            status: 'NEW',
+            orderStatus: 'CONFIRMED',
+            productionStatus: 'AWAITING_CUTTING',
+            fulfillmentStatus: 'NOT_READY',
+            customer: {
+              customerId: order.customerId || `WEB-${order.orderId}`,
+              customerName: order.customerName || 'Online Customer',
+              primaryPhone: order.customerPhone || '',
+              email: order.customer?.email || '',
+              fullAddress,
+              billNumber: erpReference,
+              date: todayIso,
+            },
+            garmentQuantities: (order.items || []).map((it: any, idx: number) => ({
+              id: `cwh-qty-${idx + 1}`,
+              category: it.category || it.garmentName || 'Garment',
+              label: it.garmentName || 'Garment',
+              quantity: Math.max(1, Number(it.quantity || 1)),
+              section: cuttingOrderType,
+            })),
+            garmentSpecs: (order.items || []).map((it: any, idx: number) => ({
+              id: `spec-${erpReference}-${idx + 1}`,
+              garmentNumber: idx + 1,
+              category: it.category || it.garmentName || 'Garment',
+              title: it.garmentName || 'Garment',
+              customerInstructions: order.specialInstructions || `Commerce Order ${order.orderId}`,
+            })),
+            billing: {
+              items: (order.items || []).map((it: any, idx: number) => ({
+                id: `b-${erpReference}-${idx + 1}`,
+                itemName: it.garmentName || 'Garment',
+                description: it.sku ? `SKU: ${it.sku}` : `Online Order ${order.orderId}`,
+                quantity: Math.max(1, Number(it.quantity || 1)),
+                rate: Number(it.unitPrice || 0),
+                amount: Number(it.lineTotal || 0),
+              })),
+              subtotal: Number(order.totalAmount || 0),
+              grandTotal: Number(order.totalAmount || 0),
+              advanceAmount: Number(order.advanceAmount || 0),
+              amountPaid: Number(order.advanceAmount || 0),
+              balanceAmount: Number(order.balanceAmount || 0),
+              paymentMethod: 'Online',
+              paymentStatus: order.paymentStatus || 'PAYMENT_PENDING',
+              orderDate: todayIso,
+              dueDate: dueDateIso,
+              priority: 'Normal',
+            },
+          }).catch((err) => {
+            console.warn('Warning: ERP order mirror failed for commerce handoff', erpReference, err?.message);
+          });
+        }
 
         return res.status(result.status).json(result.body);
       } catch (err: any) {

@@ -2164,6 +2164,54 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       });
 
       if (!commerceOrder) {
+        // Check Shop Counter Orders (SH...)
+        const shopOrder = await prisma.shopOrder
+          .findFirst({
+            where: { OR: [{ id: q }, { billNumber: q }] },
+            select: { id: true, billNumber: true, status: true, dueDate: true, itemsJson: true, createdAt: true },
+          })
+          .catch(() => null);
+        if (shopOrder) {
+          const itemCount = Array.isArray(shopOrder.itemsJson)
+            ? (shopOrder.itemsJson as any[]).reduce((s, it) => s + (Number(it?.quantity) || 0), 0)
+            : 1;
+          return res.json({
+            source: 'SHOP',
+            orderId: shopOrder.id,
+            billNumber: shopOrder.billNumber || shopOrder.id,
+            status: shopOrder.status || 'NEW',
+            productionStatus: shopOrder.status || 'NEW',
+            fulfillmentStatus: shopOrder.status === 'DELIVERED' ? 'DELIVERED' : null,
+            orderDate: shopOrder.createdAt ? shopOrder.createdAt.toISOString().slice(0, 10) : null,
+            dueDate: shopOrder.dueDate || null,
+            itemCount,
+          });
+        }
+
+        // Check Custom Tailoring Requests (TRQ-...)
+        const trqRow = await prisma.siteContent
+          .findUnique({ where: { key: 'COMMERCE_TAILORING_REQUESTS' } })
+          .catch(() => null);
+        const trqList = Array.isArray(trqRow?.dataJson) ? (trqRow!.dataJson as any[]) : [];
+        const matchedTrq = trqList.find(
+          (r) =>
+            String(r?.requestId || '').toLowerCase() === q.toLowerCase() ||
+            String(r?.erpReference || '').toLowerCase() === q.toLowerCase()
+        );
+        if (matchedTrq) {
+          return res.json({
+            source: 'TAILORING',
+            orderId: matchedTrq.erpReference || matchedTrq.requestId,
+            billNumber: matchedTrq.requestId,
+            status: matchedTrq.status || 'SUBMITTED',
+            productionStatus: matchedTrq.erpReference ? 'AWAITING_CUTTING' : matchedTrq.status || 'SUBMITTED',
+            fulfillmentStatus: null,
+            orderDate: matchedTrq.createdAt ? String(matchedTrq.createdAt).slice(0, 10) : null,
+            dueDate: matchedTrq.activeQuotation?.validityDate || null,
+            itemCount: 1,
+          });
+        }
+
         return res.status(404).json({ error: 'No order found matching that Order ID or Bill Number.' });
       }
 

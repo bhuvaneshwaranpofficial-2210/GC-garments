@@ -1,7 +1,7 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import { getPrisma } from '../prisma';
-import { AuthenticatedRequest, requireAuth } from '../middleware/auth';
+import { AuthenticatedRequest, createRateLimiter, requireAuth } from '../middleware/auth';
 import { requireCommerceOrErpStaff } from '../middleware/commerceAuth';
 import { notifyPaymentReceipt, notifyTailoringAppointment } from '../services/whatsapp/whatsappOutboxService';
 import { upsertOrderRecord } from '../repositories/orderRepository';
@@ -9,6 +9,7 @@ import { upsertOrderRecord } from '../repositories/orderRepository';
 export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Router {
   const router = Router();
   const prisma = getPrisma();
+  const publicTailoringLimiter = createRateLimiter(15, 10 * 60 * 1000);
 
   const noCache = (_req: Request, res: Response, next: () => void) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate, private');
@@ -65,16 +66,19 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
     return res.json({ ok: true, profiles });
   });
 
-  router.post('/public/tailoring/measurements', noCache, async (req: Request, res: Response) => {
+  router.post('/public/tailoring/measurements', requireAuth, noCache, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
-    const phone = String(req.body?.phone || '').replace(/\D/g, '').slice(-10);
+    const phone = await resolveAuthorizedTailoringPhone(req);
     const garmentType = String(req.body?.garmentType || '').trim();
     const profileName = String(req.body?.profileName || `${garmentType} Fit`).trim();
     const unit = req.body?.unit === 'cm' ? 'cm' : 'in';
     const values = req.body?.values && typeof req.body.values === 'object' ? req.body.values : null;
 
-    if (!phone || phone.length < 10 || !garmentType || !values) {
-      return res.status(400).json({ error: 'phone, garmentType, and values are required.' });
+    if (!phone || phone.length < 10) {
+      return res.status(403).json({ error: 'Verified customer session with registered phone is required.' });
+    }
+    if (!garmentType || !values) {
+      return res.status(400).json({ error: 'garmentType and values are required.' });
     }
 
     for (const [k, v] of Object.entries(values)) {
@@ -221,7 +225,7 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
     });
   });
 
-  router.post('/public/tailoring/appointments', noCache, async (req: Request, res: Response) => {
+  router.post('/public/tailoring/appointments', publicTailoringLimiter, noCache, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const customerName = String(req.body?.customerName || '').trim();
     const phone = String(req.body?.phone || '').trim();
@@ -296,7 +300,7 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
   });
 
   // ── 3. COMMERCE TAILORING REQUESTS & QUOTATION WORKFLOW (PAYMENT ON HOLD) ─
-  router.post('/public/tailoring/requests', noCache, async (req: Request, res: Response) => {
+  router.post('/public/tailoring/requests', publicTailoringLimiter, noCache, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const idemKey = String(req.header('Idempotency-Key') || req.body?.idempotencyKey || '').trim();
     const all = await readJson<any[]>('COMMERCE_TAILORING_REQUESTS', []);
