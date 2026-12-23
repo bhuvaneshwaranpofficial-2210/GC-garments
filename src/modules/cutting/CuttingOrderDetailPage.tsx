@@ -493,8 +493,12 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
       main_fc: fcAuto || ws.main_fc || '',
       main_fh: fhAuto || ws.main_fh || '',
       main_sh: mainSh,
-      // AH does NOT auto-calculate from ah_work_box (e.g. 15/13); uses direct 3rd-segment entry (ah_entry_box) or manual main_ah
-      main_ah: ws.ah_entry_box !== undefined && ws.ah_entry_box !== '' ? ws.ah_entry_box : ws.main_ah || '',
+      // AH uses direct 3rd-segment entry (ah_entry_box) unless user manually edited main_ah
+      main_ah: overrides.main_ah
+        ? (ws.main_ah ?? '')
+        : ws.ah_entry_box !== undefined && ws.ah_entry_box !== ''
+          ? ws.ah_entry_box
+          : ws.main_ah || '',
       // BH auto-fills from Blouse Height (08)
       main_bh: mainBh,
       ah_work_box: ahWorkBox,
@@ -646,12 +650,12 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
   // - Updating any working box above automatically fills main_fc, main_fh, main_sh, main_ah, main_bh below!
   const handleWorksheetBoxChange = (boxKey: string, val: string, decimalOnly: boolean = false) => {
     if (decimalOnly) {
-      if (val !== '' && !/^\d*\.?\d*$/.test(val)) {
+      if (val !== '' && !/^[0-9./+\-\s]*$/.test(val)) {
         return;
       }
     }
     const isBottomSleeve = /^main_s[1-5]$/.test(boxKey);
-    if (isBottomSleeve && val !== '' && !/^\d*(?:\.\d*)?(?:\/\d*(?:\.\d*)?)?$/.test(val)) {
+    if (isBottomSleeve && val !== '' && !/^[0-9./+\-\s]*$/.test(val)) {
       return;
     }
 
@@ -661,6 +665,9 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
     };
     if (boxKey === 'left_work_box') {
       delete nextOverrides.main_sh;
+    }
+    if (boxKey === 'ah_entry_box') {
+      delete nextOverrides.main_ah;
     }
     const bhSubMatch = boxKey.match(/^bh_sub([1-5])$/);
     if (bhSubMatch) {
@@ -2115,31 +2122,33 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                     <div className="w-full flex flex-wrap items-center justify-center gap-8 sm:gap-16 pt-2">
                       {renderRoundedInput('left_work_box', 'SH', 'w-48 h-16')}
                       {/* AH Box divided into 3 segments: first 2 combined (calculation/workings) + 3rd separate (AH measurement entry, no auto-calc) */}
-                      <div className="w-60 h-16 border-2 border-[#111111] rounded-[8px] bg-white flex overflow-hidden shadow-xs">
-                        <div className="w-2/3 border-r-2 border-[#111111] flex flex-col items-center justify-center px-2 py-1">
+                      <div className="w-64 h-16 border-2 border-[#111111] rounded-[8px] bg-white flex overflow-hidden shadow-xs">
+                        <div className="w-3/5 border-r-2 border-[#111111] flex flex-col items-center justify-center px-1.5 py-0.5">
                           <span className="text-[10px] font-black text-[#1A1710] leading-none mb-0.5 uppercase tracking-wide">
                             Calc (2/3)
                           </span>
                           <input
                             type="text"
                             inputMode="decimal"
+                            aria-label="AH Calc (ah_work_box)"
                             value={worksheetBoxValues['ah_work_box'] || ''}
-                            onChange={(e) => handleWorksheetBoxChange('ah_work_box', e.target.value)}
+                            onChange={(e) => handleWorksheetBoxChange('ah_work_box', e.target.value, false)}
                             placeholder=""
-                            className="w-full text-center text-sm font-black text-[#111111] bg-transparent border border-[#EFE8D8] focus:border-[#1A1710] rounded-md py-0.5 focus:outline-none"
+                            className="w-full !px-1 !py-0.5 !border-0 !shadow-none text-center text-base font-black text-[#111111] bg-transparent focus:bg-[#FFF8E7] rounded focus:outline-none"
                           />
                         </div>
-                        <div className="w-1/3 flex flex-col items-center justify-center px-1.5 py-1 bg-[#FFFDF7]/50">
+                        <div className="w-2/5 flex flex-col items-center justify-center px-1 py-0.5 bg-[#FFFDF7]/50">
                           <span className="text-[10px] font-black text-[#111111] leading-none mb-0.5">
                             AH
                           </span>
                           <input
                             type="text"
                             inputMode="decimal"
+                            aria-label="AH Entry (ah_entry_box)"
                             value={worksheetBoxValues['ah_entry_box'] || ''}
-                            onChange={(e) => handleWorksheetBoxChange('ah_entry_box', e.target.value, true)}
+                            onChange={(e) => handleWorksheetBoxChange('ah_entry_box', e.target.value, false)}
                             placeholder=""
-                            className="w-full text-center text-sm font-black text-[#1A1710] bg-white border border-[#EFE8D8] focus:border-[#1A1710] rounded-md py-0.5 focus:outline-none"
+                            className="w-full !px-1 !py-0.5 !border-0 !shadow-none text-center text-base font-black text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] rounded focus:outline-none"
                           />
                         </div>
                       </div>
@@ -2218,7 +2227,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                             >
                               {item.label}
                             </span>
-                            {renderSquareInput(item.key, undefined, true, 'w-14 h-12')}
+                            {renderSquareInput(item.key, undefined, false, 'w-20 h-13')}
                           </div>
                         ))}
                       </div>
