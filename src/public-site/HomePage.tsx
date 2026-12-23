@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { PublicPage } from './PublicHeader';
 import type { CatalogItem } from './ShopPage';
 import { ProductCard } from './ProductCard';
@@ -8,10 +8,17 @@ import {
   ArrowRight,
   ChevronDown,
   ChevronUp,
+  ChevronLeft,
+  ChevronRight,
   Sparkles,
   ShieldCheck,
   Truck,
   Scissors,
+  Camera,
+  Layers,
+  Eye,
+  Pause,
+  Play,
 } from 'lucide-react';
 
 interface HomeProduct {
@@ -141,6 +148,41 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [cmsHome, setCmsHome] = useState<any>(null);
   const [loadingConfig, setLoadingConfig] = useState<boolean>(true);
   const [heroIndex, setHeroIndex] = useState(0);
+  const runwayScrollRef = useRef<HTMLDivElement | null>(null);
+  const [runwayAutoPlay, setRunwayAutoPlay] = useState(true);
+  const [runwayHovered, setRunwayHovered] = useState(false);
+
+  const scrollRunway = (dir: 'prev' | 'next') => {
+    const el = runwayScrollRef.current;
+    if (!el) return;
+    const step = Math.max(280, Math.round(el.clientWidth * 0.72));
+    if (dir === 'next') {
+      if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 24) {
+        el.scrollTo({ left: 0, behavior: 'smooth' });
+      } else {
+        el.scrollBy({ left: step, behavior: 'smooth' });
+      }
+    } else {
+      if (el.scrollLeft <= 12) {
+        el.scrollTo({ left: el.scrollWidth, behavior: 'smooth' });
+      } else {
+        el.scrollBy({ left: -step, behavior: 'smooth' });
+      }
+    }
+  };
+
+  useEffect(() => {
+    if (!runwayAutoPlay || runwayHovered || products.length < 3) return;
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReduced) return;
+    const timer = window.setInterval(() => {
+      scrollRunway('next');
+    }, 4200);
+    return () => window.clearInterval(timer);
+  }, [runwayAutoPlay, runwayHovered, products.length]);
 
   useEffect(() => {
     let active = true;
@@ -322,13 +364,40 @@ export const HomePage: React.FC<HomePageProps> = ({
         />
       )}
 
+      {/* 1B. KINETIC COUTURE RUNWAY MARQUEE */}
+      <div className="bg-[#080808] border-y border-[#D6B66B]/40 py-2.5 select-none">
+        <div className="gcg-marquee-viewport">
+          <div className="gcg-marquee-track items-center gap-8 text-[11px] font-bold uppercase tracking-[0.26em] text-[#E8CC86]">
+            {[0, 1].map((dup) => (
+              <div key={dup} className="flex items-center gap-8 pr-8 shrink-0">
+                <span className="inline-flex items-center gap-2.5">
+                  <Sparkles className="w-3.5 h-3.5 text-[#D6B66B]" />
+                  <span>Bespoke Bridal Blouses</span>
+                </span>
+                <span className="text-[#D6B66B]/40">✦</span>
+                <span>Hand-Crafted Aari &amp; Zardozi</span>
+                <span className="text-[#D6B66B]/40">✦</span>
+                <span>Pure Kanchipuram &amp; Festive Silks</span>
+                <span className="text-[#D6B66B]/40">✦</span>
+                <span>Digital Custom Tailoring Studio</span>
+                <span className="text-[#D6B66B]/40">✦</span>
+                <span>Master Tailor Precision Fit</span>
+                <span className="text-[#D6B66B]/40">✦</span>
+                <span>Live Order Milestone Tracking</span>
+                <span className="text-[#D6B66B]/40">✦</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
       {/* 2. 8-CATEGORY LUXURY PORTRAIT STRIP */}
-      <section className="bg-[#FFFDF7] py-5 sm:py-6">
+      <section className="bg-[#FFFDF7] py-6 sm:py-8">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 sm:gap-3.5">
             {loadingConfig
               ? Array.from({ length: 8 }).map((_, idx) => (
-                  <div key={idx} className="rounded-[10px] overflow-hidden bg-[#F5EBD0] border border-[#EFE8D8]">
+                  <div key={idx} className="rounded-[12px] overflow-hidden bg-[#F5EBD0] border border-[#EFE8D8]">
                     <div className="aspect-[4/5] w-full bg-[#FFFDF7] animate-pulse" />
                     <div className="h-8 bg-[#F5EBD0] animate-pulse" />
                   </div>
@@ -338,9 +407,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                     key={cat.title}
                     type="button"
                     onClick={() => (onSelectCategory ? onSelectCategory(cat.title) : onNavigate(cat.page))}
-                    className="group rounded-[10px] overflow-hidden bg-[#F5EBD0] border border-[#EFE8D8] hover:border-[#D6B66B] hover:shadow-md transition-all flex flex-col text-center cursor-pointer"
+                    className="group gcg-card-3d rounded-[12px] overflow-hidden bg-[#F5EBD0] border border-[#E5D4A6] hover:border-[#D6B66B] flex flex-col text-center cursor-pointer"
                   >
-                    <div className="aspect-[4/5] w-full overflow-hidden bg-white">
+                    <div className="relative aspect-[4/5] w-full overflow-hidden bg-white">
                       <img
                         src={cat.image}
                         alt={cat.title}
@@ -354,18 +423,145 @@ export const HomePage: React.FC<HomePageProps> = ({
                             target.src = `/assets/fashion/categories/${slug}`;
                           }
                         }}
-                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500 ease-out"
+                        className="w-full h-full object-cover object-top group-hover:scale-110 transition-transform duration-700 ease-out"
                       />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#080808]/45 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
                     </div>
-                    <div className="w-full px-2 py-2 bg-[#F5EBD0] group-hover:bg-[#111111] text-[#080808] group-hover:text-white transition-colors flex items-center justify-center gap-1 text-xs font-medium">
+                    <div className="w-full px-2 py-2.5 bg-[#F5EBD0] group-hover:bg-[#080808] text-[#080808] group-hover:text-[#E8CC86] transition-colors flex items-center justify-center gap-1 text-xs font-bold">
                       <span className="truncate">{cat.title}</span>
-                      <ArrowRight className="w-3 h-3 shrink-0 text-[#4A3E2D] group-hover:text-[#D6B66B] transition-colors" />
+                      <ArrowRight className="w-3 h-3 shrink-0 text-[#4A3E2D] group-hover:text-[#D6B66B] group-hover:translate-x-0.5 transition-all" />
                     </div>
                   </button>
                 ))}
           </div>
         </div>
       </section>
+
+      {/* 2B. FUTURISTIC INTERACTIVE SLIDING COUTURE RUNWAY */}
+      {!loadingCatalog && products.length >= 3 && (
+        <section className="relative py-10 sm:py-14 bg-[#080808] text-white overflow-hidden border-y border-[#D6B66B]/35">
+          {/* Architectural Grid & Ambient Gold Orb Graphics */}
+          <div aria-hidden="true" className="absolute inset-0 gcg-futuristic-grid opacity-75 pointer-events-none" />
+          <div
+            aria-hidden="true"
+            className="gcg-orb-glow pointer-events-none absolute -top-24 -left-24 w-96 h-96 rounded-full blur-[110px]"
+            style={{ background: 'radial-gradient(circle, rgba(214,182,107,0.34) 0%, rgba(214,182,107,0) 70%)' }}
+          />
+          <div
+            aria-hidden="true"
+            className="gcg-orb-glow pointer-events-none absolute -bottom-28 -right-24 w-[420px] h-[420px] rounded-full blur-[120px]"
+            style={{ background: 'radial-gradient(circle, rgba(184,149,69,0.28) 0%, rgba(184,149,69,0) 70%)' }}
+          />
+
+          <div className="relative z-10 max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div className="space-y-1.5">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full gcg-hud-glass text-[10px] font-extrabold uppercase tracking-[0.24em] text-[#E8CC86]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#D6B66B] gcg-pulse-dot" />
+                  <span>Atelier Runway · Live Sliding Showcase</span>
+                </div>
+                <h2 className="font-luxury-serif font-normal text-[28px] sm:text-[36px] text-white leading-tight">
+                  Signature Couture in Motion
+                </h2>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRunwayAutoPlay((v) => !v)}
+                  aria-label={runwayAutoPlay ? 'Pause auto-slide' : 'Resume auto-slide'}
+                  className="h-10 px-3.5 rounded-full gcg-hud-glass text-[#E8CC86] hover:bg-[#D6B66B] hover:text-[#080808] text-[11px] font-bold uppercase tracking-wider inline-flex items-center gap-1.5 cursor-pointer transition-all"
+                >
+                  {runwayAutoPlay ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                  <span className="hidden sm:inline">{runwayAutoPlay ? 'Auto-Glide' : 'Paused'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollRunway('prev')}
+                  aria-label="Slide Runway Left"
+                  className="w-10 h-10 rounded-full gcg-hud-glass text-[#E8CC86] hover:bg-[#D6B66B] hover:text-[#080808] flex items-center justify-center cursor-pointer transition-all active:scale-95"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollRunway('next')}
+                  aria-label="Slide Runway Right"
+                  className="w-10 h-10 rounded-full gcg-hud-glass text-[#E8CC86] hover:bg-[#D6B66B] hover:text-[#080808] flex items-center justify-center cursor-pointer transition-all active:scale-95"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div
+              ref={runwayScrollRef}
+              onMouseEnter={() => setRunwayHovered(true)}
+              onMouseLeave={() => setRunwayHovered(false)}
+              className="flex gap-4 sm:gap-5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-2 -mx-1 px-1"
+            >
+              {products.slice(0, 12).map((product, idx) => {
+                const cardItem = toCatalogItem(product);
+                const imgSrc = cardItem.imageUrl || '/assets/fashion/categories/cat-kurthi.webp';
+                return (
+                  <div
+                    key={product.id}
+                    className="group relative snap-start shrink-0 w-[240px] sm:w-[275px] rounded-[16px] overflow-hidden border border-[#D6B66B]/35 hover:border-[#D6B66B] bg-[#12100C] transition-all duration-500 hover:-translate-y-1.5 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.75)] flex flex-col"
+                  >
+                    <div
+                      onClick={() => (onOpenProduct ? onOpenProduct(product.id) : onNavigate('SHOP'))}
+                      className="relative aspect-[4/5] w-full overflow-hidden bg-[#1A1610] cursor-pointer"
+                    >
+                      <img
+                        src={imgSrc}
+                        alt={product.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover object-top group-hover:scale-110 transition-transform duration-700 ease-out"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/15 to-transparent" />
+                      <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full gcg-hud-glass text-[10px] font-bold uppercase tracking-wider text-[#E8CC86]">
+                        {String(idx + 1).padStart(2, '0')} · {product.category || 'Couture'}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setQuickViewProduct(cardItem);
+                        }}
+                        aria-label={`Quick view ${product.name}`}
+                        className="absolute top-3 right-3 w-8 h-8 rounded-full gcg-hud-glass text-white hover:bg-[#D6B66B] hover:text-[#080808] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                      >
+                        <Eye className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="p-4 flex flex-col justify-between gap-3 flex-1">
+                      <div>
+                        <h3 className="font-luxury-serif text-lg text-white line-clamp-1 group-hover:text-[#E8CC86] transition-colors">
+                          {product.name}
+                        </h3>
+                        <p className="luxury-price text-sm font-bold text-[#D6B66B] mt-0.5">
+                          {Number(cardItem.price || 0) > 0
+                            ? `₹${Number(cardItem.price || 0).toLocaleString('en-IN')}`
+                            : 'Made to Order'}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => (onOpenProduct ? onOpenProduct(product.id) : onNavigate('SHOP'))}
+                        className="gcg-shimmer-btn w-full py-2 px-3 rounded-[9px] bg-[#1C170F] hover:bg-[#D6B66B] text-[#E8CC86] hover:text-[#080808] border border-[#D6B66B]/45 text-[11px] font-bold uppercase tracking-[0.16em] inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <span>Explore Piece</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* 3B. FEATURED COLLECTIONS (FROM DATABASE) */}
       {Array.isArray(cmsHome?.collections) && cmsHome.collections.length > 0 && (
@@ -528,27 +724,85 @@ export const HomePage: React.FC<HomePageProps> = ({
         </section>
       )}
 
-      {/* 5. BESPOKE STUDIO EDITORIAL BANNER */}
+      {/* 5. FUTURISTIC BESPOKE STUDIO EDITORIAL BANNER & 4-STEP DIGITAL ATELIER */}
       {siteCfg?.bespokeBanner?.enabled !== false && (
-        <section className="py-10 md:py-12 bg-[#111111] text-white">
-          <div className="max-w-[1040px] mx-auto px-5 md:px-8 text-center space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[5px] border border-[#D6B66B]/40 text-[10px] uppercase tracking-[0.22em] text-[#D6B66B]">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{siteCfg?.bespokeBanner?.badge || 'Bespoke Studio'}</span>
+        <section className="relative py-12 md:py-16 bg-[#080808] text-white overflow-hidden border-y border-[#D6B66B]/40">
+          <div aria-hidden="true" className="absolute inset-0 gcg-futuristic-grid opacity-70 pointer-events-none" />
+          <div
+            aria-hidden="true"
+            className="gcg-orb-glow pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[540px] h-[280px] rounded-full blur-[120px]"
+            style={{ background: 'radial-gradient(circle, rgba(214,182,107,0.32) 0%, rgba(214,182,107,0) 70%)' }}
+          />
+          <div className="relative z-10 max-w-[1200px] mx-auto px-5 md:px-8 space-y-10">
+            <div className="text-center space-y-4 max-w-2xl mx-auto">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full gcg-hud-glass text-[10.5px] font-bold uppercase tracking-[0.24em] text-[#E8CC86]">
+                <Sparkles className="w-3.5 h-3.5 text-[#D6B66B]" />
+                <span>{siteCfg?.bespokeBanner?.badge || 'Next-Gen Bespoke Studio'}</span>
+              </div>
+              <h2 className="font-luxury-serif font-normal text-[28px] sm:text-[38px] lg:text-[44px] leading-tight" style={{ color: '#FFFFFF' }}>
+                {siteCfg?.bespokeBanner?.heading || 'Your Style. Your Design. Your Perfect Fit.'}
+              </h2>
+              <p className="text-sm sm:text-base text-[#FFFDF7]/80 max-w-xl mx-auto leading-relaxed font-light">
+                {siteCfg?.bespokeBanner?.subheading || 'Create garments that reflect your personality. Choose your preferred style, fabric photos, necklines, and detailing online.'}
+              </p>
             </div>
-            <h2 className="font-luxury-serif font-normal text-[26px] sm:text-[34px] lg:text-[38px]" style={{ color: '#FFFFFF' }}>
-              {siteCfg?.bespokeBanner?.heading || 'Your Style. Your Design. Your Perfect Fit.'}
-            </h2>
-            <p className="text-sm text-[#FFFDF7]/80 max-w-xl mx-auto leading-relaxed font-light">
-              {siteCfg?.bespokeBanner?.subheading || 'Create garments that reflect your personality. Choose your preferred style, fabric, measurements, and detailing.'}
-            </p>
-            <div className="pt-1">
+
+            {/* 4-Step Futuristic Digital Tailoring Pipeline */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {[
+                {
+                  step: '01',
+                  title: 'Select Garments',
+                  desc: 'Pick bridal blouses, sarees, kurtis, or custom ensembles with exact quantities.',
+                  icon: Scissors,
+                },
+                {
+                  step: '02',
+                  title: 'Upload Fabric Photos',
+                  desc: 'Snap or upload fabric & inspiration images securely to encrypted cloud storage.',
+                  icon: Camera,
+                },
+                {
+                  step: '03',
+                  title: 'Design Studio',
+                  desc: 'Choose front neck, back neck, sleeve silhouettes & embroidery details visually.',
+                  icon: Layers,
+                },
+                {
+                  step: '04',
+                  title: 'Master Stitch & Track',
+                  desc: 'Receive a transparent quotation and track every workshop stage to delivery.',
+                  icon: Truck,
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.step}
+                    className="gcg-hud-glass gcg-card-3d rounded-[16px] p-5 text-left space-y-3"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold tracking-[0.22em] text-[#D6B66B]">
+                        STEP {item.step}
+                      </span>
+                      <div className="w-9 h-9 rounded-full bg-[#D6B66B]/15 border border-[#D6B66B]/50 flex items-center justify-center text-[#E8CC86]">
+                        <Icon className="w-4 h-4" />
+                      </div>
+                    </div>
+                    <h3 className="font-luxury-serif text-xl text-white">{item.title}</h3>
+                    <p className="text-xs text-[#FFFDF7]/75 leading-relaxed">{item.desc}</p>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="text-center pt-1">
               <button
                 type="button"
                 onClick={handleStartCustomization}
-                className="px-6 py-2.5 rounded-[7px] bg-[#D6B66B] hover:bg-[#D4AE5E] text-[#111111] text-xs font-bold uppercase tracking-[0.16em] transition-colors cursor-pointer inline-flex items-center gap-2"
+                className="gcg-shimmer-btn min-h-[52px] px-8 py-3.5 rounded-[12px] bg-gradient-to-r from-[#C8A455] via-[#E5C77B] to-[#C8A455] hover:brightness-105 text-[#080808] text-xs sm:text-sm font-extrabold uppercase tracking-[0.18em] transition-all hover:-translate-y-0.5 active:scale-[0.98] shadow-[0_14px_34px_-10px_rgba(214,182,107,0.55)] cursor-pointer inline-flex items-center gap-2.5"
               >
-                <span>{siteCfg?.bespokeBanner?.ctaLabel || 'Create Your Own Look'}</span>
+                <span>{siteCfg?.bespokeBanner?.ctaLabel || 'Launch Custom Tailoring Studio'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>

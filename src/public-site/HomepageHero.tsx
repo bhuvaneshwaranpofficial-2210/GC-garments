@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Sparkles, Scissors } from 'lucide-react';
 import { PublicPage } from './PublicHeader';
 
 export interface HeroBannerData {
@@ -114,15 +114,31 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
         <div
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
-          className="relative rounded-[18px] lg:rounded-[24px] bg-gradient-to-br from-[#FAF4EB] via-[#F4EADF] to-[#ECE0D0] border border-[#D6B66B]/85 shadow-[0_14px_36px_-20px_rgba(43,33,30,0.2)] overflow-hidden"
+          className="relative rounded-[20px] lg:rounded-[28px] bg-gradient-to-br from-[#FAF4EB] via-[#F4EADF] to-[#ECE0D0] border border-[#D6B66B]/90 shadow-[0_24px_60px_-24px_rgba(43,33,30,0.3)] overflow-hidden"
         >
+          {/* Futuristic Couture Viewfinder Corner Accents */}
+          <span aria-hidden="true" className="pointer-events-none absolute top-3 left-3 w-5 h-5 border-t-2 border-l-2 border-[#D6B66B]/80 rounded-tl-[6px] z-20" />
+          <span aria-hidden="true" className="pointer-events-none absolute top-3 right-3 w-5 h-5 border-t-2 border-r-2 border-[#D6B66B]/80 rounded-tr-[6px] z-20" />
+          <span aria-hidden="true" className="pointer-events-none absolute bottom-3 left-3 w-5 h-5 border-b-2 border-l-2 border-[#D6B66B]/80 rounded-bl-[6px] z-20" />
+          <span aria-hidden="true" className="pointer-events-none absolute bottom-3 right-3 w-5 h-5 border-b-2 border-r-2 border-[#D6B66B]/80 rounded-br-[6px] z-20" />
+
+          {/* Live Slide Index HUD Pill */}
+          {effectiveCount > 1 && (
+            <div className="hidden sm:flex items-center gap-2 absolute top-4 right-5 z-20 px-3 py-1 rounded-full gcg-hud-glass text-[11px] font-bold tracking-[0.2em] text-[#E8CC86]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#D6B66B] gcg-pulse-dot" />
+              <span>
+                {String(safeIndex + 1).padStart(2, '0')} / {String(effectiveCount).padStart(2, '0')}
+              </span>
+            </div>
+          )}
+
           {effectiveCount > 1 && (
             <>
               <button
                 type="button"
                 onClick={() => onSelectSlide((safeIndex - 1 + effectiveCount) % effectiveCount)}
                 aria-label="Previous Campaign Slide"
-                className="absolute left-2.5 sm:left-3.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full border border-[#D6B66B] bg-[#080808]/75 hover:bg-[#D6B66B] text-[#D6B66B] hover:text-[#080808] shadow-lg backdrop-blur-sm flex items-center justify-center cursor-pointer transition-colors"
+                className="absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full gcg-hud-glass hover:bg-[#D6B66B] text-[#E8CC86] hover:text-[#080808] flex items-center justify-center cursor-pointer transition-all hover:scale-105 active:scale-95"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -130,7 +146,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                 type="button"
                 onClick={() => onSelectSlide((safeIndex + 1) % effectiveCount)}
                 aria-label="Next Campaign Slide"
-                className="absolute right-2.5 sm:right-3.5 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full border border-[#D6B66B] bg-[#080808]/75 hover:bg-[#D6B66B] text-[#D6B66B] hover:text-[#080808] shadow-lg backdrop-blur-sm flex items-center justify-center cursor-pointer transition-colors"
+                className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full gcg-hud-glass hover:bg-[#D6B66B] text-[#E8CC86] hover:text-[#080808] flex items-center justify-center cursor-pointer transition-all hover:scale-105 active:scale-95"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -219,15 +235,23 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                         <button
                           type="button"
                           onClick={() => handleCtaAction(slide.primaryCtaLink, 'COLLECTIONS')}
-                          className="min-h-[42px] py-2.5 px-4 sm:px-5 rounded-[8px] bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-[clamp(11px,3vw,12.5px)] uppercase tracking-[clamp(0.05em,0.3vw,0.12em)] leading-tight whitespace-nowrap font-semibold inline-flex items-center justify-center gap-2 shadow-[0_6px_16px_-6px_rgba(184,149,69,0.35)] transition-colors cursor-pointer"
+                          className="gcg-shimmer-btn min-h-[46px] py-2.5 px-5 sm:px-6 rounded-[10px] bg-gradient-to-b from-[#17140E] to-[#080808] hover:brightness-110 text-[#E8CC86] border border-[#D6B66B] text-[clamp(11px,3vw,12.5px)] uppercase tracking-[clamp(0.06em,0.3vw,0.14em)] leading-tight whitespace-nowrap font-bold inline-flex items-center justify-center gap-2 shadow-[0_10px_24px_-8px_rgba(8,8,8,0.45)] transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
                         >
                           <span>{primaryLabel}</span>
-                          <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                          <ArrowRight className="w-3.5 h-3.5 shrink-0 text-[#D6B66B]" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onNavigate('TAILORING')}
+                          className="gcg-shimmer-btn min-h-[46px] py-2.5 px-4 sm:px-5 rounded-[10px] gcg-hud-glass-light hover:border-[#080808] text-[#080808] text-[clamp(11px,3vw,12px)] uppercase tracking-[clamp(0.05em,0.3vw,0.12em)] leading-tight whitespace-nowrap font-bold inline-flex items-center justify-center gap-2 transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+                        >
+                          <Scissors className="w-3.5 h-3.5 shrink-0 text-[#8F702E]" />
+                          <span>Custom Tailoring</span>
                         </button>
                       </div>
 
                       {effectiveCount > 1 && (
-                        <div className="flex items-center gap-1.5 pt-2">
+                        <div className="flex items-center gap-2 pt-2">
                           {Array.from({ length: effectiveCount }).map((_, idx) => (
                             <button
                               key={idx}
@@ -236,8 +260,8 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                               onClick={() => onSelectSlide(idx)}
                               className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
                                 safeIndex === idx
-                                  ? 'w-5 bg-[#B89545]'
-                                  : 'w-1.5 bg-[#D6B66B]/60 hover:bg-[#D6B66B]'
+                                  ? 'w-7 bg-[#080808] ring-1 ring-[#D6B66B]'
+                                  : 'w-2 bg-[#D6B66B]/60 hover:bg-[#8F702E]'
                               }`}
                             />
                           ))}
@@ -247,7 +271,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                   </div>
 
                   {/* DESKTOP RIGHT: Static-Height Art-Directed Couture Campaign Visual */}
-                  <div className={`${isForcedMobile ? 'hidden' : isForcedDesktop ? 'block col-span-7 h-[380px]' : 'hidden lg:block lg:col-span-7 lg:h-[460px] xl:h-[500px]'} relative overflow-hidden bg-[#EFE4D4]`}>
+                  <div className={`${isForcedMobile ? 'hidden' : isForcedDesktop ? 'block col-span-7 h-[380px]' : 'hidden lg:block lg:col-span-7 lg:h-[470px] xl:h-[510px]'} relative overflow-hidden bg-[#EFE4D4]`}>
                     {customMediaDesktop ? (
                       <img
                         src={customMediaDesktop}
@@ -260,7 +284,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                         onError={(e) => {
                           e.currentTarget.style.display = 'none';
                         }}
-                        className="absolute inset-0 w-full h-full object-cover gcg-hero-image-motion"
+                        className={`absolute inset-0 w-full h-full object-cover gcg-hero-image-motion ${safeIndex === sIdx ? 'gcg-ken-burns' : ''}`}
                       />
                     ) : null}
                     {/* Soft left-edge feather blend into warm ivory editorial column */}
@@ -268,11 +292,31 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                       aria-hidden="true"
                       className="absolute inset-y-0 left-0 w-28 bg-gradient-to-r from-[#F6EFE5] via-[#F6EFE5]/70 to-transparent pointer-events-none"
                     />
+                    {/* Floating Futuristic Glassmorphic Atelier Telemetry Card */}
+                    <div className="absolute bottom-5 right-5 z-10 gcg-hud-glass rounded-[14px] px-4 py-3 text-white max-w-[260px] pointer-events-none">
+                      <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#E8CC86]">
+                        <Sparkles className="w-3.5 h-3.5 text-[#D6B66B]" />
+                        <span>Bespoke Atelier Live</span>
+                      </div>
+                      <p className="text-xs text-white/90 mt-1 leading-snug font-medium">
+                        Hand-finished Indian couture &amp; digital custom tailoring made to your exact fit.
+                      </p>
+                    </div>
                   </div>
                 </div>
               );
             })}
           </div>
+
+          {/* Animated Slide Progress Hairline */}
+          {effectiveCount > 1 && !isPaused && (
+            <div className="absolute bottom-0 inset-x-0 h-[3px] bg-[#D6B66B]/20 z-20 overflow-hidden">
+              <div
+                key={`progress-${safeIndex}`}
+                className="h-full w-full bg-gradient-to-r from-[#8F702E] via-[#E8CC86] to-[#D6B66B] gcg-slide-progress-bar"
+              />
+            </div>
+          )}
         </div>
       </div>
     </section>
