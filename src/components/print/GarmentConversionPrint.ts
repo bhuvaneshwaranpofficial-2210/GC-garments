@@ -500,18 +500,20 @@ export function buildGarmentConversionHTML(
 
               <!-- Split Rounded Box under 5 joined boxes: Left = manual, Right = N (FrontNeck/BackNeck) -->
               <div style="width:144px;height:54px;border:1.4px solid #111;border-radius:10px;display:flex;overflow:hidden;background:#fff;">
-                <div style="width:50%;border-right:1.4px solid #111;display:flex;align-items:center;justify-content:center;padding:3px;">
-                  <span style="font-size:10.5pt;font-weight:900;color:#111;line-height:1.1;">${esc(sheet.right_note_box || '')}</span>
+                <div style="width:50%;border-right:1.4px solid #111;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px;">
+                  <span style="font-size:7.5pt;font-weight:900;color:#111;line-height:1;margin-bottom:2px;">FN</span>
+                  <span style="font-size:10.5pt;font-weight:900;color:#111;line-height:1.1;">${esc(
+                    sheet.right_note_box ||
+                      getActualVal('22', 'frontNeckHeight', 'frontNeckDepth', ['frontNeckDepth', 'frontNeckHeight', '20', '21', '22']) ||
+                      ''
+                  )}</span>
                 </div>
                 <div style="width:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px;">
-                  <span style="font-size:7.5pt;font-weight:900;color:#111;line-height:1;margin-bottom:2px;">N</span>
+                  <span style="font-size:7.5pt;font-weight:900;color:#111;line-height:1;margin-bottom:2px;">BN</span>
                   <span style="font-size:10.5pt;font-weight:900;color:#111;line-height:1.1;">${esc(
                     sheet.neck_entry_box ||
-                      (() => {
-                        const fn = getActualVal('22', 'frontNeckHeight', 'frontNeckDepth', ['frontNeckDepth', 'frontNeckHeight', '20', '21', '22']);
-                        const bn = getActualVal('23', 'backNeckHeight', 'backNeckDepth', ['backNeckDepth', 'backNeckHeight', '21', '22', '23']);
-                        return fn && bn ? `${fn}/${bn}` : fn || bn || '';
-                      })()
+                      getActualVal('23', 'backNeckHeight', 'backNeckDepth', ['backNeckDepth', 'backNeckHeight', '21', '22', '23']) ||
+                      ''
                   )}</span>
                 </div>
               </div>

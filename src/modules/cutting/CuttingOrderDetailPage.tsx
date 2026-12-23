@@ -301,15 +301,15 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
       ? String(order.measurements.armhole)
       : '') || resolveSavedMeasurementValue(customerDict, 'armhole', ['armHole', 'armhole', '20', '18']);
 
-  // Resolve defaults from customer data (Blouse Height 08, Armhole 20 -> Calc 2/3, S1-S5, Neck N)
-  // Note: Red-marked manual boxes (FC, FH, SH, AH entry, BH top/box, right_note_box) start blank for every order
+  // Resolve defaults from customer data (Blouse Height 08, Armhole 20 -> Calc 2/3, S1-S5, Front Neck FN & Back Neck BN)
   const customerExistingDefaults: Record<string, string> = {
     ah_work_box: armholeVal,
     main_bh:
       (order.measurements.blouseLength !== undefined && order.measurements.blouseLength !== ''
         ? String(order.measurements.blouseLength)
         : '') || resolveSavedMeasurementValue(customerDict, 'blouseHeight', ['blouseLength', 'blouseHeight', '08']),
-    neck_entry_box: defaultNeckRatio,
+    right_note_box: frontNeckVal,
+    neck_entry_box: backNeckVal,
     bh_sub1: getSavedSleeve('S1', 'SL1'),
     bh_sub2: getSavedSleeve('S2', 'SL2'),
     bh_sub3: getSavedSleeve('S3', 'SL3'),
@@ -413,6 +413,9 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
     const bhAuto = customerExistingDefaults.main_bh || '';
     const mainBh = overrides.main_bh ? (ws.main_bh ?? '') : (bhAuto || ws.main_bh || '');
 
+    const frontNeckAuto = customerExistingDefaults.right_note_box || '';
+    const frontNeckEntry = overrides.right_note_box ? (ws.right_note_box ?? '') : (frontNeckAuto || ws.right_note_box || '');
+
     const neckAuto = customerExistingDefaults.neck_entry_box || '';
     const neckEntry = overrides.neck_entry_box ? (ws.neck_entry_box ?? '') : (neckAuto || ws.neck_entry_box || '');
 
@@ -495,6 +498,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
       // BH auto-fills from Blouse Height (08)
       main_bh: mainBh,
       ah_work_box: ahWorkBox,
+      right_note_box: frontNeckEntry,
       neck_entry_box: neckEntry,
       bh_sub1: kurthiMode ? (kurthiAutoMap.bh_sub1 ?? '') : s1.subVal,
       bh_sub2: kurthiMode ? (kurthiAutoMap.bh_sub2 ?? '') : s2.subVal,
@@ -1617,7 +1621,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                     value={val}
                     onChange={(e) => handleWorksheetBoxChange(boxKey, e.target.value, decimalOnly)}
                     placeholder={insideLabel && !val ? '' : ''}
-                    className="w-full flex-1 px-1.5 text-center font-black text-base text-[#111111] bg-transparent focus:outline-none"
+                    className="w-full flex-1 !px-1 !py-0 !border-0 !shadow-none text-center font-black text-base text-[#111111] bg-transparent focus:outline-none"
                   />
                 </div>
               );
@@ -1708,7 +1712,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                 value={v}
                                 onChange={(e) => handleInlineMeasurementChange(d.key, e.target.value)}
                                 placeholder="—"
-                                className="w-full h-12 sm:h-14 px-3 text-center font-black text-lg text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:ring-2 focus:ring-inset focus:ring-[#D6B66B] focus:outline-none"
+                                className="w-full h-12 sm:h-14 !px-1.5 !py-0 !border-0 !shadow-none text-center font-black text-lg text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:ring-2 focus:ring-inset focus:ring-[#D6B66B] focus:outline-none"
                               />
                             </td>
                           </tr>
@@ -1748,7 +1752,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                     value={v}
                                     onChange={(e) => handleInlineMeasurementChange(hf.key, e.target.value)}
                                     placeholder="—"
-                                    className="w-full h-12 sm:h-14 px-3 text-center font-black text-lg text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:ring-2 focus:ring-inset focus:ring-[#D6B66B] focus:outline-none"
+                                    className="w-full h-12 sm:h-14 !px-1.5 !py-0 !border-0 !shadow-none text-center font-black text-lg text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:ring-2 focus:ring-inset focus:ring-[#D6B66B] focus:outline-none"
                                   />
                                 </td>
                               </tr>
@@ -1785,7 +1789,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                     value={v}
                                     onChange={(e) => handleInlineMeasurementChange(sf.key, e.target.value)}
                                     placeholder="—"
-                                    className="w-full h-12 sm:h-14 px-3 text-center font-black text-lg text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:ring-2 focus:ring-inset focus:ring-[#D6B66B] focus:outline-none"
+                                    className="w-full h-12 sm:h-14 !px-1.5 !py-0 !border-0 !shadow-none text-center font-black text-lg text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:ring-2 focus:ring-inset focus:ring-[#D6B66B] focus:outline-none"
                                   />
                                 </td>
                               </tr>
@@ -1822,7 +1826,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                     value={v}
                                     onChange={(e) => handleInlineMeasurementChange(s.key, e.target.value)}
                                     placeholder="—"
-                                    className="w-full h-12 sm:h-14 px-3 text-center font-black text-lg text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:ring-2 focus:ring-inset focus:ring-[#D6B66B] focus:outline-none"
+                                    className="w-full h-12 sm:h-14 !px-1.5 !py-0 !border-0 !shadow-none text-center font-black text-lg text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:ring-2 focus:ring-inset focus:ring-[#D6B66B] focus:outline-none"
                                   />
                                 </td>
                               </tr>
@@ -1911,7 +1915,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                 return (
                                   <div
                                     key={cell.key}
-                                    className={`relative w-16 h-12 ${idx < 2 ? 'border-r-2 border-[#111111]' : ''}`}
+                                    className={`relative w-20 h-13 ${idx < 2 ? 'border-r-2 border-[#111111]' : ''}`}
                                   >
                                     {!val && (
                                       <span className="absolute inset-0 flex items-center justify-center text-lg font-black text-[#111111]/20 pointer-events-none select-none">
@@ -1923,7 +1927,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                       aria-label={`${cell.mark} (${cell.key})`}
                                       value={val}
                                       onChange={(e) => handleWorksheetBoxChange(cell.key, e.target.value, false)}
-                                      className="relative z-10 w-full h-full text-center font-black text-sm text-[#111111] bg-transparent focus:outline-none focus:bg-[#FFFDF7]/60 px-1"
+                                      className="relative z-10 w-full h-full !px-1 !py-0 !border-0 !shadow-none text-center font-black text-base text-[#111111] bg-transparent focus:outline-none focus:bg-[#FFFDF7]/60"
                                     />
                                   </div>
                                 );
@@ -1943,7 +1947,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                 return (
                                   <div
                                     key={cell.key}
-                                    className={`relative w-16 h-12 ${idx === 0 ? 'border-r-2 border-[#111111]' : ''}`}
+                                    className={`relative w-20 h-13 ${idx === 0 ? 'border-r-2 border-[#111111]' : ''}`}
                                   >
                                     {!val && (
                                       <span className="absolute inset-0 flex items-center justify-center text-lg font-black text-[#111111]/20 pointer-events-none select-none">
@@ -1955,7 +1959,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                       aria-label={`${cell.mark} (${cell.key})`}
                                       value={val}
                                       onChange={(e) => handleWorksheetBoxChange(cell.key, e.target.value, false)}
-                                      className="relative z-10 w-full h-full text-center font-black text-sm text-[#111111] bg-transparent focus:outline-none focus:bg-[#FFFDF7]/60 px-1"
+                                      className="relative z-10 w-full h-full !px-1 !py-0 !border-0 !shadow-none text-center font-black text-base text-[#111111] bg-transparent focus:outline-none focus:bg-[#FFFDF7]/60"
                                     />
                                   </div>
                                 );
@@ -1963,33 +1967,42 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                             </div>
                           </div>
 
-                          {/* Split Rounded Box under 5 joined boxes: Left = manual, Right = N (Front/Back Neck) */}
-                          <div className="w-44 h-16 border-2 border-[#111111] rounded-[8px] bg-white flex overflow-hidden shadow-xs">
-                            <div className="w-1/2 border-r-2 border-[#111111] flex items-center justify-center px-1.5 py-1">
-                              <input
-                                type="text"
-                                aria-label="Manual note (right_note_box)"
-                                value={worksheetBoxValues['right_note_box'] || ''}
-                                onChange={(e) => handleWorksheetBoxChange('right_note_box', e.target.value, false)}
-                                className="w-full text-center text-sm font-black text-[#111111] bg-transparent focus:outline-none"
-                              />
-                            </div>
-                            <div className="w-1/2 flex flex-col items-center justify-center px-1.5 py-1 bg-[#FFFDF7]/50">
+                          {/* Split Rounded Box under 5 joined boxes: First = Front Neck Height (FN), Second = Back Neck Height (BN) */}
+                          <div className="w-56 h-16 border-2 border-[#111111] rounded-[8px] bg-white flex overflow-hidden shadow-xs">
+                            <div className="w-1/2 border-r-2 border-[#111111] flex flex-col items-center justify-center px-1 py-0.5 bg-[#FFFDF7]/50">
                               <span className="text-[10px] font-black text-[#111111] leading-none mb-0.5">
-                                N
+                                FN
                               </span>
                               <input
                                 type="text"
-                                inputMode="text"
-                                aria-label="Neck ratio N (neck_entry_box)"
+                                inputMode="decimal"
+                                aria-label="Front Neck Height (right_note_box)"
+                                value={worksheetBoxValues['right_note_box'] || ''}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  if (val !== '' && !/^[0-9./+\-\s]*$/.test(val)) return;
+                                  handleWorksheetBoxChange('right_note_box', val, false);
+                                }}
+                                placeholder="Front"
+                                className="w-full !px-1 !py-0.5 !border-0 !shadow-none text-center text-base font-black text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] rounded focus:outline-none"
+                              />
+                            </div>
+                            <div className="w-1/2 flex flex-col items-center justify-center px-1 py-0.5 bg-[#FFFDF7]/50">
+                              <span className="text-[10px] font-black text-[#111111] leading-none mb-0.5">
+                                BN
+                              </span>
+                              <input
+                                type="text"
+                                inputMode="decimal"
+                                aria-label="Back Neck Height (neck_entry_box)"
                                 value={worksheetBoxValues['neck_entry_box'] || ''}
                                 onChange={(e) => {
                                   const val = e.target.value;
-                                  if (val !== '' && !/^\d*(?:\.\d*)?(?:\/\d*(?:\.\d*)?)?$/.test(val)) return;
+                                  if (val !== '' && !/^[0-9./+\-\s]*$/.test(val)) return;
                                   handleWorksheetBoxChange('neck_entry_box', val, false);
                                 }}
-                                placeholder="7/9"
-                                className="w-full text-center text-sm font-black text-[#1A1710] bg-white border border-[#EFE8D8] focus:border-[#1A1710] rounded-md py-0.5 focus:outline-none"
+                                placeholder="Back"
+                                className="w-full !px-1 !py-0.5 !border-0 !shadow-none text-center text-base font-black text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] rounded focus:outline-none"
                               />
                             </div>
                           </div>
