@@ -2551,12 +2551,39 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
         return res.status(400).json({ error: 'Base64 product images are not allowed; use multipart upload or hosted URLs.' });
       }
 
-      const count = await prisma.catalogProduct.count();
-      const productId = req.body.productId || `EC-${String(count + 1).padStart(3, '0')}`;
+      const trimmedName = String(name).trim();
+      const trimmedCategory = String(category || 'Blouses').trim();
 
-      const existingSku = await prisma.catalogProduct.findUnique({ where: { sku: normalizedSku } });
+      // Allocate safe non-colliding EC-XXX productId (max numeric ID + 1, never count + 1)
+      let productId = String(req.body.productId || '').trim();
+      if (!productId) {
+        const existingIds = await prisma.catalogProduct.findMany({ select: { productId: true } });
+        let maxNum = 0;
+        for (const row of existingIds) {
+          const m = String(row.productId || '').match(/^EC-(\d+)$/i);
+          if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+        }
+        productId = `EC-${String(maxNum + 1).padStart(3, '0')}`;
+      }
+
+      // Enforce strict duplicate protection on SKU AND (name + categoryName)
+      const [existingSku, allForNameCheck] = await Promise.all([
+        prisma.catalogProduct.findUnique({ where: { sku: normalizedSku } }),
+        prisma.catalogProduct.findMany({ select: { productId: true, name: true, categoryName: true } }),
+      ]);
       if (existingSku && existingSku.productId !== productId) {
         return res.status(409).json({ error: `Duplicate SKU "${normalizedSku}" already exists.` });
+      }
+      const dupNameMatch = allForNameCheck.find(
+        (p) =>
+          p.productId !== productId &&
+          String(p.name || '').trim().toLowerCase() === trimmedName.toLowerCase() &&
+          String(p.categoryName || '').trim().toLowerCase() === trimmedCategory.toLowerCase()
+      );
+      if (dupNameMatch) {
+        return res.status(409).json({
+          error: `Duplicate product "${trimmedName}" already exists in category "${trimmedCategory}" (${dupNameMatch.productId}).`,
+        });
       }
 
       const finalImages = Array.isArray(images) ? images : galleryUrls.length > 0 ? galleryUrls : mainImage ? [mainImage] : [];

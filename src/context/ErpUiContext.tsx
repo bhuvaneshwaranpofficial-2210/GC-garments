@@ -9,6 +9,8 @@ export type AppModule =
   | 'SHOP_ORDERS'
   | 'SHOP_CUTTING_DEPT'
   | 'SHOP_CUSTOMERS'
+  | 'SHOP_DELIVERY'
+  | 'SHOP_AUDIT'
   | 'FRONT_DESK'
   | 'CUTTING_DEPT'
   | 'STITCHING_DEPT'

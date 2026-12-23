@@ -462,20 +462,41 @@ router.put('/customers/:id/measurements', async (req: Request, res: Response) =>
   }
 });
 
-// GET /api/shop/orders
+// GET /api/shop/orders (attaches saved rough/final billing from site_contents SHOP_BILL_*)
 router.get('/orders', async (_req: Request, res: Response) => {
   try {
     const prisma = getPrisma();
-    const orders = await prisma.shopOrder.findMany({
-      include: {
-        customer: {
-          include: { measurements: true },
+    const [orders, billingRows] = await Promise.all([
+      prisma.shopOrder.findMany({
+        include: {
+          customer: {
+            include: { measurements: true },
+          },
         },
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 500,
-    });
-    res.json({ ok: true, orders });
+        orderBy: { createdAt: 'desc' },
+        take: 500,
+      }),
+      prisma.siteContent
+        .findMany({
+          where: { section: 'SHOP_BILLING' },
+          select: { key: true, dataJson: true },
+        })
+        .catch(() => []),
+    ]);
+
+    const billingByOrderId = new Map<string, any>();
+    for (const row of billingRows) {
+      if (row.key.startsWith('SHOP_BILL_') && row.dataJson && typeof row.dataJson === 'object') {
+        billingByOrderId.set(row.key.slice('SHOP_BILL_'.length), row.dataJson);
+      }
+    }
+
+    const enriched = orders.map((ord) => ({
+      ...ord,
+      billing: billingByOrderId.get(ord.id) || billingByOrderId.get(ord.billNumber) || null,
+    }));
+
+    res.json({ ok: true, orders: enriched });
   } catch (err: any) {
     res.status(500).json({ ok: false, error: err?.message || 'Failed to load shop orders' });
   }
@@ -632,6 +653,95 @@ router.delete('/orders/:id', async (req: Request, res: Response) => {
     res.json({ ok: true });
   } catch (err: any) {
     res.status(500).json({ ok: false, error: err?.message || 'Failed to delete shop order' });
+  }
+});
+
+// GET /api/shop/orders/:id/billing — retrieve saved rough/final billing for a shop order
+router.get('/orders/:id/billing', async (req: Request, res: Response) => {
+  try {
+    const prisma = getPrisma();
+    const id = String(req.params.id || '').trim();
+    if (!id) return res.status(400).json({ ok: false, error: 'Order ID is required.' });
+    const row = await prisma.siteContent
+      .findUnique({ where: { key: `SHOP_BILL_${id}` } })
+      .catch(() => null);
+    res.json({ ok: true, billing: row?.dataJson || null });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Failed to load shop billing' });
+  }
+});
+
+// PUT /api/shop/orders/:id/billing — save/update rough estimate or final delivery billing in MariaDB
+router.put('/orders/:id/billing', async (req: Request, res: Response) => {
+  try {
+    const prisma = getPrisma();
+    const id = String(req.params.id || '').trim();
+    if (!id) return res.status(400).json({ ok: false, error: 'Order ID is required.' });
+    const body = req.body || {};
+    const items = Array.isArray(body.items)
+      ? body.items.map((it: any, idx: number) => {
+          const qty = Math.max(0, Number(it?.qty || 0));
+          const unitPrice = Math.max(0, Number(it?.unitPrice || 0));
+          return {
+            id: String(it?.id || `item-${idx}`),
+            label: String(it?.label || '').trim() || 'Item',
+            category: ['GARMENT', 'DESIGN', 'MATERIAL', 'EMBROIDERY', 'EXTRA'].includes(String(it?.category))
+              ? String(it.category)
+              : 'EXTRA',
+            qty,
+            unitPrice,
+            total: Math.round(qty * unitPrice * 100) / 100,
+          };
+        })
+      : [];
+
+    const subtotal = Math.round(items.reduce((s: number, it: any) => s + Number(it.total || 0), 0) * 100) / 100;
+    const discount = Math.max(0, Number(body.discount || 0));
+    const finalTotal = Math.max(0, Math.round((subtotal - discount) * 100) / 100);
+    const advancePaid = Math.max(0, Number(body.advancePaid || 0));
+    const deliveryPaid = Math.max(0, Number(body.deliveryPaid || 0));
+    const totalPaid = Math.round((advancePaid + deliveryPaid) * 100) / 100;
+    const balanceDue = Math.max(0, Math.round((finalTotal - totalPaid) * 100) / 100);
+    const roughEstimateTotal =
+      body.roughEstimateTotal !== undefined && Number.isFinite(Number(body.roughEstimateTotal))
+        ? Math.max(0, Number(body.roughEstimateTotal))
+        : finalTotal;
+
+    const payload = {
+      orderId: id,
+      isFinalized: Boolean(body.isFinalized),
+      items,
+      roughEstimateTotal,
+      subtotal,
+      discount,
+      finalTotal,
+      advancePaid,
+      deliveryPaid,
+      totalPaid,
+      balanceDue,
+      paymentMode: ['CASH', 'UPI', 'CARD', 'MIXED'].includes(String(body.paymentMode || '').toUpperCase())
+        ? String(body.paymentMode).toUpperCase()
+        : 'CASH',
+      notes: String(body.notes || '').trim(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    const key = `SHOP_BILL_${id}`;
+    await prisma.siteContent.upsert({
+      where: { key },
+      update: { dataJson: payload as any, updatedBy: 'SHOP_STAFF' },
+      create: {
+        key,
+        section: 'SHOP_BILLING',
+        title: `Shop Billing ${id}`,
+        dataJson: payload as any,
+        updatedBy: 'SHOP_STAFF',
+      },
+    });
+
+    res.json({ ok: true, billing: payload });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Failed to save shop billing' });
   }
 });
 

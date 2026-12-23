@@ -15,6 +15,7 @@ import {
   ROLE_PERMISSIONS,
   assertProductionAuthSafety,
   canAccessBranch,
+  createRateLimiter,
   hashPassword,
   requireAuth,
   requireStaff,
@@ -98,16 +99,21 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT) || 5000;
 
-// Stage 03 F-10: Production Security Headers
+// Stage 03 F-10: Production Security Headers (Defense-in-Depth)
 app.use((req: Request, res: Response, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
-  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=()');
+  res.setHeader('X-DNS-Prefetch-Control', 'off');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
+  res.setHeader('Origin-Agent-Cluster', '?1');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(), payment=(self "https://checkout.razorpay.com")');
 
   const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
   if (process.env.NODE_ENV === 'production' && isHttps) {
-    res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
   }
 
   res.setHeader(
@@ -120,6 +126,7 @@ app.use((req: Request, res: Response, next) => {
       "img-src 'self' data: blob: https://girirajcitygarments.com https://*.backblazeb2.com",
       "connect-src 'self' https://girirajcitygarments.com https://*.backblazeb2.com https://api.razorpay.com https://lumberjack.razorpay.com",
       "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com",
+      "form-action 'self' https://api.razorpay.com https://checkout.razorpay.com",
       "frame-ancestors 'self'",
       "object-src 'none'",
       "base-uri 'self'",
@@ -127,6 +134,9 @@ app.use((req: Request, res: Response, next) => {
   );
   next();
 });
+
+// Global API abuse / DoS protection (300 requests / minute per IP)
+app.use('/api', createRateLimiter(300, 60 * 1000));
 
 const ALLOWED_ORIGINS = (
   process.env.ALLOWED_ORIGINS ||

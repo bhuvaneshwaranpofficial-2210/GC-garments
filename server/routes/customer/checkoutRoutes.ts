@@ -1,6 +1,7 @@
 import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import { prisma } from '../../prisma';
+import { createRateLimiter } from '../../middleware/auth';
 import { requireCommerceOrErpStaff } from '../../middleware/commerceAuth';
 import { notifyOrderConfirmed } from '../../services/whatsapp/whatsappOutboxService';
 import {
@@ -14,6 +15,7 @@ import {
 } from './shared';
 
 export function registerCheckoutRoutes(router: Router, isDbConnected: () => boolean): void {
+  const checkoutLimiter = createRateLimiter(20, 5 * 60 * 1000);
   router.get('/checkout/config', noCache, async (_req: Request, res: Response) => {
     const codConfig = await readJson('COMMERCE_COD_CONFIG', DEFAULT_COD_CONFIG);
     const razorpayConfigured = Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
@@ -130,7 +132,7 @@ export function registerCheckoutRoutes(router: Router, isDbConnected: () => bool
     return res.json({ ok: true, config: next });
   });
 
-  router.post('/checkout/validate', noCache, async (req: Request, res: Response) => {
+  router.post('/checkout/validate', checkoutLimiter, noCache, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const pinCode = String(req.body?.pinCode || '').trim();
     const check = await verifyCartAndPin(req.body?.items || [], pinCode);
@@ -143,7 +145,7 @@ export function registerCheckoutRoutes(router: Router, isDbConnected: () => bool
     return res.json({ ok: true, ...check, codAvailable });
   });
 
-  router.post('/checkout/create-order', noCache, async (req: Request, res: Response) => {
+  router.post('/checkout/create-order', checkoutLimiter, noCache, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const paymentMethod = String(req.body?.paymentMethod || 'COD').toUpperCase();
     if (paymentMethod !== 'COD') {
@@ -173,6 +175,19 @@ export function registerCheckoutRoutes(router: Router, isDbConnected: () => bool
     const customerName = String(req.body?.customerName || '').trim();
     if (!customerName || customerPhone.length < 10) {
       return res.status(400).json({ error: 'Customer name and 10-digit mobile number are required.' });
+    }
+
+    // 60-second rapid-duplicate COD order guard (protects against refresh/double-click even without Idempotency-Key)
+    const recentDup = await prisma.commerceOrder.findFirst({
+      where: {
+        customerPhone,
+        totalAmount: total,
+        createdAt: { gte: new Date(Date.now() - 60_000) },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    if (recentDup) {
+      return res.status(200).json({ ok: true, orderId: recentDup.orderId, deduplicated: true });
     }
     let customer = await prisma.commerceCustomer.findUnique({ where: { primaryPhone: customerPhone } });
     if (!customer) {

@@ -134,7 +134,7 @@ export function signGooglePendingToken(profile: VerifiedGoogleProfile, kind: 'RE
       jti: crypto.randomBytes(8).toString('hex'),
     },
     getPendingTokenSecret(),
-    { expiresIn: '10m' }
+    { algorithm: 'HS256', expiresIn: '10m' }
   );
 }
 
@@ -143,7 +143,9 @@ export function verifyGooglePendingToken(
   expectedKind: 'REGISTER' | 'LINK'
 ): VerifiedGoogleProfile {
   try {
-    const decoded = jwt.verify(String(token || '').trim(), getPendingTokenSecret()) as any;
+    const decoded = jwt.verify(String(token || '').trim(), getPendingTokenSecret(), {
+      algorithms: ['HS256'],
+    }) as any;
     if (!decoded || decoded.kind !== expectedKind || !decoded.sub || !decoded.email) {
       throw new GoogleAuthError(400, 'INVALID_PENDING_TOKEN', 'Google verification session is invalid.');
     }

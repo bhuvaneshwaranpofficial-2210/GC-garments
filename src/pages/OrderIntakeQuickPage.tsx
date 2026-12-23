@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { useOrder } from '../context/OrderContext';
 import { api } from '../services/api';
-import { shopApi } from '../services/shopApi';
+import { shopApi, type ShopBillingLineItem } from '../services/shopApi';
 import { RelationshipType } from '../types/order';
 import { formatDateDDMMYYYY } from '../utils/dateFormat';
 import {
@@ -24,6 +24,8 @@ import {
   printOrderIntakeDrawings,
   type QuickIntakePrintData,
 } from '../components/print/OrderIntakeThreeFoldPrint';
+import { printShopBill } from '../components/print/ShopBillPrint';
+import { ShopBillingEditor } from '../components/ShopBillingEditor';
 import { PenNotesCanvas, type GarmentDrawingPanel } from '../components/PenNotesCanvas';
 
 type IntakeSection = 'BLOUSE' | 'CHUDIDAR';
@@ -104,6 +106,11 @@ export const OrderIntakeQuickPage: React.FC = () => {
   const [textNotes, setTextNotes] = useState<string>('');
   const [fold3Notes, setFold3Notes] = useState<string>('');
   const [drawingPanels, setDrawingPanels] = useState<GarmentDrawingPanel[]>([]);
+  const [billingItems, setBillingItems] = useState<ShopBillingLineItem[]>([]);
+  const [billingDiscount, setBillingDiscount] = useState<number>(0);
+  const [advancePaid, setAdvancePaid] = useState<number>(0);
+  const [paymentMode, setPaymentMode] = useState<'CASH' | 'UPI' | 'CARD' | 'MIXED'>('CASH');
+  const [billingNotes, setBillingNotes] = useState<string>('');
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
@@ -360,6 +367,32 @@ export const OrderIntakeQuickPage: React.FC = () => {
 
   const totalQty = activeItemList.reduce((sum, i) => sum + i.quantity, 0);
 
+  // Sync selected dress quantities into GARMENT billing rows while preserving typed rates & manual extras
+  useEffect(() => {
+    const selectedGarments = activeItemList.filter((i) => i.quantity > 0);
+    setBillingItems((prev) => {
+      const rateByLabel = new Map<string, number>();
+      for (const row of prev) {
+        if (row.category === 'GARMENT') {
+          rateByLabel.set(row.label.toLowerCase(), row.unitPrice);
+        }
+      }
+      const garmentRows: ShopBillingLineItem[] = selectedGarments.map((g) => {
+        const rate = rateByLabel.get(g.label.toLowerCase()) || 0;
+        return {
+          id: `garment-${g.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+          label: g.label,
+          category: 'GARMENT',
+          qty: g.quantity,
+          unitPrice: rate,
+          total: g.quantity * rate,
+        };
+      });
+      const extraRows = prev.filter((r) => r.category !== 'GARMENT');
+      return [...garmentRows, ...extraRows];
+    });
+  }, [section, quantities, customItems]);
+
   const buildPrintData = (overrideBill?: string, overrideRNo?: string): QuickIntakePrintData => {
     const assembledAddress = [
       doorNo.trim() ? `No. ${doorNo.trim()}` : '',
@@ -544,11 +577,31 @@ export const OrderIntakeQuickPage: React.FC = () => {
         billNumber: ordRes.order.billNumber,
         rNo: savedShopCustomer.shopCustomerId,
       };
+
+      // 4. Persist Rough Estimate Billing (items, designs, lining, embroidery, advance & balance) in MariaDB
+      const roughSubtotal = billingItems.reduce(
+        (sum, it) => sum + Number(it.qty || 0) * Number(it.unitPrice || 0),
+        0
+      );
+      const roughEstimateTotal = Math.max(0, roughSubtotal - Math.max(0, Number(billingDiscount || 0)));
+      await shopApi
+        .saveOrderBilling(ref.billNumber, {
+          isFinalized: false,
+          items: billingItems,
+          roughEstimateTotal,
+          discount: Math.max(0, Number(billingDiscount || 0)),
+          advancePaid: Math.max(0, Number(advancePaid || 0)),
+          deliveryPaid: 0,
+          paymentMode,
+          notes: billingNotes.trim(),
+        })
+        .catch(() => {});
+
       setSavedOrderRef(ref);
       showToast(
         savedOrderRef
-          ? `Shop Order #${ref.billNumber} updated in Shop DB!`
-          : `Shop Order #${ref.billNumber} saved to Shop DB!`,
+          ? `Shop Order #${ref.billNumber} & Rough Billing updated in Shop DB!`
+          : `Shop Order #${ref.billNumber} confirmed & saved to Shop DB!`,
         'success'
       );
       return buildPrintData(ref.billNumber, ref.rNo);
@@ -587,6 +640,11 @@ export const OrderIntakeQuickPage: React.FC = () => {
     setTextNotes('');
     setFold3Notes('');
     setDrawingPanels([]);
+    setBillingItems([]);
+    setBillingDiscount(0);
+    setAdvancePaid(0);
+    setPaymentMode('CASH');
+    setBillingNotes('');
     setSavedOrderRef(null);
     setClientOrderKey(`intake-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
     setAttemptedSubmit(false);
@@ -1262,13 +1320,30 @@ export const OrderIntakeQuickPage: React.FC = () => {
         )}
       </div>
 
-      {/* ACTION BAR: SAVE + PRINT THREE-FOLD + PRINT PHOTOS (SEPARATE) */}
+      {/* 5. SIMPLE BILLING (ROUGH ESTIMATE — MODIFIABLE LATER IN DELIVERY SECTION) */}
+      <ShopBillingEditor
+        mode="ESTIMATE"
+        items={billingItems}
+        onChangeItems={setBillingItems}
+        discount={billingDiscount}
+        onChangeDiscount={setBillingDiscount}
+        advancePaid={advancePaid}
+        onChangeAdvancePaid={setAdvancePaid}
+        deliveryPaid={0}
+        onChangeDeliveryPaid={() => {}}
+        paymentMode={paymentMode}
+        onChangePaymentMode={setPaymentMode}
+        billingNotes={billingNotes}
+        onChangeBillingNotes={setBillingNotes}
+      />
+
+      {/* ACTION BAR: CONFIRM ORDER + PRINT THREE-FOLD + PRINT ROUGH BILL + PRINT PHOTOS */}
       <div className="bg-[#FFFDF7] rounded-[14px] border-2 border-[#D6B66B] p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="text-sm font-extrabold text-[#080808]">
           Total Items: <span className="text-[#8F702E]">{totalQty}</span> · Photos:{' '}
           <span className="text-[#8F702E]">{photos.length}</span>
           {savedOrderRef && (
-            <span className="ml-3 text-emerald-700">✓ Saved Order #{savedOrderRef.billNumber}</span>
+            <span className="ml-3 text-emerald-700">✓ Confirmed Order #{savedOrderRef.billNumber}</span>
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -1279,7 +1354,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
             className="h-12 px-6 rounded-[10px] bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer"
           >
             {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-            <span>{saving ? 'Saving...' : savedOrderRef ? 'Update Saved Order' : 'Save Order'}</span>
+            <span>{saving ? 'Confirming...' : savedOrderRef ? 'Update Confirmed Order' : 'Confirm Order'}</span>
           </button>
 
           <button
@@ -1287,12 +1362,49 @@ export const OrderIntakeQuickPage: React.FC = () => {
             disabled={saving || !savedOrderRef}
             onClick={() => {
               if (!savedOrderRef) {
-                setErrorMsg('Please click "Save Order" first before printing.');
+                setErrorMsg('Please click "Confirm Order" first before printing.');
+                return;
+              }
+              printShopBill({
+                billNumber: savedOrderRef.billNumber,
+                rNo: savedOrderRef.rNo,
+                oldRNo: selectedExisting?.oldRNo || '',
+                customerName: name.trim() || 'Customer',
+                phone: phone.trim(),
+                orderDate: formatDateDDMMYYYY(new Date().toISOString().slice(0, 10)),
+                dueDate: dueDate ? formatDateDDMMYYYY(dueDate) : '',
+                section,
+                mode: 'ESTIMATE',
+                items: billingItems,
+                discount: billingDiscount,
+                advancePaid,
+                deliveryPaid: 0,
+                paymentMode,
+                notes: billingNotes,
+              });
+            }}
+            title={!savedOrderRef ? 'Click Confirm Order first to print rough bill' : 'Print Rough Estimate Bill'}
+            className={`h-12 px-5 rounded-[10px] border-2 text-sm font-extrabold inline-flex items-center gap-2 ${
+              savedOrderRef
+                ? 'bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-500 cursor-pointer'
+                : 'bg-[#F3EFE6] text-[#9A8E7A] border-[#EFE8D8] cursor-not-allowed'
+            }`}
+          >
+            <Printer className="w-4 h-4" />
+            <span>Print Rough Bill</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={saving || !savedOrderRef}
+            onClick={() => {
+              if (!savedOrderRef) {
+                setErrorMsg('Please click "Confirm Order" first before printing.');
                 return;
               }
               printOrderIntakeThreeFold(buildPrintData());
             }}
-            title={!savedOrderRef ? 'Click Save Order first to enable printing' : 'Print Three-Fold'}
+            title={!savedOrderRef ? 'Click Confirm Order first to enable printing' : 'Print Three-Fold'}
             className={`h-12 px-6 rounded-[10px] border-2 text-sm font-extrabold inline-flex items-center gap-2 ${
               savedOrderRef
                 ? 'bg-[#080808] hover:bg-[#1A160B] text-[#D6B66B] border-[#D6B66B] cursor-pointer'

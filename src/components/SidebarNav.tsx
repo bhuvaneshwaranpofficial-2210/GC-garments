@@ -164,6 +164,18 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       shortLabel: 'Shop Cust',
       icon: UserCheck,
     },
+    {
+      id: 'SHOP_DELIVERY',
+      label: 'Shop Delivery & Billing',
+      shortLabel: 'Delivery',
+      icon: Package,
+    },
+    {
+      id: 'SHOP_AUDIT',
+      label: 'Shop Business Audit',
+      shortLabel: 'Shop Audit',
+      icon: BarChart3,
+    },
     // ── ONLINE ORDERS SECTION ──
     {
       id: 'OVERVIEW',

@@ -25,6 +25,32 @@ export interface ShopCustomerDTO {
   } | null;
 }
 
+export interface ShopBillingLineItem {
+  id: string;
+  label: string;
+  category: 'GARMENT' | 'DESIGN' | 'MATERIAL' | 'EMBROIDERY' | 'EXTRA';
+  qty: number;
+  unitPrice: number;
+  total: number;
+}
+
+export interface ShopOrderBillingDTO {
+  orderId: string;
+  isFinalized: boolean;
+  items: ShopBillingLineItem[];
+  roughEstimateTotal: number;
+  subtotal: number;
+  discount: number;
+  finalTotal: number;
+  advancePaid: number;
+  deliveryPaid: number;
+  totalPaid: number;
+  balanceDue: number;
+  paymentMode: 'CASH' | 'UPI' | 'CARD' | 'MIXED';
+  notes?: string;
+  updatedAt?: string;
+}
+
 export interface ShopOrderDTO {
   id: string;
   billNumber: string;
@@ -41,6 +67,7 @@ export interface ShopOrderDTO {
   createdAt: string;
   updatedAt: string;
   customer: ShopCustomerDTO;
+  billing?: ShopOrderBillingDTO | null;
 }
 
 function getAuthHeaders(): Record<string, string> {
@@ -143,6 +170,27 @@ export const shopApi = {
       method: 'DELETE',
       headers: getAuthHeaders(),
       credentials: 'include',
+    });
+    return res.json();
+  },
+
+  async getOrderBilling(id: string): Promise<{ ok: boolean; billing?: ShopOrderBillingDTO | null; error?: string }> {
+    const res = await fetch(`/api/shop/orders/${encodeURIComponent(id)}/billing`, {
+      headers: getAuthHeaders(),
+      credentials: 'include',
+    });
+    return res.json();
+  },
+
+  async saveOrderBilling(
+    id: string,
+    payload: Omit<ShopOrderBillingDTO, 'orderId' | 'subtotal' | 'finalTotal' | 'totalPaid' | 'balanceDue' | 'updatedAt'>
+  ): Promise<{ ok: boolean; billing?: ShopOrderBillingDTO; error?: string }> {
+    const res = await fetch(`/api/shop/orders/${encodeURIComponent(id)}/billing`, {
+      method: 'PUT',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload),
     });
     return res.json();
   },

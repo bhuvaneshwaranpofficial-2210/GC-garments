@@ -126,6 +126,19 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
         if (dup) return res.status(200).json({ ok: true, order: dup, deduplicated: true });
       }
 
+      // Rapid-duplicate guard (same phone within 60s with identical item count)
+      const recentSamePhone = await prisma.commerceOrder.findFirst({
+        where: {
+          customerPhone,
+          createdAt: { gte: new Date(Date.now() - 60_000) },
+        },
+        include: { items: true, addresses: true, payments: true },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (recentSamePhone && recentSamePhone.items.length === items.length) {
+        return res.status(200).json({ ok: true, order: recentSamePhone, deduplicated: true });
+      }
+
       const result = await prisma.$transaction(async (tx) => {
         let cust = await tx.commerceCustomer.findUnique({ where: { primaryPhone: customerPhone } });
         if (!cust) {

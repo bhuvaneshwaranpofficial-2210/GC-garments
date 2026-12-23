@@ -32,6 +32,8 @@ const MODULE_TITLES: Record<AppModule, { title: string; subtitle: string }> = {
   SHOP_ORDERS: { title: 'Shop Order Management', subtitle: 'Shop Order Tracking, Workflow, Priority & Measurements' },
   SHOP_CUTTING_DEPT: { title: 'Shop Cutting Admin', subtitle: 'Shop Cutting & Production Admin' },
   SHOP_CUSTOMERS: { title: 'Shop Customers', subtitle: 'Isolated Shop Customer Directory & Saved Measurements' },
+  SHOP_DELIVERY: { title: 'Shop Delivery & Final Billing', subtitle: 'Ready-for-Delivery Queue, Final Price Adjustments & Balance Settlement' },
+  SHOP_AUDIT: { title: 'Shop Business Auditing', subtitle: 'Order-Wise Billing Ledger, Advance, Balance, Weekly & Monthly Sales' },
   FRONT_DESK: { title: 'Walk-in Customer', subtitle: 'Customer Self-Service Tailoring Kiosk' },
   ORDERS: { title: 'Existing Orders Book', subtitle: 'Internal Shop & Tailoring Orders Ledger' },
   ONLINE_ORDERS: { title: 'Online Orders', subtitle: 'Public E-Commerce Storefront Orders' },

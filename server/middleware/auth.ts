@@ -99,7 +99,7 @@ export const ROLE_PERMISSIONS: Record<UserRole, Record<PermissionKey, boolean>> 
 };
 
 export async function hashPassword(password: string): Promise<string> {
-  const salt = await bcrypt.genSalt(10);
+  const salt = await bcrypt.genSalt(12);
   return bcrypt.hash(password, salt);
 }
 
@@ -109,12 +109,12 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 
 export function signAuthToken(payload: AuthPayload): string {
   const ttl = (process.env.ACCESS_TOKEN_TTL || '20m') as jwt.SignOptions['expiresIn'];
-  return jwt.sign(payload, getJwtSecret(), { expiresIn: ttl });
+  return jwt.sign(payload, getJwtSecret(), { algorithm: 'HS256', expiresIn: ttl });
 }
 
 export function verifyAuthToken(token: string): AuthPayload | null {
   try {
-    const decoded = jwt.verify(token, getJwtSecret()) as any;
+    const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] }) as any;
     if (!decoded || decoded.scope === 'COMMERCE_ADMIN') return null;
     return decoded as AuthPayload;
   } catch {

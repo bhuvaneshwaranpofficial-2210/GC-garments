@@ -111,12 +111,15 @@ function getCommerceJwtSecret(): string {
 
 export function signCommerceAuthToken(payload: Omit<CommerceAuthPayload, 'scope'>): string {
   const ttl = (process.env.ACCESS_TOKEN_TTL || '20m') as jwt.SignOptions['expiresIn'];
-  return jwt.sign({ ...payload, scope: 'COMMERCE_ADMIN' }, getCommerceJwtSecret(), { expiresIn: ttl });
+  return jwt.sign({ ...payload, scope: 'COMMERCE_ADMIN' }, getCommerceJwtSecret(), {
+    algorithm: 'HS256',
+    expiresIn: ttl,
+  });
 }
 
 export function verifyCommerceAuthToken(token: string): CommerceAuthPayload | null {
   try {
-    const decoded = jwt.verify(token, getCommerceJwtSecret()) as any;
+    const decoded = jwt.verify(token, getCommerceJwtSecret(), { algorithms: ['HS256'] }) as any;
     if (!decoded || decoded.scope !== 'COMMERCE_ADMIN' || !decoded.adminId) return null;
     return decoded as CommerceAuthPayload;
   } catch {
