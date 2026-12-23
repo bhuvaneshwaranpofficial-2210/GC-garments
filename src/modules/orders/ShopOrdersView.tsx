@@ -344,6 +344,8 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
       textNotes: fold2Part?.trim() || undefined,
       fold3Notes: fold3Part?.trim() || undefined,
       drawingPanels,
+      measurements: getDbMeasurements(ord),
+      measurementUnit: ord.customer?.measurements?.unit === 'cm' ? 'cm' : 'in',
     };
   };
 
@@ -745,7 +747,7 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
             ) : (
               filteredOrders.map((ord) => {
                 const photoCount = Array.isArray(ord.photosJson)
-                  ? ord.photosJson.filter((m) => !m.isDrawing).length
+                  ? ord.photosJson.filter((m) => Boolean(m.url)).length
                   : 0;
                 const itemsSummary = (Array.isArray(ord.itemsJson) ? ord.itemsJson : [])
                   .filter((g) => (Number(g.quantity) || 0) > 0)

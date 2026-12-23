@@ -57,6 +57,7 @@ interface UploadedPhoto {
   id: string;
   url: string;
   label?: string;
+  kind?: 'MATERIAL' | 'DESIGN';
 }
 
 export const OrderIntakeQuickPage: React.FC = () => {
@@ -197,7 +198,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
       if (res.ok && res.media?.url) {
         setPhotos((prev) => [
           ...prev,
-          { id: res.media.id || `${Date.now()}-${Math.random()}`, url: res.media.url },
+          { id: res.media.id || `${Date.now()}-${Math.random()}`, url: res.media.url, label: 'Material Image', kind: 'MATERIAL' },
         ]);
         showToast(`Portrait photo #${photos.length + 1} captured!`, 'success');
       }
@@ -317,7 +318,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
         if (res.ok && res.media?.url) {
           setPhotos((prev) => [
             ...prev,
-            { id: res.media.id || `${Date.now()}-${Math.random()}`, url: res.media.url },
+            { id: res.media.id || `${Date.now()}-${Math.random()}`, url: res.media.url, label: 'Design Image (WhatsApp)', kind: 'DESIGN' },
           ]);
         }
       }
@@ -389,6 +390,11 @@ export const OrderIntakeQuickPage: React.FC = () => {
       drawingPanels: drawingPanels
         .filter((d) => Boolean(d.dataUrl))
         .map((d) => ({ label: d.label, dataUrl: d.dataUrl })),
+      measurements:
+        selectedExisting?.measurements?.measurementsJson ||
+        selectedExisting?.longDressMeasurements ||
+        undefined,
+      measurementUnit: selectedExisting?.measurements?.unit === 'cm' ? 'cm' : 'in',
     };
   };
 
@@ -1192,6 +1198,30 @@ export const OrderIntakeQuickPage: React.FC = () => {
                 </span>
                 <button
                   type="button"
+                  onClick={() =>
+                    setPhotos((prev) =>
+                      prev.map((x) =>
+                        x.id === ph.id
+                          ? {
+                              ...x,
+                              kind: x.kind === 'DESIGN' ? 'MATERIAL' : 'DESIGN',
+                              label: x.kind === 'DESIGN' ? 'Material Image' : 'Design Image',
+                            }
+                          : x
+                      )
+                    )
+                  }
+                  className={`absolute bottom-2 left-2 px-2 py-0.5 rounded text-[10px] font-black uppercase cursor-pointer shadow ${
+                    ph.kind === 'DESIGN'
+                      ? 'bg-rose-700 text-white'
+                      : 'bg-emerald-700 text-white'
+                  }`}
+                  title="Tap to toggle Material Image / Design Image"
+                >
+                  {ph.kind === 'DESIGN' ? 'Design Image' : 'Material Image'}
+                </button>
+                <button
+                  type="button"
                   onClick={() => setPhotos((prev) => prev.filter((x) => x.id !== ph.id))}
                   className="absolute top-2 right-2 w-7 h-7 rounded-full bg-rose-600 text-white flex items-center justify-center cursor-pointer"
                   title="Remove photo"
@@ -1237,36 +1267,27 @@ export const OrderIntakeQuickPage: React.FC = () => {
             <span>Print Three-Fold</span>
           </button>
 
-          {drawingPanels.filter((d) => Boolean(d.dataUrl)).length >= 5 && (
-            <button
-              type="button"
-              disabled={saving}
-              onClick={async () => {
-                const data = savedOrderRef ? buildPrintData() : await handleSaveOrder();
-                if (data) printOrderIntakeDrawings(data);
-              }}
-              className="h-12 px-6 rounded-[10px] bg-amber-50 hover:bg-amber-100 text-[#080808] border-2 border-[#D6B66B] text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer"
-            >
-              <Printer className="w-4 h-4 text-[#8F702E]" />
-              <span>
-                Print Drawings (6/A4 · {drawingPanels.filter((d) => Boolean(d.dataUrl)).length})
-              </span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            disabled={photos.length === 0}
-            onClick={() => printOrderIntakePhotosSheet(buildPrintData())}
-            className={`h-12 px-6 rounded-[10px] border-2 text-sm font-extrabold inline-flex items-center gap-2 ${
-              photos.length > 0
-                ? 'bg-white hover:bg-[#F5EBD0] text-[#080808] border-[#080808] cursor-pointer'
-                : 'bg-[#F3EFE6] text-[#9A8E7A] border-[#EFE8D8] cursor-not-allowed'
-            }`}
-          >
-            <Printer className="w-4 h-4" />
-            <span>Print Photos (4/Page)</span>
-          </button>
+          {(() => {
+            const totalSheetCount = photos.length + drawingPanels.filter((d) => Boolean(d.dataUrl)).length;
+            return (
+              <button
+                type="button"
+                disabled={totalSheetCount === 0}
+                onClick={async () => {
+                  const data = savedOrderRef ? buildPrintData() : await handleSaveOrder();
+                  if (data) printOrderIntakePhotosSheet(data);
+                }}
+                className={`h-12 px-6 rounded-[10px] border-2 text-sm font-extrabold inline-flex items-center gap-2 ${
+                  totalSheetCount > 0
+                    ? 'bg-white hover:bg-[#F5EBD0] text-[#080808] border-[#080808] cursor-pointer'
+                    : 'bg-[#F3EFE6] text-[#9A8E7A] border-[#EFE8D8] cursor-not-allowed'
+                }`}
+              >
+                <Printer className="w-4 h-4" />
+                <span>Print Images &amp; Drawings (6/A4 · {totalSheetCount})</span>
+              </button>
+            );
+          })()}
         </div>
       </div>
 

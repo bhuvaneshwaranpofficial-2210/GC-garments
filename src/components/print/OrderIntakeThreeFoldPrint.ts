@@ -15,11 +15,13 @@ export interface QuickIntakePrintData {
   address: string;
   section: 'BLOUSE' | 'CHUDIDAR';
   items: Array<{ label: string; quantity: number }>;
-  photos: Array<{ url: string; label?: string }>;
+  photos: Array<{ url: string; label?: string; kind?: 'MATERIAL' | 'DESIGN' }>;
   textNotes?: string;
   fold3Notes?: string;
   drawingPanels?: Array<{ label: string; dataUrl: string }>;
   handwrittenNoteUrl?: string;
+  measurements?: Record<string, string>;
+  measurementUnit?: 'in' | 'cm';
 }
 
 const esc = (v: unknown): string =>
@@ -60,6 +62,45 @@ const CHUDIDAR_MEASUREMENT_ROWS = [
   'Bottom Height',
   'Bottom Round',
 ];
+
+const MEAS_ROW_KEYS: Record<string, string[]> = {
+  'Shoulder': ['shoulder', '01', 'body_01'],
+  'Upper Chest': ['upperChest', 'upper_chest', 'chest', '02', 'body_02'],
+  'Lower Chest': ['lowerChest', 'lower_chest', '03', 'body_03'],
+  'Upper Hip': ['upperHip', 'upper_hip', '04', 'body_04'],
+  'Waist': ['waist', '05', 'body_05'],
+  'Lower Hip / Seat': ['lowerHip', 'lower_hip', 'hip', 'seat', '06', 'body_06'],
+  'Blouse Height': ['blouseHeight', 'blouse_height', '08', 'body_08'],
+  'Top Height': ['topHeight', 'top_height', 'kurthiHeight', 'kurthi_top_kt', '11'],
+  'Slit Height': ['slitHeight', 'slit_height', '12'],
+  'Sh to Centre': ['shToCentre', 'sh_to_centre', 'shoulderToApex', '09', 'body_09'],
+  'Sh to Lower Chest': ['shToLowerChest', 'sh_to_lower_chest', '10', 'body_10'],
+  'Armhole': ['armhole', '20', 'body_20'],
+  'Sleeve Length': ['sleeveLength', 'sleeve_length', 'sl1', 'sl2', 'sl3', 'sl4', 'sl5', 'SL1', 'SL2', 'SL3', 'SL4', 'SL5'],
+  'Sleeve Round': ['sleeveRound', 'sleeve_round', 'armRound'],
+  'Front Neck': ['frontNeckHeight', 'front_neck_height', 'frontNeck', '22', 'body_22'],
+  'Back Neck': ['backNeckHeight', 'back_neck_height', 'backNeck', '23', 'body_23'],
+  'Bottom Height': ['bottomHeight', 'bottom_height', 'pantLength'],
+  'Bottom Round': ['bottomRound', 'bottom_round', 'ankleRound'],
+};
+
+function resolveMeasRowValue(meas: Record<string, string> | undefined, label: string): string {
+  if (!meas || typeof meas !== 'object') return '';
+  const candidates = MEAS_ROW_KEYS[label] || [label];
+  for (const k of candidates) {
+    const raw = meas[k];
+    if (raw !== undefined && raw !== null && String(raw).trim() !== '') {
+      return String(raw).trim();
+    }
+  }
+  const lowerLabel = label.toLowerCase();
+  for (const [k, v] of Object.entries(meas)) {
+    if (k.toLowerCase() === lowerLabel && v !== undefined && v !== null && String(v).trim() !== '') {
+      return String(v).trim();
+    }
+  }
+  return '';
+}
 
 export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
   const activeItems = data.items.filter((i) => i.quantity > 0);
@@ -113,14 +154,16 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
           .join('')
       : `<tr><td colspan="${totalCols}" style="border:1px solid #111;padding:1.5mm;text-align:center;color:#666;">No items selected</td></tr>`;
 
+  const unitSuffix = data.measurementUnit === 'cm' ? ' cm' : '"';
   const measRowsHtml = measFields
-    .map(
-      (label) => `
+    .map((label) => {
+      const val = resolveMeasRowValue(data.measurements, label);
+      return `
       <tr>
-        <td style="border:1px solid #222;padding:1mm 1.8mm;font-size:8.2pt;font-weight:700;color:#111;width:58%;">${esc(label)}</td>
-        <td style="border:1px solid #222;padding:1mm 1.8mm;height:5.4mm;background:#fff;"></td>
-      </tr>`
-    )
+        <td style="border:1px solid #222;padding:0.9mm 1.8mm;font-size:8pt;font-weight:700;color:#111;width:58%;">${esc(label)}</td>
+        <td style="border:1px solid #222;padding:0.9mm 1.8mm;height:5.3mm;background:#fff;text-align:center;font-size:8.6pt;font-weight:900;color:#111;">${val ? `${esc(val)}${unitSuffix}` : ''}</td>
+      </tr>`;
+    })
     .join('');
 
   const rNoBadge =
@@ -222,11 +265,11 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
       </table>
     </div>
 
-    <!-- FOLD 2: BLANK WRITING AREA + EXPANDED CONVERSION & MEASUREMENT BOXES -->
+    <!-- FOLD 2: TAILORING NOTES + MEASUREMENTS (NO DRAWINGS IN 3-FOLD) -->
     <div class="fold fold-2">
       <div class="sec-title">
         <span>FOLD 2 — TAILORING NOTES (BLANK FOR HANDWRITING)</span>
-        <span>OTHER INSTRUCTIONS :</span>
+        <span>MEASUREMENTS (${data.section === 'CHUDIDAR' ? 'CHUDIDAR / KURTHI' : 'BLOUSE'}) :</span>
       </div>
       <div class="fold2-grid">
         <div class="fold2-left" style="display:flex;align-items:flex-start;justify-content:flex-start;overflow:hidden;">
@@ -238,31 +281,12 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
                 : ''
           }
         </div>
-        <div class="fold2-right" style="padding:1.5mm;overflow:hidden;">
-          ${(() => {
-            const sketches = (data.drawingPanels || []).filter((d) => Boolean(d.dataUrl));
-            if (sketches.length === 0) return '';
-            if (sketches.length >= 5) {
-              return `<div style="width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:4mm;border:1.2px dashed #444;border-radius:2mm;background:#fafafa;">
-                <div style="font-size:10pt;font-weight:900;color:${accent};">${sketches.length} DESIGN SKETCHES ATTACHED</div>
-                <div style="font-size:8.5pt;font-weight:700;color:#333;margin-top:2mm;">Printed on separate 6-in-1 A4 Drawings Sheet</div>
-              </div>`;
-            }
-            const cols = sketches.length === 1 ? 1 : 2;
-            return `<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:1.5mm;width:100%;height:100%;min-height:0;">
-              ${sketches
-                .map(
-                  (sk) => `
-                <div style="border:1px solid #222;border-radius:1.5mm;display:flex;flex-direction:column;overflow:hidden;min-height:0;background:#fff;">
-                  <div style="font-size:7pt;font-weight:900;padding:0.6mm 1.2mm;background:#f5f5f5;border-bottom:1px solid #222;line-height:1.1;">${esc(sk.label)}</div>
-                  <div style="flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0.8mm;overflow:hidden;">
-                    <img src="${esc(sk.dataUrl)}" alt="${esc(sk.label)}" style="width:100%;height:100%;object-fit:contain;display:block;" />
-                  </div>
-                </div>`
-                )
-                .join('')}
-            </div>`;
-          })()}
+        <div class="fold2-right" style="padding:1.2mm;overflow:hidden;justify-content:flex-start;">
+          <table style="width:100%;border-collapse:collapse;table-layout:fixed;">
+            <tbody>
+              ${measRowsHtml}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
@@ -290,41 +314,88 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
 }
 
 export function printOrderIntakePhotosSheet(data: QuickIntakePrintData): void {
-  const photos = data.photos.filter((p) => Boolean(p.url));
-  if (photos.length === 0) return;
+  type CombinedSheetItem = {
+    url: string;
+    tag: 'DRAWING' | 'DESIGN IMAGE' | 'MATERIAL IMAGE';
+    note: string;
+    isDrawing: boolean;
+  };
 
-  const pages: Array<Array<{ url: string; label?: string }>> = [];
-  for (let i = 0; i < photos.length; i += 4) {
-    pages.push(photos.slice(i, i + 4));
+  const photoItems: CombinedSheetItem[] = (data.photos || [])
+    .filter((p) => Boolean(p.url))
+    .map((p, idx) => {
+      const rawLabel = String(p.label || '').trim();
+      const lower = rawLabel.toLowerCase();
+      const isDesign =
+        p.kind === 'DESIGN' ||
+        lower.includes('design') ||
+        lower.includes('whatsapp') ||
+        lower.includes('ref');
+      const tag: 'DESIGN IMAGE' | 'MATERIAL IMAGE' = isDesign ? 'DESIGN IMAGE' : 'MATERIAL IMAGE';
+      return {
+        url: p.url,
+        tag,
+        note: rawLabel || `${tag === 'DESIGN IMAGE' ? 'Design Reference' : 'Material Photo'} #${idx + 1}`,
+        isDrawing: false,
+      };
+    });
+
+  const drawingItems: CombinedSheetItem[] = (data.drawingPanels || [])
+    .filter((d) => Boolean(d.dataUrl))
+    .map((d, idx) => ({
+      url: d.dataUrl,
+      tag: 'DRAWING' as const,
+      note: String(d.label || '').trim() || `Design Sketch #${idx + 1}`,
+      isDrawing: true,
+    }));
+
+  const combined: CombinedSheetItem[] = [...photoItems, ...drawingItems];
+  if (combined.length === 0) return;
+
+  // 6 items per A4 portrait sheet (2 columns x 3 rows)
+  const pages: CombinedSheetItem[][] = [];
+  for (let i = 0; i < combined.length; i += 6) {
+    pages.push(combined.slice(i, i + 6));
   }
+
+  const badgeColors: Record<CombinedSheetItem['tag'], { bg: string; fg: string }> = {
+    'DRAWING': { bg: '#080808', fg: '#E8CC86' },
+    'DESIGN IMAGE': { bg: '#9F1239', fg: '#FFFFFF' },
+    'MATERIAL IMAGE': { bg: '#065F46', fg: '#FFFFFF' },
+  };
 
   const pagesHtml = pages
     .map(
-      (pagePhotos, pageIdx) => `
+      (pageItems, pageIdx) => `
       <div class="photo-page">
         <div class="page-hdr">
           <div>
-            <strong style="font-size:12pt;color:#080808;">GIRIRAJ CITY GARMENTS — ORDER PHOTOS</strong>
-            <div style="font-size:9pt;color:#444;margin-top:1mm;">
+            <strong style="font-size:11.5pt;color:#080808;">GIRIRAJ CITY GARMENTS — IMAGES &amp; DRAWINGS REFERENCE SHEET (6 / A4)</strong>
+            <div style="font-size:8.8pt;color:#444;margin-top:0.8mm;">
               <strong>Customer:</strong> ${esc(data.customerName)}${data.nickname ? ` (${esc(data.nickname)})` : ''} ·
               <strong>Bill No:</strong> #${esc(data.billNumber)} ·
               <strong>R.NO:</strong> ${esc(data.rNo || '—')}${data.oldRNo ? ` (Old: ${esc(data.oldRNo)})` : ''} ·
               <strong>Due:</strong> ${esc(data.dueDate || '—')}
             </div>
           </div>
-          <div style="font-size:9pt;font-weight:800;color:#444;">Page ${pageIdx + 1} / ${pages.length}</div>
+          <div style="font-size:8.8pt;font-weight:800;color:#444;">Page ${pageIdx + 1} / ${pages.length}</div>
         </div>
         <div class="photo-grid">
-          ${pagePhotos
-            .map(
-              (ph, idx) => `
+          ${pageItems
+            .map((item, idx) => {
+              const colors = badgeColors[item.tag];
+              return `
             <div class="photo-card">
-              <div class="photo-frame">
-                <img src="${esc(ph.url)}" alt="Photo ${pageIdx * 4 + idx + 1}" />
+              <div class="photo-top">
+                <span class="tag-pill" style="background:${colors.bg};color:${colors.fg};">${item.tag}</span>
+                <span class="idx-lbl">#${pageIdx * 6 + idx + 1}</span>
               </div>
-              <div class="photo-cap">Photo ${pageIdx * 4 + idx + 1}${ph.label ? ` — ${esc(ph.label)}` : ''}</div>
-            </div>`
-            )
+              <div class="photo-frame ${item.isDrawing ? 'is-drawing' : ''}">
+                <img src="${esc(item.url)}" alt="${esc(item.note)}" />
+              </div>
+              <div class="photo-cap">${esc(item.note)}</div>
+            </div>`;
+            })
             .join('')}
         </div>
       </div>`
@@ -335,19 +406,23 @@ export function printOrderIntakePhotosSheet(data: QuickIntakePrintData): void {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>Order Photos #${esc(data.billNumber)}</title>
+  <title>Images & Drawings Sheet #${esc(data.billNumber)}</title>
   <style>
-    @page { size: A4 portrait; margin: 8mm; }
+    @page { size: A4 portrait; margin: 7mm; }
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; color: #111; background: #fff; }
-    .photo-page { width: 194mm; height: 266mm; max-height: 266mm; overflow: hidden; margin: 0 auto; display: flex; flex-direction: column; break-inside: avoid; page-break-inside: avoid; page-break-after: always; }
+    .photo-page { width: 196mm; height: 278mm; max-height: 278mm; overflow: hidden; margin: 0 auto; display: flex; flex-direction: column; break-inside: avoid; page-break-inside: avoid; page-break-after: always; }
     .photo-page:last-child { page-break-after: auto; }
-    .page-hdr { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid #111; padding-bottom: 1.8mm; margin-bottom: 3mm; }
-    .photo-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 4mm; }
-    .photo-card { min-height: 0; border: 1.2px solid #222; border-radius: 3mm; overflow: hidden; display: flex; flex-direction: column; background: #fafafa; break-inside: avoid; page-break-inside: avoid; }
+    .page-hdr { flex: 0 0 auto; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 1.5px solid #111; padding-bottom: 1.5mm; margin-bottom: 2.5mm; }
+    .photo-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 3mm; }
+    .photo-card { min-height: 0; border: 1.2px solid #222; border-radius: 2.5mm; overflow: hidden; display: flex; flex-direction: column; background: #fff; break-inside: avoid; page-break-inside: avoid; }
+    .photo-top { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 1mm 2mm; background: #f8f6f1; border-bottom: 1px solid #ddd; }
+    .tag-pill { display: inline-block; padding: 0.5mm 2mm; border-radius: 1.2mm; font-size: 7.2pt; font-weight: 900; letter-spacing: 0.4px; }
+    .idx-lbl { font-size: 7.5pt; font-weight: 800; color: #555; }
     .photo-frame { flex: 1; min-height: 0; width: 100%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: #111; }
-    .photo-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .photo-cap { flex: 0 0 auto; padding: 1.4mm 2mm; font-size: 8.8pt; font-weight: 800; text-align: center; border-top: 1px solid #ddd; background: #fff; line-height: 1.2; }
+    .photo-frame.is-drawing { background: #fff; padding: 1mm; }
+    .photo-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .photo-cap { flex: 0 0 auto; padding: 1.2mm 2mm; font-size: 8.2pt; font-weight: 800; text-align: center; border-top: 1px solid #ddd; background: #fff; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   </style>
 </head>
 <body>
