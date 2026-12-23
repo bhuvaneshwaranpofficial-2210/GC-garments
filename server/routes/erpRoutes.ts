@@ -3404,13 +3404,26 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       if (!convType) {
         return res.status(400).json({ error: 'Invalid conversion type. Expected "saree" or "kurthi".' });
       }
+      const orderId = String(req.params.orderId);
       const doc = await prisma.manualConversion.findFirst({
-        where: { orderId: String(req.params.orderId), conversionType: convType },
+        where: { orderId, conversionType: convType },
       });
-      return res.json({
-        ok: true,
-        conversion: doc ? { ...doc, worksheet: doc.worksheetJson } : null,
-      });
+      if (doc) {
+        return res.json({
+          ok: true,
+          conversion: { ...doc, worksheet: doc.worksheetJson },
+        });
+      }
+      const shopKey = `SHOP_CONV_${convType}_${orderId}`;
+      const shopRow = await prisma.siteContent.findUnique({ where: { key: shopKey } }).catch(() => null);
+      if (shopRow && shopRow.dataJson && typeof shopRow.dataJson === 'object') {
+        const d: any = shopRow.dataJson;
+        return res.json({
+          ok: true,
+          conversion: { ...d, worksheet: d.worksheet || d.worksheetJson || {} },
+        });
+      }
+      return res.json({ ok: true, conversion: null });
     } catch (error: any) {
       return res.status(500).json({ error: error.message });
     }
@@ -3424,37 +3437,73 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       }
       const orderId = String(req.params.orderId);
       const { customerId, customerName, billNumber, unit, worksheet } = req.body || {};
-      const updated = await prisma.manualConversion.upsert({
-        where: {
-          orderId_conversionType_garmentKey: {
+      const cleanWorksheet = worksheet && typeof worksheet === 'object' ? worksheet : {};
+      const orderExists = await prisma.order.findUnique({ where: { id: orderId }, select: { id: true } });
+
+      if (orderExists) {
+        const updated = await prisma.manualConversion.upsert({
+          where: {
+            orderId_conversionType_garmentKey: {
+              orderId,
+              conversionType: convType,
+              garmentKey: 'DEFAULT',
+            },
+          },
+          update: {
+            customerId: customerId || '',
+            customerName: customerName || '',
+            billNumber: billNumber || '',
+            unit: unit === 'cm' ? 'cm' : 'in',
+            worksheetJson: cleanWorksheet,
+            updatedBy: req.user?.username || '',
+          },
+          create: {
             orderId,
             conversionType: convType,
             garmentKey: 'DEFAULT',
+            customerId: customerId || '',
+            customerName: customerName || '',
+            billNumber: billNumber || '',
+            unit: unit === 'cm' ? 'cm' : 'in',
+            worksheetJson: cleanWorksheet,
+            updatedBy: req.user?.username || '',
           },
-        },
-        update: {
-          customerId: customerId || '',
-          customerName: customerName || '',
-          billNumber: billNumber || '',
-          unit: unit === 'cm' ? 'cm' : 'in',
-          worksheetJson: worksheet && typeof worksheet === 'object' ? worksheet : {},
-          updatedBy: req.user?.username || '',
-        },
+        });
+        return res.json({
+          ok: true,
+          conversion: { ...updated, worksheet: updated.worksheetJson },
+        });
+      }
+
+      // Standalone Shop Order (in shop_orders, not in ERP orders table): persist safely in MariaDB site_contents
+      const shopKey = `SHOP_CONV_${convType}_${orderId}`;
+      const shopPayload = {
+        orderId,
+        conversionType: convType,
+        garmentKey: 'DEFAULT',
+        customerId: customerId || '',
+        customerName: customerName || '',
+        billNumber: billNumber || '',
+        unit: unit === 'cm' ? 'cm' : 'in',
+        worksheet: cleanWorksheet,
+        worksheetJson: cleanWorksheet,
+        updatedBy: req.user?.username || '',
+        updatedAt: new Date().toISOString(),
+      };
+      await prisma.siteContent.upsert({
+        where: { key: shopKey },
+        update: { dataJson: shopPayload as any, updatedBy: req.user?.username || 'STAFF' },
         create: {
-          orderId,
-          conversionType: convType,
-          garmentKey: 'DEFAULT',
-          customerId: customerId || '',
-          customerName: customerName || '',
-          billNumber: billNumber || '',
-          unit: unit === 'cm' ? 'cm' : 'in',
-          worksheetJson: worksheet && typeof worksheet === 'object' ? worksheet : {},
-          updatedBy: req.user?.username || '',
+          key: shopKey,
+          section: 'SHOP_CONVERSION',
+          title: `Shop Conversion ${orderId} (${convType})`,
+          dataJson: shopPayload as any,
+          updatedBy: req.user?.username || 'STAFF',
         },
       });
       return res.json({
         ok: true,
-        conversion: { ...updated, worksheet: updated.worksheetJson },
+        conversion: shopPayload,
       });
     } catch (error: any) {
       return res.status(500).json({ error: error.message });

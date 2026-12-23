@@ -622,7 +622,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
     return () => {
       cancelled = true;
     };
-  }, [order.id, resolvedOrderType, customerDefaultsFingerprint]);
+  }, [order.id, resolvedOrderType]);
 
   const worksheetBoxValues: Record<string, string> = computeAutoMainFields(
     {
@@ -773,18 +773,23 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
         billNumber: order.customer?.billNumber || '',
         unit: order.measurements?.unit || 'in',
       };
-      await api
+      const savedConvOk = await api
         .saveConversionRecord(isKurthiMode ? 'kurthi' : 'saree', order.id, {
           ...commonMeta,
           worksheet: worksheetBoxValues,
         })
-        .catch(() => {});
+        .catch(() => false);
 
       const timeLabel = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-      setSavedDbStatus(`Measurements & Conversions Saved · ${timeLabel}`);
-      setToastNotification(
-        `✓ Measurements & Conversions saved to MariaDB for Order #${order.customer?.billNumber || order.id}`
-      );
+      if (savedConvOk) {
+        setSavedDbStatus(`Measurements & Conversions Saved · ${timeLabel}`);
+        setToastNotification(
+          `✓ Measurements & Conversions saved to MariaDB for Order #${order.customer?.billNumber || order.id}`
+        );
+      } else {
+        setSavedDbStatus(`Save failed — check login / retry`);
+        setToastNotification(`Could not save conversions to MariaDB. Please retry.`);
+      }
       setTimeout(() => setToastNotification(null), 4000);
     } finally {
       setIsSavingConversion(false);

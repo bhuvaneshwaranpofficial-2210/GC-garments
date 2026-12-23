@@ -958,8 +958,15 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                   <div style="min-height: 10mm; border-right: 1.2px solid #111; display: flex; align-items: center; justify-content: center; font-size: 10.5pt; font-weight: 900; padding: 0.5mm;">${ws.bh_sub4 || ''}</div>
                   <div style="min-height: 10mm; display: flex; align-items: center; justify-content: center; font-size: 10.5pt; font-weight: 900; padding: 0.5mm;">${ws.bh_sub5 || ''}</div>
                 </div>
-                <div style="width: 48mm; min-height: 11mm; border: 1.4px solid #111; border-radius: 3.5mm; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 13pt; font-weight: 900; color: #111; padding: 1mm;">
-                  ${ws.right_note_box || ''}
+                <div style="width: 48mm; min-height: 12mm; border: 1.4px solid #111; border-radius: 3.5mm; background: #fff; display: flex; overflow: hidden;">
+                  <div style="width: 50%; border-right: 1.2px solid #111; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.8mm 1mm;">
+                    <span style="font-size: 7pt; font-weight: 800; color: #1E293B; line-height: 1; margin-bottom: 0.5mm;">FN</span>
+                    <span style="font-size: 11.5pt; font-weight: 900; color: #111; line-height: 1.1;">${ws.right_note_box || resolvedValues?.frontNeckHeight || order?.measurements?.frontNeckDepth || ''}</span>
+                  </div>
+                  <div style="width: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.8mm 1mm;">
+                    <span style="font-size: 7pt; font-weight: 800; color: #1E293B; line-height: 1; margin-bottom: 0.5mm;">BN</span>
+                    <span style="font-size: 11.5pt; font-weight: 900; color: #111; line-height: 1.1;">${ws.neck_entry_box || resolvedValues?.backNeckHeight || order?.measurements?.backNeckDepth || ''}</span>
+                  </div>
                 </div>
               </div>
             </div>`
