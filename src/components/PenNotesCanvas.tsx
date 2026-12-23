@@ -42,6 +42,18 @@ const SingleDrawingPad: React.FC<SingleDrawingPadProps> = ({
 
   useEffect(() => {
     initWhiteCanvas();
+    if (panel.dataUrl) {
+      const canvas = canvasRef.current;
+      const ctx = canvas?.getContext('2d');
+      if (canvas && ctx) {
+        const img = new Image();
+        img.onload = () => {
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          setHasStrokes(true);
+        };
+        img.src = panel.dataUrl;
+      }
+    }
   }, []);
 
   const clearCanvas = () => {
@@ -283,6 +295,8 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
   drawingPanels,
   onChangeDrawingPanels,
 }) => {
+  const [inputMode, setInputMode] = useState<'TEXT' | 'DRAW'>('TEXT');
+
   const addDrawingPanel = (garmentType: 'Blouse' | 'Top') => {
     const existingCount = drawingPanels.filter((p) => p.garmentType === garmentType).length;
     const nextNum = String(existingCount + 1).padStart(2, '0');
@@ -293,6 +307,13 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
       dataUrl: '',
     };
     onChangeDrawingPanels((prev) => [...prev, newPanel]);
+  };
+
+  const handleSwitchToDraw = () => {
+    setInputMode('DRAW');
+    if (drawingPanels.length === 0) {
+      addDrawingPanel('Blouse');
+    }
   };
 
   const handleUpdateDataUrl = (id: string, dataUrl: string) => {
@@ -311,93 +332,125 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
     onChangeDrawingPanels((prev) => prev.filter((p) => p.id !== id));
   };
 
+  const savedDrawingsCount = drawingPanels.filter((p) => Boolean(p.dataUrl)).length;
+
   return (
     <div className="bg-white rounded-[14px] border-2 border-[#EFE8D8] p-5 space-y-5">
-      {/* 1. Large Stylus Handwriting-to-Text Notes Box */}
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-xs font-black uppercase tracking-wider text-[#121212] flex items-center gap-1.5">
-              <FileText size={15} className="text-[#C5A059]" /> Stylus Write-to-Text Notes (Lenovo Tab Pen)
-            </h3>
-            <p className="text-[11px] text-[#7A7165]">
-              Write directly with your Lenovo Tab stylus pen to auto-convert to text, or type tailoring instructions. Prints on Fold 2.
-            </p>
-          </div>
-          {textNotes.trim() && (
-            <button
-              type="button"
-              onClick={() => onChangeTextNotes('')}
-              className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 flex items-center gap-1"
-            >
-              <Trash2 size={12} /> Clear Notes
-            </button>
-          )}
-        </div>
-
-        <textarea
-          value={textNotes}
-          onChange={(e) => onChangeTextNotes(e.target.value)}
-          rows={6}
-          inputMode="text"
-          autoComplete="off"
-          spellCheck={true}
-          placeholder="Write here with Lenovo Smart Pen (auto-converts to text) or type tailoring notes..."
-          className="w-full min-h-[190px] p-5 rounded-xl border-2 border-[#C5A059] bg-[#FFFDF7] focus:bg-white focus:border-[#080808] focus:outline-none text-lg sm:text-xl leading-relaxed font-semibold text-[#121212] placeholder:text-[#9A8E7A] resize-y"
-        />
-      </div>
-
-      {/* 2. Dynamic On-Demand Drawing Panels (Blouse & Top ONLY) */}
-      <div className="pt-3 border-t border-[#EFE8D8] space-y-3">
+      {/* 1. Unified Stylus Notes & Drawing Box with 1-Tap Toggle */}
+      <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="text-xs font-black uppercase tracking-wider text-[#121212] flex items-center gap-1.5">
-              <PenTool size={15} className="text-[#C5A059]" /> Garment Design Drawing Panels (Blouse &amp; Top)
+              {inputMode === 'TEXT' ? (
+                <FileText size={15} className="text-[#C5A059]" />
+              ) : (
+                <PenTool size={15} className="text-[#C5A059]" />
+              )}
+              <span>Stylus Notes &amp; Drawing (Lenovo Tab Pen)</span>
             </h3>
             <p className="text-[11px] text-[#7A7165]">
-              Add a square drawing pad when needed (e.g., Blouse 01, Top 01). 1–4 drawings print in Fold 2; 5+ drawings print on a separate 6-per-A4 sheet.
+              {inputMode === 'TEXT'
+                ? 'Write with Lenovo Smart Pen (auto-converts to text) or type notes — prints on Fold 2. Switch toggle to draw sketches.'
+                : 'Draw neck / sleeve / design sketches with your Smart Pen — prints on the separate 6-per-A4 Images & Drawings sheet.'}
             </p>
-            {drawingPanels.length >= 5 && (
-              <p className="text-[11px] font-extrabold text-amber-800 bg-amber-50 border border-amber-300 rounded-md px-2 py-0.5 mt-1 inline-block">
-                {drawingPanels.length} drawing panels added — use &ldquo;Print Drawings (6/A4)&rdquo; below for separate A4 sheet.
-              </p>
-            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => addDrawingPanel('Blouse')}
-              className="px-3.5 py-2 rounded-xl bg-red-600 text-white text-xs font-black hover:bg-red-700 transition-all flex items-center gap-1.5 shadow-sm"
-            >
-              <Plus size={14} /> Add Blouse Drawing
-            </button>
-            <button
-              type="button"
-              onClick={() => addDrawingPanel('Top')}
-              className="px-3.5 py-2 rounded-xl bg-blue-600 text-white text-xs font-black hover:bg-blue-700 transition-all flex items-center gap-1.5 shadow-sm"
-            >
-              <Plus size={14} /> Add Top Drawing
-            </button>
+            {/* 1-Tap Text / Draw Toggle */}
+            <div className="inline-flex rounded-xl border-2 border-[#D6B66B] bg-[#FFFDF7] p-0.5 text-xs font-black">
+              <button
+                type="button"
+                onClick={() => setInputMode('TEXT')}
+                className={`px-4 py-2 rounded-[9px] inline-flex items-center gap-1.5 cursor-pointer transition-all ${
+                  inputMode === 'TEXT'
+                    ? 'bg-[#080808] text-[#D6B66B] shadow-xs'
+                    : 'text-[#4A3E2D] hover:text-[#080808]'
+                }`}
+              >
+                <FileText size={14} />
+                <span>Write Text</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleSwitchToDraw}
+                className={`px-4 py-2 rounded-[9px] inline-flex items-center gap-1.5 cursor-pointer transition-all ${
+                  inputMode === 'DRAW'
+                    ? 'bg-[#080808] text-[#D6B66B] shadow-xs'
+                    : 'text-[#4A3E2D] hover:text-[#080808]'
+                }`}
+              >
+                <PenTool size={14} />
+                <span>
+                  Draw Sketch{savedDrawingsCount > 0 ? ` (${savedDrawingsCount})` : ''}
+                </span>
+              </button>
+            </div>
+
+            {inputMode === 'TEXT' && textNotes.trim() && (
+              <button
+                type="button"
+                onClick={() => onChangeTextNotes('')}
+                className="px-2.5 py-2 rounded-lg text-[11px] font-bold bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 flex items-center gap-1 cursor-pointer"
+              >
+                <Trash2 size={12} /> Clear Notes
+              </button>
+            )}
           </div>
         </div>
 
-        {drawingPanels.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-            {drawingPanels.map((panel) => (
-              <SingleDrawingPad
-                key={panel.id}
-                panel={panel}
-                onUpdateDataUrl={handleUpdateDataUrl}
-                onUpdateLabel={handleUpdateLabel}
-                onRemove={handleRemove}
-              />
-            ))}
+        {inputMode === 'TEXT' ? (
+          <textarea
+            value={textNotes}
+            onChange={(e) => onChangeTextNotes(e.target.value)}
+            rows={6}
+            inputMode="text"
+            autoComplete="off"
+            spellCheck={true}
+            placeholder="Write here with Lenovo Smart Pen (auto-converts to text) or type tailoring notes..."
+            className="w-full min-h-[190px] p-5 rounded-xl border-2 border-[#C5A059] bg-[#FFFDF7] focus:bg-white focus:border-[#080808] focus:outline-none text-lg sm:text-xl leading-relaxed font-semibold text-[#121212] placeholder:text-[#9A8E7A] resize-y"
+          />
+        ) : (
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FFFDF7] border border-[#E5DEC9] rounded-xl px-3.5 py-2.5">
+              <span className="text-xs font-extrabold text-[#4A3E2D]">
+                Sketches: <strong>{drawingPanels.length}</strong> (All drawings print on the 6-per-A4 Reference Sheet)
+              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => addDrawingPanel('Blouse')}
+                  className="px-3.5 py-1.5 rounded-lg bg-red-600 text-white text-xs font-black hover:bg-red-700 transition-all flex items-center gap-1 cursor-pointer shadow-xs"
+                >
+                  <Plus size={13} /> Add Blouse
+                </button>
+                <button
+                  type="button"
+                  onClick={() => addDrawingPanel('Top')}
+                  className="px-3.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-black hover:bg-blue-700 transition-all flex items-center gap-1 cursor-pointer shadow-xs"
+                >
+                  <Plus size={13} /> Add Top
+                </button>
+              </div>
+            </div>
+
+            {drawingPanels.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {drawingPanels.map((panel) => (
+                  <SingleDrawingPad
+                    key={panel.id}
+                    panel={panel}
+                    onUpdateDataUrl={handleUpdateDataUrl}
+                    onUpdateLabel={handleUpdateLabel}
+                    onRemove={handleRemove}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      {/* 3. Large Third Fold Instruction Input Panel */}
+      {/* 2. Large Third Fold Instruction Input Panel */}
       <div className="pt-3 border-t border-[#EFE8D8] space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>

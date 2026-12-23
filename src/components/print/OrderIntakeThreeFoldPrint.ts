@@ -187,9 +187,9 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
     body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #111; background: #fff; }
     .sheet { width: 200mm; margin: 0 auto; }
     .fold { border: 1.5px solid #111; padding: 3mm; position: relative; }
-    .fold-1 { min-height: 92mm; }
-    .fold-2 { height: 102mm; border-top: 1.5px dashed #555; margin-top: 1.5mm; display: flex; flex-direction: column; }
-    .fold-3 { height: 86mm; border-top: 1.5px dashed #555; margin-top: 1.5mm; display: flex; flex-direction: column; }
+    .fold-1 { height: 108mm; overflow: hidden; }
+    .fold-2 { height: 108mm; border-top: 1.5px dashed #555; margin-top: 1.5mm; display: flex; flex-direction: column; overflow: hidden; }
+    .fold-3 { height: 64mm; border-top: 1.5px dashed #555; margin-top: 1.5mm; display: flex; flex-direction: column; overflow: hidden; }
     .shop-hdr { text-align: center; border-bottom: 1.5px solid #111; padding-bottom: 1.5mm; margin-bottom: 2mm; }
     .shop-name { font-size: 14pt; font-weight: 900; color: ${accent}; letter-spacing: 0.6px; }
     .shop-sub { font-size: 8.5pt; color: #444; font-weight: 600; }

@@ -60,6 +60,8 @@ export function buildBookingFormHTML(
   const husbandName = c ? (c.husbandName || (c.relationshipType === 'W/O' ? c.fatherName || '' : '')) : '';
 
   const rNo         = c?.customerId || '';
+  const oldRNo      = String((c as any)?.oldRNo || '').trim();
+  const oldRNoBadge = oldRNo ? ` <span style="color:#111;font-size:8.2pt;font-weight:800;">(Old: ${oldRNo})</span>` : '';
   const dueDate     = order?.billing?.dueDate ? formatDateDDMMYYYY(order.billing.dueDate, '') : '';
 
   const ws = isKurthi
@@ -250,7 +252,7 @@ html, body {
 
 /* Fold 1 (Original Blank: 101mm | Populated Order: exact 2 : 2 : 1.3 ratio) */
 .fold-1 {
-  ${isBlankForm ? 'height: 101mm;\n  max-height: 101mm;' : 'flex: 2 0 0;\n  min-height: 0;'}
+  ${isBlankForm ? 'height: 108mm;\n  max-height: 108mm;' : 'flex: 2.15 0 0;\n  min-height: 0;'}
   border-bottom: 2px dashed #666;
   padding-bottom: 1.5mm;
   margin-bottom: 1.5mm;
@@ -258,9 +260,9 @@ html, body {
   position: relative;
 }
 
-/* Fold 2 (Original Blank: 109mm | Populated Order: exact 2 : 2 : 1.3 ratio) */
+/* Fold 2 (Equal height to Fold 1) */
 .fold-2 {
-  ${isBlankForm ? 'height: 109mm;\n  max-height: 109mm;' : 'flex: 2 0 0;\n  min-height: 0;'}
+  ${isBlankForm ? 'height: 108mm;\n  max-height: 108mm;' : 'flex: 2.15 0 0;\n  min-height: 0;'}
   border-bottom: 2px dashed #666;
   padding-bottom: 1.5mm;
   margin-bottom: 1.5mm;
@@ -268,9 +270,9 @@ html, body {
   position: relative;
 }
 
-/* Fold 3 (Original Blank: flex 1 | Populated Order: exact 2 : 2 : 1.3 ratio) */
+/* Fold 3 (Compact Third Fold) */
 .fold-3 {
-  ${isBlankForm ? 'flex: 1;' : 'flex: 1.3 0 0;'}
+  ${isBlankForm ? 'flex: 1;' : 'flex: 1 0 0;'}
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -694,7 +696,7 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
         <td class="lbl" style="width:16mm;">NAME&nbsp;:</td>
         <td colspan="3"><span class="val-block highlight-red">${name}</span></td>
         <td class="lbl" style="width:16mm;">R.NO&nbsp;:</td>
-        <td><span class="val-block highlight-red">${rNo}</span></td>
+        <td><span class="val-block highlight-red">${rNo}${oldRNoBadge}</span></td>
       </tr>
       <tr>
         <td class="lbl" style="width:30mm;">FATHER NAME&nbsp;:</td>
@@ -746,7 +748,7 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
         <td class="lbl" style="width:26mm;">BILL NO&nbsp;:</td>
         <td style="width:42mm;"><span class="val-block">${billNo}</span></td>
         <td class="lbl" style="width:16mm;">R.NO&nbsp;:</td>
-        <td style="width:35mm;"><span class="val-block highlight-red">${rNo}</span></td>
+        <td style="width:42mm;"><span class="val-block highlight-red">${rNo}${oldRNoBadge}</span></td>
         <td class="lbl" style="width:15mm;">DATE&nbsp;:</td>
         <td><span class="val-block">${formattedDate}${dueDate ? ` <span style="color:#dc2626;font-size:8.5pt;">(DUE: ${dueDate})</span>` : ''}</span></td>
       </tr>
@@ -996,7 +998,7 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
         </div>
         <div style="white-space:nowrap;">
           <span style="font-weight:900; color:#000;">R.NO :</span>
-          <span style="font-weight:900; color:${primaryAccent}; border-bottom:1px solid #000; padding:0 1.2mm;">${rNo}</span>
+          <span style="font-weight:900; color:${primaryAccent}; border-bottom:1px solid #000; padding:0 1.2mm;">${rNo}${oldRNoBadge}</span>
         </div>
         <div style="white-space:nowrap;">
           <span style="font-weight:900; color:#000;">MOBILE :</span>
@@ -1012,9 +1014,9 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
           <span class="lbl">NAME :</span>
           <span class="populated-val highlight-red">${name}</span>
         </div>
-        <div class="bottom-field" style="max-width:45mm;">
+        <div class="bottom-field" style="max-width:65mm;">
           <span class="lbl">R.NO :</span>
-          <span class="populated-val highlight-red">${rNo}</span>
+          <span class="populated-val highlight-red">${rNo}${oldRNoBadge}</span>
         </div>
         <div class="bottom-field" style="max-width:64mm;">
           <span class="lbl" style="white-space:nowrap;">DUE DATE :</span>
@@ -1153,7 +1155,7 @@ ${(() => {
       <div>
         <div style="font-size:13pt;font-weight:900;color:#1E293B;">GIRIRAJ CITY GARMENTS — CUSTOMER DESIGN REFERENCE</div>
         <div style="font-size:10pt;font-weight:700;color:#111;margin-top:1mm;">
-          Order: <strong>#${billNo}</strong> &nbsp;|&nbsp; Customer: <strong>${name}</strong> &nbsp;|&nbsp; R.NO: <strong>${rNo}</strong> &nbsp;|&nbsp; Due: <strong>${dueDate || '—'}</strong>
+          Order: <strong>#${billNo}</strong> &nbsp;|&nbsp; Customer: <strong>${name}</strong> &nbsp;|&nbsp; R.NO: <strong>${rNo}${oldRNo ? ` (Old: ${oldRNo})` : ''}</strong> &nbsp;|&nbsp; Due: <strong>${dueDate || '—'}</strong>
         </div>
         ${garmentSummary ? `<div style="font-size:9pt;font-weight:700;color:#333;margin-top:1mm;">Dress &amp; Qty: ${garmentSummary}</div>` : ''}
         ${instr ? `<div style="font-size:8.5pt;color:#444;margin-top:1mm;">Instructions: ${instr}</div>` : ''}
