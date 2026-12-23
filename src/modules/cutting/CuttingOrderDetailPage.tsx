@@ -1597,13 +1597,13 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
               boxKey: string,
               insideLabel?: string,
               decimalOnly: boolean = false,
-              sizeClass: string = 'w-14 h-13'
+              sizeClass: string = 'w-16 h-14 sm:w-[72px] sm:h-[62px]'
             ) => {
               const val = worksheetBoxValues[boxKey] ?? '';
               return (
                 <div
                   key={boxKey}
-                  className={`${sizeClass} border-2 border-[#111111] bg-white flex flex-col items-center justify-center relative focus-within:ring-2 focus-within:ring-[#1A1710]`}
+                  className={`${sizeClass} border-2 border-[#111111] bg-white flex flex-col items-center justify-center relative focus-within:ring-2 focus-within:ring-[#D6B66B] focus-within:bg-[#FFFDF7]`}
                 >
                   {insideLabel && (
                     <span className="text-[11px] font-black text-[#111111] leading-none pt-1 select-none">
@@ -1617,7 +1617,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                     value={val}
                     onChange={(e) => handleWorksheetBoxChange(boxKey, e.target.value, decimalOnly)}
                     placeholder={insideLabel && !val ? '' : ''}
-                    className="w-full flex-1 px-1 text-center font-black text-sm text-[#111111] bg-transparent focus:outline-none"
+                    className="w-full flex-1 px-1.5 text-center font-black text-base text-[#111111] bg-transparent focus:outline-none"
                   />
                 </div>
               );
@@ -1666,13 +1666,13 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                 )}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                 {/* LEFT COLUMN: EDITABLE MAIN BODY MEASUREMENTS TABLE (01-08, 09-18, 19 & SL1-SL5) */}
-                <div className={`lg:col-span-4 border-2 bg-white overflow-hidden rounded-[6px] ${isKurthiMode ? 'border-blue-700' : 'border-[#1e3a5f]'}`}>
+                <div className={`lg:col-span-5 border-2 bg-white overflow-hidden rounded-[6px] ${isKurthiMode ? 'border-blue-700' : 'border-[#1e3a5f]'}`}>
                   <table className="w-full text-base border-collapse">
                     <thead>
                       <tr className={`text-white ${isKurthiMode ? 'bg-blue-700' : 'bg-[#1e3a5f]'}`}>
                         <th
                           colSpan={3}
-                          className="py-2 px-3 text-left text-xs font-black uppercase tracking-wider"
+                          className="py-2.5 px-3 text-left text-xs font-black uppercase tracking-wider"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span>MAIN BODY MEASUREMENTS ({unitLabel})</span>
@@ -1680,9 +1680,9 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                               type="button"
                               disabled={isSavingMeasurements}
                               onClick={() => void handleSaveInlineMeasurements(false)}
-                              className="px-2.5 py-1 rounded bg-[#D6B66B] hover:bg-[#E5C980] text-[#080808] text-[10px] font-black uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
+                              className="px-3 py-1.5 rounded bg-[#D6B66B] hover:bg-[#E5C980] text-[#080808] text-[11px] font-black uppercase tracking-wider inline-flex items-center gap-1 cursor-pointer disabled:opacity-60"
                             >
-                              <Save className="w-3 h-3" />
+                              <Save className="w-3.5 h-3.5" />
                               <span>{isSavingMeasurements ? 'Saving...' : 'Save'}</span>
                             </button>
                           </div>
@@ -1694,13 +1694,13 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                         const v = getExistingVal(d.code, d.key, d.orderField, d.legacyKeys);
                         return (
                           <tr key={d.code} className="border-b border-[#D6B66B] focus-within:bg-[#FFFDF7]">
-                            <td className="py-2 px-2 w-10 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
+                            <td className="py-2.5 px-2 w-11 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
                               {d.code}
                             </td>
-                            <td className="py-2 px-2.5 font-semibold text-[#111111] border-r border-[#D6B66B]">
+                            <td className="py-2.5 px-3 font-semibold text-[#111111] border-r border-[#D6B66B]">
                               {d.label}
                             </td>
-                            <td className="p-0 w-24">
+                            <td className="p-0 w-32 sm:w-36">
                               <input
                                 type="text"
                                 inputMode="decimal"
@@ -1708,7 +1708,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                 value={v}
                                 onChange={(e) => handleInlineMeasurementChange(d.key, e.target.value)}
                                 placeholder="—"
-                                className="w-full h-10 px-2 text-center font-black text-base text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:outline-none"
+                                className="w-full h-12 sm:h-14 px-3 text-center font-black text-lg text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:ring-2 focus:ring-inset focus:ring-[#D6B66B] focus:outline-none"
                               />
                             </td>
                           </tr>
@@ -1734,13 +1734,13 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                             );
                             return (
                               <tr key={hf.key} className="border-b border-[#D6B66B] focus-within:bg-[#FFFDF7]">
-                                <td className="py-2 px-2 w-10 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
+                                <td className="py-2.5 px-2 w-11 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
                                   {hf.isFullHeight ? 'FH' : 'HT'}
                                 </td>
-                                <td className="py-2 px-2.5 font-semibold text-[#111111] border-r border-[#D6B66B]">
+                                <td className="py-2.5 px-3 font-semibold text-[#111111] border-r border-[#D6B66B]">
                                   {hf.label}
                                 </td>
-                                <td className="p-0 w-24">
+                                <td className="p-0 w-32 sm:w-36">
                                   <input
                                     type="text"
                                     inputMode="decimal"
@@ -1748,7 +1748,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                     value={v}
                                     onChange={(e) => handleInlineMeasurementChange(hf.key, e.target.value)}
                                     placeholder="—"
-                                    className="w-full h-10 px-2 text-center font-black text-base text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:outline-none"
+                                    className="w-full h-12 sm:h-14 px-3 text-center font-black text-lg text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:ring-2 focus:ring-inset focus:ring-[#D6B66B] focus:outline-none"
                                   />
                                 </td>
                               </tr>
@@ -1771,13 +1771,13 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                             const v = getExistingVal('SK', sf.key);
                             return (
                               <tr key={sf.key} className="border-b border-[#D6B66B] focus-within:bg-[#FFFDF7]">
-                                <td className="py-2 px-2 w-10 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
+                                <td className="py-2.5 px-2 w-11 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
                                   SK
                                 </td>
-                                <td className="py-2 px-2.5 font-semibold text-[#111111] border-r border-[#D6B66B]">
+                                <td className="py-2.5 px-3 font-semibold text-[#111111] border-r border-[#D6B66B]">
                                   {sf.label}
                                 </td>
-                                <td className="p-0 w-24">
+                                <td className="p-0 w-32 sm:w-36">
                                   <input
                                     type="text"
                                     inputMode="decimal"
@@ -1785,7 +1785,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                     value={v}
                                     onChange={(e) => handleInlineMeasurementChange(sf.key, e.target.value)}
                                     placeholder="—"
-                                    className="w-full h-10 px-2 text-center font-black text-base text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:outline-none"
+                                    className="w-full h-12 sm:h-14 px-3 text-center font-black text-lg text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:ring-2 focus:ring-inset focus:ring-[#D6B66B] focus:outline-none"
                                   />
                                 </td>
                               </tr>
@@ -1808,13 +1808,13 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                             const v = getExistingVal(s.code, s.key, undefined, s.legacyKeys);
                             return (
                               <tr key={s.code} className="border-b border-[#D6B66B] last:border-b-0 focus-within:bg-[#FFFDF7]">
-                                <td className="py-2 px-2 w-10 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
+                                <td className="py-2.5 px-2 w-11 text-center font-bold text-[#1A1710] border-r border-[#D6B66B]">
                                   {s.code}
                                 </td>
-                                <td className="py-2 px-2.5 font-semibold text-[#111111] border-r border-[#D6B66B]">
+                                <td className="py-2.5 px-3 font-semibold text-[#111111] border-r border-[#D6B66B]">
                                   {s.label}
                                 </td>
-                                <td className="p-0 w-24">
+                                <td className="p-0 w-32 sm:w-36">
                                   <input
                                     type="text"
                                     inputMode="decimal"
@@ -1822,7 +1822,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                     value={v}
                                     onChange={(e) => handleInlineMeasurementChange(s.key, e.target.value)}
                                     placeholder="—"
-                                    className="w-full h-10 px-2 text-center font-black text-base text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:outline-none"
+                                    className="w-full h-12 sm:h-14 px-3 text-center font-black text-lg text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:ring-2 focus:ring-inset focus:ring-[#D6B66B] focus:outline-none"
                                   />
                                 </td>
                               </tr>
@@ -1836,7 +1836,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
 
                 {/* RIGHT COLUMN: CONVERSION INPUT BOXES (MATCHING REFERENCE DESIGN) */}
                 <div
-                  className={`lg:col-span-8 rounded-[8px] border p-6 flex flex-col items-center gap-6 ${
+                  className={`lg:col-span-7 rounded-[8px] border p-5 sm:p-6 flex flex-col items-center gap-6 ${
                     isKurthiMode
                       ? 'bg-[#F5EBD0]/70 border-blue-300'
                       : 'bg-[#FFFDF7]/50 border-[#EFE8D8]'
