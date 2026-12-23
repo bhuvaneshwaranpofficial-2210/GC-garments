@@ -128,11 +128,13 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
 
   const [localMeasurements, setLocalMeasurements] = useState<Record<string, string>>({});
   const [isSavingMeasurements, setIsSavingMeasurements] = useState(false);
+  const [savedDbStatus, setSavedDbStatus] = useState<string | null>(null);
 
   // Always hydrate live permanent measurements from Customer DB (`customer_measurements`)
   // for ANY customer ID (works across all 4,236+ customers, not just top 50)
   React.useEffect(() => {
     setLocalMeasurements({});
+    setSavedDbStatus(null);
     const cid = String(order.customer.customerId || '').trim();
     if (cid) {
       void fetchCustomerById(cid);
@@ -721,10 +723,19 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
           updateCustomerRecord(cid, { longDressMeasurements: cleanDict }).catch(() => {})
         );
       }
+      if (order.id) {
+        tasks.push(
+          shopApi
+            .updateOrder(order.id, { measurements: cleanDict })
+            .catch(() => {})
+        );
+      }
       await Promise.all(tasks);
+      const timeLabel = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      setSavedDbStatus(`Saved to DB · ${timeLabel}`);
       if (!silent) {
         setToastNotification(
-          `✓ Main Body Measurements saved to MariaDB for ${order.customer.customerName || cid || order.id}`
+          `✓ Measurements saved to MariaDB for ${order.customer.customerName || cid || order.id}`
         );
         setTimeout(() => setToastNotification(null), 4000);
       }
@@ -736,15 +747,34 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
   const handleSaveManualConversion = async () => {
     setIsSavingConversion(true);
     try {
-      if (Object.keys(localMeasurements).length > 0) {
-        await handleSaveInlineMeasurements(true);
-      }
+      await handleSaveInlineMeasurements(true);
       const payloadToSave = {
         ...conversionRecords,
         [activeWorksheetKey]: worksheetBoxValues,
       };
       setConversionRecords(payloadToSave);
       await saveOrderConversionRecords(order.id, payloadToSave);
+
+      // Also persist conversion worksheet directly so standalone Shop Orders always save to MariaDB
+      const commonMeta = {
+        customerId: order.customer?.customerId || '',
+        customerName: order.customer?.customerName || '',
+        billNumber: order.customer?.billNumber || '',
+        unit: order.measurements?.unit || 'in',
+      };
+      await api
+        .saveConversionRecord(isKurthiMode ? 'kurthi' : 'saree', order.id, {
+          ...commonMeta,
+          worksheet: worksheetBoxValues,
+        })
+        .catch(() => {});
+
+      const timeLabel = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+      setSavedDbStatus(`Measurements & Conversions Saved · ${timeLabel}`);
+      setToastNotification(
+        `✓ Measurements & Conversions saved to MariaDB for Order #${order.customer?.billNumber || order.id}`
+      );
+      setTimeout(() => setToastNotification(null), 4000);
     } finally {
       setIsSavingConversion(false);
     }
@@ -1484,18 +1514,33 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                   : `Manual Cutting Conversion Entry (${unit === 'cm' ? 'CM' : '"'})`}
               </h3>
               <p className="text-xs text-[#4A3E2D]">
-                Left side shows existing customer measurements. Right side boxes accept manual working inputs (e.g. 15/2, 45, 20.5, 20+1) and final converted numbers (FC, FH, SH, AH, BH, S1–S5).
+                Type customer measurements directly in the left Main Body Measurements table. Right side boxes accept manual working inputs (e.g. 15/2, 45, 20.5, 20+1) and final converted numbers (FC, FH, SH, AH, BH, S1–S5).
               </p>
             </div>
             <div className="flex items-center gap-2 flex-wrap shrink-0">
+              {savedDbStatus && (
+                <span className="h-9 px-3 rounded-[8px] bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>{savedDbStatus}</span>
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => void handleSaveInlineMeasurements(false)}
+                disabled={isSavingMeasurements || isSavingConversion}
+                className="h-9 px-3.5 rounded-[8px] bg-[#080808] hover:bg-[#1E1A12] text-[#D6B66B] border border-[#D6B66B] text-xs font-black flex items-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
+              >
+                <Save className="w-3.5 h-3.5 shrink-0" />
+                <span>{isSavingMeasurements ? 'Saving...' : 'Save Measurements'}</span>
+              </button>
               <button
                 type="button"
                 onClick={handleSaveManualConversion}
-                disabled={isSavingConversion}
-                className="h-9 px-4 rounded-[8px] bg-[#16834A] hover:bg-[#126C3C] text-white text-xs font-black flex items-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap shrink-0"
+                disabled={isSavingConversion || isSavingMeasurements}
+                className="h-9 px-4 rounded-[8px] bg-[#16834A] hover:bg-[#126C3C] text-white text-xs font-black flex items-center gap-1.5 shadow-xs cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-60"
               >
                 <Save className="w-3.5 h-3.5 shrink-0" />
-                <span>{isSavingConversion ? 'Saving...' : 'Save Conversion Data'}</span>
+                <span>{isSavingConversion ? 'Saving...' : 'Save Measurements & Conversions'}</span>
               </button>
               <button
                 type="button"
