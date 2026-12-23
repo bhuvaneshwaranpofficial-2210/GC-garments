@@ -62,19 +62,19 @@ const TAILORING_STEP_SLUGS = [
   'request-confirmation',
 ] as const;
 
-const GARMENT_OPTIONS: { name: string; subtitle: string; badge?: string }[] = [
-  { name: 'Blouse', subtitle: 'Designer, Bridal, Princess Cut, Boat Neck & Maggam Blouses', badge: '168 Neck Designs' },
-  { name: 'Kurthi', subtitle: 'Straight, A-Line, Slit & Festive Custom Kurthis' },
-  { name: 'Anarkali / Frock', subtitle: 'Floor-Length Flared Anarkalis & Designer Frocks', badge: '13-Pt Studio' },
-  { name: 'Long Dress', subtitle: 'Bespoke Gowns & Ethnic Long Dresses', badge: '13-Pt Studio' },
-  { name: 'Gagra Top', subtitle: 'Festive & Bridal Lehenga / Gagra Choli Tops', badge: '13-Pt Studio' },
-  { name: 'Skirt Top', subtitle: 'Traditional & Contemporary Skirt-Top Ensembles', badge: '13-Pt Studio' },
-  { name: 'Jean Top', subtitle: 'Fusion Casual & Indo-Western Tops' },
-  { name: 'Short Top', subtitle: 'Tailored Daily & Office Wear Short Tops' },
-  { name: 'Long Top', subtitle: 'Flowing Everyday & Occasion Long Tops' },
-  { name: 'Bottom / Salwar', subtitle: 'Churidar, Palazzo, Straight Pant & Patiala' },
-  { name: 'Nighty', subtitle: 'Comfort-Fit Cotton & Designer Nighties' },
-  { name: 'Saree Falls & Pico', subtitle: 'Precision Saree Falls, Pico & Tassel Finishing' },
+const GARMENT_OPTIONS: { name: string; subtitle: string; defaultPrice: number; badge?: string }[] = [
+  { name: 'Blouse', subtitle: 'Designer, Bridal, Princess Cut, Boat Neck & Maggam Blouses', defaultPrice: 850, badge: '168 Neck Designs' },
+  { name: 'Kurthi', subtitle: 'Straight, A-Line, Slit & Festive Custom Kurthis', defaultPrice: 950 },
+  { name: 'Anarkali / Frock', subtitle: 'Floor-Length Flared Anarkalis & Designer Frocks', defaultPrice: 1850, badge: '13-Pt Studio' },
+  { name: 'Long Dress', subtitle: 'Bespoke Gowns & Ethnic Long Dresses', defaultPrice: 1950, badge: '13-Pt Studio' },
+  { name: 'Gagra Top', subtitle: 'Festive & Bridal Lehenga / Gagra Choli Tops', defaultPrice: 1650, badge: '13-Pt Studio' },
+  { name: 'Skirt Top', subtitle: 'Traditional & Contemporary Skirt-Top Ensembles', defaultPrice: 1750, badge: '13-Pt Studio' },
+  { name: 'Jean Top', subtitle: 'Fusion Casual & Indo-Western Tops', defaultPrice: 750 },
+  { name: 'Short Top', subtitle: 'Tailored Daily & Office Wear Short Tops', defaultPrice: 650 },
+  { name: 'Long Top', subtitle: 'Flowing Everyday & Occasion Long Tops', defaultPrice: 900 },
+  { name: 'Bottom / Salwar', subtitle: 'Churidar, Palazzo, Straight Pant & Patiala', defaultPrice: 550 },
+  { name: 'Nighty', subtitle: 'Comfort-Fit Cotton & Designer Nighties', defaultPrice: 450 },
+  { name: 'Saree Falls & Pico', subtitle: 'Precision Saree Falls, Pico & Tassel Finishing', defaultPrice: 250 },
 ];
 
 const SLEEVE_OPTIONS = [
@@ -746,6 +746,10 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {GARMENT_OPTIONS.map((opt) => {
                 const active = garment === opt.name;
+                const dbMatch = (tailoringOptions.garments || []).find(
+                  (g: any) => String(g?.name || '').trim().toLowerCase() === opt.name.toLowerCase()
+                );
+                const livePrice = Number(dbMatch?.basePrice || opt.defaultPrice || 0);
                 return (
                   <button
                     key={opt.name}
@@ -762,11 +766,16 @@ export const TailoringPage: React.FC<TailoringPageProps> = ({
                       <Scissors className={`w-4 h-4 flex-shrink-0 ${active ? 'text-[#8F702E]' : 'text-[#4A3E2D]'}`} />
                     </div>
                     <p className="text-[11px] text-[#4A3E2D] leading-relaxed">{opt.subtitle}</p>
-                    {opt.badge && (
-                      <span className="inline-block self-start px-2 py-0.5 rounded bg-[#F5EBD0] text-[#080808] text-[10px] font-bold uppercase tracking-wider">
-                        {opt.badge}
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 pt-1">
+                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#080808] text-[#D6B66B] text-[11px] font-extrabold tabular-nums">
+                        Starts at ₹{livePrice.toLocaleString('en-IN')}
                       </span>
-                    )}
+                      {opt.badge && (
+                        <span className="inline-block px-2 py-0.5 rounded bg-[#F5EBD0] text-[#080808] text-[10px] font-bold uppercase tracking-wider">
+                          {opt.badge}
+                        </span>
+                      )}
+                    </div>
                   </button>
                 );
               })}

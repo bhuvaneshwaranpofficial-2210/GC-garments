@@ -4,6 +4,7 @@ import { getPrisma } from '../prisma';
 import { AuthenticatedRequest, requireAuth } from '../middleware/auth';
 import { requireCommerceOrErpStaff } from '../middleware/commerceAuth';
 import { notifyPaymentReceipt, notifyTailoringAppointment } from '../services/whatsapp/whatsappOutboxService';
+import { upsertOrderRecord } from '../repositories/orderRepository';
 
 export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Router {
   const router = Router();
@@ -809,7 +810,10 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
       const actorName = String((req as any).user?.name || req.user?.userId || 'COMMERCE_STAFF');
       const allowOverride = Boolean(req.body?.overridePaymentGate) && ['SUPER_ADMIN', 'OWNER'].includes(actorRole);
 
-      if (!reqRec.activeQuotation || !reqRec.approvedAt) {
+      if (!reqRec.activeQuotation && !allowOverride) {
+        return res.status(400).json({ error: 'A quotation must be prepared before sending to ERP.' });
+      }
+      if (!reqRec.approvedAt && !allowOverride) {
         return res.status(400).json({ error: 'Quotation must be approved by the customer before sending to ERP.' });
       }
       const isAdvanceVerified =
@@ -918,6 +922,103 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
             .catch(() => {});
         }
         return handoff;
+      });
+
+      // Also sync into the ERP `orders` table so Online Cutting Admin displays this Custom Stitching order immediately
+      const garmentTypeStr = String(reqRec.garmentType || 'Blouse');
+      const isBlouseType = /blouse|saree/i.test(garmentTypeStr);
+      const cuttingOrderType = isBlouseType ? 'BLOUSE' : 'KURTHI';
+      const todayIso = now.slice(0, 10);
+      const dueDateObj = new Date();
+      dueDateObj.setDate(dueDateObj.getDate() + 10);
+      const dueDateIso = dueDateObj.toISOString().slice(0, 10);
+      const quoteTotal = Number(reqRec.activeQuotation?.totalQuotation || 0);
+      const paidAmt =
+        reqRec.paymentStatus === 'PAID'
+          ? quoteTotal
+          : reqRec.paymentStatus === 'ADVANCE_PAID'
+            ? Math.round(quoteTotal * 0.5)
+            : 0;
+      const designSel = reqRec.designSelection || {};
+      const fabricSel = reqRec.fabricSelection || {};
+      const specNotes = [
+        `Request: ${reqRec.requestId}`,
+        fabricSel.fabricName ? `Fabric: ${fabricSel.fabricName}` : fabricSel.ownFabricNotes ? `Own Fabric: ${fabricSel.ownFabricNotes}` : '',
+        designSel.designNotes || '',
+        reqRec.instructions || '',
+        allowOverride ? `[Payment Skipped / Admin Override by ${actorName}]` : '',
+      ]
+        .filter(Boolean)
+        .join(' | ');
+
+      await upsertOrderRecord({
+        id: erpReference,
+        serialNumber: erpReference,
+        branchId: 'BR-001',
+        orderSource: 'ONLINE',
+        cuttingOrderType,
+        idempotencyKey,
+        status: 'NEW',
+        orderStatus: 'CONFIRMED',
+        productionStatus: 'AWAITING_CUTTING',
+        fulfillmentStatus: 'NOT_READY',
+        customer: {
+          customerId: String(reqRec.customerId || `WEB-${cleanPhone || reqRec.requestId}`),
+          customerName: reqRec.customerName || 'Tailoring Customer',
+          primaryPhone: cleanPhone,
+          email: reqRec.email || '',
+          fullAddress: reqRec.deliveryAddress || '',
+          billNumber: erpReference,
+          date: todayIso,
+        },
+        garmentQuantities: [
+          {
+            id: `tlr-qty-${reqRec.requestId}`,
+            category: garmentTypeStr,
+            label: `Custom ${garmentTypeStr}`,
+            quantity: 1,
+            section: cuttingOrderType,
+          },
+        ],
+        garmentSpecs: [
+          {
+            id: `spec-${erpReference}-1`,
+            garmentNumber: 1,
+            category: garmentTypeStr,
+            title: `Custom ${garmentTypeStr}`,
+            sleeveType: designSel.sleeveStyle || '',
+            lining: designSel.liningOption === 'WITHOUT_LINING' ? 'No' : 'Yes',
+            frontNeckDesign: designSel.frontNeckName || designSel.frontNeckCode || '',
+            backNeckDesign: designSel.backNeckName || designSel.backNeckCode || '',
+            customerInstructions: specNotes,
+            specialDesignNotes: designSel.designNotes || '',
+          },
+        ],
+        measurements: reqRec.measurementSnapshot || {},
+        billing: {
+          items: [
+            {
+              id: `b-item-${erpReference}-1`,
+              itemName: `Custom ${garmentTypeStr} Stitching`,
+              description: specNotes,
+              quantity: 1,
+              rate: quoteTotal,
+              amount: quoteTotal,
+            },
+          ],
+          subtotal: quoteTotal,
+          grandTotal: quoteTotal,
+          advanceAmount: paidAmt,
+          amountPaid: paidAmt,
+          balanceAmount: Math.max(0, quoteTotal - paidAmt),
+          paymentMethod: allowOverride ? 'Pay Later (Admin Override)' : 'Online',
+          paymentStatus: paidAmt >= quoteTotal && quoteTotal > 0 ? 'PAID' : paidAmt > 0 ? 'PARTIAL' : 'UNPAID',
+          orderDate: todayIso,
+          dueDate: dueDateIso,
+          priority: String(req.body?.priority || 'Normal'),
+        },
+      }).catch((err) => {
+        console.warn('Warning: ERP order mirror failed for tailoring handoff', erpReference, err?.message);
       });
 
       all[idx] = {

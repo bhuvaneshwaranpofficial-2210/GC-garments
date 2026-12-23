@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Plus, Save, RefreshCw } from 'lucide-react';
+import { Plus, Save, RefreshCw, Send, IndianRupee } from 'lucide-react';
 import { FabricCatalogueAdminPanel } from './FabricCatalogueAdminPanel';
 
 type SubTab = 'FABRICS' | 'REQUESTS' | 'DESIGNS' | 'GARMENTS' | 'WORKS' | 'SETTINGS';
@@ -18,6 +18,18 @@ export const TailoringCatalogueAdmin: React.FC = () => {
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
   const [category, setCategory] = useState('FRONT_NECK');
+
+  // Tailoring Request Quotation & Send-to-ERP states
+  const [quotingReqId, setQuotingReqId] = useState<string | null>(null);
+  const [quoteForm, setQuoteForm] = useState({
+    stitchingCharge: '850',
+    fabricCharge: '0',
+    customisationCharge: '0',
+    taxAmount: '0',
+    conditions: 'Standard 10-day bespoke delivery',
+  });
+  const [skipPaymentGate, setSkipPaymentGate] = useState<Record<string, boolean>>({});
+  const [busyReqId, setBusyReqId] = useState<string | null>(null);
 
   const getAuthHeaders = (): Record<string, string> => {
     const token =
@@ -98,6 +110,62 @@ export const TailoringCatalogueAdmin: React.FC = () => {
     setStatusMsg(res.ok ? 'Pricing & advance settings updated.' : 'Failed to update settings.');
   };
 
+  const handleIssueQuotation = async (requestId: string) => {
+    setBusyReqId(requestId);
+    setStatusMsg(null);
+    try {
+      const res = await fetch(`/api/commerce/admin/tailoring-requests/${encodeURIComponent(requestId)}/quotation`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        credentials: 'include',
+        body: JSON.stringify({
+          garmentCharge: 0,
+          stitchingCharge: Number(quoteForm.stitchingCharge || 0),
+          fabricCharge: Number(quoteForm.fabricCharge || 0),
+          customisationCharge: Number(quoteForm.customisationCharge || 0),
+          otherCharge: 0,
+          taxAmount: Number(quoteForm.taxAmount || 0),
+          conditions: quoteForm.conditions,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        setStatusMsg(`Quotation issued for ${requestId} (₹${data.request?.activeQuotation?.totalQuotation ?? 0}).`);
+        setQuotingReqId(null);
+        await loadAll();
+      } else {
+        setStatusMsg(data.error || 'Failed to issue quotation.');
+      }
+    } finally {
+      setBusyReqId(null);
+    }
+  };
+
+  const handleSendRequestToErp = async (requestId: string) => {
+    setBusyReqId(requestId);
+    setStatusMsg(null);
+    try {
+      const res = await fetch(`/api/commerce/admin/tailoring-requests/${encodeURIComponent(requestId)}/send-to-erp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        credentials: 'include',
+        body: JSON.stringify({
+          overridePaymentGate: Boolean(skipPaymentGate[requestId]),
+          priority: 'Normal',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        setStatusMsg(`Sent ${requestId} to Online Cutting Admin as ${data.erpReference}.`);
+        await loadAll();
+      } else {
+        setStatusMsg(data.error || 'Could not send to ERP (check quotation/payment or enable Skip Payment override).');
+      }
+    } finally {
+      setBusyReqId(null);
+    }
+  };
+
   return (
     <div className="bg-white rounded-[8px] border border-[#EFE8D8] p-6 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] pb-4">
@@ -150,31 +218,160 @@ export const TailoringCatalogueAdmin: React.FC = () => {
           {requests.length === 0 ? (
             <p className="text-xs text-[#4A3E2D]">No custom tailoring requests submitted yet.</p>
           ) : (
-            requests.map((tr) => (
-              <div key={tr.requestId} className="p-3.5 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-xs flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="font-bold text-[#080808]">
-                    {tr.requestId} · {tr.garmentType} · {tr.customerName} ({tr.phone})
-                  </p>
-                  <p className="text-[11px] text-[#4A3E2D]">
-                    Status: <strong>{tr.status}</strong> · Fabric:{' '}
-                    <strong>
-                      {tr.fabricSelection?.fabricSnapshot?.name ||
-                        tr.fabricSelection?.fabricName ||
-                        tr.fabricSelection?.mode ||
-                        'Own Fabric'}
-                    </strong>
-                    {tr.fabricSelection?.fabricSnapshot?.code ? ` (${tr.fabricSelection.fabricSnapshot.code})` : ''}
-                    {tr.fabricSelection?.fabricSnapshot?.estimatedFabricCost
-                      ? ` · Est. Fabric ₹${tr.fabricSelection.fabricSnapshot.estimatedFabricCost}`
-                      : ''}
-                  </p>
+            requests.map((tr) => {
+              const isQuoting = quotingReqId === tr.requestId;
+              const isSent = tr.status === 'SENT_TO_ERP' || Boolean(tr.erpReference);
+              const measCount =
+                tr.measurementSnapshot && typeof tr.measurementSnapshot === 'object'
+                  ? Object.values(tr.measurementSnapshot).filter((v) => String(v ?? '').trim() !== '').length
+                  : 0;
+              return (
+                <div key={tr.requestId} className="p-4 rounded-[10px] border border-[#EFE8D8] bg-[#FFFDF7] text-xs space-y-3">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-black text-sm text-[#080808]">
+                          {tr.requestId} · {tr.garmentType} · {tr.customerName} ({tr.phone})
+                        </p>
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
+                          isSent
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                            : tr.activeQuotation
+                              ? 'bg-blue-50 text-blue-800 border-blue-300'
+                              : 'bg-amber-50 text-amber-800 border-amber-300'
+                        }`}>
+                          {String(tr.status || 'SUBMITTED').replace(/_/g, ' ')}
+                        </span>
+                        {tr.erpReference && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-[#080808] text-[#D6B66B]">
+                            ERP: {tr.erpReference}
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-[11px] text-[#4A3E2D]">
+                        Fabric:{' '}
+                        <strong>
+                          {tr.fabricSelection?.fabricSnapshot?.name ||
+                            tr.fabricSelection?.fabricName ||
+                            tr.fabricSelection?.mode ||
+                            'Own Fabric'}
+                        </strong>
+                        {tr.designSelection?.frontNeckName ? ` · Front: ${tr.designSelection.frontNeckName}` : ''}
+                        {tr.designSelection?.backNeckName ? ` · Back: ${tr.designSelection.backNeckName}` : ''}
+                        {tr.designSelection?.sleeveStyle ? ` · Sleeve: ${tr.designSelection.sleeveStyle}` : ''}
+                        {` · Measurements: ${measCount} saved`}
+                      </p>
+                      {tr.instructions && (
+                        <p className="text-[11px] text-[#5A4B32]">Notes: {tr.instructions}</p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-2.5 py-1 rounded-lg bg-white border border-[#D6B66B]/60 font-extrabold text-[#080808]">
+                        {tr.activeQuotation ? `Quote v${tr.activeQuotation.version}: ₹${Number(tr.activeQuotation.totalQuotation || 0).toLocaleString('en-IN')}` : 'Awaiting Quote'}
+                      </span>
+                      {!isSent && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (isQuoting) {
+                              setQuotingReqId(null);
+                            } else {
+                              setQuotingReqId(tr.requestId);
+                              setQuoteForm({
+                                stitchingCharge: String(tr.activeQuotation?.stitchingCharge ?? 850),
+                                fabricCharge: String(tr.activeQuotation?.fabricCharge ?? tr.fabricSelection?.fabricSnapshot?.estimatedFabricCost ?? 0),
+                                customisationCharge: String(tr.activeQuotation?.customisationCharge ?? 0),
+                                taxAmount: String(tr.activeQuotation?.taxAmount ?? 0),
+                                conditions: tr.activeQuotation?.conditions || 'Standard 10-day bespoke delivery',
+                              });
+                            }
+                          }}
+                          className="h-8 px-3 rounded-lg border border-[#EFE8D8] bg-white hover:border-[#D6B66B] text-[#080808] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <IndianRupee className="w-3.5 h-3.5 text-[#8F702E]" />
+                          <span>{tr.activeQuotation ? 'Edit Quote' : 'Set Quote'}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {isQuoting && (
+                    <div className="p-3 rounded-lg bg-white border border-[#D6B66B] grid grid-cols-2 sm:grid-cols-5 gap-2.5 items-end">
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Stitching (₹)</label>
+                        <input
+                          type="number"
+                          value={quoteForm.stitchingCharge}
+                          onChange={(e) => setQuoteForm({ ...quoteForm, stitchingCharge: e.target.value })}
+                          className="w-full h-8 px-2 border border-[#EFE8D8] rounded text-xs font-bold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Fabric (₹)</label>
+                        <input
+                          type="number"
+                          value={quoteForm.fabricCharge}
+                          onChange={(e) => setQuoteForm({ ...quoteForm, fabricCharge: e.target.value })}
+                          className="w-full h-8 px-2 border border-[#EFE8D8] rounded text-xs font-bold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Design/Work (₹)</label>
+                        <input
+                          type="number"
+                          value={quoteForm.customisationCharge}
+                          onChange={(e) => setQuoteForm({ ...quoteForm, customisationCharge: e.target.value })}
+                          className="w-full h-8 px-2 border border-[#EFE8D8] rounded text-xs font-bold"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">Notes</label>
+                        <input
+                          type="text"
+                          value={quoteForm.conditions}
+                          onChange={(e) => setQuoteForm({ ...quoteForm, conditions: e.target.value })}
+                          className="w-full h-8 px-2 border border-[#EFE8D8] rounded text-xs"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        disabled={busyReqId === tr.requestId}
+                        onClick={() => void handleIssueQuotation(tr.requestId)}
+                        className="h-8 px-3 rounded-lg bg-[#080808] text-[#D6B66B] text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                      >
+                        {busyReqId === tr.requestId ? 'Saving...' : 'Save Quote'}
+                      </button>
+                    </div>
+                  )}
+
+                  {!isSent && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#EFE8D8]">
+                      <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#5A4B32] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(skipPaymentGate[tr.requestId])}
+                          onChange={(e) =>
+                            setSkipPaymentGate((prev) => ({ ...prev, [tr.requestId]: e.target.checked }))
+                          }
+                          className="rounded border-[#D6B66B]"
+                        />
+                        <span>Skip Payment Gate (Pay Later / Admin Override)</span>
+                      </label>
+                      <button
+                        type="button"
+                        disabled={busyReqId === tr.requestId}
+                        onClick={() => void handleSendRequestToErp(tr.requestId)}
+                        className="h-8 px-4 rounded-lg bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-black inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                        <span>{busyReqId === tr.requestId ? 'Sending...' : 'Send to Online Cutting Admin'}</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
-                <span className="px-2.5 py-1 rounded bg-white border border-[#EFE8D8] font-semibold text-[#080808]">
-                  {tr.activeQuotation ? `Quote v${tr.activeQuotation.version}: ₹${tr.activeQuotation.totalQuotation}` : 'Awaiting Quote'}
-                </span>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       ) : tab === 'SETTINGS' ? (
