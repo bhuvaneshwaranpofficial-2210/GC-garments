@@ -357,7 +357,12 @@ export const ShopTailoringSpecsEditor: React.FC<ShopTailoringSpecsEditorProps> =
                           <button
                             type="button"
                             disabled={uploadingPhoto}
-                            onClick={() => onOpenGroupCamera(grp.id, `${grp.pieceLabel} (×${grp.quantity})`)}
+                            onClick={() =>
+                              onOpenGroupCamera(
+                                grp.id,
+                                `Category ${idx + 1} (${grp.quantity} ${grp.quantity === 1 ? 'pc' : 'pcs'}) · ${grp.pieceLabel}`
+                              )
+                            }
                             className="h-10 px-3.5 rounded-[8px] bg-[#080808] text-[#E8CC86] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                           >
                             {uploadingPhoto ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
@@ -375,7 +380,11 @@ export const ShopTailoringSpecsEditor: React.FC<ShopTailoringSpecsEditorProps> =
                               className="hidden"
                               disabled={uploadingPhoto}
                               onChange={(e) => {
-                                void onUploadGroupFiles(grp.id, `${grp.pieceLabel} (×${grp.quantity})`, e.target.files);
+                                void onUploadGroupFiles(
+                                  grp.id,
+                                  `Category ${idx + 1} (${grp.quantity} ${grp.quantity === 1 ? 'pc' : 'pcs'}) · ${grp.pieceLabel}`,
+                                  e.target.files
+                                );
                                 e.target.value = '';
                               }}
                             />

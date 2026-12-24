@@ -27,50 +27,6 @@ const QUICK_ADD_PRESETS: Array<{ label: string; category: ShopBillingLineItem['c
   { label: 'Falls / Pico Extra', category: 'EXTRA' },
 ];
 
-const CATEGORY_SECTIONS: Array<{
-  key: ShopBillingLineItem['category'];
-  title: string;
-  badgeClass: string;
-  headerBg: string;
-  defaultPlaceholder: string;
-}> = [
-  {
-    key: 'GARMENT',
-    title: 'Garments & Design Groups',
-    badgeClass: 'bg-[#FAF4EB] text-[#5A4B32] border-[#D6B66B]/60',
-    headerBg: 'bg-[#FAF4E4] text-[#5A4B32]',
-    defaultPlaceholder: 'e.g. Blouse Group 01, Kurti...',
-  },
-  {
-    key: 'DESIGN',
-    title: 'Designs & Neck Work',
-    badgeClass: 'bg-purple-50 text-purple-800 border-purple-200',
-    headerBg: 'bg-purple-50 text-purple-900',
-    defaultPlaceholder: 'e.g. Boat Neck Design, Princess Cut Extra...',
-  },
-  {
-    key: 'MATERIAL',
-    title: 'Lining & Shop Materials',
-    badgeClass: 'bg-sky-50 text-sky-800 border-sky-200',
-    headerBg: 'bg-sky-50 text-sky-900',
-    defaultPlaceholder: 'e.g. Cotton Shop Lining, Satin Cloth...',
-  },
-  {
-    key: 'EMBROIDERY',
-    title: 'Embroidery & Maggam Work',
-    badgeClass: 'bg-rose-50 text-rose-800 border-rose-200',
-    headerBg: 'bg-rose-50 text-rose-900',
-    defaultPlaceholder: 'e.g. Aari Embroidery, Maggam Sleeve Work...',
-  },
-  {
-    key: 'EXTRA',
-    title: 'Extras & Finishing',
-    badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
-    headerBg: 'bg-amber-50 text-amber-900',
-    defaultPlaceholder: 'e.g. Piping, Tassels, Falls & Pico...',
-  },
-];
-
 const CATEGORY_BADGE: Record<ShopBillingLineItem['category'], string> = {
   GARMENT: 'bg-[#FAF4EB] text-[#5A4B32] border-[#D6B66B]/60',
   DESIGN: 'bg-purple-50 text-purple-800 border-purple-200',
@@ -161,12 +117,12 @@ export const ShopBillingEditor: React.FC<ShopBillingEditorProps> = ({
             <IndianRupee className="w-4 h-4 text-[#8F702E]" />
             <span>
               {mode === 'ESTIMATE'
-                ? 'Category-Wise Billing (Rough Estimate)'
-                : 'Category-Wise Final Delivery Billing'}
+                ? '4. Simple Billing (Rough Estimate)'
+                : 'Final Delivery Billing (Modify Prices & Settle)'}
             </span>
           </h2>
           <p className="text-xs font-semibold text-[#5A4B32]">
-            Price each garment category group, design work, lining material, embroidery &amp; extras separately (Qty × Rate auto-calculates per category).
+            Enter price per piece (Qty × Rate auto-calculates). Add Blouse Designs, Shop Lining, Embroidery, or extra works below.
           </p>
         </div>
         {mode === 'FINAL' && typeof roughEstimateTotal === 'number' && roughEstimateTotal > 0 && (
@@ -185,13 +141,13 @@ export const ShopBillingEditor: React.FC<ShopBillingEditorProps> = ({
         </div>
       )}
 
-      {/* Category-Wise Grouped Price-per-Piece Table */}
+      {/* Itemized Price-per-Piece Table */}
       <div className="overflow-x-auto border border-[#EFE8D8] rounded-[10px]">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="bg-[#080808] text-[#D6B66B] uppercase text-[11px] font-extrabold">
-              <th className="py-2.5 px-3">Category / Item / Work</th>
-              <th className="py-2.5 px-3 w-28">Category</th>
+              <th className="py-2.5 px-3">Item / Work</th>
+              <th className="py-2.5 px-3 w-28">Type</th>
               <th className="py-2.5 px-3 w-24 text-center">Qty / Count</th>
               <th className="py-2.5 px-3 w-32 text-right">Rate / Piece (₹)</th>
               <th className="py-2.5 px-3 w-28 text-right">Total (₹)</th>
@@ -202,141 +158,70 @@ export const ShopBillingEditor: React.FC<ShopBillingEditorProps> = ({
             {items.length === 0 ? (
               <tr>
                 <td colSpan={6} className="py-5 text-center text-xs font-semibold text-[#7A7165]">
-                  Select dresses / design groups above or add Design / Lining / Embroidery charges below.
+                  Select dresses above or add Design / Lining / Embroidery charges below.
                 </td>
               </tr>
             ) : (
-              CATEGORY_SECTIONS.map((sec) => {
-                const catRows = items.filter((it) => it.category === sec.key);
-                if (catRows.length === 0) return null;
-                const catSubtotal = catRows.reduce(
-                  (s, r) => s + Number(r.qty || 0) * Number(r.unitPrice || 0),
-                  0
-                );
-                const catQty = catRows.reduce((s, r) => s + Number(r.qty || 0), 0);
+              items.map((it) => {
+                const rowTotal = Number(it.qty || 0) * Number(it.unitPrice || 0);
                 return (
-                  <React.Fragment key={sec.key}>
-                    <tr className={`${sec.headerBg} border-t border-[#D6B66B]/40`}>
-                      <td colSpan={4} className="py-1.5 px-3 text-[11px] font-black uppercase tracking-wider">
-                        {sec.title} ({catRows.length} {catRows.length === 1 ? 'line' : 'lines'} · {catQty} qty)
-                      </td>
-                      <td className="py-1.5 px-3 text-right text-xs font-black whitespace-nowrap">
-                        ₹{Math.round(catSubtotal).toLocaleString('en-IN')}
-                      </td>
-                      <td className="py-1.5 px-2 text-center">
+                  <tr key={it.id} className="hover:bg-[#FFFDF7]">
+                    <td className="py-2 px-3">
+                      <input
+                        type="text"
+                        value={it.label}
+                        onChange={(e) => updateRow(it.id, { label: e.target.value })}
+                        className="w-full h-9 px-2.5 rounded-[7px] border border-[#EFE8D8] bg-[#FFFDF7] text-xs font-extrabold text-[#080808]"
+                      />
+                    </td>
+                    <td className="py-2 px-3">
+                      <span
+                        className={`inline-block px-2 py-0.5 rounded text-[10px] font-extrabold border ${CATEGORY_BADGE[it.category]}`}
+                      >
+                        {it.category}
+                      </span>
+                    </td>
+                    <td className="py-2 px-3 text-center">
+                      <input
+                        type="number"
+                        min={0}
+                        value={it.qty}
+                        onChange={(e) => updateRow(it.id, { qty: Number(e.target.value) })}
+                        className="w-20 h-9 px-2 text-center rounded-[7px] border border-[#D6B66B]/70 bg-white text-sm font-black text-[#080808]"
+                      />
+                    </td>
+                    <td className="py-2 px-3 text-right">
+                      <input
+                        type="number"
+                        min={0}
+                        placeholder="0"
+                        value={it.unitPrice || ''}
+                        onChange={(e) => updateRow(it.id, { unitPrice: Number(e.target.value) })}
+                        className="w-28 h-9 px-2.5 text-right rounded-[7px] border border-[#D6B66B]/70 bg-white text-sm font-black text-[#080808]"
+                      />
+                    </td>
+                    <td className="py-2 px-3 text-right text-sm font-black text-[#080808] whitespace-nowrap">
+                      ₹{Math.round(rowTotal).toLocaleString('en-IN')}
+                    </td>
+                    <td className="py-2 px-2 text-center">
+                      {it.category !== 'GARMENT' && (
                         <button
                           type="button"
-                          title={`Add row in ${sec.title}`}
-                          onClick={() =>
-                            handleAddRow({
-                              label:
-                                sec.key === 'GARMENT'
-                                  ? 'Additional Garment'
-                                  : sec.key === 'DESIGN'
-                                    ? 'Blouse / Kurti Design'
-                                    : sec.key === 'MATERIAL'
-                                      ? 'Shop Lining Material'
-                                      : sec.key === 'EMBROIDERY'
-                                        ? 'Embroidery Work'
-                                        : 'Extra Finishing',
-                              category: sec.key,
-                            })
-                          }
-                          className="w-6 h-6 rounded bg-white/80 hover:bg-white border border-current/25 inline-flex items-center justify-center cursor-pointer"
+                          onClick={() => removeRow(it.id)}
+                          className="w-8 h-8 rounded-[7px] bg-rose-50 hover:bg-rose-100 text-rose-700 inline-flex items-center justify-center cursor-pointer"
+                          title="Remove line"
                         >
-                          <Plus className="w-3.5 h-3.5" />
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
-                      </td>
-                    </tr>
-                    {catRows.map((it) => {
-                      const rowTotal = Number(it.qty || 0) * Number(it.unitPrice || 0);
-                      return (
-                        <tr key={it.id} className="hover:bg-[#FFFDF7]">
-                          <td className="py-2 px-3">
-                            <input
-                              type="text"
-                              value={it.label}
-                              onChange={(e) => updateRow(it.id, { label: e.target.value })}
-                              className="w-full h-9 px-2.5 rounded-[7px] border border-[#EFE8D8] bg-[#FFFDF7] text-xs font-extrabold text-[#080808]"
-                            />
-                          </td>
-                          <td className="py-2 px-3">
-                            <select
-                              value={it.category}
-                              onChange={(e) =>
-                                updateRow(it.id, { category: e.target.value as ShopBillingLineItem['category'] })
-                              }
-                              className={`h-8 px-1.5 rounded text-[10px] font-extrabold border cursor-pointer ${CATEGORY_BADGE[it.category]}`}
-                            >
-                              <option value="GARMENT">GARMENT</option>
-                              <option value="DESIGN">DESIGN</option>
-                              <option value="MATERIAL">MATERIAL</option>
-                              <option value="EMBROIDERY">EMBROIDERY</option>
-                              <option value="EXTRA">EXTRA</option>
-                            </select>
-                          </td>
-                          <td className="py-2 px-3 text-center">
-                            <input
-                              type="number"
-                              min={0}
-                              value={it.qty}
-                              onChange={(e) => updateRow(it.id, { qty: Number(e.target.value) })}
-                              className="w-20 h-9 px-2 text-center rounded-[7px] border border-[#D6B66B]/70 bg-white text-sm font-black text-[#080808]"
-                            />
-                          </td>
-                          <td className="py-2 px-3 text-right">
-                            <input
-                              type="number"
-                              min={0}
-                              placeholder="0"
-                              value={it.unitPrice || ''}
-                              onChange={(e) => updateRow(it.id, { unitPrice: Number(e.target.value) })}
-                              className="w-28 h-9 px-2.5 text-right rounded-[7px] border border-[#D6B66B]/70 bg-white text-sm font-black text-[#080808]"
-                            />
-                          </td>
-                          <td className="py-2 px-3 text-right text-sm font-black text-[#080808] whitespace-nowrap">
-                            ₹{Math.round(rowTotal).toLocaleString('en-IN')}
-                          </td>
-                          <td className="py-2 px-2 text-center">
-                            <button
-                              type="button"
-                              onClick={() => removeRow(it.id)}
-                              className="w-8 h-8 rounded-[7px] bg-rose-50 hover:bg-rose-100 text-rose-700 inline-flex items-center justify-center cursor-pointer"
-                              title="Remove line"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </React.Fragment>
+                      )}
+                    </td>
+                  </tr>
                 );
               })
             )}
           </tbody>
         </table>
       </div>
-
-      {/* Category-Wise Subtotal Pills */}
-      {items.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          {CATEGORY_SECTIONS.map((sec) => {
-            const catTotal = items
-              .filter((it) => it.category === sec.key)
-              .reduce((s, r) => s + Number(r.qty || 0) * Number(r.unitPrice || 0), 0);
-            if (catTotal <= 0) return null;
-            return (
-              <span
-                key={sec.key}
-                className={`px-2.5 py-1 rounded-[7px] border text-[11px] font-black ${sec.badgeClass}`}
-              >
-                {sec.title}: ₹{Math.round(catTotal).toLocaleString('en-IN')}
-              </span>
-            );
-          })}
-        </div>
-      )}
 
       {/* Quick-Add Presets + Manual Extra Work Row (e.g. Embroidery x 3 x 1000 = 3000) */}
       <div className="p-3.5 rounded-[10px] bg-[#FFFDF7] border border-[#D6B66B]/60 space-y-2.5">

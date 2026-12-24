@@ -385,8 +385,8 @@ export const OrderIntakeQuickPage: React.FC = () => {
 
   const totalQty = activeItemList.reduce((sum, i) => sum + i.quantity, 0);
 
-  // Sync selected dress quantities & Category-Wise Design Groups into GARMENT billing rows
-  // (preserving typed rates, manual GARMENT additions & all DESIGN / MATERIAL / EMBROIDERY / EXTRA rows)
+  // Sync selected dress quantities into simple flat GARMENT billing rows
+  // (preserving typed rates & all manual extra rows; in billing only, Saree includes Falls & Zigzag)
   useEffect(() => {
     const selectedGarments = activeItemList.filter((i) => i.quantity > 0);
     setBillingItems((prev) => {
@@ -397,92 +397,34 @@ export const OrderIntakeQuickPage: React.FC = () => {
         rateByLabel.set(row.label.toLowerCase(), row.unitPrice);
       }
 
+      const hasSareeInOrder = selectedGarments.some((g) => g.label.toLowerCase() === 'saree' && g.quantity > 0);
       const garmentRows: ShopBillingLineItem[] = [];
 
-      const hasSareeInOrder = selectedGarments.some((g) => g.label.toLowerCase() === 'saree' && g.quantity > 0);
-      const pushBillingGarmentRow = (g: { label: string; quantity: number }) => {
+      for (const g of selectedGarments) {
         const lowerLbl = g.label.toLowerCase();
         // In Billing ONLY: Sarees come along with Falls & Zigzag as one combined billing row
         if (hasSareeInOrder && (lowerLbl === 'falls' || lowerLbl === 'zigzag')) {
-          return;
+          continue;
         }
         const displayLabel = lowerLbl === 'saree' ? 'Saree (Falls & Zigzag)' : g.label;
-        const autoCategory: ShopBillingLineItem['category'] =
-          lowerLbl.includes('shop lining')
-            ? 'MATERIAL'
-            : lowerLbl === 'falls' || lowerLbl === 'zigzag'
-              ? 'EXTRA'
-              : 'GARMENT';
         const rowId = `garment-${displayLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
         const rate = rateById.get(rowId) ?? rateByLabel.get(displayLabel.toLowerCase()) ?? 0;
         garmentRows.push({
           id: rowId,
           label: displayLabel,
-          category: autoCategory,
+          category: 'GARMENT',
           qty: g.quantity,
           unitPrice: rate,
           total: g.quantity * rate,
         });
-      };
-
-      if (specGroups.length > 0) {
-        // 1. Add one dedicated billing line per Category Design Group (e.g. Blouse Group 01 — Princess Cut × 3)
-        for (const grp of specGroups) {
-          const rowId = `specgrp-${grp.id}`;
-          const summaryParts = [grp.cutType, grp.lining, grp.neckPreset].filter(Boolean);
-          const label = summaryParts.length > 0 ? `${grp.pieceLabel} (${summaryParts.join(' · ')})` : grp.pieceLabel;
-          const rate = rateById.get(rowId) ?? rateByLabel.get(label.toLowerCase()) ?? 0;
-          const qty = Math.max(1, Number(grp.quantity || 1));
-          garmentRows.push({
-            id: rowId,
-            label,
-            category: 'GARMENT',
-            qty,
-            unitPrice: rate,
-            total: qty * rate,
-          });
-        }
-
-        // 2. Keep secondary/other items (Saree with Falls & Zigzag, Shop Lining, Bottom, Dupatta, Custom) as separate lines
-        const primarySet = new Set(
-          section === 'CHUDIDAR'
-            ? ['top', 'frock', 'anarkali', 'nighty', 'lehenga', 'skirt top']
-            : ['blouse']
-        );
-        const assignedGroupQty = specGroups.reduce((s, g) => s + Math.max(0, Number(g.quantity || 0)), 0);
-        const totalPrimary = selectedGarments
-          .filter((g) => primarySet.has(g.label.toLowerCase()))
-          .reduce((s, g) => s + g.quantity, 0);
-        const unassignedPrimary = Math.max(0, totalPrimary - assignedGroupQty);
-        if (unassignedPrimary > 0) {
-          const remId = `garment-unassigned-${section.toLowerCase()}`;
-          const remLabel = section === 'CHUDIDAR' ? 'Other Kurti / Top (Unassigned)' : 'Other Blouse (Unassigned)';
-          const rate = rateById.get(remId) ?? rateByLabel.get(remLabel.toLowerCase()) ?? 0;
-          garmentRows.push({
-            id: remId,
-            label: remLabel,
-            category: 'GARMENT',
-            qty: unassignedPrimary,
-            unitPrice: rate,
-            total: unassignedPrimary * rate,
-          });
-        }
-        for (const g of selectedGarments) {
-          if (primarySet.has(g.label.toLowerCase())) continue;
-          pushBillingGarmentRow(g);
-        }
-      } else {
-        for (const g of selectedGarments) {
-          pushBillingGarmentRow(g);
-        }
       }
 
       const manualRows = prev.filter(
-        (r) => !r.id.startsWith('garment-') && !r.id.startsWith('specgrp-')
+        (r) => r.category !== 'GARMENT' || (!r.id.startsWith('garment-') && !r.id.startsWith('specgrp-'))
       );
       return [...garmentRows, ...manualRows];
     });
-  }, [section, quantities, customItems, specGroups]);
+  }, [section, quantities, customItems]);
 
   const buildPrintData = (overrideBill?: string, overrideRNo?: string): QuickIntakePrintData => {
     const assembledAddress = [

@@ -279,39 +279,19 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
               ? `Category ${gIdx + 1} (${qty} ${baseUnit})`
               : `Category ${gIdx + 1} · ${rawLabel} (${qty} ${baseUnit})`;
 
-            const groupThumbs = (Array.isArray(g.photoUrls) ? g.photoUrls : [])
-              .filter(Boolean)
-              .slice(0, 3);
-            const thumbSizeW = specDense ? '10mm' : '13mm';
-            const thumbSizeH = specDense ? '12mm' : '15mm';
-            const thumbsHtml =
-              groupThumbs.length > 0
-                ? `<div style="display:flex;align-items:center;gap:1mm;flex-shrink:0;">
-                    ${groupThumbs
-                      .map(
-                        (u, tIdx) =>
-                          `<img src="${esc(u)}" alt="Cat ${gIdx + 1} img ${tIdx + 1}" style="width:${thumbSizeW};height:${thumbSizeH};object-fit:cover;border:1px solid #222;border-radius:2px;display:block;background:#fff;" />`
-                      )
-                      .join('')}
-                  </div>`
-                : '';
-
             return `
-              <div style="border:1px solid #111;border-radius:3px;padding:${specPad};background:${gIdx % 2 === 0 ? '#fff' : '#fafafa'};display:flex;align-items:center;justify-content:space-between;gap:2mm;">
-                <div style="flex:1;min-width:0;line-height:1.38;word-break:break-word;">
-                  <div style="font-size:${specFont};color:#111;">
-                    <span style="font-weight:900;color:${accent};">${esc(headingPrefix)} - </span>
-                    <span style="font-weight:700;">${esc(mainParts.join(', ') || '—')}</span>
-                  </div>
-                  ${
-                    extraParts.length > 0
-                      ? `<div style="margin-top:0.5mm;font-size:${specNoteFont};font-weight:700;color:#333;">
-                          <span style="font-weight:900;color:${accent};">Notes:</span> ${esc(extraParts.join(', '))}
-                        </div>`
-                      : ''
-                  }
+              <div style="border:1px solid #111;border-radius:3px;padding:${specPad};background:${gIdx % 2 === 0 ? '#fff' : '#fafafa'};line-height:1.38;word-break:break-word;">
+                <div style="font-size:${specFont};color:#111;">
+                  <span style="font-weight:900;color:${accent};">${esc(headingPrefix)} - </span>
+                  <span style="font-weight:700;">${esc(mainParts.join(', ') || '—')}</span>
                 </div>
-                ${thumbsHtml}
+                ${
+                  extraParts.length > 0
+                    ? `<div style="margin-top:0.5mm;font-size:${specNoteFont};font-weight:700;color:#333;">
+                        <span style="font-weight:900;color:${accent};">Notes:</span> ${esc(extraParts.join(', '))}
+                      </div>`
+                    : ''
+                }
               </div>`;
           })
           .join('')}
@@ -501,9 +481,39 @@ export function printOrderIntakePhotosSheet(data: QuickIntakePrintData): void {
   type CombinedSheetItem = {
     url: string;
     tag: 'DRAWING' | 'DESIGN IMAGE' | 'MATERIAL IMAGE';
+    categoryBadge?: string;
     note: string;
     isDrawing: boolean;
   };
+
+  // Map category group photos to their Category Number (Category 1, Category 2, ...)
+  const decodedFromText = decodeShopOrderNotes(data.textNotes);
+  const decodedFromFold3 = decodeShopOrderNotes(data.fold3Notes);
+  const effectiveSpecGroups: ShopTailoringSpecGroup[] =
+    Array.isArray(data.specGroups) && data.specGroups.length > 0
+      ? data.specGroups
+      : decodedFromText.specGroups.length > 0
+        ? decodedFromText.specGroups
+        : decodedFromFold3.specGroups;
+
+  const urlToCatInfo = new Map<string, { badge: string; caption: string }>();
+  effectiveSpecGroups.forEach((g, gIdx) => {
+    const qty = Math.max(1, Number(g.quantity || 1));
+    const unit =
+      data.section === 'CHUDIDAR'
+        ? qty === 1
+          ? 'Kurti'
+          : 'Kurtis'
+        : qty === 1
+          ? 'Blouse'
+          : 'Blouses';
+    const badge = `CATEGORY ${gIdx + 1}`;
+    const summary = [g.lining, g.cutType, g.sleeve, g.neckPreset].filter(Boolean).join(', ');
+    const caption = `Category ${gIdx + 1} (${qty} ${unit})${summary ? ` - ${summary}` : ''}`;
+    (Array.isArray(g.photoUrls) ? g.photoUrls : []).forEach((u) => {
+      if (u) urlToCatInfo.set(u, { badge, caption });
+    });
+  });
 
   const photoItems: CombinedSheetItem[] = (data.photos || [])
     .filter((p) => Boolean(p.url))
@@ -516,10 +526,18 @@ export function printOrderIntakePhotosSheet(data: QuickIntakePrintData): void {
         lower.includes('whatsapp') ||
         lower.includes('ref');
       const tag: 'DESIGN IMAGE' | 'MATERIAL IMAGE' = isDesign ? 'DESIGN IMAGE' : 'MATERIAL IMAGE';
+      const catInfo = urlToCatInfo.get(p.url);
+      const labelCatMatch = rawLabel.match(/category\s*(\d+)/i);
+      const categoryBadge = catInfo?.badge || (labelCatMatch ? `CATEGORY ${labelCatMatch[1]}` : undefined);
+      const note =
+        catInfo?.caption ||
+        rawLabel ||
+        `${tag === 'DESIGN IMAGE' ? 'Design Reference' : 'Material Photo'} #${idx + 1}`;
       return {
         url: p.url,
         tag,
-        note: rawLabel || `${tag === 'DESIGN IMAGE' ? 'Design Reference' : 'Material Photo'} #${idx + 1}`,
+        categoryBadge,
+        note,
         isDrawing: false,
       };
     });
@@ -571,7 +589,14 @@ export function printOrderIntakePhotosSheet(data: QuickIntakePrintData): void {
               return `
             <div class="photo-card">
               <div class="photo-top">
-                <span class="tag-pill" style="background:${colors.bg};color:${colors.fg};">${item.tag}</span>
+                <div style="display:flex;align-items:center;gap:1.5mm;flex-wrap:wrap;">
+                  ${
+                    item.categoryBadge
+                      ? `<span class="tag-pill" style="background:#b91c1c;color:#fff;">${esc(item.categoryBadge)}</span>`
+                      : ''
+                  }
+                  <span class="tag-pill" style="background:${colors.bg};color:${colors.fg};">${item.tag}</span>
+                </div>
                 <span class="idx-lbl">#${pageIdx * 6 + idx + 1}</span>
               </div>
               <div class="photo-frame ${item.isDrawing ? 'is-drawing' : ''}">
