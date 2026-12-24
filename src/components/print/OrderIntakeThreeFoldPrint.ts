@@ -240,54 +240,62 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
   const combinedWritingNotes = [cleanTextNotes, cleanFold3Notes].filter(Boolean).join('\n').trim();
 
   const hasSpecTable = effectiveSpecGroups.length > 0;
-  const specDense = effectiveSpecGroups.length >= 4;
-  const specFont = specDense ? '7.2pt' : '8pt';
-  const specNoteFont = specDense ? '6.8pt' : '7.4pt';
-  const specPad = specDense ? '0.8mm 1.1mm' : '1.1mm 1.4mm';
+  const specDense = effectiveSpecGroups.length >= 6;
+  const specFont = specDense ? '7.8pt' : effectiveSpecGroups.length >= 4 ? '8.4pt' : '9pt';
+  const specNoteFont = specDense ? '7.2pt' : '7.8pt';
+  const specPad = specDense ? '1mm 1.5mm' : '1.4mm 1.8mm';
 
   const specTableHtml = hasSpecTable
-    ? `<table style="width:100%;border-collapse:collapse;table-layout:fixed;">
-        <thead>
-          <tr style="background:${softBg};">
-            <th style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:900;color:${accent};text-align:left;width:24%;">PIECE</th>
-            <th style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:900;color:${accent};text-align:left;width:18%;">LINING</th>
-            <th style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:900;color:${accent};text-align:left;width:19%;">TYPE</th>
-            <th style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:900;color:${accent};text-align:left;width:17%;">SLEEVE</th>
-            <th style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:900;color:${accent};text-align:left;width:22%;">DESIGN / NECK</th>
-          </tr>
-        </thead>
-        <tbody>
-          ${effectiveSpecGroups
-            .map((g) => {
-              const liningText = g.liningMaterial && g.lining !== 'No Lining' ? `${g.lining} (${g.liningMaterial})` : g.lining;
-              const noteParts: string[] = [];
-              if (g.frontNeckDetail?.trim()) noteParts.push(`Front: ${g.frontNeckDetail.trim()}`);
-              if (g.backNeckDetail?.trim()) noteParts.push(`Back: ${g.backNeckDetail.trim()}`);
-              if (g.neckDetail?.trim()) noteParts.push(`Neck: ${g.neckDetail.trim()}`);
-              if (g.notes?.trim()) noteParts.push(g.notes.trim());
-              const noteLine = noteParts.join(' | ');
-              const qtyTag = Number(g.quantity || 1) > 1 ? ` (×${g.quantity})` : '';
-              return `
-                <tr>
-                  <td style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:900;word-break:break-word;">${esc(g.pieceLabel)}${qtyTag}</td>
-                  <td style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:700;word-break:break-word;">${esc(liningText || '—')}</td>
-                  <td style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:700;word-break:break-word;">${esc(g.cutType || '—')}</td>
-                  <td style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:700;word-break:break-word;">${esc(g.sleeve || '—')}</td>
-                  <td style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:700;word-break:break-word;">${esc(g.neckPreset || '—')}</td>
-                </tr>
+    ? `<div style="display:flex;flex-direction:column;gap:${specDense ? '1mm' : '1.5mm'};width:100%;">
+        ${effectiveSpecGroups
+          .map((g, gIdx) => {
+            const qty = Math.max(1, Number(g.quantity || 1));
+            const baseUnit =
+              data.section === 'CHUDIDAR'
+                ? qty === 1
+                  ? 'Kurti'
+                  : 'Kurtis'
+                : qty === 1
+                  ? 'Blouse'
+                  : 'Blouses';
+            const liningText =
+              g.liningMaterial && g.lining !== 'No Lining'
+                ? `${g.lining} (${g.liningMaterial})`
+                : g.lining;
+            const mainParts = [liningText, g.cutType, g.sleeve, g.neckPreset]
+              .map((s) => String(s || '').trim())
+              .filter(Boolean);
+            const extraParts: string[] = [];
+            if (g.frontNeckDetail?.trim()) extraParts.push(`Front: ${g.frontNeckDetail.trim()}`);
+            if (g.backNeckDetail?.trim()) extraParts.push(`Back: ${g.backNeckDetail.trim()}`);
+            if (g.neckDetail?.trim()) extraParts.push(g.neckDetail.trim());
+            if (g.notes?.trim()) extraParts.push(g.notes.trim());
+
+            const rawLabel = String(g.pieceLabel || '').trim();
+            const isDefaultLabel =
+              !rawLabel ||
+              /^(blouse|kurti\s*\/\s*top)\s*(group)?\s*\d+$/i.test(rawLabel);
+            const headingPrefix = isDefaultLabel
+              ? `Category ${gIdx + 1} (${qty} ${baseUnit})`
+              : `Category ${gIdx + 1} · ${rawLabel} (${qty} ${baseUnit})`;
+
+            return `
+              <div style="border:1px solid #111;border-radius:3px;padding:${specPad};background:${gIdx % 2 === 0 ? '#fff' : '#fafafa'};line-height:1.38;word-break:break-word;">
+                <div style="font-size:${specFont};color:#111;">
+                  <span style="font-weight:900;color:${accent};">${esc(headingPrefix)} - </span>
+                  <span style="font-weight:700;">${esc(mainParts.join(', ') || '—')}</span>
+                </div>
                 ${
-                  noteLine
-                    ? `<tr style="background:#fafafa;">
-                        <td colspan="5" style="border:1px solid #111;padding:0.7mm 1.3mm;font-size:${specNoteFont};font-weight:700;color:#111;word-break:break-word;">
-                          <span style="font-weight:900;color:${accent};">Notes:</span> ${esc(noteLine)}
-                        </td>
-                      </tr>`
+                  extraParts.length > 0
+                    ? `<div style="margin-top:0.5mm;font-size:${specNoteFont};font-weight:700;color:#333;">
+                        <span style="font-weight:900;color:${accent};">Notes:</span> ${esc(extraParts.join(', '))}
+                      </div>`
                     : ''
-                }`;
-            })
-            .join('')}
-        </tbody>
-      </table>`
+                }
+              </div>`;
+          })
+          .join('')}
+      </div>`
     : '';
 
   const activeDrawings = (data.drawingPanels || []).filter((d) => Boolean(d?.dataUrl));
