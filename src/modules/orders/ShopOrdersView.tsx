@@ -22,6 +22,7 @@ import {
   printOrderIntakeDrawings,
   type QuickIntakePrintData,
 } from '../../components/print/OrderIntakeThreeFoldPrint';
+import { printShopBill } from '../../components/print/ShopBillPrint';
 
 interface ShopOrdersViewProps {
   onOpenOrder?: (order: any) => void;
@@ -851,6 +852,43 @@ export const ShopOrdersView: React.FC<ShopOrdersViewProps> = () => {
                         >
                           <Printer className="w-3.5 h-3.5" />
                           <span>3-Fold</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const b = ord.billing;
+                            const fallbackItems = (ord.itemsJson || []).map((it, idx) => ({
+                              id: `item-${idx}`,
+                              label: it.label,
+                              category: 'GARMENT' as const,
+                              qty: Math.max(1, Number(it.quantity || 1)),
+                              unitPrice: 0,
+                              total: 0,
+                            }));
+                            printShopBill({
+                              billNumber: ord.billNumber,
+                              rNo: ord.shopCustomerId,
+                              oldRNo: ord.customer?.oldRNo || '',
+                              customerName: ord.customer?.customerName || 'Customer',
+                              phone: ord.customer?.primaryPhone || '',
+                              orderDate: formatDateDDMMYYYY(ord.createdAt.slice(0, 10)),
+                              dueDate: ord.dueDate ? formatDateDDMMYYYY(ord.dueDate) : '',
+                              section: ord.section,
+                              mode: b?.isFinalized ? 'FINAL' : 'ESTIMATE',
+                              items: b && Array.isArray(b.items) && b.items.length > 0 ? b.items : fallbackItems,
+                              roughEstimateTotal: b?.roughEstimateTotal,
+                              discount: b?.discount || 0,
+                              advancePaid: b?.advancePaid || 0,
+                              deliveryPaid: b?.deliveryPaid || 0,
+                              paymentMode: b?.paymentMode || 'CASH',
+                              notes: b?.notes || '',
+                            });
+                          }}
+                          className="h-8 px-2.5 rounded-[6px] border border-[#D6B66B] bg-amber-50 hover:bg-amber-100 text-amber-950 text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                          title="Print Intake Bill (Customer + Shop Dual Copy)"
+                        >
+                          <Printer className="w-3.5 h-3.5 text-[#8F702E]" />
+                          <span>Bill</span>
                         </button>
                         {photoCount > 0 && (
                           <button
