@@ -3,6 +3,7 @@ import multer from 'multer';
 import crypto from 'crypto';
 import { prisma } from '../prisma';
 import { saveBinaryImageToStorage, deleteMediaFromStorage, MAX_MEDIA_FILE_SIZE_BYTES } from '../services/mediaStorageService';
+import { generate3DCatalogDressViews } from '../services/aiCatalogImageService';
 import {
   sendServerWhatsAppNotification,
   verifyWhatsAppWebhookSignature,
@@ -2524,6 +2525,57 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
           res.status(201).json({ files: uploaded });
         } catch (uploadErr: any) {
           return res.status(400).json({ error: uploadErr?.message || 'Invalid image content' });
+        }
+      });
+    }
+  );
+
+  // AI 3D Dress Catalogue Image Studio (Gemini API): removes person & generates 3D Front / Back studio views
+  const aiStudioLimiter = createRateLimiter(20, 10 * 60 * 1000);
+  router.post(
+    '/catalog/ai-edit-image',
+    requireCommerceOrErpStaff,
+    aiStudioLimiter,
+    (req: AuthenticatedRequest, res: Response) => {
+      if (!getDbConnected()) {
+        return res.status(503).json({ error: 'Database unavailable for AI image studio' });
+      }
+      catalogUpload.single('image')(req as any, res as any, async (err: any) => {
+        if (err) {
+          return res.status(400).json({ error: err.message || 'Image upload failed' });
+        }
+        const file = (req as any).file as Express.Multer.File | undefined;
+        if (!file || !file.buffer) {
+          return res.status(400).json({ error: 'Please upload a dress image (JPEG, PNG, or WebP).' });
+        }
+        const rawMode = String(req.body?.mode || 'BOTH').toUpperCase();
+        const mode: 'BOTH' | 'FRONT' | 'BACK' =
+          rawMode === 'FRONT' ? 'FRONT' : rawMode === 'BACK' ? 'BACK' : 'BOTH';
+        const rawStyle = String(req.body?.style || 'GHOST_3D').toUpperCase();
+        const style = rawStyle === 'HANGER_3D' ? 'HANGER_3D' : 'GHOST_3D';
+        const garmentType = String(req.body?.garmentType || 'Dress').trim();
+        const customPrompt = String(req.body?.customPrompt || '').trim();
+        const branchId = req.user?.branchIds?.[0] || 'BR-001';
+        const uploadedBy = req.user?.username || 'STAFF';
+
+        try {
+          const result = await generate3DCatalogDressViews({
+            inputBuffer: file.buffer,
+            inputMimeType: file.mimetype || 'image/jpeg',
+            originalFilename: file.originalname || 'dress.jpg',
+            mode,
+            style,
+            garmentType,
+            customPrompt,
+            uploadedBy,
+            branchId,
+          });
+          return res.status(201).json({ ok: true, ...result });
+        } catch (aiErr: any) {
+          return res.status(502).json({
+            ok: false,
+            error: aiErr?.message || 'AI 3D dress generation failed. Please try again.',
+          });
         }
       });
     }

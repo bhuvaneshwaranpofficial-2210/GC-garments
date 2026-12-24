@@ -1,4 +1,51 @@
 import { printHtmlDocument } from '../../utils/printHtmlDocument';
+import type { ShopTailoringSpecGroup } from '../ShopTailoringSpecsEditor';
+
+export type { ShopTailoringSpecGroup };
+
+const SPECS_MARKER = '\n---SPECS_JSON---\n';
+const FOLD3_MARKER = '\n---FOLD3---\n';
+
+export function encodeShopOrderNotes(
+  textNotes: string,
+  fold3Notes: string,
+  specGroups: ShopTailoringSpecGroup[] = []
+): string {
+  const cleanText = String(textNotes || '').trim();
+  const cleanFold3 = String(fold3Notes || '').trim();
+  let combined = cleanFold3 ? `${cleanText}${FOLD3_MARKER}${cleanFold3}` : cleanText;
+  if (Array.isArray(specGroups) && specGroups.length > 0) {
+    try {
+      combined = `${combined}${SPECS_MARKER}${JSON.stringify(specGroups)}`;
+    } catch {}
+  }
+  return combined;
+}
+
+export function decodeShopOrderNotes(rawNotes: string | null | undefined): {
+  textNotes: string;
+  fold3Notes: string;
+  specGroups: ShopTailoringSpecGroup[];
+} {
+  const raw = String(rawNotes || '');
+  let bodyPart = raw;
+  let specGroups: ShopTailoringSpecGroup[] = [];
+  const specIdx = raw.indexOf(SPECS_MARKER);
+  if (specIdx >= 0) {
+    bodyPart = raw.slice(0, specIdx);
+    const jsonStr = raw.slice(specIdx + SPECS_MARKER.length).trim();
+    try {
+      const parsed = JSON.parse(jsonStr);
+      if (Array.isArray(parsed)) specGroups = parsed;
+    } catch {}
+  }
+  const [fold2Part, fold3Part] = bodyPart.split(FOLD3_MARKER);
+  return {
+    textNotes: (fold2Part || '').trim(),
+    fold3Notes: (fold3Part || '').trim(),
+    specGroups,
+  };
+}
 
 export interface QuickIntakePrintData {
   billNumber: string;
@@ -15,6 +62,7 @@ export interface QuickIntakePrintData {
   address: string;
   section: 'BLOUSE' | 'CHUDIDAR';
   items: Array<{ label: string; quantity: number }>;
+  specGroups?: ShopTailoringSpecGroup[];
   photos: Array<{ url: string; label?: string; kind?: 'MATERIAL' | 'DESIGN' }>;
   textNotes?: string;
   fold3Notes?: string;
@@ -176,6 +224,72 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
       ? ` <span style="font-size:8.5pt;font-weight:800;color:#111;">(Old: ${esc(data.oldRNo)})</span>`
       : '';
 
+  const decodedFromText = decodeShopOrderNotes(data.textNotes);
+  const decodedFromFold3 = decodeShopOrderNotes(data.fold3Notes);
+  const effectiveSpecGroups: ShopTailoringSpecGroup[] =
+    Array.isArray(data.specGroups) && data.specGroups.length > 0
+      ? data.specGroups
+      : decodedFromText.specGroups.length > 0
+        ? decodedFromText.specGroups
+        : decodedFromFold3.specGroups;
+  const cleanTextNotes = decodedFromText.textNotes;
+  const cleanFold3Notes = [decodedFromText.fold3Notes, decodedFromFold3.textNotes, decodedFromFold3.fold3Notes]
+    .filter(Boolean)
+    .join('\n')
+    .trim();
+  const combinedWritingNotes = [cleanTextNotes, cleanFold3Notes].filter(Boolean).join('\n').trim();
+
+  const hasSpecTable = effectiveSpecGroups.length > 0;
+  const specDense = effectiveSpecGroups.length >= 4;
+  const specFont = specDense ? '7.2pt' : '8pt';
+  const specNoteFont = specDense ? '6.8pt' : '7.4pt';
+  const specPad = specDense ? '0.8mm 1.1mm' : '1.1mm 1.4mm';
+
+  const specTableHtml = hasSpecTable
+    ? `<table style="width:100%;border-collapse:collapse;table-layout:fixed;">
+        <thead>
+          <tr style="background:${softBg};">
+            <th style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:900;color:${accent};text-align:left;width:24%;">PIECE</th>
+            <th style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:900;color:${accent};text-align:left;width:18%;">LINING</th>
+            <th style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:900;color:${accent};text-align:left;width:19%;">TYPE</th>
+            <th style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:900;color:${accent};text-align:left;width:17%;">SLEEVE</th>
+            <th style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:900;color:${accent};text-align:left;width:22%;">DESIGN / NECK</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${effectiveSpecGroups
+            .map((g) => {
+              const liningText = g.liningMaterial && g.lining !== 'No Lining' ? `${g.lining} (${g.liningMaterial})` : g.lining;
+              const noteParts: string[] = [];
+              if (g.frontNeckDetail?.trim()) noteParts.push(`Front: ${g.frontNeckDetail.trim()}`);
+              if (g.backNeckDetail?.trim()) noteParts.push(`Back: ${g.backNeckDetail.trim()}`);
+              if (g.neckDetail?.trim()) noteParts.push(`Neck: ${g.neckDetail.trim()}`);
+              if (g.notes?.trim()) noteParts.push(g.notes.trim());
+              const noteLine = noteParts.join(' | ');
+              const qtyTag = Number(g.quantity || 1) > 1 ? ` (×${g.quantity})` : '';
+              return `
+                <tr>
+                  <td style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:900;word-break:break-word;">${esc(g.pieceLabel)}${qtyTag}</td>
+                  <td style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:700;word-break:break-word;">${esc(liningText || '—')}</td>
+                  <td style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:700;word-break:break-word;">${esc(g.cutType || '—')}</td>
+                  <td style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:700;word-break:break-word;">${esc(g.sleeve || '—')}</td>
+                  <td style="border:1px solid #111;padding:${specPad};font-size:${specFont};font-weight:700;word-break:break-word;">${esc(g.neckPreset || '—')}</td>
+                </tr>
+                ${
+                  noteLine
+                    ? `<tr style="background:#fafafa;">
+                        <td colspan="5" style="border:1px solid #111;padding:0.7mm 1.3mm;font-size:${specNoteFont};font-weight:700;color:#111;word-break:break-word;">
+                          <span style="font-weight:900;color:${accent};">Notes:</span> ${esc(noteLine)}
+                        </td>
+                      </tr>`
+                    : ''
+                }`;
+            })
+            .join('')}
+        </tbody>
+      </table>`
+    : '';
+
   const activeDrawings = (data.drawingPanels || []).filter((d) => Boolean(d?.dataUrl));
   const unifiedFold2Sketch =
     activeDrawings.length === 1 &&
@@ -183,10 +297,10 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
       ? activeDrawings[0]
       : null;
   const drawingCols = activeDrawings.length <= 1 ? 1 : activeDrawings.length <= 4 ? 2 : 3;
-  const drawingMaxH = activeDrawings.length <= 1 ? '62mm' : activeDrawings.length <= 2 ? '46mm' : '30mm';
+  const drawingMaxH = activeDrawings.length <= 1 ? '56mm' : activeDrawings.length <= 2 ? '42mm' : '28mm';
   const fold2DrawingsHtml =
     activeDrawings.length > 0 && !unifiedFold2Sketch
-      ? `<div style="display:grid;grid-template-columns:repeat(${drawingCols},minmax(0,1fr));gap:1.5mm;width:100%;margin-top:${data.textNotes && data.textNotes.trim() ? '1.5mm' : '0'};flex:1;min-height:0;align-content:start;">
+      ? `<div style="display:grid;grid-template-columns:repeat(${drawingCols},minmax(0,1fr));gap:1.5mm;width:100%;margin-top:${combinedWritingNotes ? '1.5mm' : '0'};flex:1;min-height:0;align-content:start;">
           ${activeDrawings
             .map(
               (d, idx) => `
@@ -199,6 +313,27 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
         </div>`
       : '';
 
+  const notesAndDrawingsHtml = `
+    <div style="position:relative;flex:1;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;overflow:hidden;gap:1mm;padding:1mm 0.5mm;">
+      ${
+        combinedWritingNotes
+          ? `<div style="position:relative;z-index:1;padding:1mm 1.5mm;font-size:8.8pt;line-height:1.42;font-weight:700;color:#111;white-space:pre-wrap;word-break:break-word;width:100%;text-align:left;${fold2DrawingsHtml ? 'border-bottom:1px dashed #cbd5e1;padding-bottom:1.5mm;' : ''}">${esc(combinedWritingNotes)}</div>`
+          : ''
+      }
+      ${
+        unifiedFold2Sketch
+          ? `<img src="${esc(unifiedFold2Sketch.dataUrl)}" alt="Writing Notes & Sketch" style="position:absolute;inset:0;z-index:2;width:100%;height:100%;object-fit:contain;pointer-events:none;display:block;" />`
+          : ''
+      }
+      ${fold2DrawingsHtml}
+      ${
+        !combinedWritingNotes && activeDrawings.length === 0 && data.handwrittenNoteUrl
+          ? `<img src="${esc(data.handwrittenNoteUrl)}" alt="Handwritten Tailoring Notes" style="width:100%;height:100%;object-fit:contain;display:block;" />`
+          : ''
+      }
+    </div>
+  `;
+
   const html = `<!DOCTYPE html>
 <html>
 <head>
@@ -209,21 +344,21 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
     * { box-sizing: border-box; }
     body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #111; background: #fff; }
     .sheet { width: 200mm; margin: 0 auto; }
-    .fold { border: 1.5px solid #111; padding: 3mm; position: relative; }
-    .fold-1 { height: 108mm; overflow: hidden; }
-    .fold-2 { height: 108mm; border-top: 1.5px dashed #555; margin-top: 1.5mm; display: flex; flex-direction: column; overflow: hidden; }
-    .fold-3 { height: 64mm; border-top: 1.5px dashed #555; margin-top: 1.5mm; display: flex; flex-direction: column; overflow: hidden; }
+    .fold { border: 1.5px solid #111; padding: 2.8mm; position: relative; }
+    .fold-1 { height: ${hasSpecTable ? '95mm' : '108mm'}; overflow: hidden; }
+    .fold-2 { height: ${hasSpecTable ? '103mm' : '108mm'}; border-top: 1.5px dashed #555; margin-top: 1.5mm; display: flex; flex-direction: column; overflow: hidden; }
+    .fold-3 { height: ${hasSpecTable ? '82mm' : '64mm'}; border-top: 1.5px dashed #555; margin-top: 1.5mm; display: flex; flex-direction: column; overflow: hidden; }
     .shop-hdr { text-align: center; border-bottom: 1.5px solid #111; padding-bottom: 1.5mm; margin-bottom: 2mm; }
     .shop-name { font-size: 14pt; font-weight: 900; color: ${accent}; letter-spacing: 0.6px; }
     .shop-sub { font-size: 8.5pt; color: #444; font-weight: 600; }
     table.info { width: 100%; border-collapse: collapse; table-layout: fixed; }
-    table.info td { border: 1px solid #111; padding: 1.2mm 2mm; font-size: 9.5pt; vertical-align: middle; }
+    table.info td { border: 1px solid #111; padding: 1.1mm 2mm; font-size: 9.2pt; vertical-align: middle; }
     .lbl { font-weight: 900; color: #111; background: #fafafa; white-space: nowrap; }
     .red { color: ${accent}; font-weight: 900; }
-    .fold2-grid { display: flex; gap: 2.5mm; flex: 1; margin-top: 1.5mm; }
-    .fold2-left { flex: 1.08; border: 1.2px solid #111; padding: 2mm; }
-    .fold2-right { flex: 0.92; border: 1.2px solid #111; padding: 1.8mm; display: flex; flex-direction: column; justify-content: space-between; gap: 1.5mm; }
-    .sec-title { font-size: 8.5pt; font-weight: 900; letter-spacing: 0.4px; color: ${accent}; border-bottom: 1px solid #111; padding-bottom: 1mm; margin-bottom: 1.5mm; display: flex; justify-content: space-between; }
+    .fold2-grid { display: flex; gap: 2.5mm; flex: 1; margin-top: 1.2mm; min-height: 0; }
+    .fold2-left { flex: ${hasSpecTable ? '1.35' : '1.08'}; border: 1.2px solid #111; padding: 1.6mm; overflow: hidden; }
+    .fold2-right { flex: ${hasSpecTable ? '0.65' : '0.92'}; border: 1.2px solid #111; padding: 1.4mm; display: flex; flex-direction: column; justify-content: flex-start; gap: 1mm; overflow: hidden; }
+    .sec-title { font-size: 8.4pt; font-weight: 900; letter-spacing: 0.4px; color: ${accent}; border-bottom: 1px solid #111; padding-bottom: 0.9mm; margin-bottom: 1.2mm; display: flex; justify-content: space-between; }
   </style>
 </head>
 <body>
@@ -288,30 +423,15 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
       </table>
     </div>
 
-    <!-- FOLD 2: TAILORING NOTES + DRAWINGS TOGETHER & MEASUREMENTS -->
+    <!-- FOLD 2: TAILORING SPECIFICATIONS TABLE (OR NOTES) & MEASUREMENTS -->
     <div class="fold fold-2">
       <div class="sec-title">
-        <span>FOLD 2 — TAILORING NOTES &amp; DRAWINGS</span>
+        <span>${hasSpecTable ? 'TAILORING SPECIFICATIONS &amp; CUTTING INSTRUCTIONS' : 'FOLD 2 — TAILORING NOTES &amp; DRAWINGS'}</span>
         <span>MEASUREMENTS (${data.section === 'CHUDIDAR' ? 'CHUDIDAR / KURTHI' : 'BLOUSE'}) :</span>
       </div>
       <div class="fold2-grid">
         <div class="fold2-left" style="position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;overflow:hidden;gap:1mm;">
-          ${
-            data.textNotes && data.textNotes.trim()
-              ? `<div style="position:relative;z-index:1;padding:1.2mm 1.5mm;font-size:8.8pt;line-height:1.45;font-weight:700;color:#111;white-space:pre-wrap;word-break:break-word;width:100%;text-align:left;${fold2DrawingsHtml ? 'border-bottom:1px dashed #cbd5e1;padding-bottom:1.5mm;' : ''}">${esc(data.textNotes.trim())}</div>`
-              : ''
-          }
-          ${
-            unifiedFold2Sketch
-              ? `<img src="${esc(unifiedFold2Sketch.dataUrl)}" alt="Fold 2 Sketch" style="position:absolute;inset:0;z-index:2;width:100%;height:100%;object-fit:fill;pointer-events:none;display:block;" />`
-              : ''
-          }
-          ${fold2DrawingsHtml}
-          ${
-            !data.textNotes?.trim() && activeDrawings.length === 0 && data.handwrittenNoteUrl
-              ? `<img src="${esc(data.handwrittenNoteUrl)}" alt="Handwritten Tailoring Notes" style="width:100%;height:100%;object-fit:contain;display:block;" />`
-              : ''
-          }
+          ${hasSpecTable ? specTableHtml : notesAndDrawingsHtml}
         </div>
         <div class="fold2-right" style="padding:1.2mm;overflow:hidden;justify-content:flex-start;">
           <table style="width:100%;border-collapse:collapse;table-layout:fixed;">
@@ -323,20 +443,24 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
       </div>
     </div>
 
-    <!-- FOLD 3: THIRD FOLD INSTRUCTIONS -->
+    <!-- FOLD 3: WRITING NOTES & DRAWINGS (replaces old Fold 3) -->
     <div class="fold fold-3">
-      <div style="display:flex;justify-content:space-between;font-size:9.5pt;font-weight:900;border-bottom:1px solid #111;padding-bottom:1.5mm;">
-        <span>NAME : <span class="red">${esc(data.customerName)}</span></span>
+      <div style="display:flex;justify-content:space-between;font-size:9pt;font-weight:900;border-bottom:1px solid #111;padding-bottom:1.2mm;">
+        <span>${hasSpecTable ? 'WRITING NOTES &amp; DRAWINGS — ' : ''}NAME : <span class="red">${esc(data.customerName)}</span></span>
         <span>R.NO : <span class="red">${esc(data.rNo || '—')}</span>${oldRNoHtml}</span>
-        <span>DUE DATE : ${esc(data.dueDate || '—')}</span>
+        <span>DUE : ${esc(data.dueDate || '—')}</span>
       </div>
-      <div style="flex:1;overflow:hidden;padding:2mm 1mm;">
-        ${
-          data.fold3Notes && data.fold3Notes.trim()
-            ? `<div style="font-size:9.5pt;line-height:1.45;font-weight:700;color:#111;white-space:pre-wrap;word-break:break-word;text-align:left;">${esc(data.fold3Notes.trim())}</div>`
-            : ''
-        }
-      </div>
+      ${
+        hasSpecTable
+          ? notesAndDrawingsHtml
+          : `<div style="flex:1;overflow:hidden;padding:2mm 1mm;">
+              ${
+                cleanFold3Notes
+                  ? `<div style="font-size:9.5pt;line-height:1.45;font-weight:700;color:#111;white-space:pre-wrap;word-break:break-word;text-align:left;">${esc(cleanFold3Notes)}</div>`
+                  : ''
+              }
+            </div>`
+      }
     </div>
   </div>
 </body>

@@ -22,11 +22,16 @@ import {
   printOrderIntakeThreeFold,
   printOrderIntakePhotosSheet,
   printOrderIntakeDrawings,
+  encodeShopOrderNotes,
   type QuickIntakePrintData,
 } from '../components/print/OrderIntakeThreeFoldPrint';
 import { printShopBill } from '../components/print/ShopBillPrint';
 import { ShopBillingEditor } from '../components/ShopBillingEditor';
 import { PenNotesCanvas, type GarmentDrawingPanel } from '../components/PenNotesCanvas';
+import {
+  ShopTailoringSpecsEditor,
+  type ShopTailoringSpecGroup,
+} from '../components/ShopTailoringSpecsEditor';
 
 type IntakeSection = 'BLOUSE' | 'CHUDIDAR';
 
@@ -102,6 +107,8 @@ export const OrderIntakeQuickPage: React.FC = () => {
   const [customDressName, setCustomDressName] = useState('');
   const [customDressQty, setCustomDressQty] = useState(1);
   const [customItems, setCustomItems] = useState<Array<{ id: string; label: string; quantity: number }>>([]);
+  const [specGroups, setSpecGroups] = useState<ShopTailoringSpecGroup[]>([]);
+  const [activeGroupPhotoTarget, setActiveGroupPhotoTarget] = useState<{ groupId: string; groupLabel: string } | null>(null);
   const [photos, setPhotos] = useState<UploadedPhoto[]>([]);
   const [textNotes, setTextNotes] = useState<string>('');
   const [fold3Notes, setFold3Notes] = useState<string>('');
@@ -203,10 +210,21 @@ export const OrderIntakeQuickPage: React.FC = () => {
         notes: 'Quick Order Intake Portrait Photo',
       });
       if (res.ok && res.media?.url) {
+        const photoLabel = activeGroupPhotoTarget?.groupLabel || 'Material Image';
         setPhotos((prev) => [
           ...prev,
-          { id: res.media.id || `${Date.now()}-${Math.random()}`, url: res.media.url, label: 'Material Image', kind: 'MATERIAL' },
+          { id: res.media.id || `${Date.now()}-${Math.random()}`, url: res.media.url, label: photoLabel, kind: 'MATERIAL' },
         ]);
+        if (activeGroupPhotoTarget) {
+          const targetId = activeGroupPhotoTarget.groupId;
+          setSpecGroups((prev) =>
+            prev.map((g) =>
+              g.id === targetId ? { ...g, photoUrls: [...(g.photoUrls || []), res.media.url] } : g
+            )
+          );
+          setActiveGroupPhotoTarget(null);
+          stopCamera();
+        }
         showToast(`Portrait photo #${photos.length + 1} captured!`, 'success');
       }
     } catch (err: any) {
@@ -367,31 +385,104 @@ export const OrderIntakeQuickPage: React.FC = () => {
 
   const totalQty = activeItemList.reduce((sum, i) => sum + i.quantity, 0);
 
-  // Sync selected dress quantities into GARMENT billing rows while preserving typed rates & manual extras
+  // Sync selected dress quantities & Category-Wise Design Groups into GARMENT billing rows
+  // (preserving typed rates, manual GARMENT additions & all DESIGN / MATERIAL / EMBROIDERY / EXTRA rows)
   useEffect(() => {
     const selectedGarments = activeItemList.filter((i) => i.quantity > 0);
     setBillingItems((prev) => {
+      const rateById = new Map<string, number>();
       const rateByLabel = new Map<string, number>();
       for (const row of prev) {
-        if (row.category === 'GARMENT') {
-          rateByLabel.set(row.label.toLowerCase(), row.unitPrice);
-        }
+        rateById.set(row.id, row.unitPrice);
+        rateByLabel.set(row.label.toLowerCase(), row.unitPrice);
       }
-      const garmentRows: ShopBillingLineItem[] = selectedGarments.map((g) => {
-        const rate = rateByLabel.get(g.label.toLowerCase()) || 0;
-        return {
-          id: `garment-${g.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-          label: g.label,
-          category: 'GARMENT',
+
+      const garmentRows: ShopBillingLineItem[] = [];
+
+      const hasSareeInOrder = selectedGarments.some((g) => g.label.toLowerCase() === 'saree' && g.quantity > 0);
+      const pushBillingGarmentRow = (g: { label: string; quantity: number }) => {
+        const lowerLbl = g.label.toLowerCase();
+        // In Billing ONLY: Sarees come along with Falls & Zigzag as one combined billing row
+        if (hasSareeInOrder && (lowerLbl === 'falls' || lowerLbl === 'zigzag')) {
+          return;
+        }
+        const displayLabel = lowerLbl === 'saree' ? 'Saree (Falls & Zigzag)' : g.label;
+        const autoCategory: ShopBillingLineItem['category'] =
+          lowerLbl.includes('shop lining')
+            ? 'MATERIAL'
+            : lowerLbl === 'falls' || lowerLbl === 'zigzag'
+              ? 'EXTRA'
+              : 'GARMENT';
+        const rowId = `garment-${displayLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+        const rate = rateById.get(rowId) ?? rateByLabel.get(displayLabel.toLowerCase()) ?? 0;
+        garmentRows.push({
+          id: rowId,
+          label: displayLabel,
+          category: autoCategory,
           qty: g.quantity,
           unitPrice: rate,
           total: g.quantity * rate,
-        };
-      });
-      const extraRows = prev.filter((r) => r.category !== 'GARMENT');
-      return [...garmentRows, ...extraRows];
+        });
+      };
+
+      if (specGroups.length > 0) {
+        // 1. Add one dedicated billing line per Category Design Group (e.g. Blouse Group 01 — Princess Cut × 3)
+        for (const grp of specGroups) {
+          const rowId = `specgrp-${grp.id}`;
+          const summaryParts = [grp.cutType, grp.lining, grp.neckPreset].filter(Boolean);
+          const label = summaryParts.length > 0 ? `${grp.pieceLabel} (${summaryParts.join(' · ')})` : grp.pieceLabel;
+          const rate = rateById.get(rowId) ?? rateByLabel.get(label.toLowerCase()) ?? 0;
+          const qty = Math.max(1, Number(grp.quantity || 1));
+          garmentRows.push({
+            id: rowId,
+            label,
+            category: 'GARMENT',
+            qty,
+            unitPrice: rate,
+            total: qty * rate,
+          });
+        }
+
+        // 2. Keep secondary/other items (Saree with Falls & Zigzag, Shop Lining, Bottom, Dupatta, Custom) as separate lines
+        const primarySet = new Set(
+          section === 'CHUDIDAR'
+            ? ['top', 'frock', 'anarkali', 'nighty', 'lehenga', 'skirt top']
+            : ['blouse']
+        );
+        const assignedGroupQty = specGroups.reduce((s, g) => s + Math.max(0, Number(g.quantity || 0)), 0);
+        const totalPrimary = selectedGarments
+          .filter((g) => primarySet.has(g.label.toLowerCase()))
+          .reduce((s, g) => s + g.quantity, 0);
+        const unassignedPrimary = Math.max(0, totalPrimary - assignedGroupQty);
+        if (unassignedPrimary > 0) {
+          const remId = `garment-unassigned-${section.toLowerCase()}`;
+          const remLabel = section === 'CHUDIDAR' ? 'Other Kurti / Top (Unassigned)' : 'Other Blouse (Unassigned)';
+          const rate = rateById.get(remId) ?? rateByLabel.get(remLabel.toLowerCase()) ?? 0;
+          garmentRows.push({
+            id: remId,
+            label: remLabel,
+            category: 'GARMENT',
+            qty: unassignedPrimary,
+            unitPrice: rate,
+            total: unassignedPrimary * rate,
+          });
+        }
+        for (const g of selectedGarments) {
+          if (primarySet.has(g.label.toLowerCase())) continue;
+          pushBillingGarmentRow(g);
+        }
+      } else {
+        for (const g of selectedGarments) {
+          pushBillingGarmentRow(g);
+        }
+      }
+
+      const manualRows = prev.filter(
+        (r) => !r.id.startsWith('garment-') && !r.id.startsWith('specgrp-')
+      );
+      return [...garmentRows, ...manualRows];
     });
-  }, [section, quantities, customItems]);
+  }, [section, quantities, customItems, specGroups]);
 
   const buildPrintData = (overrideBill?: string, overrideRNo?: string): QuickIntakePrintData => {
     const assembledAddress = [
@@ -421,6 +512,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
       address: assembledAddress,
       section,
       items: activeItemList.filter((i) => i.quantity > 0),
+      specGroups,
       photos,
       textNotes: textNotes.trim() || undefined,
       fold3Notes: fold3Notes.trim() || undefined,
@@ -542,9 +634,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
       }
 
       // 3. Save order in isolated shop_orders table (if already saved, UPDATE existing order — never create duplicates)
-      const combinedNotes = fold3Notes.trim()
-        ? `${textNotes.trim()}\n---FOLD3---\n${fold3Notes.trim()}`
-        : textNotes.trim() || '';
+      const combinedNotes = encodeShopOrderNotes(textNotes, fold3Notes, specGroups);
       const filteredItems = activeItemList.filter((i) => i.quantity > 0);
       const allPhotos = [...photos, ...uploadedDrawings];
 
@@ -634,6 +724,8 @@ export const OrderIntakeQuickPage: React.FC = () => {
     setDueDate('');
     setQuantities({});
     setCustomItems([]);
+    setSpecGroups([]);
+    setActiveGroupPhotoTarget(null);
     setCustomDressName('');
     setCustomDressQty(1);
     setPhotos([]);
@@ -651,27 +743,102 @@ export const OrderIntakeQuickPage: React.FC = () => {
     setErrorMsg(null);
   };
 
+  const roughEstimateTotalLive = Math.max(
+    0,
+    billingItems.reduce((sum, it) => sum + Number(it.qty || 0) * Number(it.unitPrice || 0), 0) -
+      Math.max(0, Number(billingDiscount || 0))
+  );
+  const block1Ready = Boolean(name.trim() && phone.replace(/\D/g, '').length >= 10 && dueDate.trim());
+  const scrollToBlock = (blockId: string) => {
+    const el = document.getElementById(blockId);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
-    <div className="max-w-6xl mx-auto p-4 sm:p-6 space-y-5">
-      {/* Header */}
-      <div className="bg-[#080808] text-white rounded-[14px] p-4 sm:p-5 border border-[#D6B66B]/40 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#D6B66B]">
-            Giriraj City Garments — Quick Counter Intake
-          </p>
-          <h1 className="text-xl sm:text-2xl font-black tracking-tight mt-0.5">
-            Order Intake &amp; Three-Fold Printout
-          </h1>
+    <div className="max-w-6xl mx-auto p-3 sm:p-5 space-y-5">
+      {/* Header + 4-Block Quick Jump Strip */}
+      <div className="bg-[#080808] text-white rounded-[16px] p-4 sm:p-5 border-2 border-[#D6B66B]/60 space-y-3.5 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#D6B66B]">
+              Giriraj City Garments — Quick Counter Intake
+            </p>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight mt-0.5">
+              Order Intake &amp; Three-Fold Printout
+            </h1>
+          </div>
+          <div className="flex items-center gap-2">
+            {savedOrderRef && (
+              <span className="px-3 py-1.5 rounded-[8px] bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold">
+                ✓ Order #{savedOrderRef.billNumber}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={handleReset}
+              className="h-10 px-4 rounded-[8px] bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4" />
+              <span>New Order</span>
+            </button>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleReset}
-            className="h-10 px-4 rounded-[8px] bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span>New Order</span>
-          </button>
+
+        {/* 4-Block Overview & Quick Scroll Strip */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 pt-1 border-t border-white/10">
+          {[
+            {
+              id: 'intake-block-1',
+              num: '01',
+              title: 'Customer & Due',
+              meta: block1Ready ? `${name.trim().slice(0, 14)} · Ready` : 'Name, Phone & Due',
+              accent: 'border-amber-400/60 bg-amber-500/10',
+              done: block1Ready,
+            },
+            {
+              id: 'intake-block-2',
+              num: '02',
+              title: 'Garments & Design',
+              meta: `${totalQty} pcs · ${specGroups.length} group${specGroups.length === 1 ? '' : 's'}`,
+              accent: 'border-sky-400/60 bg-sky-500/10',
+              done: totalQty > 0,
+            },
+            {
+              id: 'intake-block-3',
+              num: '03',
+              title: 'Notes & Photos',
+              meta: `${photos.length} photo${photos.length === 1 ? '' : 's'} · ${drawingPanels.filter((d) => Boolean(d.dataUrl)).length} sketch`,
+              accent: 'border-emerald-400/60 bg-emerald-500/10',
+              done: photos.length > 0 || Boolean(textNotes.trim()) || drawingPanels.some((d) => Boolean(d.dataUrl)),
+            },
+            {
+              id: 'intake-block-4',
+              num: '04',
+              title: 'Billing & Print',
+              meta: savedOrderRef ? `Saved #${savedOrderRef.billNumber}` : `Est. ₹${roughEstimateTotalLive.toLocaleString('en-IN')}`,
+              accent: 'border-[#D6B66B] bg-[#D6B66B]/15',
+              done: Boolean(savedOrderRef),
+            },
+          ].map((b) => (
+            <button
+              key={b.id}
+              type="button"
+              onClick={() => scrollToBlock(b.id)}
+              className={`px-3 py-2 rounded-[10px] border text-left transition-all hover:brightness-110 cursor-pointer flex items-center gap-2.5 ${b.accent}`}
+            >
+              <span
+                className={`w-7 h-7 rounded-[7px] flex items-center justify-center text-xs font-black shrink-0 ${
+                  b.done ? 'bg-emerald-500 text-white' : 'bg-[#D6B66B] text-[#080808]'
+                }`}
+              >
+                {b.num}
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-black text-white truncate">{b.title}</p>
+                <p className="text-[10.5px] font-semibold text-white/75 truncate">{b.meta}</p>
+              </div>
+            </button>
+          ))}
         </div>
       </div>
 
@@ -681,13 +848,25 @@ export const OrderIntakeQuickPage: React.FC = () => {
         </div>
       )}
 
-      {/* 1. CUSTOMER SEARCH & DETAILS */}
-      <div className="bg-white rounded-[14px] border-2 border-[#EFE8D8] p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] pb-3">
-          <h2 className="text-base font-black uppercase tracking-wider text-[#080808]">
-            1. Customer Details
-          </h2>
-          <div className="inline-flex rounded-[8px] border border-[#D6B66B] p-0.5 bg-[#FFFDF7] text-xs font-extrabold">
+      {/* ═══════════════════════════════════════════════════════════════════════
+          BLOCK 01 — CUSTOMER & DELIVERY DETAILS
+         ═══════════════════════════════════════════════════════════════════════ */}
+      <section
+        id="intake-block-1"
+        className="scroll-mt-4 bg-white rounded-[16px] border-2 border-[#D6B66B] shadow-xs overflow-hidden"
+      >
+        <div className="bg-[#FAF4E4] border-b-2 border-[#D6B66B]/70 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="px-2.5 py-1 rounded-[7px] bg-[#080808] text-[#E8CC86] text-xs font-black tracking-wider">
+              BLOCK 01
+            </span>
+            <div>
+              <h2 className="text-sm sm:text-base font-black uppercase tracking-wider text-[#080808]">
+                Customer &amp; Due Date Details
+              </h2>
+            </div>
+          </div>
+          <div className="inline-flex rounded-[8px] border border-[#D6B66B] p-0.5 bg-white text-xs font-extrabold">
             <button
               type="button"
               onClick={() => {
@@ -716,6 +895,8 @@ export const OrderIntakeQuickPage: React.FC = () => {
             </button>
           </div>
         </div>
+
+        <div className="p-4 sm:p-5 space-y-4">
 
         {customerMode === 'EXISTING' && searchOpen && (
           <div className="p-3.5 rounded-[10px] bg-[#FFFDF7] border border-[#D6B66B] space-y-2.5">
@@ -990,22 +1171,35 @@ export const OrderIntakeQuickPage: React.FC = () => {
             )}
           </div>
         </div>
-      </div>
+        </div>
+      </section>
 
-      {/* 2. DRESS SECTION (BLOUSE OR CHUDIDAR) */}
-      <div className="bg-white rounded-[14px] border-2 border-[#EFE8D8] p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] pb-3">
-          <h2 className="text-base font-black uppercase tracking-wider text-[#080808]">
-            2. Select Dress Section &amp; Quantities
-          </h2>
+      {/* ═══════════════════════════════════════════════════════════════════════
+          BLOCK 02 — GARMENT QUANTITIES & CATEGORY-WISE DESIGN GROUPS
+         ═══════════════════════════════════════════════════════════════════════ */}
+      <section
+        id="intake-block-2"
+        className="scroll-mt-4 bg-white rounded-[16px] border-2 border-sky-700/40 shadow-xs overflow-hidden"
+      >
+        <div className="bg-sky-50/90 border-b-2 border-sky-700/25 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="px-2.5 py-1 rounded-[7px] bg-sky-900 text-white text-xs font-black tracking-wider">
+              BLOCK 02
+            </span>
+            <div>
+              <h2 className="text-sm sm:text-base font-black uppercase tracking-wider text-[#080808]">
+                Garments &amp; Category Design Groups
+              </h2>
+            </div>
+          </div>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => setSection('BLOUSE')}
-              className={`h-11 px-6 rounded-[10px] border-2 text-sm font-extrabold cursor-pointer ${
+              className={`h-10 px-5 rounded-[9px] border-2 text-xs sm:text-sm font-extrabold cursor-pointer ${
                 section === 'BLOUSE'
                   ? 'bg-[#080808] text-[#D6B66B] border-[#D6B66B]'
-                  : 'bg-[#FFFDF7] text-[#4A3E2D] border-[#EFE8D8]'
+                  : 'bg-white text-[#4A3E2D] border-[#EFE8D8]'
               }`}
             >
               Blouse Section
@@ -1013,16 +1207,18 @@ export const OrderIntakeQuickPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setSection('CHUDIDAR')}
-              className={`h-11 px-6 rounded-[10px] border-2 text-sm font-extrabold cursor-pointer ${
+              className={`h-10 px-5 rounded-[9px] border-2 text-xs sm:text-sm font-extrabold cursor-pointer ${
                 section === 'CHUDIDAR'
                   ? 'bg-[#080808] text-[#D6B66B] border-[#D6B66B]'
-                  : 'bg-[#FFFDF7] text-[#4A3E2D] border-[#EFE8D8]'
+                  : 'bg-white text-[#4A3E2D] border-[#EFE8D8]'
               }`}
             >
               Chudidar Section
             </button>
           </div>
         </div>
+
+        <div className="p-4 sm:p-5 space-y-5">
 
         {section === 'BLOUSE' ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -1205,32 +1401,123 @@ export const OrderIntakeQuickPage: React.FC = () => {
             </div>
           )}
         </div>
-      </div>
 
-      {/* 3. STYLUS WRITE-TO-TEXT NOTES, SQUARE DRAWING PANELS & FOLD 3 LARGE INPUT */}
-      <PenNotesCanvas
-        textNotes={textNotes}
-        onChangeTextNotes={setTextNotes}
-        fold3Notes={fold3Notes}
-        onChangeFold3Notes={setFold3Notes}
-        drawingPanels={drawingPanels}
-        onChangeDrawingPanels={setDrawingPanels}
+        {/* 2B. CATEGORY-WISE BLOUSE & KURTI DESIGN GROUPS (Saved to DB & Printed on Fold 2) */}
+        <ShopTailoringSpecsEditor
+        section={section}
+        totalPrimaryQty={
+          section === 'CHUDIDAR'
+            ? (quantities.top || 0) +
+              (quantities.frock || 0) +
+              (quantities.anarkali || 0) +
+              (quantities.nighty || 0) +
+              (quantities.lehenga || 0) +
+              (quantities.skirtTop || 0)
+            : quantities.blouse || 0
+        }
+        primaryLabel={section === 'CHUDIDAR' ? 'Kurti / Top' : 'Blouse'}
+        groups={specGroups}
+        onChange={setSpecGroups}
+        uploadingPhoto={uploadingPhoto}
+        onOpenGroupCamera={(groupId, groupLabel) => {
+          setActiveGroupPhotoTarget({ groupId, groupLabel });
+          void openPortraitCamera();
+        }}
+        onUploadGroupFiles={async (groupId, groupLabel, files) => {
+          if (!files || files.length === 0) return;
+          setUploadingPhoto(true);
+          try {
+            const uploadedUrls: string[] = [];
+            for (const file of Array.from(files)) {
+              const res = await api.uploadOrderReferenceImage({
+                file,
+                orderId: '',
+                garmentItemId: `intake-group-${groupId}-${Date.now()}`,
+                garmentType: section === 'CHUDIDAR' ? 'Chudidar' : 'Blouse',
+                customerId: selectedExisting?.customerId || '',
+                branchId: 'BR-001',
+                title: groupLabel,
+                notes: groupLabel,
+              });
+              if (res.ok && res.media?.url) {
+                uploadedUrls.push(res.media.url);
+                setPhotos((prev) => [
+                  ...prev,
+                  {
+                    id: res.media.id || `${Date.now()}-${Math.random()}`,
+                    url: res.media.url,
+                    label: groupLabel,
+                    kind: 'MATERIAL',
+                  },
+                ]);
+              }
+            }
+            if (uploadedUrls.length > 0) {
+              setSpecGroups((prev) =>
+                prev.map((g) =>
+                  g.id === groupId
+                    ? { ...g, photoUrls: [...(g.photoUrls || []), ...uploadedUrls] }
+                    : g
+                )
+              );
+              showToast(`Added ${uploadedUrls.length} photo(s) to ${groupLabel}`, 'success');
+            }
+          } catch (err: any) {
+            setErrorMsg(err?.message || 'Photo upload failed.');
+          } finally {
+            setUploadingPhoto(false);
+          }
+        }}
       />
+        </div>
+      </section>
 
-      {/* 4. MULTIPLE PHOTOS (BOTTOM — PORTRAIT 3:4, SEPARATE 4-PER-PAGE A4 PRINTOUT) */}
-      <div className="bg-white rounded-[14px] border-2 border-[#EFE8D8] p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-black uppercase tracking-wider text-[#080808]">
-              3. Order Photos ({photos.length})
+      {/* ═══════════════════════════════════════════════════════════════════════
+          BLOCK 03 — WRITING NOTES, DRAWINGS & ORDER PHOTOS
+         ═══════════════════════════════════════════════════════════════════════ */}
+      <section
+        id="intake-block-3"
+        className="scroll-mt-4 bg-white rounded-[16px] border-2 border-emerald-700/40 shadow-xs overflow-hidden"
+      >
+        <div className="bg-emerald-50/90 border-b-2 border-emerald-700/25 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="px-2.5 py-1 rounded-[7px] bg-emerald-900 text-white text-xs font-black tracking-wider">
+              BLOCK 03
+            </span>
+            <h2 className="text-sm sm:text-base font-black uppercase tracking-wider text-[#080808]">
+              Writing Notes, Drawings &amp; Order Photos
             </h2>
-            <p className="text-xs font-semibold text-[#5A4B32]">
-              Capture or upload multiple portrait photos. Prints separately on A4 Portrait (4 photos per page).
-            </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
+          <span className="text-xs font-extrabold text-emerald-900">
+            Photos: {photos.length} · Sketches: {drawingPanels.filter((d) => Boolean(d.dataUrl)).length}
+          </span>
+        </div>
+
+        <div className="p-4 sm:p-5 space-y-5">
+          {/* Stylus Write-to-Text Notes & Drawings (Prints on Fold 3) */}
+          <PenNotesCanvas
+            textNotes={textNotes}
+            onChangeTextNotes={setTextNotes}
+            fold3Notes={fold3Notes}
+            onChangeFold3Notes={setFold3Notes}
+            drawingPanels={drawingPanels}
+            onChangeDrawingPanels={setDrawingPanels}
+          />
+
+          {/* Order Photos (Prints separately 6-per-A4 sheet) */}
+          <div className="bg-[#FFFDF7] rounded-[12px] border border-[#E5D7B8] p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-black uppercase tracking-wider text-[#080808]">
+                  Order Photos ({photos.length})
+                </h3>
+                <p className="text-xs font-semibold text-[#5A4B32]">
+                  Capture or upload material &amp; design photos. Prints on separate A4 sheet (6 per page).
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
               disabled={uploadingPhoto}
               onClick={() => void openPortraitCamera()}
               className="h-12 px-5 rounded-[10px] bg-[#080808] text-[#D6B66B] text-sm font-extrabold inline-flex items-center gap-2 cursor-pointer"
@@ -1318,24 +1605,47 @@ export const OrderIntakeQuickPage: React.FC = () => {
             ))}
           </div>
         )}
-      </div>
+          </div>
+        </div>
+      </section>
 
-      {/* 5. SIMPLE BILLING (ROUGH ESTIMATE — MODIFIABLE LATER IN DELIVERY SECTION) */}
-      <ShopBillingEditor
-        mode="ESTIMATE"
-        items={billingItems}
-        onChangeItems={setBillingItems}
-        discount={billingDiscount}
-        onChangeDiscount={setBillingDiscount}
-        advancePaid={advancePaid}
-        onChangeAdvancePaid={setAdvancePaid}
-        deliveryPaid={0}
-        onChangeDeliveryPaid={() => {}}
-        paymentMode={paymentMode}
-        onChangePaymentMode={setPaymentMode}
-        billingNotes={billingNotes}
-        onChangeBillingNotes={setBillingNotes}
-      />
+      {/* ═══════════════════════════════════════════════════════════════════════
+          BLOCK 04 — ROUGH BILLING, CONFIRM ORDER & PRINT
+         ═══════════════════════════════════════════════════════════════════════ */}
+      <section
+        id="intake-block-4"
+        className="scroll-mt-4 bg-white rounded-[16px] border-2 border-[#080808] shadow-sm overflow-hidden"
+      >
+        <div className="bg-[#080808] text-white px-5 py-3 flex flex-wrap items-center justify-between gap-3 border-b-2 border-[#D6B66B]">
+          <div className="flex items-center gap-2.5">
+            <span className="px-2.5 py-1 rounded-[7px] bg-[#D6B66B] text-[#080808] text-xs font-black tracking-wider">
+              BLOCK 04
+            </span>
+            <h2 className="text-sm sm:text-base font-black uppercase tracking-wider text-[#E8CC86]">
+              Rough Estimate Billing, Confirm &amp; Print
+            </h2>
+          </div>
+          <span className="text-xs font-extrabold text-white/90">
+            Est. ₹{roughEstimateTotalLive.toLocaleString('en-IN')} · Advance ₹{Number(advancePaid || 0).toLocaleString('en-IN')}
+          </span>
+        </div>
+
+        <div className="p-4 sm:p-5 space-y-4">
+          <ShopBillingEditor
+            mode="ESTIMATE"
+            items={billingItems}
+            onChangeItems={setBillingItems}
+            discount={billingDiscount}
+            onChangeDiscount={setBillingDiscount}
+            advancePaid={advancePaid}
+            onChangeAdvancePaid={setAdvancePaid}
+            deliveryPaid={0}
+            onChangeDeliveryPaid={() => {}}
+            paymentMode={paymentMode}
+            onChangePaymentMode={setPaymentMode}
+            billingNotes={billingNotes}
+            onChangeBillingNotes={setBillingNotes}
+          />
 
       {/* ACTION BAR: CONFIRM ORDER + PRINT THREE-FOLD + PRINT ROUGH BILL + PRINT PHOTOS */}
       <div className="bg-[#FFFDF7] rounded-[14px] border-2 border-[#D6B66B] p-4 flex flex-wrap items-center justify-between gap-3">
@@ -1443,6 +1753,8 @@ export const OrderIntakeQuickPage: React.FC = () => {
           })()}
         </div>
       </div>
+        </div>
+      </section>
 
       {/* LIVE PORTRAIT (3:4) CAMERA CAPTURE MODAL */}
       {cameraOpen && (

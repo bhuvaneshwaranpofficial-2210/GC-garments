@@ -63,16 +63,14 @@ export const TailoringLandingPage: React.FC<TailoringLandingPageProps> = ({
             </div>
           </div>
           <div className="lg:col-span-5 grid grid-cols-2 gap-3">
-            <img
-              src="/assets/fashion/categories/cat-gagra-top.webp"
-              alt="Custom Gagra Top Tailoring"
-              className="w-full aspect-[3/4] object-cover rounded-[12px] border border-[#D6B66B]/30"
-            />
-            <img
-              src="/assets/fashion/categories/cat-anarkali.webp"
-              alt="Custom Anarkali Tailoring"
-              className="w-full aspect-[3/4] object-cover rounded-[12px] border border-[#D6B66B]/30 mt-6"
-            />
+            <div className="w-full aspect-[3/4] rounded-[12px] border border-[#D6B66B]/35 bg-gradient-to-br from-[#1A150E] to-[#0B0908] flex flex-col items-center justify-center p-4 text-center">
+              <span className="font-luxury-serif text-3xl text-[#D6B66B]">GCG</span>
+              <span className="text-[10px] uppercase tracking-[0.2em] text-white/70 mt-2 font-bold">Bespoke Bridal</span>
+            </div>
+            <div className="w-full aspect-[3/4] rounded-[12px] border border-[#D6B66B]/35 bg-gradient-to-br from-[#1A150E] to-[#0B0908] flex flex-col items-center justify-center p-4 text-center mt-6">
+              <span className="font-luxury-serif text-3xl text-[#D6B66B]">GCG</span>
+              <span className="text-[10px] uppercase tracking-[0.2em] text-white/70 mt-2 font-bold">Custom Couture</span>
+            </div>
           </div>
         </div>
       </section>

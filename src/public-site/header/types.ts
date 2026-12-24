@@ -38,12 +38,12 @@ export interface PrimaryNavLink {
 }
 
 export const MEGA_MENU_CATEGORIES: MegaCategoryItem[] = [
-  { name: 'Gagra Top', sub: 'Festive & Bridal Flair', img: '/assets/fashion/categories/cat-gagra-top.webp' },
-  { name: 'Skirt Top', sub: 'Graceful Flared Sets', img: '/assets/fashion/categories/cat-skirt-top.webp' },
-  { name: 'Jean Top', sub: 'Modern Chic Fusion', img: '/assets/fashion/categories/cat-jean-top.webp' },
-  { name: 'Kurthi', sub: 'Everyday Elegance', img: '/assets/fashion/categories/cat-kurthi.webp' },
-  { name: 'Short Top', sub: 'Contemporary Fit', img: '/assets/fashion/categories/cat-short-top.webp' },
-  { name: 'Long Top', sub: 'Flowing Silhouettes', img: '/assets/fashion/categories/cat-long-top.webp' },
-  { name: 'Anarkali / Frock', sub: 'Royal Floor-Length', img: '/assets/fashion/categories/cat-anarkali.webp' },
-  { name: 'Saree', sub: 'Classic Silk & Drape', img: '/assets/fashion/categories/cat-saree.webp' },
+  { name: 'Gagra Top', sub: 'Festive & Bridal Flair', img: '' },
+  { name: 'Skirt Top', sub: 'Graceful Flared Sets', img: '' },
+  { name: 'Jean Top', sub: 'Modern Chic Fusion', img: '' },
+  { name: 'Kurthi', sub: 'Everyday Elegance', img: '' },
+  { name: 'Short Top', sub: 'Contemporary Fit', img: '' },
+  { name: 'Long Top', sub: 'Flowing Silhouettes', img: '' },
+  { name: 'Anarkali / Frock', sub: 'Royal Floor-Length', img: '' },
+  { name: 'Saree', sub: 'Classic Silk & Drape', img: '' },
 ];

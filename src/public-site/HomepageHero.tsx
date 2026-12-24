@@ -2,6 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { ArrowRight, ChevronLeft, ChevronRight, Sparkles, Scissors } from 'lucide-react';
 import { PublicPage } from './PublicHeader';
 
+export type HeroLayoutMode = 'SPLIT_RIGHT' | 'SPLIT_LEFT' | 'OVERLAY' | 'GLASS_CARD';
+export type HeroTextAlign = 'left' | 'center' | 'right';
+export type HeroTextPosition = 'top' | 'center' | 'bottom';
+export type HeroTextScale = 'compact' | 'standard' | 'editorial';
+
 export interface HeroBannerData {
   eyebrow: string;
   titleLine1: string;
@@ -11,9 +16,18 @@ export interface HeroBannerData {
   mobileImageUrl?: string;
   primaryCtaLabel: string;
   primaryCtaLink?: string;
+  secondaryCtaLabel?: string;
+  secondaryCtaLink?: string;
+  showSecondaryCta?: boolean;
   headingColor?: string;
   accentColor?: string;
   subtitleColor?: string;
+  layoutMode?: HeroLayoutMode;
+  textAlign?: HeroTextAlign;
+  mobileTextAlign?: 'inherit' | HeroTextAlign;
+  textPosition?: HeroTextPosition;
+  textScale?: HeroTextScale;
+  overlayOpacity?: number;
   focalX?: number;
   focalY?: number;
   desktopZoom?: number;
@@ -32,11 +46,8 @@ interface HomepageHeroProps {
   onSelectCategory?: (category: string) => void;
   onOpenCollection?: (slug: string) => void;
   previewMode?: 'desktop' | 'tablet' | 'mobile';
+  disableAutoPlay?: boolean;
 }
-
-const DEFAULT_DESKTOP_HERO = '/assets/fashion/hero/gcg-couture-hero-desktop.jpg';
-const DEFAULT_MOBILE_HERO = '/assets/fashion/hero/gcg-couture-hero-mobile.jpg';
-const FALLBACK_HERO = '/assets/fashion/hero/hero-fashion-group-4k.webp?v=5';
 
 export const HomepageHero: React.FC<HomepageHeroProps> = ({
   heroData,
@@ -48,6 +59,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
   onSelectCategory,
   onOpenCollection,
   previewMode,
+  disableAutoPlay = false,
 }) => {
   const [isPaused, setIsPaused] = useState(false);
 
@@ -94,7 +106,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
   };
 
   useEffect(() => {
-    if (effectiveCount <= 1 || isPaused) return;
+    if (effectiveCount <= 1 || isPaused || disableAutoPlay) return;
     const prefersReduced =
       typeof window !== 'undefined' &&
       typeof window.matchMedia === 'function' &&
@@ -104,10 +116,64 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
       onSelectSlide((safeIndex + 1) % effectiveCount);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [effectiveCount, safeIndex, isPaused, onSelectSlide]);
+  }, [effectiveCount, safeIndex, isPaused, disableAutoPlay, onSelectSlide]);
 
   const isForcedMobile = previewMode === 'mobile';
   const isForcedDesktop = previewMode === 'desktop' || previewMode === 'tablet';
+
+  const getAlignmentClasses = (
+    desktopAlign: HeroTextAlign,
+    mobileAlign: 'inherit' | HeroTextAlign,
+  ) => {
+    const resolvedMobile = mobileAlign === 'inherit' ? desktopAlign : mobileAlign;
+    if (isForcedMobile) {
+      return {
+        text: resolvedMobile === 'center' ? 'text-center' : resolvedMobile === 'right' ? 'text-right' : 'text-left',
+        items: resolvedMobile === 'center' ? 'items-center' : resolvedMobile === 'right' ? 'items-end' : 'items-start',
+        justify: resolvedMobile === 'center' ? 'justify-center' : resolvedMobile === 'right' ? 'justify-end' : 'justify-start',
+        margin: resolvedMobile === 'center' ? 'mx-auto' : resolvedMobile === 'right' ? 'ml-auto' : 'mr-auto',
+      };
+    }
+    if (isForcedDesktop) {
+      return {
+        text: desktopAlign === 'center' ? 'text-center' : desktopAlign === 'right' ? 'text-right' : 'text-left',
+        items: desktopAlign === 'center' ? 'items-center' : desktopAlign === 'right' ? 'items-end' : 'items-start',
+        justify: desktopAlign === 'center' ? 'justify-center' : desktopAlign === 'right' ? 'justify-end' : 'justify-start',
+        margin: desktopAlign === 'center' ? 'mx-auto' : desktopAlign === 'right' ? 'ml-auto' : 'mr-auto',
+      };
+    }
+
+    const mText = resolvedMobile === 'center' ? 'text-center' : resolvedMobile === 'right' ? 'text-right' : 'text-left';
+    const dText = desktopAlign === 'center' ? 'lg:text-center' : desktopAlign === 'right' ? 'lg:text-right' : 'lg:text-left';
+
+    const mItems = resolvedMobile === 'center' ? 'items-center' : resolvedMobile === 'right' ? 'items-end' : 'items-start';
+    const dItems = desktopAlign === 'center' ? 'lg:items-center' : desktopAlign === 'right' ? 'lg:items-end' : 'lg:items-start';
+
+    const mJustify = resolvedMobile === 'center' ? 'justify-center' : resolvedMobile === 'right' ? 'justify-end' : 'justify-start';
+    const dJustify = desktopAlign === 'center' ? 'lg:justify-center' : desktopAlign === 'right' ? 'lg:justify-end' : 'lg:justify-start';
+
+    const mMargin = resolvedMobile === 'center' ? 'mx-auto' : resolvedMobile === 'right' ? 'ml-auto' : 'mr-auto';
+    const dMargin = desktopAlign === 'center' ? 'lg:mx-auto' : desktopAlign === 'right' ? 'lg:ml-auto lg:mr-0' : 'lg:mr-auto lg:ml-0';
+
+    return {
+      text: `${mText} ${dText}`,
+      items: `${mItems} ${dItems}`,
+      justify: `${mJustify} ${dJustify}`,
+      margin: `${mMargin} ${dMargin}`,
+    };
+  };
+
+  const getVerticalPositionClass = (pos: HeroTextPosition) => {
+    if (pos === 'top') return 'justify-start';
+    if (pos === 'bottom') return 'justify-end';
+    return 'justify-center';
+  };
+
+  const getHeadlineSizeClass = (scale: HeroTextScale) => {
+    if (scale === 'compact') return 'text-[26px] sm:text-[32px] lg:text-[38px] leading-[1.12]';
+    if (scale === 'editorial') return 'text-[34px] sm:text-[46px] lg:text-[56px] leading-[1.04]';
+    return 'gcg-hero-headline';
+  };
 
   return (
     <section
@@ -142,7 +208,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                 type="button"
                 onClick={() => onSelectSlide((safeIndex - 1 + effectiveCount) % effectiveCount)}
                 aria-label="Previous Campaign Slide"
-                className="absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full gcg-hud-glass hover:bg-[#D6B66B] text-[#E8CC86] hover:text-[#080808] flex items-center justify-center cursor-pointer transition-all hover:scale-105 active:scale-95"
+                className="absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full gcg-hud-glass hover:bg-[#D6B66B] text-[#E8CC86] hover:text-[#080808] flex items-center justify-center cursor-pointer transition-all hover:scale-105 active:scale-95"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -150,7 +216,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                 type="button"
                 onClick={() => onSelectSlide((safeIndex + 1) % effectiveCount)}
                 aria-label="Next Campaign Slide"
-                className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full gcg-hud-glass hover:bg-[#D6B66B] text-[#E8CC86] hover:text-[#080808] flex items-center justify-center cursor-pointer transition-all hover:scale-105 active:scale-95"
+                className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full gcg-hud-glass hover:bg-[#D6B66B] text-[#E8CC86] hover:text-[#080808] flex items-center justify-center cursor-pointer transition-all hover:scale-105 active:scale-95"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -183,9 +249,169 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                   ? 'Explore Collections'
                   : slide.primaryCtaLabel;
 
-              const headingColor = slide.headingColor || '#080808';
-              const accentColor = slide.accentColor || '#8F702E';
-              const subtitleColor = slide.subtitleColor || '#4A3E2D';
+              const secondaryLabel = slide.secondaryCtaLabel?.trim() || 'Custom Tailoring';
+              const showSecondary = slide.showSecondaryCta !== false;
+
+              const layoutMode: HeroLayoutMode = slide.layoutMode || 'SPLIT_RIGHT';
+              const desktopAlign: HeroTextAlign = slide.textAlign || 'left';
+              const mobileAlign: 'inherit' | HeroTextAlign = slide.mobileTextAlign || 'inherit';
+              const textPos: HeroTextPosition = slide.textPosition || 'center';
+              const textScale: HeroTextScale = slide.textScale || 'standard';
+              const overlayOpacity = Math.min(90, Math.max(0, Number(slide.overlayOpacity ?? 52)));
+
+              const isOverlayMode = layoutMode === 'OVERLAY' || layoutMode === 'GLASS_CARD';
+              const isDarkOverlay = layoutMode === 'OVERLAY';
+
+              const headingColor = isDarkOverlay && (!slide.headingColor || slide.headingColor === '#080808')
+                ? '#FFFDF7'
+                : (slide.headingColor || '#080808');
+              const accentColor = isDarkOverlay && (!slide.accentColor || slide.accentColor === '#8F702E')
+                ? '#E8CC86'
+                : (slide.accentColor || '#8F702E');
+              const subtitleColor = isDarkOverlay && (!slide.subtitleColor || slide.subtitleColor === '#4A3E2D')
+                ? '#F3E9D7'
+                : (slide.subtitleColor || '#4A3E2D');
+
+              const align = getAlignmentClasses(desktopAlign, mobileAlign);
+              const vPos = getVerticalPositionClass(textPos);
+              const headlineCls = getHeadlineSizeClass(textScale);
+
+              const renderEditorialCopy = (extraWrapClass = '') => (
+                <div className={`w-full max-w-[490px] flex flex-col gap-3 sm:gap-3.5 ${align.text} ${align.items} ${align.margin} ${extraWrapClass}`}>
+                  <div className={`inline-flex items-center gap-2 max-w-full ${align.justify}`}>
+                    <span aria-hidden="true" className="h-px w-5 sm:w-6 bg-[#D6B66B] shrink-0" />
+                    <p
+                      className="text-[10px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.22em] font-semibold leading-snug"
+                      style={{ color: accentColor }}
+                    >
+                      {slide.eyebrow || 'Giriraj City Garments'} · Couture Atelier
+                    </p>
+                  </div>
+
+                  <h1
+                    className={`${headlineCls} font-luxury-serif font-medium tracking-[-0.02em] text-balance`}
+                    style={{ color: headingColor }}
+                  >
+                    {headlineMain}{' '}
+                    <span className="italic font-normal block sm:inline lg:block" style={{ color: accentColor }}>
+                      {headlineAccent}
+                    </span>
+                  </h1>
+
+                  <p
+                    className={`text-[13px] sm:text-[14.5px] leading-relaxed max-w-[420px] ${align.margin}`}
+                    style={{ color: subtitleColor }}
+                  >
+                    {description}
+                  </p>
+
+                  <div className={`flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1 w-full ${align.justify}`}>
+                    <button
+                      type="button"
+                      onClick={() => handleCtaAction(slide.primaryCtaLink, 'COLLECTIONS')}
+                      className="gcg-shimmer-btn min-h-[44px] sm:min-h-[46px] py-2.5 px-5 sm:px-6 rounded-[10px] bg-gradient-to-b from-[#17140E] to-[#080808] hover:brightness-110 text-[#E8CC86] border border-[#D6B66B] text-[11px] sm:text-[12px] uppercase tracking-[0.1em] sm:tracking-[0.14em] leading-tight whitespace-nowrap font-bold inline-flex items-center justify-center gap-2 shadow-[0_10px_24px_-8px_rgba(8,8,8,0.45)] transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+                    >
+                      <span>{primaryLabel}</span>
+                      <ArrowRight className="w-3.5 h-3.5 shrink-0 text-[#D6B66B]" />
+                    </button>
+                    {showSecondary && (
+                      <button
+                        type="button"
+                        onClick={() => handleCtaAction(slide.secondaryCtaLink, 'TAILORING')}
+                        className={`gcg-shimmer-btn min-h-[44px] sm:min-h-[46px] py-2.5 px-4 sm:px-5 rounded-[10px] text-[11px] sm:text-[12px] uppercase tracking-[0.08em] sm:tracking-[0.12em] leading-tight whitespace-nowrap font-bold inline-flex items-center justify-center gap-2 transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer ${
+                          isDarkOverlay
+                            ? 'bg-white/15 backdrop-blur-md border border-[#E8CC86]/70 text-[#FFFDF7] hover:bg-white/25'
+                            : 'gcg-hud-glass-light hover:border-[#080808] text-[#080808]'
+                        }`}
+                      >
+                        <Scissors className="w-3.5 h-3.5 shrink-0 text-[#D6B66B]" />
+                        <span>{secondaryLabel}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  {effectiveCount > 1 && (
+                    <div className={`flex items-center gap-2 pt-2 w-full ${align.justify}`}>
+                      {Array.from({ length: effectiveCount }).map((_, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          aria-label={`Go to campaign slide ${idx + 1}`}
+                          onClick={() => onSelectSlide(idx)}
+                          className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                            safeIndex === idx
+                              ? isDarkOverlay
+                                ? 'w-7 bg-[#E8CC86] ring-1 ring-white/60'
+                                : 'w-7 bg-[#080808] ring-1 ring-[#D6B66B]'
+                              : 'w-2 bg-[#D6B66B]/60 hover:bg-[#8F702E]'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+
+              if (isOverlayMode) {
+                const activeImg = isForcedMobile ? customMediaMobile : customMediaDesktop || customMediaMobile;
+                const activeX = isForcedMobile ? (slide.mobileFocalX ?? slide.focalX ?? 50) : (slide.focalX ?? 50);
+                const activeY = isForcedMobile ? (slide.mobileFocalY ?? 15) : (slide.focalY ?? 20);
+                const activeZoom = isForcedMobile ? (slide.mobileZoom ?? 100) : (slide.desktopZoom ?? 100);
+
+                return (
+                  <div
+                    key={sIdx}
+                    className={`w-full shrink-0 relative overflow-hidden bg-[#17140E] flex flex-col ${vPos} ${
+                      isForcedMobile ? 'min-h-[500px] px-5 py-8' : isForcedDesktop ? 'min-h-[430px] px-14 py-10' : 'min-h-[470px] sm:min-h-[500px] lg:min-h-[520px] px-5 sm:px-12 lg:px-16 py-8 sm:py-12'
+                    }`}
+                  >
+                    {activeImg ? (
+                      <img
+                        src={activeImg}
+                        alt="Giriraj City Garments — Couture Campaign"
+                        width={1280}
+                        height={720}
+                        {...(sIdx === 0 ? ({ fetchpriority: 'high' } as any) : {})}
+                        decoding="async"
+                        style={{
+                          objectPosition: `${activeX}% ${activeY}%`,
+                          transform: activeZoom !== 100 ? `scale(${activeZoom / 100})` : undefined,
+                          transformOrigin: `${activeX}% ${activeY}%`,
+                        }}
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                        className={`absolute inset-0 w-full h-full object-cover transition-transform duration-500 ${safeIndex === sIdx && !disableAutoPlay ? 'gcg-ken-burns' : ''}`}
+                      />
+                    ) : (
+                      <div className="absolute inset-0 bg-gradient-to-br from-[#1C1710] via-[#2B2217] to-[#120E09]" />
+                    )}
+
+                    {/* Dynamic Scrim */}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 pointer-events-none"
+                      style={{
+                        background: isDarkOverlay
+                          ? `linear-gradient(180deg, rgba(8,8,8,${(overlayOpacity * 0.45) / 100}) 0%, rgba(8,8,8,${overlayOpacity / 100}) 60%, rgba(8,8,8,${Math.min(0.92, (overlayOpacity + 18) / 100)}) 100%)`
+                          : `rgba(8,8,8,${(overlayOpacity * 0.35) / 100})`,
+                      }}
+                    />
+
+                    <div className="relative z-10 w-full">
+                      {layoutMode === 'GLASS_CARD' ? (
+                        <div className={`max-w-[540px] rounded-2xl bg-[#FAF4EB]/90 backdrop-blur-md border border-[#D6B66B]/80 shadow-2xl p-5 sm:p-8 ${align.margin}`}>
+                          {renderEditorialCopy()}
+                        </div>
+                      ) : (
+                        renderEditorialCopy()
+                      )}
+                    </div>
+                  </div>
+                );
+              }
+
+              const isSplitLeft = layoutMode === 'SPLIT_LEFT';
 
               return (
                 <div
@@ -193,7 +419,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                   className={`w-full shrink-0 grid items-stretch ${isForcedMobile ? 'grid-cols-1' : isForcedDesktop ? 'grid-cols-12' : 'grid-cols-1 lg:grid-cols-12'}`}
                 >
                   {/* MOBILE & TABLET FIRST: Dynamic Art-Directed Portrait Couture Image */}
-                  <div className={`${isForcedMobile ? 'block h-[330px]' : isForcedDesktop ? 'hidden' : 'lg:hidden h-[320px] sm:h-[420px] md:h-[460px]'} relative w-full overflow-hidden bg-[#EFE4D4]`}>
+                  <div className={`${isForcedMobile ? 'block h-[300px]' : isForcedDesktop ? 'hidden' : 'lg:hidden h-[300px] sm:h-[400px] md:h-[440px]'} relative w-full overflow-hidden bg-[#EFE4D4]`}>
                     {customMediaMobile ? (
                       <img
                         src={customMediaMobile}
@@ -215,75 +441,41 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                         }}
                         className="w-full h-full object-cover transition-transform duration-500 ease-out"
                       />
-                    ) : null}
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-[#F4EADF] via-[#EFE4D4] to-[#E5D5BE]">
+                        <span className="font-luxury-serif text-3xl text-[#8F702E]/70 tracking-[0.2em]">GCG</span>
+                        <span className="text-[10px] uppercase tracking-[0.26em] text-[#4A3E2D]/60 mt-1">Couture Atelier</span>
+                      </div>
+                    )}
                     <div
                       aria-hidden="true"
-                      className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#FAF4EB] via-[#FAF4EB]/55 to-transparent pointer-events-none"
+                      className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#FAF4EB] via-[#FAF4EB]/55 to-transparent pointer-events-none"
                     />
                   </div>
 
-                  {/* EDITORIAL CONTENT COLUMN (Desktop Left / Mobile & Tablet Below Image) */}
-                  <div className={`${isForcedMobile ? 'px-5 py-5' : isForcedDesktop ? 'col-span-5 pl-16 pr-6 py-10' : 'lg:col-span-5 px-5 sm:px-10 md:px-12 lg:pl-16 lg:pr-6 py-5 sm:py-7 lg:py-10'} relative z-10 flex flex-col justify-center`}>
-                    <div className="max-w-[460px] space-y-3 sm:space-y-4">
-                      <div className="inline-flex items-center gap-2.5">
-                        <span aria-hidden="true" className="h-px w-6 bg-[#D6B66B]" />
-                        <p className="text-[10.5px] sm:text-[11px] uppercase tracking-[0.22em] font-semibold" style={{ color: accentColor }}>
-                          {slide.eyebrow || 'Giriraj City Garments'} · Couture Atelier
-                        </p>
-                      </div>
-
-                      <h1 className="gcg-hero-headline font-luxury-serif font-medium tracking-[-0.02em]" style={{ color: headingColor }}>
-                        {headlineMain}{' '}
-                        <span className="italic font-normal block sm:inline lg:block" style={{ color: accentColor }}>
-                          {headlineAccent}
-                        </span>
-                      </h1>
-
-                      <p className="text-[13.5px] sm:text-[14.5px] leading-relaxed max-w-[410px]" style={{ color: subtitleColor }}>
-                        {description}
-                      </p>
-
-                      <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => handleCtaAction(slide.primaryCtaLink, 'COLLECTIONS')}
-                          className="gcg-shimmer-btn min-h-[46px] py-2.5 px-5 sm:px-6 rounded-[10px] bg-gradient-to-b from-[#17140E] to-[#080808] hover:brightness-110 text-[#E8CC86] border border-[#D6B66B] text-[clamp(11px,3vw,12.5px)] uppercase tracking-[clamp(0.06em,0.3vw,0.14em)] leading-tight whitespace-nowrap font-bold inline-flex items-center justify-center gap-2 shadow-[0_10px_24px_-8px_rgba(8,8,8,0.45)] transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
-                        >
-                          <span>{primaryLabel}</span>
-                          <ArrowRight className="w-3.5 h-3.5 shrink-0 text-[#D6B66B]" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onNavigate('TAILORING')}
-                          className="gcg-shimmer-btn min-h-[46px] py-2.5 px-4 sm:px-5 rounded-[10px] gcg-hud-glass-light hover:border-[#080808] text-[#080808] text-[clamp(11px,3vw,12px)] uppercase tracking-[clamp(0.05em,0.3vw,0.12em)] leading-tight whitespace-nowrap font-bold inline-flex items-center justify-center gap-2 transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
-                        >
-                          <Scissors className="w-3.5 h-3.5 shrink-0 text-[#8F702E]" />
-                          <span>Custom Tailoring</span>
-                        </button>
-                      </div>
-
-                      {effectiveCount > 1 && (
-                        <div className="flex items-center gap-2 pt-2">
-                          {Array.from({ length: effectiveCount }).map((_, idx) => (
-                            <button
-                              key={idx}
-                              type="button"
-                              aria-label={`Go to campaign slide ${idx + 1}`}
-                              onClick={() => onSelectSlide(idx)}
-                              className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                                safeIndex === idx
-                                  ? 'w-7 bg-[#080808] ring-1 ring-[#D6B66B]'
-                                  : 'w-2 bg-[#D6B66B]/60 hover:bg-[#8F702E]'
-                              }`}
-                            />
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                  {/* EDITORIAL CONTENT COLUMN */}
+                  <div
+                    className={`${
+                      isForcedMobile
+                        ? 'px-5 py-5'
+                        : isForcedDesktop
+                          ? `col-span-5 py-10 ${isSplitLeft ? 'order-2 pr-14 pl-8' : 'order-1 pl-14 pr-6'}`
+                          : `lg:col-span-5 px-5 sm:px-10 md:px-12 py-5 sm:py-7 lg:py-10 ${isSplitLeft ? 'lg:order-2 lg:pr-16 lg:pl-8' : 'lg:order-1 lg:pl-16 lg:pr-6'}`
+                    } relative z-10 flex flex-col ${vPos}`}
+                  >
+                    {renderEditorialCopy()}
                   </div>
 
-                  {/* DESKTOP RIGHT: Static-Height Art-Directed Couture Campaign Visual */}
-                  <div className={`${isForcedMobile ? 'hidden' : isForcedDesktop ? 'block col-span-7 h-[380px]' : 'hidden lg:block lg:col-span-7 lg:h-[470px] xl:h-[510px]'} relative overflow-hidden bg-[#EFE4D4]`}>
+                  {/* DESKTOP IMAGE COLUMN */}
+                  <div
+                    className={`${
+                      isForcedMobile
+                        ? 'hidden'
+                        : isForcedDesktop
+                          ? `block col-span-7 h-[400px] ${isSplitLeft ? 'order-1' : 'order-2'}`
+                          : `hidden lg:block lg:col-span-7 lg:h-[470px] xl:h-[510px] ${isSplitLeft ? 'lg:order-1' : 'lg:order-2'}`
+                    } relative overflow-hidden bg-[#EFE4D4]`}
+                  >
                     {customMediaDesktop ? (
                       <img
                         src={customMediaDesktop}
@@ -303,16 +495,25 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                         onError={(e) => {
                           e.currentTarget.style.display = 'none';
                         }}
-                        className={`absolute inset-0 w-full h-full object-cover gcg-hero-image-motion ${safeIndex === sIdx ? 'gcg-ken-burns' : ''}`}
+                        className={`absolute inset-0 w-full h-full object-cover gcg-hero-image-motion ${safeIndex === sIdx && !disableAutoPlay ? 'gcg-ken-burns' : ''}`}
                       />
-                    ) : null}
-                    {/* Soft left-edge feather blend into warm ivory editorial column */}
+                    ) : (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-[#F4EADF] via-[#EFE4D4] to-[#E5D5BE]">
+                        <span className="font-luxury-serif text-4xl text-[#8F702E]/70 tracking-[0.22em]">GCG</span>
+                        <span className="text-[11px] uppercase tracking-[0.28em] text-[#4A3E2D]/60 mt-1.5">Couture Atelier</span>
+                      </div>
+                    )}
+                    {/* Soft edge feather blend into warm ivory editorial column */}
                     <div
                       aria-hidden="true"
-                      className="absolute inset-y-0 left-0 w-28 bg-gradient-to-r from-[#F6EFE5] via-[#F6EFE5]/70 to-transparent pointer-events-none"
+                      className={`absolute inset-y-0 w-28 pointer-events-none ${
+                        isSplitLeft
+                          ? 'right-0 bg-gradient-to-l from-[#F6EFE5] via-[#F6EFE5]/70 to-transparent'
+                          : 'left-0 bg-gradient-to-r from-[#F6EFE5] via-[#F6EFE5]/70 to-transparent'
+                      }`}
                     />
                     {/* Floating Futuristic Glassmorphic Atelier Telemetry Card */}
-                    <div className="absolute bottom-5 right-5 z-10 gcg-hud-glass rounded-[14px] px-4 py-3 text-white max-w-[260px] pointer-events-none">
+                    <div className={`absolute bottom-5 z-10 gcg-hud-glass rounded-[14px] px-4 py-3 text-white max-w-[260px] pointer-events-none ${isSplitLeft ? 'left-5' : 'right-5'}`}>
                       <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#E8CC86]">
                         <Sparkles className="w-3.5 h-3.5 text-[#D6B66B]" />
                         <span>Bespoke Atelier Live</span>
@@ -328,7 +529,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
           </div>
 
           {/* Animated Slide Progress Hairline */}
-          {effectiveCount > 1 && !isPaused && (
+          {effectiveCount > 1 && !isPaused && !disableAutoPlay && (
             <div className="absolute bottom-0 inset-x-0 h-[3px] bg-[#D6B66B]/20 z-20 overflow-hidden">
               <div
                 key={`progress-${safeIndex}`}

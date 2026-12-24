@@ -569,6 +569,13 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
               publicOnlineMode
               loggedInCustomer={loggedInCustomer}
               onTrackOrder={handleTrackOrder}
+              onBookAppointment={() => {
+                setTailoringStepSlug('appointment');
+                if (typeof window !== 'undefined') {
+                  window.history.pushState({ page: 'TAILORING', tailoringStep: 'appointment' }, '', '/custom-tailoring/appointment');
+                }
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
               onOpenMyTailoring={(reqId) => {
                 setAccountSection('tailoring-requests');
                 if (reqId) setTrackingOrderId(reqId);

@@ -112,7 +112,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
             data.categories.slice(0, 8).map((c: any) => ({
               name: c.name || c.title,
               sub: c.subtitle || c.sub || '',
-              img: c.image || '/assets/fashion/categories/cat-kurthi.webp',
+              img: c.image && !String(c.image).startsWith('/assets/fashion/') ? c.image : '',
             }))
           );
         }

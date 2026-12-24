@@ -8,16 +8,7 @@ interface CollectionsDirectoryPageProps {
   onBookTailoring: () => void;
 }
 
-const CATEGORY_IMAGES: Record<string, string> = {
-  'Gagra Top': '/assets/fashion/categories/cat-gagra-top.webp',
-  'Skirt Top': '/assets/fashion/categories/cat-skirt-top.webp',
-  'Jean Top': '/assets/fashion/categories/cat-jean-top.webp',
-  Kurthi: '/assets/fashion/categories/cat-kurthi.webp',
-  'Short Top': '/assets/fashion/categories/cat-short-top.webp',
-  'Long Top': '/assets/fashion/categories/cat-long-top.webp',
-  'Anarkali / Frock': '/assets/fashion/categories/cat-anarkali.webp',
-  Saree: '/assets/fashion/categories/cat-saree.webp',
-};
+const CATEGORY_IMAGES: Record<string, string> = {};
 
 export const CollectionsDirectoryPage: React.FC<CollectionsDirectoryPageProps> = ({
   onSelectCategory,
@@ -71,12 +62,19 @@ export const CollectionsDirectoryPage: React.FC<CollectionsDirectoryPageProps> =
             }}
             className="group card-luxury rounded-[12px] border border-[#EFE8D8] hover:border-[#D6B66B] transition-all overflow-hidden flex flex-col"
           >
-            <div className="aspect-[4/5] bg-[#FFFDF7] overflow-hidden">
-              <img
-                src={CATEGORY_IMAGES[col.category] || '/assets/fashion/categories/cat-kurthi.webp'}
-                alt={col.title}
-                className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
-              />
+            <div className="aspect-[4/5] bg-gradient-to-br from-[#FAF4EB] to-[#EFE5D1] overflow-hidden flex items-center justify-center">
+              {CATEGORY_IMAGES[col.category] ? (
+                <img
+                  src={CATEGORY_IMAGES[col.category]}
+                  alt={col.title}
+                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                />
+              ) : (
+                <div className="text-center px-3">
+                  <span className="font-luxury-serif text-3xl text-[#8F702E]/60">GCG</span>
+                  <p className="text-[10px] uppercase tracking-[0.18em] text-[#5A4B32] mt-1 font-bold">{col.category}</p>
+                </div>
+              )}
             </div>
             <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between space-y-2">
               <div>

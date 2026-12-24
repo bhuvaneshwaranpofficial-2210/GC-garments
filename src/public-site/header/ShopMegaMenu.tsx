@@ -90,19 +90,17 @@ export const ShopMegaMenu: React.FC<ShopMegaMenuProps> = ({
               }}
               className="group flex items-center gap-3.5 p-2.5 rounded-[10px] bg-white/60 hover:bg-white border border-transparent hover:border-[#EFE8D8] text-left cursor-pointer transition-all"
             >
-              <div className="w-14 h-[72px] rounded-[8px] overflow-hidden bg-[#F5EBD0] border border-[#EFE8D8] shrink-0">
-                <img
-                  src={cat.img}
-                  alt={cat.name}
-                  loading="lazy"
-                  onError={(e) => {
-                    const target = e.currentTarget;
-                    if (!target.src.includes('cat-kurthi.webp')) {
-                      target.src = '/assets/fashion/categories/cat-kurthi.webp';
-                    }
-                  }}
-                  className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
-                />
+              <div className="w-14 h-[72px] rounded-[8px] overflow-hidden bg-[#F5EBD0] border border-[#EFE8D8] shrink-0 flex items-center justify-center">
+                {cat.img ? (
+                  <img
+                    src={cat.img}
+                    alt={cat.name}
+                    loading="lazy"
+                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+                  />
+                ) : (
+                  <span className="font-luxury-serif text-sm font-bold text-[#8F702E]">GCG</span>
+                )}
               </div>
               <div className="min-w-0 space-y-0.5">
                 <p className="font-luxury-serif text-[17px] leading-snug text-[#111111] group-hover:underline truncate">

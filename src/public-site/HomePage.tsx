@@ -4,6 +4,7 @@ import type { CatalogItem } from './ShopPage';
 import { ProductCard } from './ProductCard';
 import { ProductQuickViewModal } from './ProductQuickViewModal';
 import { HomepageHero } from './HomepageHero';
+import { HangingGarmentRack } from './HangingGarmentRack';
 import {
   ArrowRight,
   ChevronDown,
@@ -46,54 +47,14 @@ interface HomePageProps {
 }
 
 const EDITORIAL_CATEGORIES = [
-  {
-    title: 'Anarkali / Frock',
-    sub: 'Royal Floor-Length',
-    image: '/assets/fashion/categories/cat-anarkali.webp',
-    page: 'SHOP' as PublicPage,
-  },
-  {
-    title: 'Kurthi',
-    sub: 'Everyday Elegance',
-    image: '/assets/fashion/categories/cat-kurthi.webp',
-    page: 'SHOP' as PublicPage,
-  },
-  {
-    title: 'Gagra Top',
-    sub: 'Festive & Bridal Flair',
-    image: '/assets/fashion/categories/cat-gagra-top.webp',
-    page: 'SHOP' as PublicPage,
-  },
-  {
-    title: 'Skirt Top',
-    sub: 'Graceful Flared Sets',
-    image: '/assets/fashion/categories/cat-skirt-top.webp',
-    page: 'SHOP' as PublicPage,
-  },
-  {
-    title: 'Jean Top',
-    sub: 'Modern Chic Fusion',
-    image: '/assets/fashion/categories/cat-jean-top.webp',
-    page: 'SHOP' as PublicPage,
-  },
-  {
-    title: 'Saree',
-    sub: 'Classic Silk & Drape',
-    image: '/assets/fashion/categories/cat-saree.webp',
-    page: 'SHOP' as PublicPage,
-  },
-  {
-    title: 'Long Top',
-    sub: 'Flowing Silhouettes',
-    image: '/assets/fashion/categories/cat-long-top.webp',
-    page: 'SHOP' as PublicPage,
-  },
-  {
-    title: 'Short Top',
-    sub: 'Contemporary Fit',
-    image: '/assets/fashion/categories/cat-short-top.webp',
-    page: 'SHOP' as PublicPage,
-  },
+  { title: 'Anarkali / Frock', sub: 'Royal Floor-Length', image: '', page: 'SHOP' as PublicPage },
+  { title: 'Kurthi', sub: 'Everyday Elegance', image: '', page: 'SHOP' as PublicPage },
+  { title: 'Gagra Top', sub: 'Festive & Bridal Flair', image: '', page: 'SHOP' as PublicPage },
+  { title: 'Skirt Top', sub: 'Graceful Flared Sets', image: '', page: 'SHOP' as PublicPage },
+  { title: 'Jean Top', sub: 'Modern Chic Fusion', image: '', page: 'SHOP' as PublicPage },
+  { title: 'Saree', sub: 'Classic Silk & Drape', image: '', page: 'SHOP' as PublicPage },
+  { title: 'Long Top', sub: 'Flowing Silhouettes', image: '', page: 'SHOP' as PublicPage },
+  { title: 'Short Top', sub: 'Contemporary Fit', image: '', page: 'SHOP' as PublicPage },
 ];
 
 const FAQS = [
@@ -272,9 +233,18 @@ export const HomePage: React.FC<HomePageProps> = ({
           : cmsHeroSlide.desktopImage || siteCfg?.hero?.imageUrl || '',
         primaryCtaLabel: (preferStorefrontHero ? siteCfg?.hero?.primaryCtaLabel : cmsHeroSlide.buttonText) || siteCfg?.hero?.primaryCtaLabel || 'Explore Our Collection',
         primaryCtaLink: cmsHeroSlide.buttonLink || '/collections',
+        secondaryCtaLabel: cmsHeroSlide.secondaryButtonText || 'Custom Tailoring',
+        secondaryCtaLink: cmsHeroSlide.secondaryButtonLink || '/custom-tailoring',
+        showSecondaryCta: cmsHeroSlide.showSecondaryCta !== false,
         headingColor: cmsHeroSlide.headingColor || '#080808',
         accentColor: cmsHeroSlide.accentColor || '#8F702E',
         subtitleColor: cmsHeroSlide.subtitleColor || '#4A3E2D',
+        layoutMode: cmsHeroSlide.layoutMode || 'SPLIT_RIGHT',
+        textAlign: cmsHeroSlide.textAlign || 'left',
+        mobileTextAlign: cmsHeroSlide.mobileTextAlign || 'inherit',
+        textPosition: cmsHeroSlide.textPosition || 'center',
+        textScale: cmsHeroSlide.textScale || 'standard',
+        overlayOpacity: cmsHeroSlide.overlayOpacity ?? 52,
         focalX: cmsHeroSlide.focalX ?? 60,
         focalY: cmsHeroSlide.focalY ?? 15,
         desktopZoom: cmsHeroSlide.desktopZoom ?? 100,
@@ -309,7 +279,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         return {
           title: c.name || c.title,
           sub: c.subtitle || c.sub || '',
-          image: useStorefrontImg ? sc.image : c.image || '/assets/fashion/categories/cat-kurthi.webp',
+          image: useStorefrontImg ? sc.image : (c.image && !String(c.image).startsWith('/assets/fashion/') ? c.image : ''),
           page: 'SHOP' as PublicPage,
         };
       })
@@ -337,9 +307,18 @@ export const HomePage: React.FC<HomePageProps> = ({
           mobileImageUrl: s.mobileImage || (useStorefront ? siteCfg.hero.imageUrl : s.desktopImage) || '',
           primaryCtaLabel: (useStorefront ? siteCfg?.hero?.primaryCtaLabel : s.buttonText) || siteCfg?.hero?.primaryCtaLabel || 'Explore Our Collection',
           primaryCtaLink: s.buttonLink || '/collections',
+          secondaryCtaLabel: s.secondaryButtonText || 'Custom Tailoring',
+          secondaryCtaLink: s.secondaryButtonLink || '/custom-tailoring',
+          showSecondaryCta: s.showSecondaryCta !== false,
           headingColor: s.headingColor || '#080808',
           accentColor: s.accentColor || '#8F702E',
           subtitleColor: s.subtitleColor || '#4A3E2D',
+          layoutMode: s.layoutMode || 'SPLIT_RIGHT',
+          textAlign: s.textAlign || 'left',
+          mobileTextAlign: s.mobileTextAlign || 'inherit',
+          textPosition: s.textPosition || 'center',
+          textScale: s.textScale || 'standard',
+          overlayOpacity: s.overlayOpacity ?? 52,
           focalX: s.focalX ?? 60,
           focalY: s.focalY ?? 15,
           desktopZoom: s.desktopZoom ?? 100,
@@ -417,22 +396,22 @@ export const HomePage: React.FC<HomePageProps> = ({
                     onClick={() => (onSelectCategory ? onSelectCategory(cat.title) : onNavigate(cat.page))}
                     className="group gcg-card-3d rounded-[12px] overflow-hidden bg-[#F5EBD0] border border-[#E5D4A6] hover:border-[#D6B66B] flex flex-col text-center cursor-pointer"
                   >
-                    <div className="relative aspect-[4/5] w-full overflow-hidden bg-white">
-                      <img
-                        src={cat.image}
-                        alt={cat.title}
-                        width={400}
-                        height={500}
-                        loading="lazy"
-                        onError={(e) => {
-                          const target = e.currentTarget;
-                          const slug = String(cat.title || '').toLowerCase().includes('saree') ? 'cat-saree.webp' : 'cat-kurthi.webp';
-                          if (!target.src.includes(slug)) {
-                            target.src = `/assets/fashion/categories/${slug}`;
-                          }
-                        }}
-                        className="w-full h-full object-cover object-top group-hover:scale-110 transition-transform duration-700 ease-out"
-                      />
+                    <div className="relative aspect-[4/5] w-full overflow-hidden bg-gradient-to-br from-[#FAF4EB] to-[#EFE5D1] flex items-center justify-center">
+                      {cat.image ? (
+                        <img
+                          src={cat.image}
+                          alt={cat.title}
+                          width={400}
+                          height={500}
+                          loading="lazy"
+                          className="w-full h-full object-cover object-top group-hover:scale-110 transition-transform duration-700 ease-out"
+                        />
+                      ) : (
+                        <div className="text-center px-3">
+                          <span className="font-luxury-serif text-3xl text-[#8F702E]/60">GCG</span>
+                          <p className="text-[10px] uppercase tracking-[0.16em] text-[#5A4B32] mt-1 font-bold">{cat.title}</p>
+                        </div>
+                      )}
                       <div className="absolute inset-0 bg-gradient-to-t from-[#080808]/45 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
                     </div>
                     <div className="w-full px-2 py-2.5 bg-[#F5EBD0] group-hover:bg-[#080808] text-[#080808] group-hover:text-[#E8CC86] transition-colors flex items-center justify-center gap-1 text-xs font-bold">
@@ -444,6 +423,29 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </div>
       </section>
+
+      {/* 2A. 2027 INTERACTIVE HANGING GARMENT RACK SHOWCASE */}
+      {!loadingCatalog && products.length > 0 && (
+        <HangingGarmentRack
+          items={products.slice(0, 18).map((p) => {
+            const cardItem = toCatalogItem(p);
+            return {
+              id: p.id,
+              name: p.name,
+              category: p.category || 'Couture',
+              price: Number(cardItem.price || p.price || p.basePrice || 0),
+              imageUrl: cardItem.imageUrl || '',
+              variants: p.variants,
+              catalogItem: cardItem,
+            };
+          })}
+          wishlist={wishlist}
+          onToggleWishlist={onToggleWishlist}
+          onAddToCart={onAddToCart}
+          onOpenProduct={onOpenProduct}
+          onBrowseAll={() => onNavigate('SHOP')}
+        />
+      )}
 
       {/* 2B. FUTURISTIC INTERACTIVE SLIDING COUTURE RUNWAY */}
       {!loadingCatalog && products.length >= 3 && (
@@ -510,7 +512,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             >
               {products.slice(0, 12).map((product, idx) => {
                 const cardItem = toCatalogItem(product);
-                const imgSrc = cardItem.imageUrl || '/assets/fashion/categories/cat-kurthi.webp';
+                const imgSrc = cardItem.imageUrl || '';
                 return (
                   <div
                     key={product.id}

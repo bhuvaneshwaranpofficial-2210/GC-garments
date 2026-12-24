@@ -14,6 +14,9 @@ import {
   Trash2,
   ArrowLeft,
   ArrowRight,
+  Sparkles,
+  Loader2,
+  X,
 } from 'lucide-react';
 
 type PublicationStatus = 'DRAFT' | 'PENDING_REVIEW' | 'PUBLISHED' | 'UNPUBLISHED' | 'ARCHIVED';
@@ -70,6 +73,15 @@ export const EcommerceManagementView: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'PRODUCTS' | 'TAILORING' | 'WEBSITE'>('PRODUCTS');
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [aiStudioOpen, setAiStudioOpen] = useState(false);
+  const [aiSourceFile, setAiSourceFile] = useState<File | null>(null);
+  const [aiSourcePreview, setAiSourcePreview] = useState<string>('');
+  const [aiMode, setAiMode] = useState<'BOTH' | 'FRONT' | 'BACK'>('BOTH');
+  const [aiStyle, setAiStyle] = useState<'GHOST_3D' | 'HANGER_3D'>('GHOST_3D');
+  const [aiCustomPrompt, setAiCustomPrompt] = useState('');
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [aiResults, setAiResults] = useState<ImageGalleryItem[]>([]);
+  const [aiError, setAiError] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [reviewFilter, setReviewFilter] = useState<'ALL' | 'NEEDS_REVIEW' | 'DRAFT' | 'PENDING_REVIEW' | 'PUBLISHED'>('ALL');
   const [reviewSearch, setReviewSearch] = useState('');
@@ -174,6 +186,61 @@ export const EcommerceManagementView: React.FC = () => {
     } finally {
       setUploading(false);
       e.target.value = '';
+    }
+  };
+
+  const handleAiSourcePick = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setAiSourceFile(f);
+    setAiError(null);
+    setAiResults([]);
+    const reader = new FileReader();
+    reader.onload = () => setAiSourcePreview(String(reader.result || ''));
+    reader.readAsDataURL(f);
+    e.target.value = '';
+  };
+
+  const handleGenerateAi3DImages = async () => {
+    if (!aiSourceFile) {
+      setAiError('Please choose a dress photo first.');
+      return;
+    }
+    setAiGenerating(true);
+    setAiError(null);
+    try {
+      const formData = new FormData();
+      formData.append('image', aiSourceFile);
+      formData.append('mode', aiMode);
+      formData.append('style', aiStyle);
+      formData.append('garmentType', category || name || 'Dress');
+      if (aiCustomPrompt.trim()) formData.append('customPrompt', aiCustomPrompt.trim());
+
+      const res = await fetch('/api/catalog/ai-edit-image', {
+        method: 'POST',
+        credentials: 'include',
+        body: formData,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        throw new Error(data.error || 'AI 3D studio generation failed');
+      }
+      const generated: ImageGalleryItem[] = data.files || [];
+      setAiResults(generated);
+      setImageGallery((prev) => {
+        const hasPrimary = prev.some((g) => g.isPrimary);
+        return [
+          ...prev,
+          ...generated.map((u, idx) => ({
+            ...u,
+            isPrimary: !hasPrimary && idx === 0,
+          })),
+        ];
+      });
+    } catch (err: any) {
+      setAiError(err?.message || 'AI 3D generation failed.');
+    } finally {
+      setAiGenerating(false);
     }
   };
 
@@ -468,6 +535,17 @@ export const EcommerceManagementView: React.FC = () => {
                 <option value="side">Side View</option>
                 <option value="detail">Detail View</option>
               </select>
+              <button
+                type="button"
+                onClick={() => {
+                  setAiStudioOpen((v) => !v);
+                  setAiError(null);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#080808] hover:bg-[#1f1c16] text-[#D6B66B] border border-[#D6B66B] text-xs font-extrabold rounded-lg cursor-pointer shadow-xs"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>AI 3D Studio (Remove Person)</span>
+              </button>
               <label className="inline-flex items-center gap-1.5 px-3 py-2 bg-[#1A1710] hover:bg-[#111111] text-white text-xs font-medium rounded-lg cursor-pointer">
                 <Upload className="w-3.5 h-3.5" />
                 <span>{uploading ? 'Uploading...' : 'Upload Images'}</span>
@@ -481,6 +559,133 @@ export const EcommerceManagementView: React.FC = () => {
               </label>
             </div>
           </div>
+
+          {aiStudioOpen && (
+            <div className="p-4 rounded-xl bg-gradient-to-br from-[#0B0908] to-[#1A150E] text-white border border-[#D6B66B]/50 space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#D6B66B] flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5" /> Gemini AI 3D Catalogue Image Studio
+                  </p>
+                  <p className="text-xs text-white/75 mt-0.5">
+                    Upload a dress photo with a person wearing it — Gemini removes the person &amp; background and generates crisp 3D Front &amp; Back studio shots saved directly to Backblaze B2.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAiStudioOpen(false)}
+                  className="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {aiError && (
+                <div className="p-2.5 rounded-lg bg-rose-500/20 border border-rose-400/50 text-rose-200 text-xs font-bold">
+                  {aiError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+                <div className="md:col-span-4 space-y-2">
+                  <label className="block w-full aspect-[4/5] rounded-xl border-2 border-dashed border-[#D6B66B]/60 bg-white/5 hover:bg-white/10 cursor-pointer overflow-hidden relative flex items-center justify-center text-center p-3">
+                    {aiSourcePreview ? (
+                      <img src={aiSourcePreview} alt="Source dress" className="w-full h-full object-cover rounded-lg" />
+                    ) : (
+                      <div className="space-y-1.5">
+                        <Upload className="w-6 h-6 mx-auto text-[#D6B66B]" />
+                        <p className="text-xs font-bold text-white">Choose Dress Photo</p>
+                        <p className="text-[10px] text-white/60">Person wearing dress / raw photo</p>
+                      </div>
+                    )}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      onChange={handleAiSourcePick}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                <div className="md:col-span-8 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#D6B66B] mb-1">
+                        3D Views to Generate
+                      </label>
+                      <select
+                        value={aiMode}
+                        onChange={(e) => setAiMode(e.target.value as any)}
+                        className="w-full h-10 px-3 rounded-lg bg-white/10 border border-[#D6B66B]/40 text-white text-xs font-bold"
+                      >
+                        <option value="BOTH" className="text-black">Front + Back (3D Pair)</option>
+                        <option value="FRONT" className="text-black">Front View Only (3D)</option>
+                        <option value="BACK" className="text-black">Back View Only (3D)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#D6B66B] mb-1">
+                        3D Presentation Style
+                      </label>
+                      <select
+                        value={aiStyle}
+                        onChange={(e) => setAiStyle(e.target.value as any)}
+                        className="w-full h-10 px-3 rounded-lg bg-white/10 border border-[#D6B66B]/40 text-white text-xs font-bold"
+                      >
+                        <option value="GHOST_3D" className="text-black">3D Invisible Ghost Mannequin</option>
+                        <option value="HANGER_3D" className="text-black">3D Wooden &amp; Gold Boutique Hanger</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#D6B66B] mb-1">
+                      Optional Back / Fabric Detail Prompt
+                    </label>
+                    <input
+                      type="text"
+                      value={aiCustomPrompt}
+                      onChange={(e) => setAiCustomPrompt(e.target.value)}
+                      placeholder="e.g. deep round back neck with gold dori tassels, keep zari border sharp..."
+                      className="w-full h-10 px-3 rounded-lg bg-white/10 border border-[#D6B66B]/40 text-white placeholder:text-white/45 text-xs font-semibold"
+                    />
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={aiGenerating || !aiSourceFile}
+                    onClick={() => void handleGenerateAi3DImages()}
+                    className="h-11 px-5 rounded-lg bg-[#D6B66B] hover:bg-[#E5C880] text-[#080808] text-xs font-black uppercase tracking-wider inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    {aiGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                    <span>
+                      {aiGenerating
+                        ? 'Generating 3D Studio Views with Gemini...'
+                        : 'Generate 3D Catalogue Images & Add to Gallery'}
+                    </span>
+                  </button>
+
+                  {aiResults.length > 0 && (
+                    <div className="pt-2 space-y-2">
+                      <p className="text-[11px] font-extrabold text-emerald-300">
+                        ✓ Generated {aiResults.length} 3D studio image(s) &amp; added to Product Gallery below!
+                      </p>
+                      <div className="grid grid-cols-2 gap-3">
+                        {aiResults.map((img, i) => (
+                          <div key={`${img.url}-${i}`} className="bg-white/10 rounded-lg p-2 border border-[#D6B66B]/40">
+                            <img src={img.url} alt={img.angle} className="w-full aspect-[4/5] object-cover rounded" />
+                            <p className="text-[10px] font-extrabold uppercase text-center text-[#D6B66B] mt-1">
+                              3D {img.angle} View
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           {imageGallery.length > 0 && (
             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">

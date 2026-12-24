@@ -27,7 +27,15 @@ import {
   Sparkles,
   Lock,
   Mail,
+  BookOpen,
 } from 'lucide-react';
+import {
+  OnlineTailoringHeroGuide,
+  StepCoachBanner,
+  InlinePhotoReferenceGuide,
+  TailoringHelpGuideModal,
+  type GuideTab,
+} from '../public-site/OnlineTailoringGuide';
 import { BrandLogo } from '../components/BrandLogo';
 import { api, getAuthHeaders } from '../services/api';
 import { CustomerRecord, GarmentSpecification, OrderReferenceImage, RelationshipType } from '../types/order';
@@ -45,6 +53,7 @@ interface Page1CustomerProps {
   loggedInCustomer?: CustomerRecord | null;
   onTrackOrder?: (orderId: string) => void;
   onOpenMyTailoring?: (requestId?: string) => void;
+  onBookAppointment?: () => void;
 }
 
 type IntakeStep = 1 | 2 | 3 | 4 | 5;
@@ -65,6 +74,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
   loggedInCustomer = null,
   onTrackOrder,
   onOpenMyTailoring,
+  onBookAppointment,
 }) => {
   const {
     order,
@@ -117,6 +127,12 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
     }
   });
   const [summaryExpanded, setSummaryExpanded] = useState<boolean>(false);
+  const [guideModalOpen, setGuideModalOpen] = useState<boolean>(false);
+  const [guideModalTab, setGuideModalTab] = useState<GuideTab>('HOW_TO_ORDER');
+  const openGuideModal = (tab: GuideTab = 'HOW_TO_ORDER') => {
+    setGuideModalTab(tab);
+    setGuideModalOpen(true);
+  };
   const [walkinSessionId, setWalkinSessionId] = useState<string | null>(null);
   const [walkinSessionToken, setWalkinSessionToken] = useState<string | null>(null);
 
@@ -1093,6 +1109,15 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
         </div>
       ) : (
       <>
+      {/* Beginner-Friendly Online Tailoring Guide Banner (Public Online Mode Only) */}
+      {publicOnlineMode && (
+        <OnlineTailoringHeroGuide
+          currentStep={intakeStep}
+          onOpenGuideModal={openGuideModal}
+          onBookAppointment={onBookAppointment}
+        />
+      )}
+
       {/* Top Kiosk / Online Studio Header */}
       <div className="bg-white border border-[#E5D7B8] rounded-[16px] p-4 sm:px-6 sm:py-4 flex flex-wrap items-center justify-between gap-3 shadow-[0_6px_24px_rgba(18,14,8,0.05)]">
         <div className="flex items-center gap-4 min-w-0">
@@ -1141,34 +1166,44 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
 
         <div className="flex flex-wrap items-center gap-2">
           {publicOnlineMode ? (
-            <button
-              type="button"
-              onClick={() => {
-                clearOrder();
-                setIntakeStep(1);
-                try { sessionStorage.removeItem(stepStorageKey); } catch {}
-                setNameInput(loggedInCustomer?.customerName || '');
-                setPhoneInput(loggedInCustomer?.primaryPhone || '');
-                setAltPhoneInput(loggedInCustomer?.secondaryPhone || '');
-                setEmailInput(String((loggedInCustomer as any)?.email || ''));
-                setDoorNoInput(loggedInCustomer?.doorNo || '');
-                setStreetInput(loggedInCustomer?.street || '');
-                setAreaInput(loggedInCustomer?.areaLocation || '');
-                setLocalityInput(loggedInCustomer?.city || '');
-                setDistrictInput(loggedInCustomer?.state || '');
-                setPinCodeInput(loggedInCustomer?.pinCode || '');
-                setNotesInput('');
-                setSelectedExistingId('');
-                setLookupMatches([]);
-                setCustomerTypeMode('NEW');
-                setHasChosenGarmentGroup(false);
-                setStepError(null);
-              }}
-              className="min-h-[44px] px-4 rounded-[12px] border border-[#DFC996] bg-[#FFFDF7] hover:bg-[#080808] hover:text-[#E8CC86] hover:border-[#080808] text-xs font-extrabold uppercase tracking-wider text-[#4A3E2D] inline-flex items-center gap-2 cursor-pointer transition-all shadow-xs active:scale-[0.98]"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Start Over</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => openGuideModal(intakeStep === 3 ? 'PHOTO_GUIDE' : intakeStep === 4 ? 'HOW_TO_SELECT' : 'HOW_TO_ORDER')}
+                className="min-h-[44px] px-3.5 rounded-[12px] border border-[#D6B66B] bg-[#FAF4E4] hover:bg-[#080808] hover:text-[#E8CC86] text-xs font-extrabold uppercase tracking-wider text-[#080808] inline-flex items-center gap-1.5 cursor-pointer transition-all shadow-xs active:scale-[0.98]"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-[#8F702E]" />
+                <span>Order &amp; Photo Guide</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  clearOrder();
+                  setIntakeStep(1);
+                  try { sessionStorage.removeItem(stepStorageKey); } catch {}
+                  setNameInput(loggedInCustomer?.customerName || '');
+                  setPhoneInput(loggedInCustomer?.primaryPhone || '');
+                  setAltPhoneInput(loggedInCustomer?.secondaryPhone || '');
+                  setEmailInput(String((loggedInCustomer as any)?.email || ''));
+                  setDoorNoInput(loggedInCustomer?.doorNo || '');
+                  setStreetInput(loggedInCustomer?.street || '');
+                  setAreaInput(loggedInCustomer?.areaLocation || '');
+                  setLocalityInput(loggedInCustomer?.city || '');
+                  setDistrictInput(loggedInCustomer?.state || '');
+                  setPinCodeInput(loggedInCustomer?.pinCode || '');
+                  setNotesInput('');
+                  setSelectedExistingId('');
+                  setLookupMatches([]);
+                  setCustomerTypeMode('NEW');
+                  setHasChosenGarmentGroup(false);
+                  setStepError(null);
+                }}
+                className="min-h-[44px] px-4 rounded-[12px] border border-[#DFC996] bg-[#FFFDF7] hover:bg-[#080808] hover:text-[#E8CC86] hover:border-[#080808] text-xs font-extrabold uppercase tracking-wider text-[#4A3E2D] inline-flex items-center gap-2 cursor-pointer transition-all shadow-xs active:scale-[0.98]"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Start Over</span>
+              </button>
+            </>
           ) : !customerMode ? (
             <>
               <button
@@ -1234,6 +1269,8 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
           const active = intakeStep === item.step;
           const done = intakeStep > item.step;
           const stepLabel = publicOnlineMode && item.step === 1 ? 'DETAILS' : item.label;
+          const mobileShortLabel =
+            item.step === 1 ? 'Info' : item.step === 2 ? 'Dress' : item.step === 3 ? 'Photos' : item.step === 4 ? 'Style' : 'Submit';
           return (
             <button
               key={item.step}
@@ -1246,7 +1283,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
                   setIntakeStep(item.step);
                 }
               }}
-              className={`min-h-[64px] px-3 sm:px-4 py-3 rounded-[14px] border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-2 active:scale-[0.99] ${
+              className={`min-h-[60px] sm:min-h-[64px] px-2 sm:px-4 py-2.5 sm:py-3 rounded-[14px] border-2 text-left transition-all cursor-pointer flex items-center justify-between gap-1.5 sm:gap-2 active:scale-[0.99] ${
                 active
                   ? 'bg-gradient-to-b from-[#17140E] to-[#080808] text-[#E8CC86] border-[#D6B66B] shadow-[0_10px_24px_rgba(8,8,8,0.18)]'
                   : done
@@ -1255,8 +1292,9 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
               }`}
             >
               <div className="min-w-0">
-                <span className="block text-[11px] font-extrabold tracking-widest opacity-80">{item.code}</span>
-                <span className="block text-xs sm:text-base font-extrabold truncate">{stepLabel}</span>
+                <span className="block text-[10px] sm:text-[11px] font-extrabold tracking-widest opacity-80">{item.code}</span>
+                <span className="sm:hidden block text-[11px] font-extrabold truncate">{mobileShortLabel}</span>
+                <span className="hidden sm:block text-sm lg:text-base font-extrabold truncate">{stepLabel}</span>
               </div>
               {done && (
                 <span className="w-6 h-6 rounded-full bg-white text-emerald-700 items-center justify-center shrink-0 hidden sm:flex">
@@ -1314,6 +1352,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
       {/* ══ STEP 1: CUSTOMER DETAILS ══ */}
       {intakeStep === 1 && (
         <div className="bg-white border border-[#E5D7B8] rounded-[16px] p-5 sm:p-7 space-y-5 shadow-[0_6px_24px_rgba(18,14,8,0.04)]">
+          {publicOnlineMode && <StepCoachBanner step={1} onOpenGuideModal={openGuideModal} />}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-luxury-serif text-xl sm:text-2xl font-bold text-[#080808] flex items-center gap-2">
@@ -1704,6 +1743,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
       {/* ══ STEP 2: GARMENT SELECTION & QUANTITY ══ */}
       {intakeStep === 2 && (
         <div className="bg-white border border-[#EFE8D8] rounded-[12px] p-5 sm:p-6 space-y-5 shadow-xs">
+          {publicOnlineMode && <StepCoachBanner step={2} onOpenGuideModal={openGuideModal} />}
           <div>
             <h2 className="font-luxury-serif text-xl font-bold text-[#080808] flex items-center gap-2">
               <Scissors className="w-5 h-5 text-[#8F702E]" />
@@ -1813,6 +1853,8 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
       {/* ══ STEP 3: INDIVIDUAL GARMENT PHOTOGRAPHY ══ */}
       {intakeStep === 3 && (
         <div className="bg-white border border-[#E5D7B8] rounded-[16px] p-5 sm:p-6 space-y-5 shadow-[0_6px_24px_rgba(18,14,8,0.04)]">
+          {publicOnlineMode && <StepCoachBanner step={3} onOpenGuideModal={openGuideModal} />}
+          {publicOnlineMode && <InlinePhotoReferenceGuide onOpenFullGuide={() => openGuideModal('PHOTO_GUIDE')} />}
           <div>
             <h2 className="font-luxury-serif text-xl sm:text-2xl font-bold text-[#080808] flex items-center gap-2">
               <Camera className="w-5 h-5 text-[#8F702E]" />
@@ -1960,6 +2002,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
       {/* ══ STEP 4: DESIGN-FIRST MULTI-GARMENT ASSIGNMENT ══ */}
       {intakeStep === 4 && (
         <div className="bg-white border border-[#EFE8D8] rounded-[12px] p-5 sm:p-6 space-y-5 shadow-xs">
+          {publicOnlineMode && <StepCoachBanner step={4} onOpenGuideModal={openGuideModal} />}
           <div>
             <h2 className="font-luxury-serif text-xl font-bold text-[#080808] flex items-center gap-2">
               <Layers className="w-5 h-5 text-[#8F702E]" />
@@ -2003,6 +2046,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
       {/* ══ STEP 5: REVIEW & CONFIRMATION ══ */}
       {intakeStep === 5 && (
         <div className="bg-white border border-[#E5D7B8] rounded-[16px] p-5 sm:p-6 space-y-5 shadow-[0_6px_24px_rgba(18,14,8,0.04)]">
+          {publicOnlineMode && <StepCoachBanner step={5} onOpenGuideModal={openGuideModal} />}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EFE8D8] pb-3">
             <div>
               <h2 className="font-luxury-serif text-xl sm:text-2xl font-bold text-[#080808] flex items-center gap-2">
@@ -2310,6 +2354,14 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {publicOnlineMode && (
+        <TailoringHelpGuideModal
+          open={guideModalOpen}
+          initialTab={guideModalTab}
+          onClose={() => setGuideModalOpen(false)}
+        />
       )}
     </div>
   );

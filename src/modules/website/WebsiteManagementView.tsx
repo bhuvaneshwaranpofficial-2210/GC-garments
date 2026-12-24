@@ -33,6 +33,14 @@ import {
   RefreshCw,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  Play,
+  Pause,
+  Lock,
 } from 'lucide-react';
 import { MediaPickerModal, MediaLibraryAsset } from './MediaPickerModal';
 import { HomepageHero } from '../../public-site/HomepageHero';
@@ -81,15 +89,26 @@ export const WebsiteManagementView: React.FC = () => {
   const [heroSlides, setHeroSlides] = useState<any[]>([]);
   const [heroPreviewMode, setHeroPreviewMode] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [heroPreviewIndex, setHeroPreviewIndex] = useState(0);
-  const [heroPreviewPaused, setHeroPreviewPaused] = useState(false);
+  const [heroPreviewPaused, setHeroPreviewPaused] = useState(true);
+  const [expandedSlideIdx, setExpandedSlideIdx] = useState<number | null>(null);
+
+  const updateHeroSlide = (idx: number, patch: Record<string, any>) => {
+    setHeroSlides((prev) => {
+      const next = [...prev];
+      next[idx] = { ...next[idx], ...patch };
+      return next;
+    });
+    setHeroPreviewIndex(idx);
+    setHeroPreviewPaused(true);
+  };
 
   useEffect(() => {
-    if (heroSlides.length <= 1 || heroPreviewPaused) return;
+    if (heroSlides.length <= 1 || heroPreviewPaused || expandedSlideIdx !== null) return;
     const timer = window.setInterval(() => {
       setHeroPreviewIndex((prev) => (prev + 1) % heroSlides.length);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [heroSlides.length, heroPreviewPaused]);
+  }, [heroSlides.length, heroPreviewPaused, expandedSlideIdx]);
   const [sections, setSections] = useState<any[]>([]);
   const [promotions, setPromotions] = useState<any[]>([]);
   const [editorials, setEditorials] = useState<any[]>([]);
@@ -560,23 +579,24 @@ export const WebsiteManagementView: React.FC = () => {
 
           {/* 3. HERO BANNER MANAGER */}
           {activeTab === 'HERO' && (
-            <div className="space-y-6">
+            <div className="space-y-5">
               <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-5 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="font-luxury-serif text-xl text-[#080808]">Homepage Hero Banner Manager</h2>
-                  <p className="text-xs text-[#4A3E2D]">Add slides, change images via Media Library, adjust focal point, preview Desktop/Tablet/Mobile, and publish.</p>
+                  <p className="text-xs text-[#4A3E2D]">Click any slide below to open its dropdown editor. The live preview stays locked to the slide you are editing.</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      const nextIdx = heroSlides.length;
                       setHeroSlides([
                         ...heroSlides,
                         {
                           id: `hero-${Date.now()}`,
-                          name: `Slide ${heroSlides.length + 1}`,
-                          desktopImage: '/assets/fashion/hero/hero-fashion-group-4k.webp?v=5',
-                          mobileImage: '/assets/fashion/hero/hero-fashion-group-4k.webp?v=5',
+                          name: `Slide ${nextIdx + 1}`,
+                          desktopImage: '',
+                          mobileImage: '',
                           eyebrow: 'Giriraj City Garments',
                           heading: 'New Season',
                           titleAccent: 'Atelier Edit',
@@ -584,25 +604,32 @@ export const WebsiteManagementView: React.FC = () => {
                           description: '',
                           buttonText: 'Explore Collection',
                           buttonLink: '/shop',
-                          secondaryButtonText: 'Bespoke Tailoring',
+                          secondaryButtonText: 'Custom Tailoring',
                           secondaryButtonLink: '/custom-tailoring',
+                          showSecondaryCta: true,
+                          layoutMode: 'SPLIT_RIGHT',
                           textAlign: 'left',
-                          textPosition: 'bottom',
+                          mobileTextAlign: 'inherit',
+                          textPosition: 'center',
+                          textScale: 'standard',
                           focalX: 50,
                           focalY: 20,
                           desktopZoom: 100,
                           mobileFocalX: 50,
                           mobileFocalY: 15,
                           mobileZoom: 100,
-                          overlayOpacity: 55,
-                          sortOrder: heroSlides.length,
+                          overlayOpacity: 52,
+                          sortOrder: nextIdx,
                           startDate: '',
                           endDate: '',
                           status: 'PUBLISHED',
                         },
-                      ])
-                    }
-                    className="inline-flex items-center gap-1 px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] text-xs font-bold uppercase rounded-lg cursor-pointer"
+                      ]);
+                      setExpandedSlideIdx(nextIdx);
+                      setHeroPreviewIndex(nextIdx);
+                      setHeroPreviewPaused(true);
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] hover:border-[#D6B66B] text-xs font-bold uppercase rounded-lg cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Add Slide</span>
@@ -611,7 +638,7 @@ export const WebsiteManagementView: React.FC = () => {
                     type="button"
                     disabled={saving}
                     onClick={() => saveContentKey('CMS_HERO_SLIDES', 'HERO', 'Hero Banner Slides', heroSlides, 'SAVE_DRAFT')}
-                    className="px-4 py-2 border border-[#EFE8D8] text-xs font-bold uppercase rounded-lg cursor-pointer"
+                    className="px-4 py-2 border border-[#EFE8D8] hover:border-[#D6B66B] text-xs font-bold uppercase rounded-lg cursor-pointer"
                   >
                     Save Draft
                   </button>
@@ -619,7 +646,7 @@ export const WebsiteManagementView: React.FC = () => {
                     type="button"
                     disabled={saving}
                     onClick={() => saveContentKey('CMS_HERO_SLIDES', 'HERO', 'Hero Banner Slides', heroSlides, 'PUBLISH')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#D6B66B] text-[#080808] text-xs font-bold uppercase rounded-lg cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#D6B66B] hover:bg-[#c5a358] text-[#080808] text-xs font-bold uppercase rounded-lg cursor-pointer"
                   >
                     <Save className="w-3.5 h-3.5" />
                     <span>Publish Hero</span>
@@ -630,18 +657,66 @@ export const WebsiteManagementView: React.FC = () => {
               {/* Responsive Live Preview */}
               {previewSlide && (
                 <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-5 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#8F702E] flex items-center gap-1.5">
-                      <Eye className="w-4 h-4" />
-                      <span>
-                        Live Hero Preview ({previewSlide.name}
-                        {heroSlides.length > 1 ? ` · ${safeHeroPreviewIndex + 1}/${heroSlides.length} · Auto 5s` : ''})
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#8F702E] flex items-center gap-1.5">
+                        <Eye className="w-4 h-4" />
+                        <span>
+                          Live Hero Preview ({previewSlide.name || `Slide ${safeHeroPreviewIndex + 1}`}
+                          {heroSlides.length > 1 ? ` · ${safeHeroPreviewIndex + 1}/${heroSlides.length}` : ''})
+                        </span>
                       </span>
-                    </span>
-                    <div className="flex gap-1.5">
-                      <button type="button" onClick={() => setHeroPreviewMode('desktop')} className={`p-1.5 rounded border cursor-pointer ${heroPreviewMode === 'desktop' ? 'bg-[#D6B66B] text-[#080808] border-[#B89545]' : 'border-[#EFE8D8]'}`}><Monitor className="w-4 h-4" /></button>
-                      <button type="button" onClick={() => setHeroPreviewMode('tablet')} className={`p-1.5 rounded border cursor-pointer ${heroPreviewMode === 'tablet' ? 'bg-[#D6B66B] text-[#080808] border-[#B89545]' : 'border-[#EFE8D8]'}`}><Tablet className="w-4 h-4" /></button>
-                      <button type="button" onClick={() => setHeroPreviewMode('mobile')} className={`p-1.5 rounded border cursor-pointer ${heroPreviewMode === 'mobile' ? 'bg-[#D6B66B] text-[#080808] border-[#B89545]' : 'border-[#EFE8D8]'}`}><Smartphone className="w-4 h-4" /></button>
+                      {heroSlides.length > 1 && (
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#FFFDF7] border border-[#D6B66B]/60 text-[#4A3E2D]">
+                          {heroPreviewPaused || expandedSlideIdx !== null ? (
+                            <>
+                              <Lock className="w-3 h-3 text-[#8F702E]" />
+                              <span>Locked (No Auto-Switch)</span>
+                            </>
+                          ) : (
+                            <span>Auto 5s</span>
+                          )}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {heroSlides.length > 1 && (
+                        <div className="flex items-center gap-1 mr-1">
+                          {heroSlides.map((s: any, sIdx: number) => (
+                            <button
+                              key={s.id || sIdx}
+                              type="button"
+                              onClick={() => {
+                                setHeroPreviewIndex(sIdx);
+                                setHeroPreviewPaused(true);
+                              }}
+                              className={`px-2 py-1 text-[10px] font-bold rounded border cursor-pointer ${
+                                safeHeroPreviewIndex === sIdx
+                                  ? 'bg-[#080808] text-[#E8CC86] border-[#080808]'
+                                  : 'bg-[#FFFDF7] text-[#4A3E2D] border-[#EFE8D8] hover:border-[#D6B66B]'
+                              }`}
+                            >
+                              #{sIdx + 1}
+                            </button>
+                          ))}
+                          <button
+                            type="button"
+                            title={heroPreviewPaused ? 'Play Auto-Rotate Preview' : 'Pause Auto-Rotate Preview'}
+                            onClick={() => setHeroPreviewPaused((p) => !p)}
+                            disabled={expandedSlideIdx !== null}
+                            className={`p-1.5 rounded border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                              !heroPreviewPaused && expandedSlideIdx === null
+                                ? 'bg-[#080808] text-[#E8CC86] border-[#080808]'
+                                : 'border-[#EFE8D8] text-[#4A3E2D]'
+                            }`}
+                          >
+                            {heroPreviewPaused || expandedSlideIdx !== null ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
+                      )}
+                      <button type="button" title="Desktop Preview" onClick={() => setHeroPreviewMode('desktop')} className={`p-1.5 rounded border cursor-pointer ${heroPreviewMode === 'desktop' ? 'bg-[#D6B66B] text-[#080808] border-[#B89545]' : 'border-[#EFE8D8]'}`}><Monitor className="w-4 h-4" /></button>
+                      <button type="button" title="Tablet Preview" onClick={() => setHeroPreviewMode('tablet')} className={`p-1.5 rounded border cursor-pointer ${heroPreviewMode === 'tablet' ? 'bg-[#D6B66B] text-[#080808] border-[#B89545]' : 'border-[#EFE8D8]'}`}><Tablet className="w-4 h-4" /></button>
+                      <button type="button" title="Mobile Preview" onClick={() => setHeroPreviewMode('mobile')} className={`p-1.5 rounded border cursor-pointer ${heroPreviewMode === 'mobile' ? 'bg-[#D6B66B] text-[#080808] border-[#B89545]' : 'border-[#EFE8D8]'}`}><Smartphone className="w-4 h-4" /></button>
                     </div>
                   </div>
                   <div
@@ -663,9 +738,18 @@ export const WebsiteManagementView: React.FC = () => {
                         mobileImageUrl: previewSlide.mobileImage || previewSlide.desktopImage,
                         primaryCtaLabel: previewSlide.buttonText || 'Shop the Collection',
                         primaryCtaLink: previewSlide.buttonLink || '/collections',
+                        secondaryCtaLabel: previewSlide.secondaryButtonText || 'Custom Tailoring',
+                        secondaryCtaLink: previewSlide.secondaryButtonLink || '/custom-tailoring',
+                        showSecondaryCta: previewSlide.showSecondaryCta !== false,
                         headingColor: previewSlide.headingColor || '#080808',
                         accentColor: previewSlide.accentColor || '#8F702E',
                         subtitleColor: previewSlide.subtitleColor || '#4A3E2D',
+                        layoutMode: previewSlide.layoutMode || 'SPLIT_RIGHT',
+                        textAlign: previewSlide.textAlign || 'left',
+                        mobileTextAlign: previewSlide.mobileTextAlign || 'inherit',
+                        textPosition: previewSlide.textPosition || 'center',
+                        textScale: previewSlide.textScale || 'standard',
+                        overlayOpacity: previewSlide.overlayOpacity ?? 52,
                         focalX: previewSlide.focalX ?? 68,
                         focalY: previewSlide.focalY ?? 12,
                         desktopZoom: previewSlide.desktopZoom ?? 100,
@@ -682,9 +766,18 @@ export const WebsiteManagementView: React.FC = () => {
                         mobileImageUrl: s.mobileImage || s.desktopImage,
                         primaryCtaLabel: s.buttonText || 'Shop the Collection',
                         primaryCtaLink: s.buttonLink || '/collections',
+                        secondaryCtaLabel: s.secondaryButtonText || 'Custom Tailoring',
+                        secondaryCtaLink: s.secondaryButtonLink || '/custom-tailoring',
+                        showSecondaryCta: s.showSecondaryCta !== false,
                         headingColor: s.headingColor || '#080808',
                         accentColor: s.accentColor || '#8F702E',
                         subtitleColor: s.subtitleColor || '#4A3E2D',
+                        layoutMode: s.layoutMode || 'SPLIT_RIGHT',
+                        textAlign: s.textAlign || 'left',
+                        mobileTextAlign: s.mobileTextAlign || 'inherit',
+                        textPosition: s.textPosition || 'center',
+                        textScale: s.textScale || 'standard',
+                        overlayOpacity: s.overlayOpacity ?? 52,
                         focalX: s.focalX ?? 68,
                         focalY: s.focalY ?? 12,
                         desktopZoom: s.desktopZoom ?? 100,
@@ -694,350 +787,696 @@ export const WebsiteManagementView: React.FC = () => {
                       }))}
                       slideCount={heroSlides.length}
                       heroIndex={safeHeroPreviewIndex}
-                      onSelectSlide={setHeroPreviewIndex}
+                      onSelectSlide={(nextIdx) => {
+                        setHeroPreviewIndex(nextIdx);
+                        setHeroPreviewPaused(true);
+                      }}
                       onNavigate={() => {}}
                       previewMode={heroPreviewMode}
+                      disableAutoPlay={heroPreviewPaused || expandedSlideIdx !== null}
                     />
                   </div>
                 </div>
               )}
 
-              {/* Slide Cards */}
-              {heroSlides.map((slide, idx) => (
-                <div key={slide.id || idx} className="bg-white border border-[#EFE8D8] rounded-[8px] p-5 space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EFE8D8] pb-2">
-                    <input
-                      type="text"
-                      value={slide.name || ''}
-                      onChange={(e) => {
-                        const next = [...heroSlides];
-                        next[idx] = { ...next[idx], name: e.target.value };
-                        setHeroSlides(next);
-                      }}
-                      className="font-bold text-sm text-[#8F702E] border border-transparent hover:border-[#EFE8D8] px-2 py-1 rounded"
-                    />
-                    <div className="flex items-center gap-2">
-                      <select
-                        value={slide.status || 'PUBLISHED'}
-                        onChange={(e) => {
-                          const next = [...heroSlides];
-                          next[idx] = { ...next[idx], status: e.target.value };
-                          setHeroSlides(next);
-                        }}
-                        className="px-2.5 py-1 text-xs border border-[#EFE8D8] rounded"
-                      >
-                        <option value="PUBLISHED">Published</option>
-                        <option value="DRAFT">Draft</option>
-                        <option value="SCHEDULED">Scheduled</option>
-                        <option value="ARCHIVED">Archived</option>
-                      </select>
-                      <button type="button" onClick={() => setHeroSlides(moveItem(heroSlides, idx, -1).map((s, i) => ({ ...s, sortOrder: i })))} className="p-1.5 border border-[#EFE8D8] rounded cursor-pointer"><ArrowUp className="w-3.5 h-3.5" /></button>
-                      <button type="button" onClick={() => setHeroSlides(moveItem(heroSlides, idx, 1).map((s, i) => ({ ...s, sortOrder: i })))} className="p-1.5 border border-[#EFE8D8] rounded cursor-pointer"><ArrowDown className="w-3.5 h-3.5" /></button>
-                      {heroSlides.length > 1 && (
-                        <button type="button" onClick={() => setHeroSlides(heroSlides.filter((_, i) => i !== idx))} className="p-1.5 border border-red-200 text-red-600 rounded cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
-                      )}
-                    </div>
-                  </div>
+              {/* Collapsible Dropdown Slide Cards */}
+              <div className="space-y-3">
+                {heroSlides.map((slide, idx) => {
+                  const isOpen = expandedSlideIdx === idx;
+                  const modeLabelMap: Record<string, string> = {
+                    SPLIT_RIGHT: 'Split · Text Left',
+                    SPLIT_LEFT: 'Split · Image Left',
+                    OVERLAY: 'Full Overlay',
+                    GLASS_CARD: 'Glass Card',
+                  };
+                  const currentMode = slide.layoutMode || 'SPLIT_RIGHT';
+                  const currentAlign = slide.textAlign || 'left';
+                  const thumbSrc = slide.desktopImage || slide.mobileImage || '';
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <label className="block text-[11px] font-bold uppercase text-[#4A3E2D]">Desktop Banner Image</label>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={slide.desktopImage || ''}
-                          onChange={(e) => {
-                            const next = [...heroSlides];
-                            next[idx] = { ...next[idx], desktopImage: e.target.value };
-                            setHeroSlides(next);
-                          }}
-                          className="flex-1 px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openPicker('HERO_BANNER', `Select Desktop Hero Image (${slide.name})`, (asset) => {
-                              const next = [...heroSlides];
-                              next[idx] = { ...next[idx], desktopImage: asset.url };
-                              setHeroSlides(next);
-                            })
+                  return (
+                    <div
+                      key={slide.id || idx}
+                      className={`bg-white border rounded-[10px] overflow-hidden transition-colors ${
+                        isOpen ? 'border-[#D6B66B] shadow-sm' : 'border-[#EFE8D8] hover:border-[#D6B66B]/70'
+                      }`}
+                    >
+                      {/* Compact Dropdown Header Row */}
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => {
+                          const nextOpen = isOpen ? null : idx;
+                          setExpandedSlideIdx(nextOpen);
+                          setHeroPreviewIndex(idx);
+                          setHeroPreviewPaused(true);
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            const nextOpen = isOpen ? null : idx;
+                            setExpandedSlideIdx(nextOpen);
+                            setHeroPreviewIndex(idx);
+                            setHeroPreviewPaused(true);
                           }
-                          className="px-3 py-2 bg-[#D6B66B] text-[#080808] text-xs font-bold rounded-lg cursor-pointer shrink-0"
-                        >
-                          Change Image
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <label className="block text-[11px] font-bold uppercase text-[#4A3E2D]">Mobile Banner Image</label>
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={slide.mobileImage || ''}
-                          onChange={(e) => {
-                            const next = [...heroSlides];
-                            next[idx] = { ...next[idx], mobileImage: e.target.value };
-                            setHeroSlides(next);
-                          }}
-                          className="flex-1 px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            openPicker('HERO_BANNER', `Select Mobile Hero Image (${slide.name})`, (asset) => {
-                              const next = [...heroSlides];
-                              next[idx] = { ...next[idx], mobileImage: asset.url };
-                              setHeroSlides(next);
-                            })
-                          }
-                          className="px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] text-[#080808] text-xs font-bold rounded-lg cursor-pointer shrink-0"
-                        >
-                          Change Image
-                        </button>
-                      </div>
-                    </div>
-
-                    <input type="text" value={slide.heading || ''} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], heading: e.target.value }; setHeroSlides(next); }} placeholder="Main Heading" className="px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg" />
-                    <input type="text" value={slide.titleAccent || ''} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], titleAccent: e.target.value }; setHeroSlides(next); }} placeholder="Gold Accent Text" className="px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg" />
-
-                    <div className="md:col-span-2 space-y-1">
-                      <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">Subtitle</label>
-                      <input
-                        type="text"
-                        value={slide.subtitle || ''}
-                        onChange={(e) => {
-                          const next = [...heroSlides];
-                          next[idx] = { ...next[idx], subtitle: e.target.value };
-                          setHeroSlides(next);
                         }}
-                        placeholder="Discover exquisite ethnic wear, thoughtfully designed for every occasion..."
-                        className="w-full px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
-                      />
-                    </div>
-
-                    {/* Single Hero Button Label & Dynamic Destination (Pages + Categories + Collections) */}
-                    <div className="space-y-1">
-                      <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">Button Text</label>
-                      <input
-                        type="text"
-                        value={slide.buttonText || ''}
-                        onChange={(e) => {
-                          const next = [...heroSlides];
-                          next[idx] = { ...next[idx], buttonText: e.target.value };
-                          setHeroSlides(next);
-                        }}
-                        placeholder="e.g. Shop the Collection"
-                        className="w-full px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">Button Destination</label>
-                      <select
-                        value={slide.buttonLink || '/collections'}
-                        onChange={(e) => {
-                          const next = [...heroSlides];
-                          next[idx] = { ...next[idx], buttonLink: e.target.value };
-                          setHeroSlides(next);
-                        }}
-                        className="w-full px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg bg-white"
+                        className={`px-4 py-3 flex flex-wrap items-center justify-between gap-3 cursor-pointer select-none ${
+                          isOpen ? 'bg-[#FFFDF7] border-b border-[#EFE8D8]' : 'bg-white'
+                        }`}
                       >
-                        <optgroup label="Storefront Pages">
-                          <option value="/collections">All Collections (/collections)</option>
-                          <option value="/shop">Shop All Products (/shop)</option>
-                          <option value="/custom-tailoring">Custom Tailoring (/custom-tailoring)</option>
-                          <option value="/about">Our Story (/about)</option>
-                          <option value="/contact">Contact (/contact)</option>
-                          <option value="/faq">FAQ (/faq)</option>
-                        </optgroup>
-                        {categories.length > 0 && (
-                          <optgroup label="Website Categories (Dynamic)">
-                            {categories.map((cat: any) => {
-                              const catName = cat.name || cat.title || '';
-                              if (!catName) return null;
-                              return (
-                                <option key={cat.categoryId || cat.id || catName} value={`category:${catName}`}>
-                                  Category: {catName}
-                                </option>
-                              );
-                            })}
-                          </optgroup>
-                        )}
-                        {collections.length > 0 && (
-                          <optgroup label="Collections (Dynamic)">
-                            {collections.map((col: any) => {
-                              const slug = col.slug || col.id || '';
-                              const label = col.title || col.name || slug;
-                              if (!slug) return null;
-                              return (
-                                <option key={col.collectionId || slug} value={`collection:${slug}`}>
-                                  Collection: {label}
-                                </option>
-                              );
-                            })}
-                          </optgroup>
-                        )}
-                      </select>
-                    </div>
-
-                    {/* Font Color Pickers (Heading, Accent, Subtitle) */}
-                    <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8]">
-                      {(
-                        [
-                          { field: 'headingColor', label: 'Heading Colour', fallback: '#080808' },
-                          { field: 'accentColor', label: 'Accent / Eyebrow Colour', fallback: '#8F702E' },
-                          { field: 'subtitleColor', label: 'Subtitle Colour', fallback: '#4A3E2D' },
-                        ] as const
-                      ).map((item) => {
-                        const currentVal = slide[item.field] || item.fallback;
-                        return (
-                          <div key={item.field} className="space-y-1.5">
-                            <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">
-                              {item.label}
-                            </label>
-                            <div className="flex items-center gap-2">
-                              <input
-                                type="color"
-                                value={currentVal}
-                                onChange={(e) => {
-                                  const next = [...heroSlides];
-                                  next[idx] = { ...next[idx], [item.field]: e.target.value };
-                                  setHeroSlides(next);
-                                }}
-                                className="w-8 h-8 p-0.5 rounded border border-[#D6B66B] bg-white cursor-pointer shrink-0"
-                              />
-                              <input
-                                type="text"
-                                value={currentVal}
-                                onChange={(e) => {
-                                  const next = [...heroSlides];
-                                  next[idx] = { ...next[idx], [item.field]: e.target.value };
-                                  setHeroSlides(next);
-                                }}
-                                className="w-20 px-2 py-1 text-[11px] font-mono border border-[#EFE8D8] rounded bg-white"
-                              />
-                              <div className="flex items-center gap-1">
-                                {['#080808', '#8F702E', '#B89545', '#B42335', '#105C3B'].map((swatch) => (
-                                  <button
-                                    key={swatch}
-                                    type="button"
-                                    title={swatch}
-                                    onClick={() => {
-                                      const next = [...heroSlides];
-                                      next[idx] = { ...next[idx], [item.field]: swatch };
-                                      setHeroSlides(next);
-                                    }}
-                                    style={{ backgroundColor: swatch }}
-                                    className={`w-4 h-4 rounded-full border cursor-pointer ${
-                                      currentVal.toLowerCase() === swatch.toLowerCase()
-                                        ? 'ring-2 ring-[#D6B66B] border-white'
-                                        : 'border-[#D6B66B]/60'
-                                    }`}
-                                  />
-                                ))}
-                              </div>
-                            </div>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-14 h-10 rounded-md overflow-hidden border border-[#EFE8D8] bg-[#FAF4EB] shrink-0 flex items-center justify-center">
+                            {thumbSrc ? (
+                              <img src={thumbSrc} alt={slide.name || `Slide ${idx + 1}`} className="w-full h-full object-cover" />
+                            ) : (
+                              <span className="font-luxury-serif text-[11px] font-bold text-[#8F702E]">GCG</span>
+                            )}
                           </div>
-                        );
-                      })}
-                    </div>
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-[#080808] text-[#E8CC86]">#{idx + 1}</span>
+                              <span className="font-bold text-sm text-[#080808] truncate">{slide.name || `Slide ${idx + 1}`}</span>
+                              <span
+                                className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                                  (slide.status || 'PUBLISHED') === 'PUBLISHED'
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    : 'bg-amber-50 text-amber-700 border border-amber-200'
+                                }`}
+                              >
+                                {slide.status || 'PUBLISHED'}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-[#4A3E2D] truncate mt-0.5">
+                              {slide.heading || 'Untitled'} {slide.titleAccent ? `· ${slide.titleAccent}` : ''} · {modeLabelMap[currentMode] || currentMode} · Align: {currentAlign}
+                            </p>
+                          </div>
+                        </div>
 
-                    <div className="p-3 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8] space-y-2.5 text-xs">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold uppercase tracking-wider text-[#8F702E]">Desktop Image Alignment</span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const next = [...heroSlides];
-                            next[idx] = { ...next[idx], focalX: 65, focalY: 15, desktopZoom: 100 };
-                            setHeroSlides(next);
-                            setHeroPreviewMode('desktop');
-                          }}
-                          className="text-[11px] font-semibold text-[#4A3E2D] hover:text-[#080808] underline cursor-pointer"
-                        >
-                          Reset Desktop
-                        </button>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center">
-                        <label className="flex items-center gap-2 font-semibold text-[#4A3E2D]">
-                          <span className="w-16 shrink-0">X ({slide.focalX ?? 50}%)</span>
-                          <input type="range" min={0} max={100} value={slide.focalX ?? 50} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], focalX: Number(e.target.value) }; setHeroSlides(next); setHeroPreviewMode('desktop'); }} className="flex-1" />
-                        </label>
-                        <label className="flex items-center gap-2 font-semibold text-[#4A3E2D]">
-                          <span className="w-16 shrink-0">Y ({slide.focalY ?? 20}%)</span>
-                          <input type="range" min={0} max={100} value={slide.focalY ?? 20} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], focalY: Number(e.target.value) }; setHeroSlides(next); setHeroPreviewMode('desktop'); }} className="flex-1" />
-                        </label>
-                        <label className="flex items-center gap-2 font-semibold text-[#4A3E2D]">
-                          <span className="w-20 shrink-0">Zoom ({slide.desktopZoom ?? 100}%)</span>
-                          <input type="range" min={100} max={145} value={slide.desktopZoom ?? 100} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], desktopZoom: Number(e.target.value) }; setHeroSlides(next); setHeroPreviewMode('desktop'); }} className="flex-1" />
-                        </label>
-                      </div>
-                    </div>
-
-                    <div className="p-3 rounded-lg bg-[#FFFDF7] border border-[#D6B66B]/60 space-y-2.5 text-xs">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="font-bold uppercase tracking-wider text-[#080808] flex items-center gap-1.5">
-                          <Smartphone className="w-3.5 h-3.5 text-[#8F702E]" />
-                          <span>Mobile Image Alignment &amp; Zoom</span>
-                        </span>
-                        <div className="flex flex-wrap gap-1">
-                          {[
-                            { label: 'Top', x: 50, y: 10 },
-                            { label: 'Center', x: 50, y: 50 },
-                            { label: 'Bottom', x: 50, y: 90 },
-                            { label: 'Left', x: 20, y: 20 },
-                            { label: 'Right', x: 80, y: 20 },
-                          ].map((preset) => (
+                        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                          <button
+                            type="button"
+                            title="Move Up"
+                            onClick={() => {
+                              const moved = moveItem(heroSlides, idx, -1).map((s, i) => ({ ...s, sortOrder: i }));
+                              setHeroSlides(moved);
+                              if (isOpen && idx > 0) setExpandedSlideIdx(idx - 1);
+                            }}
+                            className="p-1.5 border border-[#EFE8D8] hover:border-[#D6B66B] rounded cursor-pointer bg-white"
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            title="Move Down"
+                            onClick={() => {
+                              const moved = moveItem(heroSlides, idx, 1).map((s, i) => ({ ...s, sortOrder: i }));
+                              setHeroSlides(moved);
+                              if (isOpen && idx < heroSlides.length - 1) setExpandedSlideIdx(idx + 1);
+                            }}
+                            className="p-1.5 border border-[#EFE8D8] hover:border-[#D6B66B] rounded cursor-pointer bg-white"
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
+                          {heroSlides.length > 1 && (
                             <button
-                              key={preset.label}
                               type="button"
+                              title="Delete Slide"
                               onClick={() => {
-                                const next = [...heroSlides];
-                                next[idx] = { ...next[idx], mobileFocalX: preset.x, mobileFocalY: preset.y };
-                                setHeroSlides(next);
-                                setHeroPreviewMode('mobile');
+                                setHeroSlides(heroSlides.filter((_, i) => i !== idx));
+                                if (expandedSlideIdx === idx) setExpandedSlideIdx(null);
+                                else if (expandedSlideIdx !== null && expandedSlideIdx > idx) setExpandedSlideIdx(expandedSlideIdx - 1);
                               }}
-                              className="px-2 py-0.5 rounded border border-[#D6B66B]/60 bg-white hover:bg-[#080808] hover:text-[#E8CC86] text-[10px] font-bold cursor-pointer transition-colors"
+                              className="p-1.5 border border-red-200 text-red-600 hover:bg-red-50 rounded cursor-pointer bg-white"
                             >
-                              {preset.label}
+                              <Trash2 className="w-3.5 h-3.5" />
                             </button>
-                          ))}
+                          )}
                           <button
                             type="button"
                             onClick={() => {
-                              const next = [...heroSlides];
-                              next[idx] = { ...next[idx], mobileFocalX: 50, mobileFocalY: 15, mobileZoom: 100 };
-                              setHeroSlides(next);
-                              setHeroPreviewMode('mobile');
+                              const nextOpen = isOpen ? null : idx;
+                              setExpandedSlideIdx(nextOpen);
+                              setHeroPreviewIndex(idx);
+                              setHeroPreviewPaused(true);
                             }}
-                            className="px-2 py-0.5 rounded text-[10px] font-semibold text-[#4A3E2D] underline cursor-pointer"
+                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded text-[11px] font-bold uppercase cursor-pointer border ${
+                              isOpen
+                                ? 'bg-[#080808] text-[#E8CC86] border-[#080808]'
+                                : 'bg-[#FFFDF7] text-[#080808] border-[#D6B66B]'
+                            }`}
                           >
-                            Reset
+                            <span>{isOpen ? 'Close' : 'Edit'}</span>
+                            {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                           </button>
                         </div>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-center">
-                        <label className="flex items-center gap-2 font-semibold text-[#4A3E2D]">
-                          <span className="w-16 shrink-0">X ({slide.mobileFocalX ?? 50}%)</span>
-                          <input type="range" min={0} max={100} value={slide.mobileFocalX ?? 50} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], mobileFocalX: Number(e.target.value) }; setHeroSlides(next); setHeroPreviewMode('mobile'); }} className="flex-1" />
-                        </label>
-                        <label className="flex items-center gap-2 font-semibold text-[#4A3E2D]">
-                          <span className="w-16 shrink-0">Y ({slide.mobileFocalY ?? 15}%)</span>
-                          <input type="range" min={0} max={100} value={slide.mobileFocalY ?? 15} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], mobileFocalY: Number(e.target.value) }; setHeroSlides(next); setHeroPreviewMode('mobile'); }} className="flex-1" />
-                        </label>
-                        <label className="flex items-center gap-2 font-semibold text-[#4A3E2D]">
-                          <span className="w-20 shrink-0">Zoom ({slide.mobileZoom ?? 100}%)</span>
-                          <input type="range" min={100} max={145} value={slide.mobileZoom ?? 100} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], mobileZoom: Number(e.target.value) }; setHeroSlides(next); setHeroPreviewMode('mobile'); }} className="flex-1" />
-                        </label>
-                      </div>
+
+                      {/* Expanded Dropdown Editor Body */}
+                      {isOpen && (
+                        <div className="p-5 space-y-4">
+                          {/* Row 1: Slide Name & Status */}
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div className="sm:col-span-2 space-y-1">
+                              <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">Slide Label</label>
+                              <input
+                                type="text"
+                                value={slide.name || ''}
+                                onChange={(e) => updateHeroSlide(idx, { name: e.target.value })}
+                                placeholder="e.g. Primary Atelier Hero"
+                                className="w-full px-3 py-2 text-xs font-semibold text-[#080808] border border-[#EFE8D8] rounded-lg"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">Status</label>
+                              <select
+                                value={slide.status || 'PUBLISHED'}
+                                onChange={(e) => updateHeroSlide(idx, { status: e.target.value })}
+                                className="w-full px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg bg-white"
+                              >
+                                <option value="PUBLISHED">Published</option>
+                                <option value="DRAFT">Draft</option>
+                                <option value="SCHEDULED">Scheduled</option>
+                                <option value="ARCHIVED">Archived</option>
+                              </select>
+                            </div>
+                          </div>
+
+                          {/* Row 2: Dynamic Layout Mode & Text Alignment Controls */}
+                          <div className="p-3.5 rounded-lg bg-[#FFFDF7] border border-[#D6B66B]/60 space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-[11px] font-bold uppercase tracking-wider text-[#8F702E]">
+                                Dynamic Layout Mode &amp; Text Alignment
+                              </span>
+                              <span className="text-[10.5px] text-[#4A3E2D]">Updates live preview instantly without switching slides</span>
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                              {/* Layout Mode */}
+                              <div className="space-y-1 min-w-0">
+                                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D]">Hero Mode</label>
+                                <select
+                                  value={slide.layoutMode || 'SPLIT_RIGHT'}
+                                  onChange={(e) => updateHeroSlide(idx, { layoutMode: e.target.value })}
+                                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg bg-white font-semibold"
+                                >
+                                  <option value="SPLIT_RIGHT">Editorial Split (Text Left)</option>
+                                  <option value="SPLIT_LEFT">Reverse Split (Image Left)</option>
+                                  <option value="OVERLAY">Full-Bleed Overlay</option>
+                                  <option value="GLASS_CARD">Floating Glass Card</option>
+                                </select>
+                              </div>
+
+                              {/* Desktop Text Alignment */}
+                              <div className="space-y-1 min-w-0">
+                                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D]">Desktop Text Align</label>
+                                <div className="grid grid-cols-3 gap-1">
+                                  {(
+                                    [
+                                      { val: 'left', icon: AlignLeft, label: 'Left' },
+                                      { val: 'center', icon: AlignCenter, label: 'Center' },
+                                      { val: 'right', icon: AlignRight, label: 'Right' },
+                                    ] as const
+                                  ).map(({ val, icon: Icon, label }) => (
+                                    <button
+                                      key={val}
+                                      type="button"
+                                      title={label}
+                                      onClick={() => updateHeroSlide(idx, { textAlign: val })}
+                                      className={`py-1.5 rounded-lg border flex items-center justify-center gap-1 text-[10.5px] font-bold cursor-pointer ${
+                                        (slide.textAlign || 'left') === val
+                                          ? 'bg-[#080808] text-[#E8CC86] border-[#080808]'
+                                          : 'bg-white text-[#4A3E2D] border-[#EFE8D8] hover:border-[#D6B66B]'
+                                      }`}
+                                    >
+                                      <Icon className="w-3.5 h-3.5" />
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+
+                              {/* Mobile Text Alignment */}
+                              <div className="space-y-1 min-w-0">
+                                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D]">Mobile Text Align</label>
+                                <select
+                                  value={slide.mobileTextAlign || 'inherit'}
+                                  onChange={(e) => {
+                                    updateHeroSlide(idx, { mobileTextAlign: e.target.value });
+                                    setHeroPreviewMode('mobile');
+                                  }}
+                                  className="w-full px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg bg-white"
+                                >
+                                  <option value="inherit">Match Desktop</option>
+                                  <option value="left">Left</option>
+                                  <option value="center">Center</option>
+                                  <option value="right">Right</option>
+                                </select>
+                              </div>
+
+                              {/* Vertical Position & Text Scale */}
+                              <div className="grid grid-cols-2 gap-2 min-w-0">
+                                <div className="space-y-1 min-w-0">
+                                  <label className="block text-[10px] font-bold uppercase text-[#4A3E2D]">Position</label>
+                                  <select
+                                    value={slide.textPosition || 'center'}
+                                    onChange={(e) => updateHeroSlide(idx, { textPosition: e.target.value })}
+                                    className="w-full px-2 py-1.5 text-xs border border-[#EFE8D8] rounded-lg bg-white"
+                                  >
+                                    <option value="top">Top</option>
+                                    <option value="center">Middle</option>
+                                    <option value="bottom">Bottom</option>
+                                  </select>
+                                </div>
+                                <div className="space-y-1 min-w-0">
+                                  <label className="block text-[10px] font-bold uppercase text-[#4A3E2D]">Size</label>
+                                  <select
+                                    value={slide.textScale || 'standard'}
+                                    onChange={(e) => updateHeroSlide(idx, { textScale: e.target.value })}
+                                    className="w-full px-2 py-1.5 text-xs border border-[#EFE8D8] rounded-lg bg-white"
+                                  >
+                                    <option value="compact">Compact</option>
+                                    <option value="standard">Standard</option>
+                                    <option value="editorial">Editorial</option>
+                                  </select>
+                                </div>
+                              </div>
+                            </div>
+
+                            {(slide.layoutMode === 'OVERLAY' || slide.layoutMode === 'GLASS_CARD') && (
+                              <div className="pt-1 max-w-xs space-y-1">
+                                <div className="flex items-center justify-between text-[11px] font-semibold text-[#4A3E2D]">
+                                  <span>Overlay Scrim Darkness</span>
+                                  <span>{slide.overlayOpacity ?? 52}%</span>
+                                </div>
+                                <input
+                                  type="range"
+                                  min={0}
+                                  max={90}
+                                  value={slide.overlayOpacity ?? 52}
+                                  onChange={(e) => updateHeroSlide(idx, { overlayOpacity: Number(e.target.value) })}
+                                  className="w-full min-w-0 accent-[#8F702E] cursor-pointer"
+                                />
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Row 3: Banner Images */}
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div className="space-y-1.5 min-w-0">
+                              <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">Desktop Banner Image</label>
+                              <div className="flex gap-2">
+                                <input
+                                  type="text"
+                                  value={slide.desktopImage || ''}
+                                  onChange={(e) => updateHeroSlide(idx, { desktopImage: e.target.value })}
+                                  placeholder="Select from Backblaze Media Library..."
+                                  className="flex-1 min-w-0 px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openPicker('HERO_BANNER', `Select Desktop Hero Image (${slide.name})`, (asset) => {
+                                      updateHeroSlide(idx, { desktopImage: asset.url });
+                                    })
+                                  }
+                                  className="px-3 py-2 bg-[#D6B66B] text-[#080808] text-xs font-bold rounded-lg cursor-pointer shrink-0"
+                                >
+                                  Change Image
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="space-y-1.5 min-w-0">
+                              <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">Mobile Banner Image</label>
+                              <div className="flex gap-2">
+                                <input
+                                  type="text"
+                                  value={slide.mobileImage || ''}
+                                  onChange={(e) => updateHeroSlide(idx, { mobileImage: e.target.value })}
+                                  placeholder="Optional mobile crop (defaults to desktop)"
+                                  className="flex-1 min-w-0 px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    openPicker('HERO_BANNER', `Select Mobile Hero Image (${slide.name})`, (asset) => {
+                                      updateHeroSlide(idx, { mobileImage: asset.url });
+                                    })
+                                  }
+                                  className="px-3 py-2 bg-[#FFFDF7] border border-[#EFE8D8] text-[#080808] text-xs font-bold rounded-lg cursor-pointer shrink-0"
+                                >
+                                  Change Image
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Row 4: Text Copy */}
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            <div className="space-y-1">
+                              <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">Eyebrow Text</label>
+                              <input
+                                type="text"
+                                value={slide.eyebrow || ''}
+                                onChange={(e) => updateHeroSlide(idx, { eyebrow: e.target.value })}
+                                placeholder="Giriraj City Garments"
+                                className="w-full px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">Main Heading</label>
+                              <input
+                                type="text"
+                                value={slide.heading || ''}
+                                onChange={(e) => updateHeroSlide(idx, { heading: e.target.value })}
+                                placeholder="e.g. Elegance in"
+                                className="w-full px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">Gold Accent Text</label>
+                              <input
+                                type="text"
+                                value={slide.titleAccent || ''}
+                                onChange={(e) => updateHeroSlide(idx, { titleAccent: e.target.value })}
+                                placeholder="e.g. Every Stitch"
+                                className="w-full px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="space-y-1">
+                            <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">Subtitle</label>
+                            <input
+                              type="text"
+                              value={slide.subtitle || ''}
+                              onChange={(e) => updateHeroSlide(idx, { subtitle: e.target.value })}
+                              placeholder="Discover exquisite ethnic wear, thoughtfully designed for every occasion..."
+                              className="w-full px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
+                            />
+                          </div>
+
+                          {/* Row 5: Buttons & Destinations */}
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div className="space-y-1">
+                              <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">Primary Button Text</label>
+                              <input
+                                type="text"
+                                value={slide.buttonText || ''}
+                                onChange={(e) => updateHeroSlide(idx, { buttonText: e.target.value })}
+                                placeholder="e.g. Shop the Collection"
+                                className="w-full px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">Primary Button Destination</label>
+                              <select
+                                value={slide.buttonLink || '/collections'}
+                                onChange={(e) => updateHeroSlide(idx, { buttonLink: e.target.value })}
+                                className="w-full px-3 py-2 text-xs border border-[#EFE8D8] rounded-lg bg-white"
+                              >
+                                <optgroup label="Storefront Pages">
+                                  <option value="/collections">All Collections (/collections)</option>
+                                  <option value="/shop">Shop All Products (/shop)</option>
+                                  <option value="/custom-tailoring">Custom Tailoring (/custom-tailoring)</option>
+                                  <option value="/about">Our Story (/about)</option>
+                                  <option value="/contact">Contact (/contact)</option>
+                                  <option value="/faq">FAQ (/faq)</option>
+                                </optgroup>
+                                {categories.length > 0 && (
+                                  <optgroup label="Website Categories (Dynamic)">
+                                    {categories.map((cat: any) => {
+                                      const catName = cat.name || cat.title || '';
+                                      if (!catName) return null;
+                                      return (
+                                        <option key={cat.categoryId || cat.id || catName} value={`category:${catName}`}>
+                                          Category: {catName}
+                                        </option>
+                                      );
+                                    })}
+                                  </optgroup>
+                                )}
+                                {collections.length > 0 && (
+                                  <optgroup label="Collections (Dynamic)">
+                                    {collections.map((col: any) => {
+                                      const slug = col.slug || col.id || '';
+                                      const label = col.title || col.name || slug;
+                                      if (!slug) return null;
+                                      return (
+                                        <option key={col.collectionId || slug} value={`collection:${slug}`}>
+                                          Collection: {label}
+                                        </option>
+                                      );
+                                    })}
+                                  </optgroup>
+                                )}
+                              </select>
+                            </div>
+                          </div>
+
+                          {/* Row 6: Font Color Pickers */}
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-3 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8]">
+                            {(
+                              [
+                                { field: 'headingColor', label: 'Heading Colour', fallback: '#080808' },
+                                { field: 'accentColor', label: 'Accent / Eyebrow Colour', fallback: '#8F702E' },
+                                { field: 'subtitleColor', label: 'Subtitle Colour', fallback: '#4A3E2D' },
+                              ] as const
+                            ).map((item) => {
+                              const currentVal = slide[item.field] || item.fallback;
+                              return (
+                                <div key={item.field} className="space-y-1.5 min-w-0">
+                                  <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">
+                                    {item.label}
+                                  </label>
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <input
+                                      type="color"
+                                      value={currentVal}
+                                      onChange={(e) => updateHeroSlide(idx, { [item.field]: e.target.value })}
+                                      className="w-8 h-8 p-0.5 rounded border border-[#D6B66B] bg-white cursor-pointer shrink-0"
+                                    />
+                                    <input
+                                      type="text"
+                                      value={currentVal}
+                                      onChange={(e) => updateHeroSlide(idx, { [item.field]: e.target.value })}
+                                      className="w-20 px-2 py-1 text-[11px] font-mono border border-[#EFE8D8] rounded bg-white"
+                                    />
+                                    <div className="flex items-center gap-1">
+                                      {['#080808', '#FFFDF7', '#8F702E', '#E8CC86', '#B42335', '#105C3B'].map((swatch) => (
+                                        <button
+                                          key={swatch}
+                                          type="button"
+                                          title={swatch}
+                                          onClick={() => updateHeroSlide(idx, { [item.field]: swatch })}
+                                          style={{ backgroundColor: swatch }}
+                                          className={`w-4 h-4 rounded-full border cursor-pointer ${
+                                            currentVal.toLowerCase() === swatch.toLowerCase()
+                                              ? 'ring-2 ring-[#D6B66B] border-white'
+                                              : 'border-[#D6B66B]/60'
+                                          }`}
+                                        />
+                                      ))}
+                                    </div>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          {/* Row 7: Desktop & Mobile Image Alignment (Cleanly Stacked Sliders — Zero Overflow) */}
+                          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                            <div className="p-3.5 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8] space-y-3 text-xs min-w-0">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-bold uppercase tracking-wider text-[#8F702E] flex items-center gap-1.5">
+                                  <Monitor className="w-3.5 h-3.5" />
+                                  <span>Desktop Image Alignment</span>
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    updateHeroSlide(idx, { focalX: 65, focalY: 15, desktopZoom: 100 });
+                                    setHeroPreviewMode('desktop');
+                                  }}
+                                  className="text-[11px] font-semibold text-[#4A3E2D] hover:text-[#080808] underline cursor-pointer"
+                                >
+                                  Reset Desktop
+                                </button>
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div className="space-y-1 min-w-0">
+                                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#4A3E2D]">
+                                    <span>X Pos</span>
+                                    <span>{slide.focalX ?? 50}%</span>
+                                  </div>
+                                  <input
+                                    type="range"
+                                    min={0}
+                                    max={100}
+                                    value={slide.focalX ?? 50}
+                                    onChange={(e) => {
+                                      updateHeroSlide(idx, { focalX: Number(e.target.value) });
+                                      setHeroPreviewMode('desktop');
+                                    }}
+                                    className="w-full min-w-0 accent-[#8F702E] cursor-pointer"
+                                  />
+                                </div>
+                                <div className="space-y-1 min-w-0">
+                                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#4A3E2D]">
+                                    <span>Y Pos</span>
+                                    <span>{slide.focalY ?? 20}%</span>
+                                  </div>
+                                  <input
+                                    type="range"
+                                    min={0}
+                                    max={100}
+                                    value={slide.focalY ?? 20}
+                                    onChange={(e) => {
+                                      updateHeroSlide(idx, { focalY: Number(e.target.value) });
+                                      setHeroPreviewMode('desktop');
+                                    }}
+                                    className="w-full min-w-0 accent-[#8F702E] cursor-pointer"
+                                  />
+                                </div>
+                                <div className="space-y-1 min-w-0">
+                                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#4A3E2D]">
+                                    <span>Zoom</span>
+                                    <span>{slide.desktopZoom ?? 100}%</span>
+                                  </div>
+                                  <input
+                                    type="range"
+                                    min={100}
+                                    max={145}
+                                    value={slide.desktopZoom ?? 100}
+                                    onChange={(e) => {
+                                      updateHeroSlide(idx, { desktopZoom: Number(e.target.value) });
+                                      setHeroPreviewMode('desktop');
+                                    }}
+                                    className="w-full min-w-0 accent-[#8F702E] cursor-pointer"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="p-3.5 rounded-lg bg-[#FFFDF7] border border-[#D6B66B]/60 space-y-3 text-xs min-w-0">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <span className="font-bold uppercase tracking-wider text-[#080808] flex items-center gap-1.5">
+                                  <Smartphone className="w-3.5 h-3.5 text-[#8F702E]" />
+                                  <span>Mobile Image Alignment &amp; Zoom</span>
+                                </span>
+                                <div className="flex flex-wrap gap-1">
+                                  {[
+                                    { label: 'Top', x: 50, y: 10 },
+                                    { label: 'Center', x: 50, y: 50 },
+                                    { label: 'Bottom', x: 50, y: 90 },
+                                    { label: 'Left', x: 20, y: 20 },
+                                    { label: 'Right', x: 80, y: 20 },
+                                  ].map((preset) => (
+                                    <button
+                                      key={preset.label}
+                                      type="button"
+                                      onClick={() => {
+                                        updateHeroSlide(idx, { mobileFocalX: preset.x, mobileFocalY: preset.y });
+                                        setHeroPreviewMode('mobile');
+                                      }}
+                                      className="px-2 py-0.5 rounded border border-[#D6B66B]/60 bg-white hover:bg-[#080808] hover:text-[#E8CC86] text-[10px] font-bold cursor-pointer transition-colors"
+                                    >
+                                      {preset.label}
+                                    </button>
+                                  ))}
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      updateHeroSlide(idx, { mobileFocalX: 50, mobileFocalY: 15, mobileZoom: 100 });
+                                      setHeroPreviewMode('mobile');
+                                    }}
+                                    className="px-2 py-0.5 rounded text-[10px] font-semibold text-[#4A3E2D] underline cursor-pointer"
+                                  >
+                                    Reset
+                                  </button>
+                                </div>
+                              </div>
+                              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div className="space-y-1 min-w-0">
+                                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#4A3E2D]">
+                                    <span>X Pos</span>
+                                    <span>{slide.mobileFocalX ?? 50}%</span>
+                                  </div>
+                                  <input
+                                    type="range"
+                                    min={0}
+                                    max={100}
+                                    value={slide.mobileFocalX ?? 50}
+                                    onChange={(e) => {
+                                      updateHeroSlide(idx, { mobileFocalX: Number(e.target.value) });
+                                      setHeroPreviewMode('mobile');
+                                    }}
+                                    className="w-full min-w-0 accent-[#8F702E] cursor-pointer"
+                                  />
+                                </div>
+                                <div className="space-y-1 min-w-0">
+                                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#4A3E2D]">
+                                    <span>Y Pos</span>
+                                    <span>{slide.mobileFocalY ?? 15}%</span>
+                                  </div>
+                                  <input
+                                    type="range"
+                                    min={0}
+                                    max={100}
+                                    value={slide.mobileFocalY ?? 15}
+                                    onChange={(e) => {
+                                      updateHeroSlide(idx, { mobileFocalY: Number(e.target.value) });
+                                      setHeroPreviewMode('mobile');
+                                    }}
+                                    className="w-full min-w-0 accent-[#8F702E] cursor-pointer"
+                                  />
+                                </div>
+                                <div className="space-y-1 min-w-0">
+                                  <div className="flex items-center justify-between text-[11px] font-semibold text-[#4A3E2D]">
+                                    <span>Zoom</span>
+                                    <span>{slide.mobileZoom ?? 100}%</span>
+                                  </div>
+                                  <input
+                                    type="range"
+                                    min={100}
+                                    max={145}
+                                    value={slide.mobileZoom ?? 100}
+                                    onChange={(e) => {
+                                      updateHeroSlide(idx, { mobileZoom: Number(e.target.value) });
+                                      setHeroPreviewMode('mobile');
+                                    }}
+                                    className="w-full min-w-0 accent-[#8F702E] cursor-pointer"
+                                  />
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Row 8: Optional Schedule Window */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div className="space-y-1">
+                              <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">Schedule Start Date (Optional)</label>
+                              <input
+                                type="date"
+                                value={slide.startDate || ''}
+                                onChange={(e) => updateHeroSlide(idx, { startDate: e.target.value })}
+                                className="w-full px-3 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                              />
+                            </div>
+                            <div className="space-y-1">
+                              <label className="block text-[10.5px] font-bold uppercase text-[#4A3E2D]">Schedule End Date (Optional)</label>
+                              <input
+                                type="date"
+                                value={slide.endDate || ''}
+                                onChange={(e) => updateHeroSlide(idx, { endDate: e.target.value })}
+                                className="w-full px-3 py-1.5 text-xs border border-[#EFE8D8] rounded-lg"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <input type="date" value={slide.startDate || ''} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], startDate: e.target.value }; setHeroSlides(next); }} className="px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg" />
-                      <input type="date" value={slide.endDate || ''} onChange={(e) => { const next = [...heroSlides]; next[idx] = { ...next[idx], endDate: e.target.value }; setHeroSlides(next); }} className="px-2.5 py-1.5 text-xs border border-[#EFE8D8] rounded-lg" />
-                    </div>
-                  </div>
-                </div>
-              ))}
+                  );
+                })}
+              </div>
             </div>
           )}
 

@@ -296,13 +296,6 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                         src={url}
                         alt={`${product.name} thumbnail ${idx + 1}`}
                         loading={idx > 2 ? 'lazy' : 'eager'}
-                        onError={(e) => {
-                          const target = e.currentTarget;
-                          if (!target.dataset.fallbackApplied) {
-                            target.dataset.fallbackApplied = '1';
-                            target.src = '/assets/fashion/hero/hero-fashion-group-4k.webp';
-                          }
-                        }}
                         className="w-full h-full object-cover object-top"
                       />
                     </button>
