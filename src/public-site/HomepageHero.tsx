@@ -184,7 +184,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
         <div
           onMouseEnter={() => setIsPaused(true)}
           onMouseLeave={() => setIsPaused(false)}
-          className="relative rounded-[20px] lg:rounded-[28px] bg-gradient-to-br from-[#FAF4EB] via-[#F4EADF] to-[#ECE0D0] border border-[#D6B66B]/90 shadow-[0_24px_60px_-24px_rgba(43,33,30,0.3)] overflow-hidden"
+          className="relative rounded-2xl bg-gradient-to-br from-[#FAF4EB] via-[#F4EADF] to-[#ECE0D0] border border-[#D6B66B]/90 shadow-[0_24px_60px_-24px_rgba(43,33,30,0.3)] overflow-hidden"
         >
           {/* Futuristic Couture Viewfinder Corner Accents */}
           <span aria-hidden="true" className="pointer-events-none absolute top-3 left-3 w-5 h-5 border-t-2 border-l-2 border-[#D6B66B]/80 rounded-tl-[6px] z-20" />
@@ -194,7 +194,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
 
           {/* Live Slide Index HUD Pill */}
           {effectiveCount > 1 && (
-            <div className="hidden sm:flex items-center gap-2 absolute top-4 right-5 z-20 px-3 py-1 rounded-full gcg-hud-glass text-[11px] font-bold tracking-[0.2em] text-[#E8CC86]">
+            <div className="hidden sm:flex items-center gap-2 absolute top-4 right-5 z-20 px-3 py-1 rounded-full gcg-hud-glass text-xs font-bold tracking-[0.12em] text-[#E8CC86]">
               <span className="w-1.5 h-1.5 rounded-full bg-[#D6B66B] gcg-pulse-dot" />
               <span>
                 {String(safeIndex + 1).padStart(2, '0')} / {String(effectiveCount).padStart(2, '0')}
@@ -208,7 +208,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                 type="button"
                 onClick={() => onSelectSlide((safeIndex - 1 + effectiveCount) % effectiveCount)}
                 aria-label="Previous Campaign Slide"
-                className="absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full gcg-hud-glass hover:bg-[#D6B66B] text-[#E8CC86] hover:text-[#080808] flex items-center justify-center cursor-pointer transition-all hover:scale-105 active:scale-95"
+                className="gcg-btn-icon absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-20"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -216,7 +216,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                 type="button"
                 onClick={() => onSelectSlide((safeIndex + 1) % effectiveCount)}
                 aria-label="Next Campaign Slide"
-                className="absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-20 w-9 h-9 sm:w-10 sm:h-10 rounded-full gcg-hud-glass hover:bg-[#D6B66B] text-[#E8CC86] hover:text-[#080808] flex items-center justify-center cursor-pointer transition-all hover:scale-105 active:scale-95"
+                className="gcg-btn-icon absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-20"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -276,19 +276,21 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
               const vPos = getVerticalPositionClass(textPos);
               const headlineCls = getHeadlineSizeClass(textScale);
 
+              const HeadingTag = sIdx === 0 ? 'h1' : 'h2';
+
               const renderEditorialCopy = (extraWrapClass = '') => (
                 <div className={`w-full max-w-[490px] flex flex-col gap-3 sm:gap-3.5 ${align.text} ${align.items} ${align.margin} ${extraWrapClass}`}>
                   <div className={`inline-flex items-center gap-2 max-w-full ${align.justify}`}>
                     <span aria-hidden="true" className="h-px w-5 sm:w-6 bg-[#D6B66B] shrink-0" />
                     <p
-                      className="text-[10px] sm:text-[11px] uppercase tracking-[0.18em] sm:tracking-[0.22em] font-semibold leading-snug"
+                      className="text-xs tracking-[0.06em] font-semibold leading-snug"
                       style={{ color: accentColor }}
                     >
                       {slide.eyebrow || 'Giriraj City Garments'} · Couture Atelier
                     </p>
                   </div>
 
-                  <h1
+                  <HeadingTag
                     className={`${headlineCls} font-luxury-serif font-medium tracking-[-0.02em] text-balance`}
                     style={{ color: headingColor }}
                   >
@@ -296,10 +298,10 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                     <span className="italic font-normal block sm:inline lg:block" style={{ color: accentColor }}>
                       {headlineAccent}
                     </span>
-                  </h1>
+                  </HeadingTag>
 
                   <p
-                    className={`text-[13px] sm:text-[14.5px] leading-relaxed max-w-[420px] ${align.margin}`}
+                    className={`text-sm leading-relaxed max-w-[420px] ${align.margin}`}
                     style={{ color: subtitleColor }}
                   >
                     {description}
@@ -309,22 +311,22 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                     <button
                       type="button"
                       onClick={() => handleCtaAction(slide.primaryCtaLink, 'COLLECTIONS')}
-                      className="gcg-shimmer-btn min-h-[44px] sm:min-h-[46px] py-2.5 px-5 sm:px-6 rounded-[10px] bg-gradient-to-b from-[#17140E] to-[#080808] hover:brightness-110 text-[#E8CC86] border border-[#D6B66B] text-[11px] sm:text-[12px] uppercase tracking-[0.1em] sm:tracking-[0.14em] leading-tight whitespace-nowrap font-bold inline-flex items-center justify-center gap-2 shadow-[0_10px_24px_-8px_rgba(8,8,8,0.45)] transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+                      className="gcg-btn-primary gcg-shimmer-btn"
                     >
                       <span>{primaryLabel}</span>
-                      <ArrowRight className="w-3.5 h-3.5 shrink-0 text-[#D6B66B]" />
+                      <ArrowRight className="w-4 h-4 shrink-0 text-[#D6B66B]" />
                     </button>
                     {showSecondary && (
                       <button
                         type="button"
                         onClick={() => handleCtaAction(slide.secondaryCtaLink, 'TAILORING')}
-                        className={`gcg-shimmer-btn min-h-[44px] sm:min-h-[46px] py-2.5 px-4 sm:px-5 rounded-[10px] text-[11px] sm:text-[12px] uppercase tracking-[0.08em] sm:tracking-[0.12em] leading-tight whitespace-nowrap font-bold inline-flex items-center justify-center gap-2 transition-all hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer ${
+                        className={
                           isDarkOverlay
-                            ? 'bg-white/15 backdrop-blur-md border border-[#E8CC86]/70 text-[#FFFDF7] hover:bg-white/25'
-                            : 'gcg-hud-glass-light hover:border-[#080808] text-[#080808]'
-                        }`}
+                            ? 'gcg-btn-primary bg-white/15 backdrop-blur-md border-[#E8CC86]/70 text-[#FFFDF7] hover:bg-white/25'
+                            : 'gcg-btn-secondary'
+                        }
                       >
-                        <Scissors className="w-3.5 h-3.5 shrink-0 text-[#D6B66B]" />
+                        <Scissors className="w-4 h-4 shrink-0 text-[#D6B66B]" />
                         <span>{secondaryLabel}</span>
                       </button>
                     )}
@@ -361,6 +363,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                 return (
                   <div
                     key={sIdx}
+                    aria-hidden={safeIndex !== sIdx}
                     className={`w-full shrink-0 relative overflow-hidden bg-[#17140E] flex flex-col ${vPos} ${
                       isForcedMobile ? 'min-h-[500px] px-5 py-8' : isForcedDesktop ? 'min-h-[430px] px-14 py-10' : 'min-h-[470px] sm:min-h-[500px] lg:min-h-[520px] px-5 sm:px-12 lg:px-16 py-8 sm:py-12'
                     }`}
@@ -416,6 +419,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
               return (
                 <div
                   key={sIdx}
+                  aria-hidden={safeIndex !== sIdx}
                   className={`w-full shrink-0 grid items-stretch ${isForcedMobile ? 'grid-cols-1' : isForcedDesktop ? 'grid-cols-12' : 'grid-cols-1 lg:grid-cols-12'}`}
                 >
                   {/* MOBILE & TABLET FIRST: Dynamic Art-Directed Portrait Couture Image */}
@@ -513,12 +517,12 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                       }`}
                     />
                     {/* Floating Futuristic Glassmorphic Atelier Telemetry Card */}
-                    <div className={`absolute bottom-5 z-10 gcg-hud-glass rounded-[14px] px-4 py-3 text-white max-w-[260px] pointer-events-none ${isSplitLeft ? 'left-5' : 'right-5'}`}>
-                      <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.2em] text-[#E8CC86]">
+                    <div className={`absolute bottom-5 z-10 gcg-hud-glass rounded-xl px-4 py-3 text-white max-w-[260px] pointer-events-none ${isSplitLeft ? 'left-5' : 'right-5'}`}>
+                      <div className="flex items-center gap-2 text-xs font-bold tracking-[0.04em] text-[#E8CC86]">
                         <Sparkles className="w-3.5 h-3.5 text-[#D6B66B]" />
                         <span>Bespoke Atelier Live</span>
                       </div>
-                      <p className="text-xs text-white/90 mt-1 leading-snug font-medium">
+                      <p className="text-xs text-[#FFFDF7]/90 mt-1 leading-snug font-medium">
                         Hand-finished Indian couture &amp; digital custom tailoring made to your exact fit.
                       </p>
                     </div>

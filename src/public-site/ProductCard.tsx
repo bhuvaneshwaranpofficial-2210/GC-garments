@@ -128,7 +128,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       {/* 1. 4:5 Portrait Image Container */}
       <div
         onClick={() => onOpenProduct(product.id)}
-        className="relative w-full aspect-[4/5] rounded-[8px] bg-[#F5EBD0]/60 overflow-hidden border border-[#EFE8D8] cursor-pointer"
+        className="relative w-full aspect-[4/5] rounded-xl bg-[#F5EBD0]/60 overflow-hidden border border-[#EFE8D8] cursor-pointer"
       >
         {primaryImage && !imgError ? (
           <>
@@ -178,7 +178,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         {/* 2. Priority Badge */}
         {priorityBadge && (
           <span
-            className={`absolute top-2 left-2 px-2 py-0.5 rounded-[5px] text-[9.5px] font-semibold uppercase tracking-[0.1em] ${priorityBadge.tone}`}
+            className={`absolute top-2 left-2 px-2 py-0.5 rounded-md text-xs font-semibold ${priorityBadge.tone}`}
           >
             {priorityBadge.label}
           </span>
@@ -193,51 +193,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               onToggleWishlist(product.id);
             }}
             aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
-            className="absolute top-2 right-2 w-7 h-7 rounded-[6px] bg-white/95 border border-[#EFE8D8] text-[#111111] flex items-center justify-center hover:border-[#111111] transition-colors cursor-pointer shadow-xs"
+            aria-pressed={isWishlisted}
+            className="absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-white/95 backdrop-blur-xs border border-[#080808]/15 text-[#080808] flex items-center justify-center hover:bg-[#080808] hover:text-white transition-colors cursor-pointer shadow-md"
           >
-            <Heart className={`w-3.5 h-3.5 ${isWishlisted ? 'fill-[#111111]' : ''}`} />
-          </button>
-        )}
-
-        {/* 4. Quick View & Add to Bag (Desktop hover + Mobile touch button) */}
-        <div className="hidden md:flex absolute inset-x-2.5 bottom-2.5 opacity-0 group-hover:opacity-100 translate-y-1 group-hover:translate-y-0 transition-all duration-200 gap-1.5">
-          {onQuickView && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onQuickView(product);
-              }}
-              className="flex-1 py-2 px-2.5 rounded-[6px] bg-white/95 backdrop-blur-sm hover:bg-white text-[#111111] text-[10px] font-semibold uppercase tracking-[0.12em] border border-[#EFE8D8] hover:border-[#111111] inline-flex items-center justify-center gap-1 cursor-pointer"
-            >
-              <Eye className="w-3.5 h-3.5" />
-              <span>Quick View</span>
-            </button>
-          )}
-          {onAddToCart && !isOutOfStock && price > 0 && (
-            <button
-              type="button"
-              onClick={handleQuickAdd}
-              aria-label="Add to bag"
-              className="px-3 py-2 rounded-[6px] bg-[#111111] hover:bg-[#111111] text-white text-[10px] font-semibold uppercase tracking-[0.12em] inline-flex items-center justify-center cursor-pointer"
-            >
-              {added ? <Check className="w-3.5 h-3.5" /> : <ShoppingBag className="w-3.5 h-3.5" />}
-            </button>
-          )}
-        </div>
-
-        {/* Mobile visible Quick View pill */}
-        {onQuickView && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onQuickView(product);
-            }}
-            aria-label={`Quick view ${product.name}`}
-            className="md:hidden absolute bottom-2 right-2 w-8 h-8 rounded-[6px] bg-white/95 border border-[#EFE8D8] text-[#080808] flex items-center justify-center shadow-xs cursor-pointer"
-          >
-            <Eye className="w-3.5 h-3.5" />
+            <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-current' : ''}`} strokeWidth={2.25} />
           </button>
         )}
       </div>
@@ -245,25 +204,25 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       {/* 5-9. Product Information */}
       <div
         onClick={() => onOpenProduct(product.id)}
-        className="pt-2.5 pb-0.5 space-y-0.5 cursor-pointer"
+        className="pt-2.5 pb-1 space-y-1 cursor-pointer flex-1"
       >
-        <p className="text-[10px] uppercase tracking-[0.14em] text-[#8E7945] font-semibold truncate">
+        <p className="text-xs tracking-[0.04em] text-[#8F702E] font-semibold truncate">
           {product.category}
         </p>
-        <h3 className="font-luxury-serif text-[15px] sm:text-[16px] leading-snug text-[#111111] transition-colors line-clamp-1">
+        <h3 className="font-luxury-serif text-base leading-snug text-[#080808] transition-colors line-clamp-1">
           {product.name}
         </h3>
 
         <div className="flex flex-wrap items-baseline gap-1.5 pt-0.5 luxury-price">
-          <span className="text-[13px] sm:text-[14px] font-semibold text-[#111111]">
+          <span className="text-sm font-semibold text-[#080808]">
             {price > 0 ? `₹${price.toLocaleString('en-IN')}` : 'Custom Quote'}
           </span>
           {mrp > price && price > 0 && (
             <>
-              <span className="text-[11px] line-through text-[#4A3E2D]">
+              <span className="text-xs line-through text-[#4A3E2D]">
                 ₹{mrp.toLocaleString('en-IN')}
               </span>
-              <span className="text-[10px] font-semibold text-[#8E7945]">
+              <span className="text-xs font-semibold text-[#8F702E]">
                 ({discountPct}% off)
               </span>
             </>
@@ -281,18 +240,50 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                 onClick={() => setSelectedColor(clr)}
                 className={`w-3.5 h-3.5 rounded-full border cursor-pointer transition-transform ${
                   selectedColor === clr
-                    ? 'border-[#111111] ring-1 ring-[#111111] scale-110'
+                    ? 'border-[#080808] ring-1 ring-[#080808] scale-110'
                     : 'border-[#EFE8D8]'
                 }`}
                 style={{ backgroundColor: resolveSwatchColor(clr) }}
               />
             ))}
             {uniqueColors.length > 5 && (
-              <span className="text-[10px] text-[#4A3E2D]">+{uniqueColors.length - 5}</span>
+              <span className="text-xs text-[#4A3E2D]">+{uniqueColors.length - 5}</span>
             )}
           </div>
         )}
       </div>
+
+      {/* Persistent Primary Actions (Visible on Desktop & Touch Devices) */}
+      {(onQuickView || (onAddToCart && !isOutOfStock && price > 0)) && (
+        <div className="mt-2 pt-2 border-t border-[#EFE8D8] flex items-center gap-1.5">
+          {onAddToCart && !isOutOfStock && price > 0 && (
+            <button
+              type="button"
+              onClick={handleQuickAdd}
+              className="flex-1 min-h-[38px] px-2.5 py-1.5 rounded-md bg-[#080808] hover:bg-[#1C170F] text-[#FFFDF7] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+            >
+              {added ? <Check className="w-3.5 h-3.5" /> : <ShoppingBag className="w-3.5 h-3.5" />}
+              <span>{added ? 'Added' : 'Add to bag'}</span>
+            </button>
+          )}
+          {onQuickView && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onQuickView(product);
+              }}
+              aria-label={`Quick view ${product.name}`}
+              className={`${
+                onAddToCart && !isOutOfStock && price > 0 ? 'px-2.5' : 'flex-1 px-3'
+              } min-h-[38px] py-1.5 rounded-md bg-white hover:bg-[#FAF4EB] text-[#080808] border border-[#D6B66B] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors`}
+            >
+              <Eye className="w-3.5 h-3.5" />
+              {!(onAddToCart && !isOutOfStock && price > 0) && <span>Quick View</span>}
+            </button>
+          )}
+        </div>
+      )}
     </article>
   );
 };

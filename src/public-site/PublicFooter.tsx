@@ -52,8 +52,9 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenPo
   };
 
   return (
-    <footer className="bg-[#111111] text-[#FFFDF7] pt-10 pb-7 px-4 sm:px-6 lg:px-8 border-t border-[#080808]">
-      <div className="max-w-[1280px] mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-7 pb-8 border-b border-[#080808]">
+    <footer className="bg-[#080808] text-[#FFFDF7] pt-10 pb-7 px-4 sm:px-6 lg:px-8 border-t border-[#080808]">
+      <h2 className="sr-only">Site links and customer support</h2>
+      <div className="max-w-[1280px] mx-auto grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-7 pb-8 border-b border-[#2C2C2C]">
         <div className="lg:col-span-2 space-y-3">
           <BrandLogo variant="reverse" />
           <p className="text-[13px] text-[#B8B4AC] max-w-sm leading-relaxed">
@@ -66,17 +67,17 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenPo
           </div>
 
           <form onSubmit={handleSubscribe} className="pt-2 max-w-sm">
-            <p className="text-[11px] uppercase tracking-[0.18em] text-[#D6B66B] font-semibold mb-2">
+            <p className="text-xs tracking-[0.04em] text-[#E8CC86] font-semibold mb-2">
               Join the Giriraj Atelier List
             </p>
             {subscribed ? (
-              <div className="text-xs text-[#D6B66B] flex items-center gap-1.5">
+              <div className="text-xs text-[#E8CC86] flex items-center gap-1.5">
                 <CheckCircle2 className="w-4 h-4" />
                 <span>Thank you for subscribing to Giriraj updates.</span>
               </div>
             ) : (
               <div>
-                <div className="flex rounded-[6px] overflow-hidden border border-[#2C2C2C]">
+                <div className="flex rounded-md overflow-hidden border border-[#2C2C2C]">
                   <input
                     type="email"
                     aria-label="Email address for Giriraj Atelier updates"
@@ -85,25 +86,25 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenPo
                     placeholder="Enter your email"
                     required
                     disabled={submitting}
-                    className="flex-1 px-4 py-2.5 text-xs bg-white text-[#111111] focus:outline-none disabled:opacity-60"
+                    className="flex-1 px-4 py-2.5 text-xs bg-white text-[#080808] focus:outline-none disabled:opacity-60"
                   />
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="px-5 py-2.5 bg-[#D6B66B] hover:bg-[#D4AE5E] disabled:opacity-60 text-[#111111] text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
+                    className="px-5 py-2.5 bg-[#D6B66B] hover:bg-[#C8A455] disabled:opacity-60 text-[#080808] text-xs font-bold cursor-pointer transition-colors"
                   >
                     {submitting ? '...' : 'Join'}
                   </button>
                 </div>
-                {subscribeError && <p className="text-[11px] text-rose-400 mt-1.5">{subscribeError}</p>}
+                {subscribeError && <p className="text-xs text-rose-400 mt-1.5">{subscribeError}</p>}
               </div>
             )}
           </form>
         </div>
 
         <div>
-          <h4 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D6B66B] mb-3">Shop</h4>
-          <ul className="space-y-2 text-[13px] text-[#B8B4AC]">
+          <h3 className="text-xs font-semibold tracking-[0.04em] text-[#E8CC86] mb-3">Shop</h3>
+          <ul className="space-y-2 text-sm text-[#C4BEB4]">
             <li><a href="/shop" onClick={(e) => { e.preventDefault(); nav('SHOP'); }} className="hover:text-white transition-colors">Shop All</a></li>
             <li><a href="/collections" onClick={(e) => { e.preventDefault(); nav('COLLECTIONS'); }} className="hover:text-white transition-colors">Collections</a></li>
             <li><a href="/collections/kurthi" onClick={(e) => { e.preventDefault(); nav('COLLECTIONS'); }} className="hover:text-white transition-colors">Tops &amp; Kurthis</a></li>
@@ -113,8 +114,8 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenPo
         </div>
 
         <div>
-          <h4 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D6B66B] mb-3">About Giriraj</h4>
-          <ul className="space-y-2 text-[13px] text-[#B8B4AC]">
+          <h3 className="text-xs font-semibold tracking-[0.04em] text-[#E8CC86] mb-3">About Giriraj</h3>
+          <ul className="space-y-2 text-sm text-[#C4BEB4]">
             <li><a href="/about" onClick={(e) => { e.preventDefault(); nav('ABOUT'); }} className="hover:text-white transition-colors">Our Story</a></li>
             <li><a href="/custom-tailoring" onClick={(e) => { e.preventDefault(); nav('TAILORING'); }} className="hover:text-white transition-colors">Custom Tailoring</a></li>
             <li><a href="/design-studio" onClick={(e) => { e.preventDefault(); nav('DESIGN_STUDIO'); }} className="hover:text-white transition-colors">Design Studio</a></li>
@@ -124,8 +125,8 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenPo
         </div>
 
         <div>
-          <h4 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D6B66B] mb-3">Customer Service</h4>
-          <ul className="space-y-2 text-[13px] text-[#B8B4AC]">
+          <h3 className="text-xs font-semibold tracking-[0.04em] text-[#E8CC86] mb-3">Customer Service</h3>
+          <ul className="space-y-2 text-sm text-[#C4BEB4]">
             <li><a href="/track-order" onClick={(e) => { e.preventDefault(); nav('TRACKING'); }} className="hover:text-white transition-colors">Track Order</a></li>
             <li><a href="/faq" onClick={(e) => { e.preventDefault(); nav('FAQ'); }} className="hover:text-white transition-colors">FAQ &amp; Tailoring Guide</a></li>
             <li><a href="/custom-tailoring" onClick={(e) => { e.preventDefault(); nav('TAILORING'); }} className="hover:text-white transition-colors">Measurement Guide</a></li>
@@ -134,9 +135,9 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenPo
         </div>
 
         <div>
-          <h4 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#D6B66B] mb-3">Account</h4>
-          <ul className="space-y-2 text-[13px] text-[#B8B4AC]">
-            <li><a href="/account" onClick={(e) => { e.preventDefault(); nav('ACCOUNT'); }} className="hover:text-[#FFFFFF]">Login / Register</a></li>
+          <h3 className="text-xs font-semibold tracking-[0.04em] text-[#E8CC86] mb-3">Account</h3>
+          <ul className="space-y-2 text-sm text-[#C4BEB4]">
+            <li><a href="/account" onClick={(e) => { e.preventDefault(); nav('ACCOUNT'); }} className="hover:text-white transition-colors">Login / Register</a></li>
             <li><a href="/account/orders" onClick={(e) => { e.preventDefault(); nav('ACCOUNT'); }} className="hover:text-white transition-colors">My Orders</a></li>
             <li><a href="/wishlist" onClick={(e) => { e.preventDefault(); nav('WISHLIST'); }} className="hover:text-white transition-colors">Saved Wishlist</a></li>
             <li><a href="/cart" onClick={(e) => { e.preventDefault(); nav('CART'); }} className="hover:text-white transition-colors">Shopping Bag</a></li>
@@ -144,7 +145,7 @@ export const PublicFooter: React.FC<PublicFooterProps> = ({ onNavigate, onOpenPo
               <a
                 href="/staff/login"
                 onClick={(e) => { e.preventDefault(); onOpenAdmin(); }}
-                className="inline-flex items-center gap-1.5 text-xs font-medium px-4 py-1.5 rounded-[6px] border border-[#D6B66B]/50 text-[#FFFDF7] hover:bg-white/10 hover:border-[#D6B66B] transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-medium px-4 py-1.5 rounded-md border border-[#D6B66B]/50 text-[#FFFDF7] hover:bg-white/10 hover:border-[#D6B66B] transition-colors"
               >
                 <Shield className="w-3.5 h-3.5 text-[#D6B66B]" />
                 <span>Staff Login</span>

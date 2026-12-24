@@ -229,40 +229,34 @@ export const HangingGarmentRack: React.FC<HangingGarmentRackProps> = ({
       aria-label="Interactive Hanging Garment Rack"
       className="relative py-12 sm:py-16 bg-gradient-to-b from-[#FAF6F0] via-[#F7F1E7] to-[#FAF6F0] border-b border-[#E8DEC9] overflow-hidden select-none"
     >
-      {/* Subtle overhead boutique spotlight */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 w-[680px] h-[260px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(200,162,82,0.16),transparent_70%)]"
-      />
-
       <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 relative">
         {/* Minimalist Luxury Header */}
         <div className="text-center space-y-2 mb-6 sm:mb-8">
-          <div className="inline-flex items-center gap-2 text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.26em] text-[#8F702E]">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.08em] text-[#8F702E]">
             <span>Our Collection</span>
-            <span className="w-1 h-1 rounded-full bg-[#C8A252]" />
+            <span className="w-1 h-1 rounded-full bg-[#C8A252]" aria-hidden="true" />
             <span>Interactive Hanging Atelier</span>
           </div>
-          <h2 className="font-luxury-serif font-normal text-[28px] sm:text-[38px] lg:text-[42px] text-[#0B0908] tracking-tight leading-tight">
+          <h2 className="font-luxury-serif font-normal text-3xl sm:text-4xl text-[#080808] tracking-tight leading-tight">
             Browse Every Piece on the Rack
           </h2>
-          <p className="text-xs sm:text-sm text-[#5A4B32] max-w-xl mx-auto">
-            Slide across the boutique rail to bring any garment into focus — tap the centered piece to inspect fit, size &amp; add to bag.
+          <p className="text-sm text-[#4A3E2D] max-w-xl mx-auto">
+            Slide across the boutique rail to bring any garment into focus, then select size &amp; buy below.
           </p>
         </div>
 
         {/* Category Filter Pills (shown in Rack view) */}
         {!detailProduct && categories.length > 2 && (
-          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mb-6">
+          <div className="flex flex-wrap items-center justify-center gap-2 mb-7">
             {categories.map((cat) => (
               <button
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-[0.14em] transition-all cursor-pointer border ${
+                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer border ${
                   selectedCategory === cat
-                    ? 'bg-[#0B0908] text-[#E8CC86] border-[#0B0908] shadow-xs'
-                    : 'bg-white/80 text-[#4A3E2D] border-[#E5DAC4] hover:border-[#C8A252] hover:text-[#0B0908]'
+                    ? 'bg-[#080808] text-[#FFFDF7] border-[#080808] shadow-xs'
+                    : 'bg-white text-[#4A3E2D] border-[#E5DAC4] hover:border-[#C8A252] hover:text-[#080808]'
                 }`}
               >
                 {cat === 'ALL' ? 'All Pieces' : cat}
@@ -296,7 +290,7 @@ export const HangingGarmentRack: React.FC<HangingGarmentRackProps> = ({
                 onClick={() => handleStep(-1)}
                 disabled={activeIndex <= 0}
                 aria-label="Slide rack left"
-                className="hidden sm:flex absolute left-2 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-white/95 hover:bg-[#0B0908] text-[#0B0908] hover:text-[#E8CC86] border border-[#DFD2B8] shadow-md items-center justify-center transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                className="gcg-btn-icon hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-30 w-12 h-12 shadow-lg"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
@@ -305,7 +299,7 @@ export const HangingGarmentRack: React.FC<HangingGarmentRackProps> = ({
                 onClick={() => handleStep(1)}
                 disabled={activeIndex >= visibleItems.length - 1}
                 aria-label="Slide rack right"
-                className="hidden sm:flex absolute right-2 top-1/2 -translate-y-1/2 z-30 w-11 h-11 rounded-full bg-white/95 hover:bg-[#0B0908] text-[#0B0908] hover:text-[#E8CC86] border border-[#DFD2B8] shadow-md items-center justify-center transition-all cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
+                className="gcg-btn-icon hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-30 w-12 h-12 shadow-lg"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
@@ -318,7 +312,7 @@ export const HangingGarmentRack: React.FC<HangingGarmentRackProps> = ({
                 onMouseMove={handleMouseMove}
                 onMouseUp={handleMouseUp}
                 onMouseLeave={handleMouseUp}
-                className="flex items-start gap-4 sm:gap-6 overflow-x-auto no-scrollbar snap-x snap-mandatory pt-1 pb-8 px-[22vw] sm:px-[34vw] cursor-grab active:cursor-grabbing"
+                className="flex items-start gap-6 sm:gap-10 overflow-x-auto no-scrollbar snap-x snap-mandatory pt-2 pb-8 px-12 sm:px-[28vw] cursor-grab active:cursor-grabbing"
               >
                 {visibleItems.map((item, idx) => {
                   const isCenter = idx === activeIndex;
@@ -338,10 +332,10 @@ export const HangingGarmentRack: React.FC<HangingGarmentRackProps> = ({
                       }}
                       style={{
                         transformOrigin: 'top center',
-                        transform: `scale(${isCenter ? 1.08 : dist === 1 ? 0.92 : 0.84}) rotate(${swayDeg}deg)`,
+                        transform: `scale(${isCenter ? 1.03 : dist === 1 ? 0.96 : 0.92}) rotate(${swayDeg}deg)`,
                       }}
                       className={`snap-center shrink-0 w-[195px] sm:w-[230px] flex flex-col items-center cursor-pointer transition-all duration-500 ease-out ${
-                        isCenter ? 'z-20 opacity-100' : dist === 1 ? 'z-10 opacity-80' : 'z-0 opacity-55'
+                        isCenter ? 'z-20 opacity-100' : dist === 1 ? 'z-10 opacity-90' : 'z-0 opacity-75'
                       }`}
                     >
                       {/* Hanger hooked directly onto the rod */}
@@ -351,10 +345,10 @@ export const HangingGarmentRack: React.FC<HangingGarmentRackProps> = ({
 
                       {/* Hanging Garment Frame */}
                       <div
-                        className={`relative w-full aspect-[3/4] rounded-[16px] overflow-hidden bg-white transition-all duration-500 ${
+                        className={`relative w-full aspect-[3/4] rounded-2xl overflow-hidden bg-white transition-all duration-500 ${
                           isCenter
-                            ? 'ring-2 ring-[#C8A252] shadow-[0_26px_48px_-16px_rgba(11,9,8,0.34)]'
-                            : 'border border-[#E6DCC8] shadow-[0_14px_28px_-16px_rgba(11,9,8,0.18)]'
+                            ? 'ring-2 ring-[#C8A252] shadow-[0_22px_40px_-16px_rgba(11,9,8,0.3)]'
+                            : 'border border-[#E6DCC8] shadow-[0_12px_24px_-16px_rgba(11,9,8,0.16)]'
                         }`}
                       >
                         {item.imageUrl ? (
@@ -368,15 +362,6 @@ export const HangingGarmentRack: React.FC<HangingGarmentRackProps> = ({
                         ) : (
                           <div className="w-full h-full bg-gradient-to-br from-[#FAF6F0] to-[#EFE5D1] flex flex-col items-center justify-center p-4 text-center">
                             <span className="font-luxury-serif text-3xl text-[#8F702E]/60">GCG</span>
-                            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#5A4B32] mt-1">{item.category}</span>
-                          </div>
-                        )}
-                        {isCenter && (
-                          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0B0908]/85 via-[#0B0908]/35 to-transparent p-3 text-center">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 text-[#0B0908] text-[10px] font-extrabold uppercase tracking-[0.14em] shadow-sm">
-                              <Sparkles className="w-3 h-3 text-[#8F702E]" />
-                              Tap to Inspect
-                            </span>
                           </div>
                         )}
                       </div>
@@ -388,15 +373,15 @@ export const HangingGarmentRack: React.FC<HangingGarmentRackProps> = ({
 
             {/* Active Centered Garment Spotlight Footer */}
             {activeItem && (
-              <div className="mt-2 flex flex-col sm:flex-row items-center justify-between gap-4 max-w-3xl mx-auto px-5 py-4 rounded-2xl bg-white/90 border border-[#E5DAC4] shadow-xs">
+              <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 max-w-3xl mx-auto px-6 py-4 rounded-2xl bg-white border border-[#E5DAC4] shadow-sm">
                 <div className="text-center sm:text-left">
-                  <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8F702E]">
+                  <p className="text-xs font-semibold tracking-[0.06em] text-[#8F702E]">
                     {activeItem.category} · {activeIndex + 1} / {visibleItems.length}
                   </p>
-                  <h3 className="font-luxury-serif text-xl sm:text-2xl text-[#0B0908] leading-snug">
+                  <h3 className="font-luxury-serif text-xl sm:text-2xl text-[#080808] leading-snug">
                     {activeItem.name}
                   </h3>
-                  <p className="text-sm font-extrabold text-[#0B0908] mt-0.5">
+                  <p className="text-sm font-bold text-[#080808] mt-0.5">
                     {activeItem.price > 0
                       ? `₹${Math.round(activeItem.price).toLocaleString('en-IN')}`
                       : 'Made to Order'}
@@ -407,19 +392,19 @@ export const HangingGarmentRack: React.FC<HangingGarmentRackProps> = ({
                   <button
                     type="button"
                     onClick={() => openDetail(activeItem)}
-                    className="h-11 px-6 rounded-full bg-[#0B0908] hover:bg-[#1E1912] text-[#FAF6F0] text-xs font-extrabold uppercase tracking-[0.16em] inline-flex items-center gap-2 cursor-pointer transition-all shadow-sm"
+                    className="gcg-btn-primary"
                   >
-                    <ShoppingBag className="w-4 h-4 text-[#C8A252]" />
+                    <ShoppingBag className="w-4 h-4 text-[#D6B66B]" />
                     <span>Select Size &amp; Buy</span>
                   </button>
                   {onBrowseAll && (
                     <button
                       type="button"
                       onClick={onBrowseAll}
-                      className="h-11 px-5 rounded-full bg-white hover:bg-[#FAF6F0] text-[#0B0908] border border-[#D8CBB0] text-xs font-bold uppercase tracking-[0.14em] inline-flex items-center gap-1.5 cursor-pointer transition-all"
+                      className="gcg-btn-secondary"
                     >
                       <span>View Full Shop</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
+                      <ArrowUpRight className="w-4 h-4" />
                     </button>
                   )}
                 </div>
