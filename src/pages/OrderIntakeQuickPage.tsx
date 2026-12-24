@@ -1436,8 +1436,9 @@ export const OrderIntakeQuickPage: React.FC = () => {
         </div>
 
         <div className="p-4 sm:p-5 space-y-5">
-          {/* Stylus Write-to-Text Notes & Drawings (Prints on Fold 3) */}
+          {/* Stylus Write-to-Text Notes & Drawings (Prints 1:1 on Fold 3 for Blouse / Image Sheet for Kurthi) */}
           <PenNotesCanvas
+            section={section}
             textNotes={textNotes}
             onChangeTextNotes={setTextNotes}
             fold3Notes={fold3Notes}

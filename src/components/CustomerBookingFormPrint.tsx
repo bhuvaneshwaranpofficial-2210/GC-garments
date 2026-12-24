@@ -34,6 +34,7 @@ import {
 } from '../data/garmentSpecifications';
 import { formatDateDDMMYYYY } from '../utils/dateFormat';
 import { printHtmlDocument } from '../utils/printHtmlDocument';
+import { decodeShopOrderNotes } from './print/OrderIntakeThreeFoldPrint';
 
 export function buildBookingFormHTML(
   order?: Order | null,
@@ -201,6 +202,50 @@ export function buildBookingFormHTML(
   const hasSaree = activeGarments.some((g: any) =>
     String(g.label || g.category || '').toLowerCase().includes('saree')
   );
+
+  // Decode updated Order Intake notes & category-wise spec groups (if present)
+  const decodedNotes = decodeShopOrderNotes(order?.measurements?.notes);
+  const effectiveSpecGroups = decodedNotes.specGroups;
+  const combinedWritingNotes = [decodedNotes.textNotes, decodedNotes.fold3Notes].filter(Boolean).join('\n').trim();
+
+  // Separate drawing/sketch items vs regular photo items from order.referenceImages & garmentSpecs
+  const allCollectedRefs: any[] = [];
+  const seenRefKeys = new Set<string>();
+  if (Array.isArray(order?.referenceImages)) {
+    for (const r of order!.referenceImages) {
+      if (r?.url && !seenRefKeys.has(r.id || r.url)) {
+        seenRefKeys.add(r.id || r.url);
+        allCollectedRefs.push(r);
+      }
+    }
+  }
+  if (Array.isArray(order?.garmentSpecs)) {
+    for (const s of order!.garmentSpecs) {
+      if (Array.isArray(s.referenceImages)) {
+        for (const r of s.referenceImages) {
+          if (r?.url && !seenRefKeys.has(r.id || r.url)) {
+            seenRefKeys.add(r.id || r.url);
+            allCollectedRefs.push({ ...r, garmentType: (r as any).garmentType || s.category || s.title });
+          }
+        }
+      }
+    }
+  }
+
+  const isDrawingRef = (ref: any): boolean => {
+    if (ref?.isDrawing) return true;
+    const lbl = String(ref?.title || ref?.label || ref?.garmentType || ref?.notes || '').toLowerCase();
+    return lbl.includes('sketch') || lbl.includes('drawing') || lbl.includes('fold 2 sketch');
+  };
+  const drawingRefs = allCollectedRefs.filter(isDrawingRef);
+  const photoRefs = allCollectedRefs.filter((r) => !isDrawingRef(r));
+
+  const escHtml = (s: unknown) =>
+    String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -905,36 +950,92 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
           </div>
         </div>`
             : (() => {
-                const esc = (s: unknown) =>
-                  String(s ?? '')
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;');
-                const rawNotes = String(order?.measurements?.notes || '');
-                const [fold2Part] = rawNotes.split('\n---FOLD3---\n');
-                const cleanNotes = String(fold2Part || '').trim();
+                // Updated comma-separated Category Specifications (matching Order Intake, NO thumbnails on 3-Fold)
+                if (effectiveSpecGroups.length > 0) {
+                  const specDense = effectiveSpecGroups.length >= 6;
+                  const specFont = specDense ? '7.6pt' : effectiveSpecGroups.length >= 4 ? '8.2pt' : '8.8pt';
+                  const specNoteFont = specDense ? '7pt' : '7.5pt';
+                  const specPad = specDense ? '0.9mm 1.4mm' : '1.2mm 1.6mm';
+                  const rowsHtml = effectiveSpecGroups
+                    .map((g, gIdx) => {
+                      const qty = Math.max(1, Number(g.quantity || 1));
+                      const baseUnit = isKurthi
+                        ? qty === 1
+                          ? 'Kurti'
+                          : 'Kurtis'
+                        : qty === 1
+                          ? 'Blouse'
+                          : 'Blouses';
+                      const liningText =
+                        g.liningMaterial && g.lining !== 'No Lining'
+                          ? `${g.lining} (${g.liningMaterial})`
+                          : g.lining;
+                      const mainParts = [liningText, g.cutType, g.sleeve, g.neckPreset]
+                        .map((s) => String(s || '').trim())
+                        .filter(Boolean);
+                      const extraParts: string[] = [];
+                      if (g.frontNeckDetail?.trim()) extraParts.push(`Front: ${g.frontNeckDetail.trim()}`);
+                      if (g.backNeckDetail?.trim()) extraParts.push(`Back: ${g.backNeckDetail.trim()}`);
+                      if (g.neckDetail?.trim()) extraParts.push(g.neckDetail.trim());
+                      if (g.notes?.trim()) extraParts.push(g.notes.trim());
+                      const rawLabel = String(g.pieceLabel || '').trim();
+                      const isDefaultLabel =
+                        !rawLabel || /^(blouse|kurti\s*\/\s*top)\s*(group)?\s*\d+$/i.test(rawLabel);
+                      const headingPrefix = isDefaultLabel
+                        ? `Category ${gIdx + 1} (${qty} ${baseUnit})`
+                        : `Category ${gIdx + 1} · ${rawLabel} (${qty} ${baseUnit})`;
+
+                      return `
+                        <div style="border:1px solid #111;border-radius:2.5px;padding:${specPad};background:${gIdx % 2 === 0 ? '#fff' : '#fafafa'};line-height:1.35;word-break:break-word;">
+                          <div style="font-size:${specFont};color:#111;">
+                            <span style="font-weight:900;color:${primaryAccent};">${escHtml(headingPrefix)} - </span>
+                            <span style="font-weight:700;">${escHtml(mainParts.join(', ') || '—')}</span>
+                          </div>
+                          ${
+                            extraParts.length > 0
+                              ? `<div style="margin-top:0.4mm;font-size:${specNoteFont};font-weight:700;color:#333;">
+                                  <span style="font-weight:900;color:${primaryAccent};">Notes:</span> ${escHtml(extraParts.join(', '))}
+                                </div>`
+                              : ''
+                          }
+                        </div>`;
+                    })
+                    .join('');
+                  return `
+        <div class="col-stack-left" style="border:1.5px solid ${borderMain}; background:#fff; padding:1.6mm 2mm; display:flex; flex-direction:column; min-height:0; overflow:hidden; gap:1mm;">
+          <div style="font-size:8.2pt; font-weight:900; color:${primaryAccent}; border-bottom:1px solid ${borderMain}; padding-bottom:0.8mm; letter-spacing:0.3px;">
+            CATEGORY SPECIFICATIONS :
+          </div>
+          <div style="display:flex;flex-direction:column;gap:${specDense ? '0.9mm' : '1.3mm'};overflow:hidden;">
+            ${rowsHtml}
+          </div>
+        </div>`;
+                }
+
+                // Fallback: clean Order Intake notes + spec notes (when no category groups were entered)
+                const fallbackNotes = [decodedNotes.textNotes, ...topInstructionNotes]
+                  .filter((v, i, arr) => Boolean(v) && arr.indexOf(v) === i)
+                  .join('\n');
                 return `
         <div class="col-stack-left" style="border:1.5px solid ${borderMain}; background:#fff; padding:2mm 2.5mm; display:flex; flex-direction:column; min-height:0; overflow:hidden;">
           <div style="font-size:8.5pt; font-weight:900; color:${primaryAccent}; border-bottom:1px solid ${borderMain}; padding-bottom:1mm; margin-bottom:1.5mm; letter-spacing:0.3px;">
             ORDER INTAKE INSTRUCTIONS / NOTES :
           </div>
-          <div style="flex:1; font-size:9.5pt; line-height:1.45; font-weight:700; color:#111; white-space:pre-wrap; word-break:break-word;">
-            ${cleanNotes ? esc(cleanNotes) : ''}
+          <div style="flex:1; font-size:9.2pt; line-height:1.42; font-weight:700; color:#111; white-space:pre-wrap; word-break:break-word;">
+            ${fallbackNotes ? escHtml(fallbackNotes) : ''}
           </div>
         </div>`;
               })()
         }<!-- end left half -->
 
-        <!-- RIGHT HALF: OTHER INSTRUCTIONS -->
+        <!-- RIGHT HALF: CONVERSION TABLE (PRESERVED FOR BOTH BLOUSE & KURTHI) -->
         <div class="col-stack-right">
           <div class="other-instructions-full">
-            <div class="other-instructions-title">OTHER INSTRUCTIONS :</div>
+            <div class="other-instructions-title">CONVERSION &amp; CUTTING SPECS :</div>
             ${
               isBlankForm
                 ? `<div class="other-instructions-blank" style="flex:1;background:#fff;"></div>`
-                : isKurthi
-                  ? `<div class="other-instructions-blank" style="flex:1;background:#fff;padding:1.8mm 2.2mm;font-size:8.5pt;line-height:1.4;color:#111;">${topInstructionNotes.map((n) => `<div style="margin-bottom:1mm;">&bull; ${n}</div>`).join('')}</div>`
-                  : `<div class="other-instructions-blank" style="padding: 2mm 3mm; display: grid; grid-template-columns: auto 1fr; gap: 3mm; align-items: start;">
+                : `<div class="other-instructions-blank" style="padding: 2mm 3mm; display: grid; grid-template-columns: auto 1fr; gap: 3mm; align-items: start;">
               <!-- LEFT SIDE: All 10 Converted Measurements -->
               <div style="display: flex; flex-direction: column; gap: 0.6mm;">
                 ${[...convMain, ...convSleeves].map(item => `
@@ -1027,59 +1128,11 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
 
       ${(() => {
         if (isBlankForm) return '';
-        const esc = (s: unknown) =>
-          String(s ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;');
-        const rawNotes = String(order?.measurements?.notes || '');
-        const parts = rawNotes.split('\n---FOLD3---\n');
-        const fold3Only = parts.length > 1 ? String(parts[1] || '').trim() : '';
-        return `
-      <div style="flex:1; min-height:0; padding:2mm 1mm; background:#fff; font-size:9.5pt; line-height:1.45; font-weight:700; color:#111; white-space:pre-wrap; word-break:break-word;">
-        ${fold3Only ? esc(fold3Only) : ''}
-      </div>`;
-      })()}
-      ${
-        false && showBottomTable
-          ? `<!-- Fold 3 Split Layout: Compact Left ~52% Measurement Table + Selected Bottom Wear | Expanded Right ~48% Writing & Extra Notes Space -->
-      <div style="display:flex;gap:3mm;margin-top:2mm;align-items:stretch;flex:1;">
-        <!-- LEFT SIDE (COMPACT ~52% WIDTH) -->
-        <div style="width:52%;display:flex;flex-direction:column;gap:1.5mm;">
-          <table style="width:100%;border-collapse:collapse;font-size:9pt;border:1.5px solid #222;">
-            <thead>
-              <tr style="background:#233B5D;color:#FFF;">
-                <th style="border:1px solid #222;padding:0.9mm 1.5mm;text-align:left;width:44%;font-size:8.5pt;letter-spacing:0.3px;">PART NAME</th>
-                <th style="border:1px solid #222;padding:0.9mm 1.5mm;text-align:center;width:28%;font-size:8.5pt;letter-spacing:0.3px;">ACTUAL</th>
-                <th style="border:1px solid #222;padding:0.9mm 1.5mm;text-align:center;width:28%;font-size:8.5pt;letter-spacing:0.3px;">CONVERTED</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td style="border:1px solid #444;padding:0.9mm 1.5mm;font-weight:700;">06 · Waist</td>
-                <td style="border:1px solid #444;padding:0.9mm 1.5mm;text-align:center;font-weight:800;color:#7B1113;">${resolvedValues?.waist || order?.measurements?.waist || resolveSavedMeasurementValue(order?.measurements as any, '06') || ''}</td>
-                <td style="border:1px solid #444;padding:0.9mm 1.5mm;text-align:center;font-weight:800;color:#233B5D;"></td>
-              </tr>
-              <tr>
-                <td style="border:1px solid #444;padding:0.9mm 1.5mm;font-weight:700;">07 · Seating (Butt)</td>
-                <td style="border:1px solid #444;padding:0.9mm 1.5mm;text-align:center;font-weight:800;color:#7B1113;">${resolvedValues?.seating || order?.measurements?.hip || resolveSavedMeasurementValue(order?.measurements as any, '07') || ''}</td>
-                <td style="border:1px solid #444;padding:0.9mm 1.5mm;text-align:center;font-weight:800;color:#233B5D;"></td>
-              </tr>
-              <tr>
-                <td style="border:1px solid #444;padding:0.9mm 1.5mm;font-weight:700;">17 · Bottom Height</td>
-                <td style="border:1px solid #444;padding:0.9mm 1.5mm;text-align:center;font-weight:800;color:#7B1113;">${resolvedValues?.bottomHeight || order?.measurements?.bottomLength || resolveSavedMeasurementValue(order?.measurements as any, '17') || ''}</td>
-                <td style="border:1px solid #444;padding:0.9mm 1.5mm;text-align:center;font-weight:800;color:#233B5D;"></td>
-              </tr>
-            </tbody>
-          </table>
-
-          <!-- Compact Selected Bottom Wear Types (max 5) -->
-          <div style="border:1px solid #444;padding:1mm 1.5mm;font-size:8.5pt;min-height:8mm;background:#FAFAFA;">
-            <div style="font-weight:800;color:#233B5D;margin-bottom:0.5mm;font-size:8pt;text-transform:uppercase;">Selected Bottom Wear:</div>
-            <div style="display:flex;flex-wrap:wrap;gap:1mm 2.5mm;">
-              ${bottomWears
-                .slice(0, 5)
-                .map((bw: any) => {
+        // KURTHI MODE: Fold 3 = Separate Bottom Wear Section (drawings go to separate image printout!)
+        if (isKurthi) {
+          const bottomItemsList =
+            bottomWears.length > 0
+              ? bottomWears.slice(0, 6).map((bw: any) => {
                   const bwColors =
                     Array.isArray(bw.identificationColors) && bw.identificationColors.length > 0
                       ? bw.identificationColors
@@ -1087,29 +1140,98 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                   const dots = bwColors
                     .map(
                       (hex: string) =>
-                        `<span style="display:inline-block;width:4mm;height:4mm;border-radius:50%;background:${hex};border:0.4mm solid #333;"></span>`
+                        `<span style="display:inline-block;width:3.6mm;height:3.6mm;border-radius:50%;background:${hex};border:0.4mm solid #333;"></span>`
                     )
                     .join('');
-                  return `<span style="display:inline-flex;align-items:center;gap:1mm;font-weight:700;color:#111;">${dots}${bw.type} — Qty: ${bw.quantity}</span>`;
+                  return `<span style="display:inline-flex;align-items:center;gap:1mm;font-weight:700;color:#111;">${dots}${escHtml(bw.type)} — Qty: ${bw.quantity}</span>`;
                 })
-                .join('')}
+              : fold3BottomGarments.slice(0, 6).map(
+                  (item) =>
+                    `<span style="display:inline-flex;align-items:center;gap:1mm;font-weight:700;color:#111;">${escHtml(item.g.label || item.g.category)} — Qty: ${item.g.quantity}</span>`
+                );
+
+          const bottomNotesText = [decodedNotes.fold3Notes, ...bottomInstructionNotes]
+            .filter(Boolean)
+            .join('\n')
+            .trim();
+
+          return `
+      <!-- KURTHI FOLD 3: SEPARATE BOTTOM WEAR SECTION -->
+      <div style="display:flex;gap:3mm;margin-top:1.5mm;align-items:stretch;flex:1;min-height:0;">
+        <!-- LEFT SIDE (~54%): Bottom Wear Measurements & Selected Bottom Types -->
+        <div style="width:54%;display:flex;flex-direction:column;gap:1.5mm;">
+          <table style="width:100%;border-collapse:collapse;font-size:8.6pt;border:1.5px solid #1B365D;">
+            <thead>
+              <tr style="background:#1B365D;color:#FFF;">
+                <th style="border:1px solid #1B365D;padding:0.8mm 1.5mm;text-align:left;width:44%;font-size:8pt;letter-spacing:0.3px;">BOTTOM WEAR PART</th>
+                <th style="border:1px solid #1B365D;padding:0.8mm 1.5mm;text-align:center;width:28%;font-size:8pt;letter-spacing:0.3px;">ACTUAL</th>
+                <th style="border:1px solid #1B365D;padding:0.8mm 1.5mm;text-align:center;width:28%;font-size:8pt;letter-spacing:0.3px;">CONVERTED</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="border:1px solid #444;padding:0.8mm 1.5mm;font-weight:700;">06 · Waist</td>
+                <td style="border:1px solid #444;padding:0.8mm 1.5mm;text-align:center;font-weight:800;color:#7B1113;">${resolvedValues?.waist || order?.measurements?.waist || resolveSavedMeasurementValue(order?.measurements as any, '06') || ''}</td>
+                <td style="border:1px solid #444;padding:0.8mm 1.5mm;text-align:center;font-weight:800;color:#1B365D;"></td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #444;padding:0.8mm 1.5mm;font-weight:700;">07 · Seating (Hip)</td>
+                <td style="border:1px solid #444;padding:0.8mm 1.5mm;text-align:center;font-weight:800;color:#7B1113;">${resolvedValues?.seating || order?.measurements?.hip || resolveSavedMeasurementValue(order?.measurements as any, '07') || ''}</td>
+                <td style="border:1px solid #444;padding:0.8mm 1.5mm;text-align:center;font-weight:800;color:#1B365D;"></td>
+              </tr>
+              <tr>
+                <td style="border:1px solid #444;padding:0.8mm 1.5mm;font-weight:700;">17 · Bottom Height</td>
+                <td style="border:1px solid #444;padding:0.8mm 1.5mm;text-align:center;font-weight:800;color:#7B1113;">${resolvedValues?.bottomHeight || order?.measurements?.bottomLength || resolveSavedMeasurementValue(order?.measurements as any, '17') || ''}</td>
+                <td style="border:1px solid #444;padding:0.8mm 1.5mm;text-align:center;font-weight:800;color:#1B365D;"></td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style="border:1px solid #1B365D;padding:1mm 1.5mm;font-size:8.2pt;min-height:8mm;background:#F8FAFC;flex:1;">
+            <div style="font-weight:900;color:#1B365D;margin-bottom:0.5mm;font-size:7.8pt;text-transform:uppercase;">Bottom Wear Selected :</div>
+            <div style="display:flex;flex-wrap:wrap;gap:1mm 2.5mm;">
+              ${bottomItemsList.length > 0 ? bottomItemsList.join('') : '<span style="color:#64748b;font-style:italic;">—</span>'}
             </div>
           </div>
-
-          <!-- Extra open writing space below compact left boxes -->
-          <div style="flex:1;min-height:10mm;"></div>
         </div>
 
-        <!-- RIGHT SIDE (EXPANDED ~48% WIDTH): SPACIOUS WRITING / EXTRA NOTES BOX -->
-        <div style="width:48%;border:1.5px solid #222;display:flex;flex-direction:column;">
-          <div style="background:#233B5D;color:#FFF;padding:1mm 2mm;font-size:9pt;font-weight:700;letter-spacing:0.3px;text-align:center;">
-            EXTRA NOTES / WRITINGS
+        <!-- RIGHT SIDE (~46%): Bottom Wear Notes & Writing Space -->
+        <div style="width:46%;border:1.5px solid #1B365D;display:flex;flex-direction:column;">
+          <div style="background:#1B365D;color:#FFF;padding:0.8mm 2mm;font-size:8.2pt;font-weight:800;letter-spacing:0.3px;text-align:center;">
+            BOTTOM WEAR NOTES / WRITINGS
           </div>
-          <div style="flex:1;min-height:36mm;background:#FFF;padding:2mm;"></div>
+          <div style="flex:1;min-height:28mm;background:#FFF;padding:1.5mm 2mm;font-size:8.8pt;font-weight:700;color:#111;white-space:pre-wrap;word-break:break-word;">${bottomNotesText ? escHtml(bottomNotesText) : ''}</div>
         </div>
-      </div>`
-          : ''
-      }
+      </div>`;
+        }
+
+        // BLOUSE MODE: Fold 3 = Writing Notes & Drawings (matching updated Order Intake 3-Fold!)
+        const drawingCols = drawingRefs.length <= 1 ? 1 : drawingRefs.length <= 4 ? 2 : 3;
+        const drawingMaxH = drawingRefs.length <= 1 ? '44mm' : '28mm';
+        const blouseDrawingsHtml =
+          drawingRefs.length > 0
+            ? `<div style="display:grid;grid-template-columns:repeat(${drawingCols},minmax(0,1fr));gap:1.5mm;width:100%;margin-top:${combinedWritingNotes ? '1.5mm' : '0'};flex:1;min-height:0;align-content:start;">
+                ${drawingRefs
+                  .map(
+                    (d, idx) => `
+                  <div style="border:1px solid #cbd5e1;border-radius:3px;padding:0.8mm;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;">
+                    <img src="${escHtml(d.url)}" alt="${escHtml(d.title || `Sketch ${idx + 1}`)}" style="width:100%;max-height:${drawingMaxH};object-fit:contain;display:block;" />
+                  </div>`
+                  )
+                  .join('')}
+              </div>`
+            : '';
+
+        return `
+      <div style="flex:1;min-height:0;display:flex;flex-direction:column;padding:1mm 0.5mm;background:#fff;overflow:hidden;">
+        ${
+          combinedWritingNotes
+            ? `<div style="font-size:9pt;line-height:1.4;font-weight:700;color:#111;white-space:pre-wrap;word-break:break-word;">${escHtml(combinedWritingNotes)}</div>`
+            : ''
+        }
+        ${blouseDrawingsHtml}
+      </div>`;
+      })()}
     </div>
   </div><!-- end fold-3 -->
 
@@ -1117,64 +1239,68 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
 
 ${(() => {
   if (options?.includeReferenceImages === false || !order) return '';
-  const allRefs: any[] = [];
-  const seen = new Set<string>();
-  if (Array.isArray(order.referenceImages)) {
-    for (const r of order.referenceImages) {
-      if (r?.url && !seen.has(r.id || r.url)) {
-        seen.add(r.id || r.url);
-        allRefs.push(r);
-      }
-    }
-  }
-  if (Array.isArray(order.garmentSpecs)) {
-    for (const s of order.garmentSpecs) {
-      if (Array.isArray(s.referenceImages)) {
-        for (const r of s.referenceImages) {
-          if (r?.url && !seen.has(r.id || r.url)) {
-            seen.add(r.id || r.url);
-            allRefs.push({ ...r, garmentType: (r as any).garmentType || s.category || s.title });
-          }
-        }
-      }
-    }
-  }
-  if (allRefs.length === 0) return '';
+  // For Kurthi: include BOTH reference photos AND drawings on the separate image printout page
+  // For Blouse: drawings are printed in Fold 3, so separate image printout shows reference photos
+  const sheetRefs = isKurthi ? [...photoRefs, ...drawingRefs] : photoRefs;
+  if (sheetRefs.length === 0) return '';
+
+  // Map category group photo URLs -> Category Number badge
+  const urlToCatBadge = new Map<string, { badge: string; caption: string }>();
+  effectiveSpecGroups.forEach((g, gIdx) => {
+    const qty = Math.max(1, Number(g.quantity || 1));
+    const unit = isKurthi ? (qty === 1 ? 'Kurti' : 'Kurtis') : qty === 1 ? 'Blouse' : 'Blouses';
+    const summary = [g.lining, g.cutType, g.sleeve, g.neckPreset].filter(Boolean).join(', ');
+    const info = {
+      badge: `CATEGORY ${gIdx + 1}`,
+      caption: `Category ${gIdx + 1} (${qty} ${unit})${summary ? ` - ${summary}` : ''}`,
+    };
+    (Array.isArray(g.photoUrls) ? g.photoUrls : []).forEach((u) => {
+      if (u) urlToCatBadge.set(u, info);
+    });
+  });
 
   const garmentSummary = activeGarments
     .map((g: any) => `${g.label || g.category} × ${g.quantity}`)
     .join(', ');
-  const instr = (order.garmentSpecs || [])
-    .map((s) => [s.title || s.category, s.customerInstructions, s.tailorInstructions].filter(Boolean).join(': '))
-    .filter(Boolean)
-    .join(' | ');
 
   return `
   <div class="page" style="page-break-before:always;padding:8mm;display:flex;flex-direction:column;gap:4mm;">
     <div style="border-bottom:2px solid #1E293B;padding-bottom:3mm;display:flex;justify-content:space-between;align-items:flex-end;">
       <div>
-        <div style="font-size:13pt;font-weight:900;color:#1E293B;">GIRIRAJ CITY GARMENTS — CUSTOMER DESIGN REFERENCE</div>
+        <div style="font-size:13pt;font-weight:900;color:#1E293B;">GIRIRAJ CITY GARMENTS — ${isKurthi ? 'KURTHI REFERENCE IMAGES &amp; DRAWINGS' : 'CUSTOMER DESIGN REFERENCE IMAGES'}</div>
         <div style="font-size:10pt;font-weight:700;color:#111;margin-top:1mm;">
           Order: <strong>#${billNo}</strong> &nbsp;|&nbsp; Customer: <strong>${name}</strong> &nbsp;|&nbsp; R.NO: <strong>${rNo}${oldRNo ? ` (Old: ${oldRNo})` : ''}</strong> &nbsp;|&nbsp; Due: <strong>${dueDate || '—'}</strong>
         </div>
         ${garmentSummary ? `<div style="font-size:9pt;font-weight:700;color:#333;margin-top:1mm;">Dress &amp; Qty: ${garmentSummary}</div>` : ''}
-        ${instr ? `<div style="font-size:8.5pt;color:#444;margin-top:1mm;">Instructions: ${instr}</div>` : ''}
       </div>
     </div>
-    <div style="display:grid;grid-template-columns:repeat(2, 1fr);gap:5mm;align-items:start;">
-      ${allRefs
-        .map(
-          (ref) => `
-        <div style="border:1.5px solid #1E293B;border-radius:3mm;padding:3mm;background:#fff;page-break-inside:avoid;">
-          <div style="font-size:9pt;font-weight:900;color:#1E293B;margin-bottom:2mm;border-bottom:1px solid #E2E8F0;padding-bottom:1mm;">
-            CUSTOMER DESIGN REFERENCE — ${String(ref.garmentType || ref.title || 'Garment').replace(/</g, '&lt;')}
+    <div style="display:grid;grid-template-columns:repeat(2, 1fr);gap:4mm;align-items:start;">
+      ${sheetRefs
+        .map((ref, rIdx) => {
+          const isDrw = isDrawingRef(ref);
+          const catInfo = urlToCatBadge.get(ref.url);
+          const rawLbl = String(ref.title || ref.label || ref.garmentType || '').trim();
+          const catMatch = rawLbl.match(/category\s*(\d+)/i);
+          const catBadge = catInfo?.badge || (catMatch ? `CATEGORY ${catMatch[1]}` : '');
+          const tagLabel = isDrw ? 'DRAWING' : 'REFERENCE IMAGE';
+          const tagBg = isDrw ? '#080808' : '#1E293B';
+          const caption = catInfo?.caption || rawLbl || (isDrw ? `Drawing #${rIdx + 1}` : `Reference #${rIdx + 1}`);
+          return `
+        <div style="border:1.5px solid #1E293B;border-radius:3mm;padding:2.5mm;background:#fff;page-break-inside:avoid;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:2mm;margin-bottom:1.8mm;border-bottom:1px solid #E2E8F0;padding-bottom:1mm;">
+            <div style="display:flex;align-items:center;gap:1.5mm;flex-wrap:wrap;">
+              ${catBadge ? `<span style="background:#b91c1c;color:#fff;padding:0.5mm 2mm;border-radius:2px;font-size:7.5pt;font-weight:900;">${escHtml(catBadge)}</span>` : ''}
+              <span style="background:${tagBg};color:#fff;padding:0.5mm 2mm;border-radius:2px;font-size:7.5pt;font-weight:900;">${tagLabel}</span>
+            </div>
+            <span style="font-size:8pt;font-weight:800;color:#475569;">#${rIdx + 1}</span>
           </div>
-          <div style="width:100%;height:78mm;display:flex;align-items:center;justify-content:center;background:#fafafa;">
-            <img src="${ref.url}" alt="Customer Reference" style="max-width:100%;max-height:100%;object-fit:contain;" />
+          <div style="width:100%;height:72mm;display:flex;align-items:center;justify-content:center;background:#fafafa;">
+            <img src="${escHtml(ref.url)}" alt="${escHtml(caption)}" style="max-width:100%;max-height:100%;object-fit:contain;" />
           </div>
-          ${ref.notes ? `<div style="font-size:8.5pt;color:#222;margin-top:2mm;font-weight:600;">Notes: ${String(ref.notes).replace(/</g, '&lt;')}</div>` : ''}
-        </div>`
-        )
+          <div style="font-size:8.2pt;color:#111;margin-top:1.5mm;font-weight:800;">${escHtml(caption)}</div>
+          ${ref.notes && ref.notes !== caption ? `<div style="font-size:7.8pt;color:#333;margin-top:0.5mm;font-weight:600;">Notes: ${escHtml(ref.notes)}</div>` : ''}
+        </div>`;
+        })
         .join('')}
     </div>
   </div>`;

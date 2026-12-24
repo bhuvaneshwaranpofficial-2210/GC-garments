@@ -9,6 +9,7 @@ export interface GarmentDrawingPanel {
 }
 
 interface PenNotesCanvasProps {
+  section?: 'BLOUSE' | 'CHUDIDAR';
   textNotes: string;
   onChangeTextNotes: (notes: string) => void;
   fold3Notes: string;
@@ -20,6 +21,7 @@ interface PenNotesCanvasProps {
 const FOLD2_PANEL_ID = 'fold2-unified-sketch';
 
 export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
+  section = 'BLOUSE',
   textNotes,
   onChangeTextNotes,
   fold3Notes,
@@ -200,7 +202,7 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
 
   return (
     <div className="bg-white rounded-[14px] border-2 border-[#EFE8D8] p-5 space-y-5">
-      {/* 1. Unified Second Fold Pad (Exact Fold 2 Size: 103mm x 96mm — Text + Drawing in the SAME field) */}
+      {/* 1. Unified Third Fold Pad (Exact Fold 3 Size: 194mm x 68mm — Text + Drawing in the SAME field) */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -210,10 +212,16 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
               ) : (
                 <PenTool size={15} className="text-[#C5A059]" />
               )}
-              <span>Second Fold — Notes &amp; Drawing Pad (Same Field · 1:1 Print Size)</span>
+              <span>
+                {section === 'CHUDIDAR'
+                  ? 'Kurthi Notes & Drawing Pad (Drawing Prints on Image Sheet)'
+                  : 'Third Fold — Blouse Notes & Drawing Pad (1:1 Fold 3 Size)'}
+              </span>
             </h3>
             <p className="text-[11px] text-[#7A7165]">
-              Both your text and drawings stay visible together in this exact Second Fold box and print 1:1 on Fold 2.
+              {section === 'CHUDIDAR'
+                ? 'Write notes or draw design sketches with Smart Pen — for Kurthis, drawings print on the separate Image Reference Sheet.'
+                : 'Exact Third Fold proportion (194mm × 68mm) — both your text notes and sketches print 1:1 on Fold 3.'}
             </p>
           </div>
 
@@ -350,18 +358,18 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
           </div>
         )}
 
-        {/* Exact Second Fold Left Box (103mm x 96mm ratio) — Text + Drawing stacked in the SAME box */}
+        {/* Exact Third Fold Box (194mm x 68mm ratio) — Text + Drawing stacked in the SAME box */}
         <div className="flex justify-center">
           <div
-            className={`relative w-full max-w-[440px] aspect-[103/96] rounded-xl border-2 overflow-hidden shadow-xs transition-colors ${
+            className={`relative w-full max-w-[820px] aspect-[194/68] min-h-[210px] rounded-xl border-2 overflow-hidden shadow-xs transition-colors ${
               activeTool === 'DRAW'
                 ? 'border-[#080808] bg-white ring-2 ring-[#D6B66B]/40'
                 : 'border-[#C5A059] bg-[#FFFDF7]'
             }`}
           >
-            {/* Subtle Fold 2 scale badge */}
+            {/* Subtle Fold 3 scale badge */}
             <div className="pointer-events-none absolute top-2 right-2.5 z-30 px-2 py-0.5 rounded bg-black/5 text-[10px] font-extrabold uppercase tracking-wider text-[#6B645A]">
-              {activeTool === 'DRAW' ? 'Draw Mode · Fold 2' : 'Text Mode · Fold 2'}
+              {activeTool === 'DRAW' ? 'Draw Mode · Fold 3 (194×68mm)' : 'Text Mode · Fold 3 (194×68mm)'}
             </div>
 
             {/* Layer 1: Text Input (transparent background so drawing shows right through!) */}
@@ -374,7 +382,7 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
               spellCheck={true}
               placeholder={
                 activeTool === 'TEXT'
-                  ? 'Write notes with Lenovo Smart Pen or keyboard — switch to Draw Sketch to sketch in this same box...'
+                  ? 'Write notes with Lenovo Smart Pen or keyboard — switch to Draw Sketch to sketch in this exact Fold 3 box...'
                   : ''
               }
               className={`absolute inset-0 w-full h-full p-4 bg-transparent resize-none focus:outline-none text-base sm:text-lg leading-relaxed font-semibold text-[#121212] placeholder:text-[#9A8E7A] ${
@@ -382,11 +390,11 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
               }`}
             />
 
-            {/* Layer 2: Transparent Drawing Canvas (same exact Fold 2 dimensions) */}
+            {/* Layer 2: Transparent Drawing Canvas (exact Fold 3 194x68mm proportions) */}
             <canvas
               ref={canvasRef}
-              width={824}
-              height={768}
+              width={1552}
+              height={544}
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
@@ -400,40 +408,42 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
         </div>
       </div>
 
-      {/* 2. Third Fold Instructions — Large Input Panel */}
-      <div className="pt-4 border-t-2 border-[#EFE8D8] space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h3 className="text-xs font-black uppercase tracking-wider text-[#121212] flex items-center gap-1.5">
-              <FileText size={15} className="text-[#C5A059]" />
-              <span>Third Fold Instructions (Large Input Panel)</span>
-            </h3>
-            <p className="text-[11px] text-[#7A7165]">
-              Prints on the Third Fold of the A4 Three-Fold sheet (stitching instructions, delivery notes, special requests).
-            </p>
+      {/* 2. Bottom Wear / Extra Third Fold Instructions (Kurthi / Chudidar Mode) */}
+      {section === 'CHUDIDAR' && (
+        <div className="pt-4 border-t-2 border-[#EFE8D8] space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-xs font-black uppercase tracking-wider text-[#121212] flex items-center gap-1.5">
+                <FileText size={15} className="text-[#C5A059]" />
+                <span>Third Fold — Bottom Wear Instructions</span>
+              </h3>
+              <p className="text-[11px] text-[#7A7165]">
+                Prints in the Separate Bottom Wear section on Fold 3 for Kurthi / Chudidar orders.
+              </p>
+            </div>
+            {fold3Notes.trim() && (
+              <button
+                type="button"
+                onClick={() => onChangeFold3Notes('')}
+                className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 flex items-center gap-1 cursor-pointer"
+              >
+                <Trash2 size={12} /> Clear Bottom Notes
+              </button>
+            )}
           </div>
-          {fold3Notes.trim() && (
-            <button
-              type="button"
-              onClick={() => onChangeFold3Notes('')}
-              className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 flex items-center gap-1 cursor-pointer"
-            >
-              <Trash2 size={12} /> Clear Fold 3
-            </button>
-          )}
-        </div>
 
-        <textarea
-          value={fold3Notes}
-          onChange={(e) => onChangeFold3Notes(e.target.value)}
-          rows={5}
-          inputMode="text"
-          autoComplete="off"
-          spellCheck={true}
-          placeholder="Write Third Fold instructions here with Lenovo Smart Pen or keyboard (e.g. piping color, lining details, urgent delivery notes, hook/zip preferences)..."
-          className="w-full min-h-[150px] p-5 rounded-xl border-2 border-[#C5A059] bg-[#FFFDF7] focus:bg-white focus:border-[#080808] focus:outline-none text-lg sm:text-xl leading-relaxed font-semibold text-[#121212] placeholder:text-[#9A8E7A] resize-y"
-        />
-      </div>
+          <textarea
+            value={fold3Notes}
+            onChange={(e) => onChangeFold3Notes(e.target.value)}
+            rows={4}
+            inputMode="text"
+            autoComplete="off"
+            spellCheck={true}
+            placeholder="Write Bottom Wear instructions here (e.g. palazzo elastic, pocket, ankle zip, patiala pleats)..."
+            className="w-full min-h-[120px] p-4 rounded-xl border-2 border-[#C5A059] bg-[#FFFDF7] focus:bg-white focus:border-[#080808] focus:outline-none text-base sm:text-lg leading-relaxed font-semibold text-[#121212] placeholder:text-[#9A8E7A] resize-y"
+          />
+        </div>
+      )}
     </div>
   );
 };
