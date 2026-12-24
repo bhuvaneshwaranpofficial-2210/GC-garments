@@ -279,19 +279,39 @@ export function printOrderIntakeThreeFold(data: QuickIntakePrintData): void {
               ? `Category ${gIdx + 1} (${qty} ${baseUnit})`
               : `Category ${gIdx + 1} · ${rawLabel} (${qty} ${baseUnit})`;
 
+            const groupThumbs = (Array.isArray(g.photoUrls) ? g.photoUrls : [])
+              .filter(Boolean)
+              .slice(0, 3);
+            const thumbSizeW = specDense ? '10mm' : '13mm';
+            const thumbSizeH = specDense ? '12mm' : '15mm';
+            const thumbsHtml =
+              groupThumbs.length > 0
+                ? `<div style="display:flex;align-items:center;gap:1mm;flex-shrink:0;">
+                    ${groupThumbs
+                      .map(
+                        (u, tIdx) =>
+                          `<img src="${esc(u)}" alt="Cat ${gIdx + 1} img ${tIdx + 1}" style="width:${thumbSizeW};height:${thumbSizeH};object-fit:cover;border:1px solid #222;border-radius:2px;display:block;background:#fff;" />`
+                      )
+                      .join('')}
+                  </div>`
+                : '';
+
             return `
-              <div style="border:1px solid #111;border-radius:3px;padding:${specPad};background:${gIdx % 2 === 0 ? '#fff' : '#fafafa'};line-height:1.38;word-break:break-word;">
-                <div style="font-size:${specFont};color:#111;">
-                  <span style="font-weight:900;color:${accent};">${esc(headingPrefix)} - </span>
-                  <span style="font-weight:700;">${esc(mainParts.join(', ') || '—')}</span>
+              <div style="border:1px solid #111;border-radius:3px;padding:${specPad};background:${gIdx % 2 === 0 ? '#fff' : '#fafafa'};display:flex;align-items:center;justify-content:space-between;gap:2mm;">
+                <div style="flex:1;min-width:0;line-height:1.38;word-break:break-word;">
+                  <div style="font-size:${specFont};color:#111;">
+                    <span style="font-weight:900;color:${accent};">${esc(headingPrefix)} - </span>
+                    <span style="font-weight:700;">${esc(mainParts.join(', ') || '—')}</span>
+                  </div>
+                  ${
+                    extraParts.length > 0
+                      ? `<div style="margin-top:0.5mm;font-size:${specNoteFont};font-weight:700;color:#333;">
+                          <span style="font-weight:900;color:${accent};">Notes:</span> ${esc(extraParts.join(', '))}
+                        </div>`
+                      : ''
+                  }
                 </div>
-                ${
-                  extraParts.length > 0
-                    ? `<div style="margin-top:0.5mm;font-size:${specNoteFont};font-weight:700;color:#333;">
-                        <span style="font-weight:900;color:${accent};">Notes:</span> ${esc(extraParts.join(', '))}
-                      </div>`
-                    : ''
-                }
+                ${thumbsHtml}
               </div>`;
           })
           .join('')}
