@@ -486,7 +486,8 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
           window.history.pushState({ page: 'COLLECTIONS', collectionSlug: slug }, '', `/collections/${encodeURIComponent(slug)}`);
           setActivePageState('COLLECTIONS');
         }}
-        cartCount={cart.length}
+        cartCount={cart.reduce((sum, entry) => sum + (Number(entry.quantity) || 1), 0)}
+        onOpenCartDrawer={() => setCartDrawerOpen(true)}
         wishlistCount={wishlist.length}
         loggedInCustomerName={loggedInCustomer?.customerName}
         onOpenAdmin={onOpenAdmin}

@@ -34,6 +34,7 @@ interface PublicHeaderProps {
   onOpenProduct?: (productId: string) => void;
   onOpenCollection?: (slug: string) => void;
   cartCount: number;
+  onOpenCartDrawer?: () => void;
   wishlistCount?: number;
   loggedInCustomerName?: string;
   onOpenAdmin: () => void;
@@ -56,6 +57,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
   onOpenProduct,
   onOpenCollection,
   cartCount,
+  onOpenCartDrawer,
   wishlistCount,
   loggedInCustomerName,
   onOpenAdmin,
@@ -118,6 +120,33 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
         }
       })
       .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const onGlobalKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      const isEditable =
+        tag === 'input' ||
+        tag === 'textarea' ||
+        tag === 'select' ||
+        Boolean(target?.isContentEditable);
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setActiveDropdown(null);
+        setSearchOverlayOpen((prev) => !prev);
+        return;
+      }
+
+      if (e.key === '/' && !isEditable && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        setActiveDropdown(null);
+        setSearchOverlayOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onGlobalKeyDown);
+    return () => window.removeEventListener('keydown', onGlobalKeyDown);
   }, []);
 
   useEffect(() => {
@@ -383,7 +412,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                   <button
                     type="button"
                     onClick={() => handleNav('TAILORING')}
-                    className={`text-[12.5px] whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`h-9 inline-flex items-center text-[12.5px] whitespace-nowrap transition-colors cursor-pointer ${
                       activePage === 'TAILORING'
                         ? 'text-[#8F702E] font-semibold underline underline-offset-4'
                         : 'text-[#111111] hover:text-[#8F702E] font-medium'
@@ -395,7 +424,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                   <button
                     type="button"
                     onClick={() => handleNav('CONTACT')}
-                    className={`text-[12.5px] whitespace-nowrap transition-colors cursor-pointer ${
+                    className={`h-9 inline-flex items-center text-[12.5px] whitespace-nowrap transition-colors cursor-pointer ${
                       activePage === 'CONTACT'
                         ? 'text-[#8F702E] font-semibold underline underline-offset-4'
                         : 'text-[#111111] hover:text-[#8F702E] font-medium'
@@ -430,11 +459,11 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                       setActiveDropdown(null);
                       setSearchOverlayOpen(true);
                     }}
-                    aria-label="Open Search"
-                    title="Search"
+                    aria-label="Open Search (Press / or Ctrl+K)"
+                    title="Search (/ or Ctrl+K)"
                     className="w-10 h-10 rounded-full flex items-center justify-center text-[#111111] hover:bg-[#EFE4D4] hover:text-[#8F702E] transition-colors cursor-pointer"
                   >
-                    <Search className="w-[20px] h-[20px] stroke-[1.75]" />
+                    <Search className="w-[20px] h-[20px] stroke-[1.75]" aria-hidden="true" />
                   </button>
 
                   <a
@@ -447,7 +476,7 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                     title="Saved Wishlist"
                     className="relative w-10 h-10 rounded-full flex items-center justify-center text-[#111111] hover:bg-[#EFE4D4] hover:text-[#8F702E] transition-colors"
                   >
-                    <Heart className="w-[20px] h-[20px] stroke-[1.75]" />
+                    <Heart className="w-[20px] h-[20px] stroke-[1.75]" aria-hidden="true" />
                     {typeof wishlistCount === 'number' && wishlistCount > 0 && (
                       <span className="absolute top-0.5 right-0.5 min-w-[17px] h-[17px] px-1 rounded-full bg-[#D6B66B] text-[#111111] text-[9.5px] font-bold tabular-nums flex items-center justify-center">
                         {wishlistCount}
@@ -455,21 +484,22 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                     )}
                   </a>
 
-                  <a
-                    href="/cart"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      handleNav('CART');
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveDropdown(null);
+                      if (onOpenCartDrawer) onOpenCartDrawer();
+                      else handleNav('CART');
                     }}
                     aria-label={`Shopping Bag (${cartCount} items)`}
                     title="Shopping Bag"
-                    className="relative w-10 h-10 rounded-full flex items-center justify-center text-[#111111] hover:bg-[#EFE4D4] hover:text-[#8F702E] transition-colors"
+                    className="relative w-10 h-10 rounded-full flex items-center justify-center text-[#111111] hover:bg-[#EFE4D4] hover:text-[#8F702E] transition-colors cursor-pointer"
                   >
-                    <ShoppingBag className="w-[20px] h-[20px] stroke-[1.75]" />
+                    <ShoppingBag className="w-[20px] h-[20px] stroke-[1.75]" aria-hidden="true" />
                     <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#D6B66B] text-[#080808] text-[10px] font-bold tabular-nums flex items-center justify-center">
                       {cartCount}
                     </span>
-                  </a>
+                  </button>
 
                   <a
                     href="/account"
@@ -524,20 +554,20 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({
                 >
                   <Search className="w-[20px] h-[20px] stroke-[1.75]" />
                 </button>
-                <a
-                  href="/cart"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    handleNav('CART');
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (onOpenCartDrawer) onOpenCartDrawer();
+                    else handleNav('CART');
                   }}
                   aria-label={`Shopping Bag (${cartCount} items)`}
-                  className="relative w-9 h-9 sm:w-10 sm:h-10 mr-0.5 flex items-center justify-center text-[#111111] hover:bg-[#EFE4D4] rounded-full transition-colors"
+                  className="relative w-9 h-9 sm:w-10 sm:h-10 mr-0.5 flex items-center justify-center text-[#111111] hover:bg-[#EFE4D4] rounded-full transition-colors cursor-pointer"
                 >
-                  <ShoppingBag className="w-[20px] h-[20px] stroke-[1.75]" />
+                  <ShoppingBag className="w-[20px] h-[20px] stroke-[1.75]" aria-hidden="true" />
                   <span className="absolute top-0.5 right-0 min-w-[16px] h-[16px] px-1 rounded-full bg-[#D6B66B] text-[#080808] text-[9px] font-bold tabular-nums flex items-center justify-center">
                     {cartCount}
                   </span>
-                </a>
+                </button>
               </div>
             </div>
           </div>

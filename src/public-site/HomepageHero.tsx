@@ -210,7 +210,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                 aria-label="Previous Campaign Slide"
                 className="gcg-btn-icon absolute left-2.5 sm:left-4 top-1/2 -translate-y-1/2 z-20"
               >
-                <ChevronLeft className="w-4 h-4" />
+                <ChevronLeft className="w-4 h-4" aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -218,7 +218,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                 aria-label="Next Campaign Slide"
                 className="gcg-btn-icon absolute right-2.5 sm:right-4 top-1/2 -translate-y-1/2 z-20"
               >
-                <ChevronRight className="w-4 h-4" />
+                <ChevronRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </>
           )}
@@ -311,46 +311,28 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                     <button
                       type="button"
                       onClick={() => handleCtaAction(slide.primaryCtaLink, 'COLLECTIONS')}
+                      aria-label={`${primaryLabel} — Featured Campaign`}
                       className="gcg-btn-primary gcg-shimmer-btn"
                     >
                       <span>{primaryLabel}</span>
-                      <ArrowRight className="w-4 h-4 shrink-0 text-[#D6B66B]" />
+                      <ArrowRight className="w-4 h-4 shrink-0 text-[#D6B66B]" aria-hidden="true" />
                     </button>
                     {showSecondary && (
                       <button
                         type="button"
                         onClick={() => handleCtaAction(slide.secondaryCtaLink, 'TAILORING')}
+                        aria-label={`${secondaryLabel} — Featured Campaign`}
                         className={
                           isDarkOverlay
                             ? 'gcg-btn-primary bg-white/15 backdrop-blur-md border-[#E8CC86]/70 text-[#FFFDF7] hover:bg-white/25'
                             : 'gcg-btn-secondary'
                         }
                       >
-                        <Scissors className="w-4 h-4 shrink-0 text-[#D6B66B]" />
+                        <Scissors className="w-4 h-4 shrink-0 text-[#D6B66B]" aria-hidden="true" />
                         <span>{secondaryLabel}</span>
                       </button>
                     )}
                   </div>
-
-                  {effectiveCount > 1 && (
-                    <div className={`flex items-center gap-2 pt-2 w-full ${align.justify}`}>
-                      {Array.from({ length: effectiveCount }).map((_, idx) => (
-                        <button
-                          key={idx}
-                          type="button"
-                          aria-label={`Go to campaign slide ${idx + 1}`}
-                          onClick={() => onSelectSlide(idx)}
-                          className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
-                            safeIndex === idx
-                              ? isDarkOverlay
-                                ? 'w-7 bg-[#E8CC86] ring-1 ring-white/60'
-                                : 'w-7 bg-[#080808] ring-1 ring-[#D6B66B]'
-                              : 'w-2 bg-[#D6B66B]/60 hover:bg-[#8F702E]'
-                          }`}
-                        />
-                      ))}
-                    </div>
-                  )}
                 </div>
               );
 
@@ -364,6 +346,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                   <div
                     key={sIdx}
                     aria-hidden={safeIndex !== sIdx}
+                    {...(safeIndex !== sIdx ? ({ inert: '' } as any) : {})}
                     className={`w-full shrink-0 relative overflow-hidden bg-[#17140E] flex flex-col ${vPos} ${
                       isForcedMobile ? 'min-h-[500px] px-5 py-8' : isForcedDesktop ? 'min-h-[430px] px-14 py-10' : 'min-h-[470px] sm:min-h-[500px] lg:min-h-[520px] px-5 sm:px-12 lg:px-16 py-8 sm:py-12'
                     }`}
@@ -420,6 +403,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                 <div
                   key={sIdx}
                   aria-hidden={safeIndex !== sIdx}
+                  {...(safeIndex !== sIdx ? ({ inert: '' } as any) : {})}
                   className={`w-full shrink-0 grid items-stretch ${isForcedMobile ? 'grid-cols-1' : isForcedDesktop ? 'grid-cols-12' : 'grid-cols-1 lg:grid-cols-12'}`}
                 >
                   {/* MOBILE & TABLET FIRST: Dynamic Art-Directed Portrait Couture Image */}
@@ -519,7 +503,7 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
                     {/* Floating Futuristic Glassmorphic Atelier Telemetry Card */}
                     <div className={`absolute bottom-5 z-10 gcg-hud-glass rounded-xl px-4 py-3 text-white max-w-[260px] pointer-events-none ${isSplitLeft ? 'left-5' : 'right-5'}`}>
                       <div className="flex items-center gap-2 text-xs font-bold tracking-[0.04em] text-[#E8CC86]">
-                        <Sparkles className="w-3.5 h-3.5 text-[#D6B66B]" />
+                        <Sparkles className="w-3.5 h-3.5 text-[#D6B66B]" aria-hidden="true" />
                         <span>Bespoke Atelier Live</span>
                       </div>
                       <p className="text-xs text-[#FFFDF7]/90 mt-1 leading-snug font-medium">
@@ -531,6 +515,35 @@ export const HomepageHero: React.FC<HomepageHeroProps> = ({
               );
             })}
           </div>
+
+          {/* Single Accessible Slide Indicator Bar (32x32px WCAG 2.5.8 hit targets) */}
+          {effectiveCount > 1 && (
+            <div
+              role="group"
+              aria-label="Campaign slide selection"
+              className="absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FAF4EB]/85 backdrop-blur-xs border border-[#D6B66B]/50"
+            >
+              {Array.from({ length: effectiveCount }).map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  aria-label={`Go to campaign slide ${idx + 1} of ${effectiveCount}`}
+                  aria-current={safeIndex === idx ? 'true' : undefined}
+                  onClick={() => onSelectSlide(idx)}
+                  className="min-w-[32px] min-h-[32px] inline-flex items-center justify-center rounded-full cursor-pointer transition-colors hover:bg-[#D6B66B]/15"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`block h-1.5 rounded-full transition-all duration-300 ${
+                      safeIndex === idx
+                        ? 'w-6 bg-[#080808] ring-1 ring-[#D6B66B]'
+                        : 'w-2 bg-[#8F702E]/60'
+                    }`}
+                  />
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Animated Slide Progress Hairline */}
           {effectiveCount > 1 && !isPaused && !disableAutoPlay && (

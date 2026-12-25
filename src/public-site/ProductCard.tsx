@@ -74,7 +74,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     '';
 
   const variants = Array.isArray(product.variants) ? product.variants : [];
-  const uniqueColors = Array.from(new Set(variants.map((v) => v.color).filter(Boolean)));
+  const uniqueColors = Array.from(new Set(variants.map((v) => String(v.color || '').trim()).filter(Boolean)));
+  const uniqueSizes = Array.from(
+    new Set(
+      (variants.length > 0
+        ? variants.map((v) => String(v.size || '').trim())
+        : Array.isArray(product.sizes)
+          ? product.sizes.map((s) => String(s || '').trim())
+          : []
+      ).filter(Boolean)
+    )
+  );
   const [selectedColor, setSelectedColor] = useState<string>(uniqueColors[0] || '');
 
   const price = Number(product.price || 0);
@@ -126,59 +136,61 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       onMouseLeave={() => setHovered(false)}
     >
       {/* 1. 4:5 Portrait Image Container */}
-      <div
-        onClick={() => onOpenProduct(product.id)}
-        className="relative w-full aspect-[4/5] rounded-xl bg-[#F5EBD0]/60 overflow-hidden border border-[#EFE8D8] cursor-pointer"
-      >
-        {primaryImage && !imgError ? (
-          <>
-            <img
-              src={primaryImage}
-              alt={product.name}
-              width={900}
-              height={1200}
-              loading="lazy"
-              decoding="async"
-              onLoad={handleImageLoad}
-              onError={() => setImgError(true)}
-              className={`w-full h-full transition-all duration-500 ease-out ${
-                useContain ? 'object-contain p-2' : 'object-cover object-top'
-              } ${
-                secondaryImage && hovered
-                  ? 'opacity-0 scale-[1.02]'
-                  : 'opacity-100 group-hover:scale-[1.03]'
-              }`}
-            />
-            {secondaryImage && (
+      <div className="relative w-full aspect-[4/5] rounded-xl bg-[#F5EBD0]/60 overflow-hidden border border-[#EFE8D8]">
+        <button
+          type="button"
+          onClick={() => onOpenProduct(product.id)}
+          aria-label={`View ${product.name}`}
+          className="block w-full h-full p-0 border-0 bg-transparent cursor-pointer"
+        >
+          {primaryImage && !imgError ? (
+            <>
               <img
-                src={secondaryImage}
-                alt={`${product.name} alternate view`}
+                src={primaryImage}
+                alt={product.name}
                 width={900}
                 height={1200}
                 loading="lazy"
                 decoding="async"
-                onError={(e) => {
-                  e.currentTarget.style.display = 'none';
-                }}
-                className={`absolute inset-0 w-full h-full transition-all duration-500 ease-out ${
+                onLoad={handleImageLoad}
+                onError={() => setImgError(true)}
+                className={`w-full h-full transition-all duration-500 ease-out ${
                   useContain ? 'object-contain p-2' : 'object-cover object-top'
-                } ${hovered ? 'opacity-100 scale-[1.03]' : 'opacity-0'}`}
+                } ${
+                  secondaryImage && hovered
+                    ? 'opacity-0 scale-[1.02]'
+                    : 'opacity-100 group-hover:scale-[1.03]'
+                }`}
               />
-            )}
-          </>
-        ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-[#FFFDF7]">
-            <span className="font-luxury-serif text-2xl text-[#111111]/40">GCG</span>
-            <span className="text-[10px] uppercase tracking-[0.2em] text-[#4A3E2D]">
-              {product.category || 'Atelier Piece'}
+              {secondaryImage && (
+                <img
+                  src={secondaryImage}
+                  alt=""
+                  aria-hidden="true"
+                  width={900}
+                  height={1200}
+                  loading="lazy"
+                  decoding="async"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                  className={`absolute inset-0 w-full h-full transition-all duration-500 ease-out ${
+                    useContain ? 'object-contain p-2' : 'object-cover object-top'
+                  } ${hovered ? 'opacity-100 scale-[1.03]' : 'opacity-0'}`}
+                />
+              )}
+            </>
+          ) : (
+            <span className="w-full h-full flex flex-col items-center justify-center gap-1.5 bg-[#FFFDF7]" aria-hidden="true">
+              <span className="font-luxury-serif text-2xl text-[#111111]/40">GCG</span>
             </span>
-          </div>
-        )}
+          )}
+        </button>
 
         {/* 2. Priority Badge */}
         {priorityBadge && (
           <span
-            className={`absolute top-2 left-2 px-2 py-0.5 rounded-md text-xs font-semibold ${priorityBadge.tone}`}
+            className={`pointer-events-none absolute top-2 left-2 px-2 py-0.5 rounded-md text-xs font-semibold ${priorityBadge.tone}`}
           >
             {priorityBadge.label}
           </span>
@@ -192,25 +204,45 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               e.stopPropagation();
               onToggleWishlist(product.id);
             }}
-            aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+            aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
             aria-pressed={isWishlisted}
             className="absolute top-2.5 right-2.5 w-9 h-9 rounded-full bg-white/95 backdrop-blur-xs border border-[#080808]/15 text-[#080808] flex items-center justify-center hover:bg-[#080808] hover:text-white transition-colors cursor-pointer shadow-md"
           >
-            <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-current' : ''}`} strokeWidth={2.25} />
+            <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-current' : ''}`} strokeWidth={2.25} aria-hidden="true" />
           </button>
         )}
       </div>
 
       {/* 5-9. Product Information */}
-      <div
-        onClick={() => onOpenProduct(product.id)}
-        className="pt-2.5 pb-1 space-y-1 cursor-pointer flex-1"
-      >
-        <p className="text-xs tracking-[0.04em] text-[#8F702E] font-semibold truncate">
-          {product.category}
-        </p>
-        <h3 className="font-luxury-serif text-base leading-snug text-[#080808] transition-colors line-clamp-1">
-          {product.name}
+      <div className="pt-2.5 pb-1 space-y-1 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs tracking-[0.04em] text-[#8F702E] font-semibold truncate">
+            {product.category}
+          </p>
+          <span
+            className={`text-xs font-medium shrink-0 ${
+              isOutOfStock ? 'text-rose-700' : 'text-[#4A3E2D]'
+            }`}
+          >
+            {isOutOfStock
+              ? 'Out of Stock'
+              : product.availability === 'IN_STOCK'
+                ? 'In Stock'
+                : 'Made to Order'}
+          </span>
+        </div>
+        <h3 className="font-luxury-serif text-base leading-snug text-[#080808] transition-colors">
+          <a
+            href={`/products/${encodeURIComponent(product.id)}`}
+            title={product.name}
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenProduct(product.id);
+            }}
+            className="inline-block min-h-[24px] leading-snug line-clamp-2 hover:underline focus-visible:underline"
+          >
+            {product.name}
+          </a>
         </h3>
 
         <div className="flex flex-wrap items-baseline gap-1.5 pt-0.5 luxury-price">
@@ -229,25 +261,37 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           )}
         </div>
 
+        {uniqueSizes.length > 0 && (
+          <p className="text-xs text-[#4A3E2D] truncate" title={`Available sizes: ${uniqueSizes.join(', ')}`}>
+            Sizes: {uniqueSizes.slice(0, 5).join(', ')}{uniqueSizes.length > 5 ? ` +${uniqueSizes.length - 5}` : ''}
+          </p>
+        )}
+
         {uniqueColors.length > 0 && (
-          <div className="flex items-center gap-1.5 pt-1" onClick={(e) => e.stopPropagation()}>
+          <div className="flex flex-wrap items-center gap-0.5 pt-0.5">
             {uniqueColors.slice(0, 5).map((clr) => (
               <button
                 key={clr}
                 type="button"
                 title={clr}
-                aria-label={`Select colour ${clr}`}
+                aria-label={`Select colour ${clr} for ${product.name}`}
+                aria-pressed={selectedColor === clr}
                 onClick={() => setSelectedColor(clr)}
-                className={`w-3.5 h-3.5 rounded-full border cursor-pointer transition-transform ${
-                  selectedColor === clr
-                    ? 'border-[#080808] ring-1 ring-[#080808] scale-110'
-                    : 'border-[#EFE8D8]'
-                }`}
-                style={{ backgroundColor: resolveSwatchColor(clr) }}
-              />
+                className="min-w-[24px] min-h-[24px] inline-flex items-center justify-center rounded-full cursor-pointer transition-transform hover:scale-110"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`w-3.5 h-3.5 rounded-full border block ${
+                    selectedColor === clr
+                      ? 'border-[#080808] ring-1 ring-[#080808]'
+                      : 'border-[#EFE8D8]'
+                  }`}
+                  style={{ backgroundColor: resolveSwatchColor(clr) }}
+                />
+              </button>
             ))}
             {uniqueColors.length > 5 && (
-              <span className="text-xs text-[#4A3E2D]">+{uniqueColors.length - 5}</span>
+              <span className="text-xs text-[#4A3E2D] pl-1">+{uniqueColors.length - 5}</span>
             )}
           </div>
         )}
@@ -260,9 +304,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             <button
               type="button"
               onClick={handleQuickAdd}
+              aria-label={`Add ${product.name} to bag`}
               className="flex-1 min-h-[38px] px-2.5 py-1.5 rounded-md bg-[#080808] hover:bg-[#1C170F] text-[#FFFDF7] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
-              {added ? <Check className="w-3.5 h-3.5" /> : <ShoppingBag className="w-3.5 h-3.5" />}
+              {added ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <ShoppingBag className="w-3.5 h-3.5" aria-hidden="true" />}
               <span>{added ? 'Added' : 'Add to bag'}</span>
             </button>
           )}
@@ -275,10 +320,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               }}
               aria-label={`Quick view ${product.name}`}
               className={`${
-                onAddToCart && !isOutOfStock && price > 0 ? 'px-2.5' : 'flex-1 px-3'
+                onAddToCart && !isOutOfStock && price > 0 ? 'min-w-[38px] px-2.5' : 'flex-1 px-3'
               } min-h-[38px] py-1.5 rounded-md bg-white hover:bg-[#FAF4EB] text-[#080808] border border-[#D6B66B] text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors`}
             >
-              <Eye className="w-3.5 h-3.5" />
+              <Eye className="w-3.5 h-3.5" aria-hidden="true" />
               {!(onAddToCart && !isOutOfStock && price > 0) && <span>Quick View</span>}
             </button>
           )}

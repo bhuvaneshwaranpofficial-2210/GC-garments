@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X, ShoppingBag, Heart, Check, ArrowRight, Sparkles } from 'lucide-react';
 import type { CatalogItem, CatalogVariantOption } from './ShopPage';
 
@@ -33,6 +33,16 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
   );
   const [quantity, setQuantity] = useState<number>(1);
   const [added, setAdded] = useState(false);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    closeBtnRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
 
   const activeVariant = variants[selectedVariantIdx];
   const basePrice = Number(product.price || 0);
@@ -135,12 +145,13 @@ export const ProductQuickViewModal: React.FC<ProductQuickViewModalProps> = ({
                 )}
               </div>
               <button
+                ref={closeBtnRef}
                 type="button"
                 onClick={onClose}
                 aria-label="Close quick view"
-                className="p-1.5 text-[#4A3E2D] hover:text-[#080808] cursor-pointer"
+                className="min-w-[36px] min-h-[36px] rounded-md flex items-center justify-center text-[#4A3E2D] hover:text-[#080808] cursor-pointer"
               >
-                <X className="w-5 h-5" />
+                <X className="w-5 h-5" aria-hidden="true" />
               </button>
             </div>
 

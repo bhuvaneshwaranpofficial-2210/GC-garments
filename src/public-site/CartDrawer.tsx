@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { X, ShoppingBag, Trash2, ArrowRight } from 'lucide-react';
 import { CartEntry } from './InfoPages';
 
@@ -21,6 +21,20 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   onContinueShopping,
   onProceedToCheckout,
 }) => {
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    closeBtnRef.current?.focus();
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
   const subtotal = cart.reduce(
     (sum, entry) => sum + Number(entry.item.price || 0) * (Number(entry.quantity) || 1),
     0
@@ -28,10 +42,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex justify-end transition-opacity duration-300 ${
-        isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-      }`}
-      aria-hidden={!isOpen}
+      className="fixed inset-0 z-50 flex justify-end transition-opacity duration-300 opacity-100 pointer-events-auto"
     >
       <div className="absolute inset-0 bg-[#111111]/45 backdrop-blur-[2px]" onClick={onClose} />
       <div
@@ -50,12 +61,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             </h2>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label="Close shopping bag"
-            className="w-8 h-8 rounded-[6px] flex items-center justify-center text-[#4A3E2D] hover:text-[#111111] hover:bg-[#F5EBD0] transition-colors cursor-pointer"
+            className="w-9 h-9 rounded-md flex items-center justify-center text-[#4A3E2D] hover:text-[#111111] hover:bg-[#F5EBD0] transition-colors cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 

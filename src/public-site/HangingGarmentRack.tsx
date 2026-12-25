@@ -252,6 +252,7 @@ export const HangingGarmentRack: React.FC<HangingGarmentRackProps> = ({
               <button
                 key={cat}
                 type="button"
+                aria-label={cat === 'ALL' ? 'Filter rack: All Pieces' : `Filter rack by ${cat}`}
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer border ${
                   selectedCategory === cat
@@ -292,7 +293,7 @@ export const HangingGarmentRack: React.FC<HangingGarmentRackProps> = ({
                 aria-label="Slide rack left"
                 className="gcg-btn-icon hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 z-30 w-12 h-12 shadow-lg"
               >
-                <ChevronLeft className="w-5 h-5" />
+                <ChevronLeft className="w-5 h-5" aria-hidden="true" />
               </button>
               <button
                 type="button"
@@ -301,7 +302,7 @@ export const HangingGarmentRack: React.FC<HangingGarmentRackProps> = ({
                 aria-label="Slide rack right"
                 className="gcg-btn-icon hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 z-30 w-12 h-12 shadow-lg"
               >
-                <ChevronRight className="w-5 h-5" />
+                <ChevronRight className="w-5 h-5" aria-hidden="true" />
               </button>
 
               {/* Scrollable Hanging Rail */}
@@ -319,9 +320,12 @@ export const HangingGarmentRack: React.FC<HangingGarmentRackProps> = ({
                   const dist = Math.abs(idx - activeIndex);
                   const swayDeg = swayDir === 0 ? 0 : swayDir * (isCenter ? -2.2 : -1.2);
                   return (
-                    <div
+                    <button
                       key={item.id}
+                      type="button"
                       data-rack-idx={idx}
+                      aria-label={isCenter ? `Inspect ${item.name}` : `Focus ${item.name} on rack`}
+                      aria-current={isCenter ? 'true' : undefined}
                       onClick={() => {
                         if (dragStateRef.current.moved) return;
                         if (isCenter) {
@@ -334,18 +338,18 @@ export const HangingGarmentRack: React.FC<HangingGarmentRackProps> = ({
                         transformOrigin: 'top center',
                         transform: `scale(${isCenter ? 1.03 : dist === 1 ? 0.96 : 0.92}) rotate(${swayDeg}deg)`,
                       }}
-                      className={`snap-center shrink-0 w-[195px] sm:w-[230px] flex flex-col items-center cursor-pointer transition-all duration-500 ease-out ${
+                      className={`snap-center shrink-0 w-[195px] sm:w-[230px] flex flex-col items-center cursor-pointer transition-all duration-500 ease-out bg-transparent border-0 p-0 text-left ${
                         isCenter ? 'z-20 opacity-100' : dist === 1 ? 'z-10 opacity-90' : 'z-0 opacity-75'
                       }`}
                     >
                       {/* Hanger hooked directly onto the rod */}
-                      <div className="relative z-20 -mb-2.5">
+                      <span className="relative z-20 -mb-2.5 block" aria-hidden="true">
                         <HangerSvg active={isCenter} />
-                      </div>
+                      </span>
 
                       {/* Hanging Garment Frame */}
-                      <div
-                        className={`relative w-full aspect-[3/4] rounded-2xl overflow-hidden bg-white transition-all duration-500 ${
+                      <span
+                        className={`relative block w-full aspect-[3/4] rounded-2xl overflow-hidden bg-white transition-all duration-500 ${
                           isCenter
                             ? 'ring-2 ring-[#C8A252] shadow-[0_22px_40px_-16px_rgba(11,9,8,0.3)]'
                             : 'border border-[#E6DCC8] shadow-[0_12px_24px_-16px_rgba(11,9,8,0.16)]'
@@ -360,12 +364,12 @@ export const HangingGarmentRack: React.FC<HangingGarmentRackProps> = ({
                             className="w-full h-full object-cover object-top"
                           />
                         ) : (
-                          <div className="w-full h-full bg-gradient-to-br from-[#FAF6F0] to-[#EFE5D1] flex flex-col items-center justify-center p-4 text-center">
+                          <span className="w-full h-full bg-gradient-to-br from-[#FAF6F0] to-[#EFE5D1] flex flex-col items-center justify-center p-4 text-center" aria-hidden="true">
                             <span className="font-luxury-serif text-3xl text-[#8F702E]/60">GCG</span>
-                          </div>
+                          </span>
                         )}
-                      </div>
-                    </div>
+                      </span>
+                    </button>
                   );
                 })}
               </div>
@@ -394,7 +398,7 @@ export const HangingGarmentRack: React.FC<HangingGarmentRackProps> = ({
                     onClick={() => openDetail(activeItem)}
                     className="gcg-btn-primary"
                   >
-                    <ShoppingBag className="w-4 h-4 text-[#D6B66B]" />
+                    <ShoppingBag className="w-4 h-4 text-[#D6B66B]" aria-hidden="true" />
                     <span>Select Size &amp; Buy</span>
                   </button>
                   {onBrowseAll && (
@@ -404,7 +408,7 @@ export const HangingGarmentRack: React.FC<HangingGarmentRackProps> = ({
                       className="gcg-btn-secondary"
                     >
                       <span>View Full Shop</span>
-                      <ArrowUpRight className="w-4 h-4" />
+                      <ArrowUpRight className="w-4 h-4" aria-hidden="true" />
                     </button>
                   )}
                 </div>

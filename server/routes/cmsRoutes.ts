@@ -63,8 +63,8 @@ export const DEFAULT_HERO_SLIDES = [
   {
     id: 'hero-1',
     name: 'Primary Atelier Hero',
-    desktopImage: '/assets/fashion/hero/hero-fashion-group-4k.webp?v=5',
-    mobileImage: '/assets/fashion/hero/hero-fashion-group-4k.webp?v=5',
+    desktopImage: '',
+    mobileImage: '',
     eyebrow: 'Giriraj City Garments',
     heading: 'Elegance in',
     titleAccent: 'Every Stitch',

@@ -30,9 +30,14 @@ interface HomeProduct {
   category: string;
   basePrice: number;
   price?: number;
+  mrp?: number;
+  fabric?: string;
+  occasion?: string;
+  availability?: string;
+  createdAt?: string;
   mainImage?: string;
   images?: string[];
-  variants?: { size?: string; color?: string; price?: number }[];
+  variants?: { size?: string; color?: string; stock?: number; price?: number }[];
   publicationStatus?: string;
 }
 
@@ -86,6 +91,12 @@ export const HomePage: React.FC<HomePageProps> = ({
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [quickViewProduct, setQuickViewProduct] = useState<CatalogItem | null>(null);
   const [activeCatTab, setActiveCatTab] = useState<string>('ALL');
+  const [homePriceFilter, setHomePriceFilter] = useState<'ALL' | 'UNDER_2000' | '2000_5000' | 'ABOVE_5000'>('ALL');
+  const [homeColorFilter, setHomeColorFilter] = useState<string>('ALL');
+  const [homeFabricFilter, setHomeFabricFilter] = useState<string>('ALL');
+  const [homeOccasionFilter, setHomeOccasionFilter] = useState<string>('ALL');
+  const [homeAvailabilityFilter, setHomeAvailabilityFilter] = useState<'ALL' | 'IN_STOCK' | 'MADE_TO_ORDER'>('ALL');
+  const [homeSortBy, setHomeSortBy] = useState<'featured' | 'price_asc' | 'price_desc' | 'newest'>('featured');
 
   const toCatalogItem = (p: HomeProduct): CatalogItem => ({
     id: p.id || p.productId || p._id || '',
@@ -94,14 +105,18 @@ export const HomePage: React.FC<HomePageProps> = ({
     description: '',
     customizable: true,
     sizes: Array.from(new Set((p.variants || []).map((v) => v.size || '').filter(Boolean))),
-    fabricNote: '',
+    fabricNote: p.fabric || '',
+    fabric: p.fabric || '',
+    occasion: p.occasion || '',
+    availability: p.availability,
     price: Number(p.basePrice ?? p.price ?? 0),
+    mrp: p.mrp ? Number(p.mrp) : undefined,
     imageUrl: p.mainImage || p.images?.[0] || '',
     images: p.images || (p.mainImage ? [p.mainImage] : []),
     variants: (p.variants || []).map((v) => ({
       size: v.size || '',
       color: v.color || '',
-      stock: 1,
+      stock: v.stock !== undefined ? Number(v.stock) : 1,
       priceAdjustment: v.price ? Number(v.price) - Number(p.basePrice || 0) : 0,
     })),
   });
@@ -219,6 +234,73 @@ export const HomePage: React.FC<HomePageProps> = ({
   const selectedCategoryTab = isAllCategoriesTab
     ? { name: 'All Products', items: products }
     : dynamicCategories.find((c) => c.name === activeCatTab) || { name: 'All Products', items: products };
+
+  const availableColors = Array.from(
+    new Set(
+      products.flatMap((p) => (p.variants || []).map((v) => String(v.color || '').trim())).filter(Boolean)
+    )
+  ).sort();
+
+  const availableFabrics = Array.from(
+    new Set(products.map((p) => String(p.fabric || '').trim()).filter(Boolean))
+  ).sort();
+
+  const availableOccasions = Array.from(
+    new Set(products.map((p) => String(p.occasion || '').trim()).filter(Boolean))
+  ).sort();
+
+  const filteredHomeProducts = selectedCategoryTab.items
+    .filter((p) => {
+      const price = Number(p.basePrice ?? p.price ?? 0);
+      if (homePriceFilter === 'UNDER_2000' && !(price > 0 && price < 2000)) return false;
+      if (homePriceFilter === '2000_5000' && !(price >= 2000 && price <= 5000)) return false;
+      if (homePriceFilter === 'ABOVE_5000' && !(price > 5000)) return false;
+      if (homeColorFilter !== 'ALL') {
+        const hasColor = (p.variants || []).some(
+          (v) => String(v.color || '').trim().toLowerCase() === homeColorFilter.toLowerCase()
+        );
+        if (!hasColor) return false;
+      }
+      if (homeFabricFilter !== 'ALL' && String(p.fabric || '').trim().toLowerCase() !== homeFabricFilter.toLowerCase()) {
+        return false;
+      }
+      if (homeOccasionFilter !== 'ALL' && String(p.occasion || '').trim().toLowerCase() !== homeOccasionFilter.toLowerCase()) {
+        return false;
+      }
+      if (homeAvailabilityFilter === 'IN_STOCK' && p.availability !== 'IN_STOCK') return false;
+      if (homeAvailabilityFilter === 'MADE_TO_ORDER' && p.availability === 'IN_STOCK') return false;
+      return true;
+    })
+    .slice()
+    .sort((a, b) => {
+      const pa = Number(a.basePrice ?? a.price ?? 0);
+      const pb = Number(b.basePrice ?? b.price ?? 0);
+      if (homeSortBy === 'price_asc') return pa - pb;
+      if (homeSortBy === 'price_desc') return pb - pa;
+      if (homeSortBy === 'newest') {
+        const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return tb - ta;
+      }
+      return 0;
+    });
+
+  const hasActiveHomeFilters =
+    homePriceFilter !== 'ALL' ||
+    homeColorFilter !== 'ALL' ||
+    homeFabricFilter !== 'ALL' ||
+    homeOccasionFilter !== 'ALL' ||
+    homeAvailabilityFilter !== 'ALL' ||
+    homeSortBy !== 'featured';
+
+  const resetHomeFilters = () => {
+    setHomePriceFilter('ALL');
+    setHomeColorFilter('ALL');
+    setHomeFabricFilter('ALL');
+    setHomeOccasionFilter('ALL');
+    setHomeAvailabilityFilter('ALL');
+    setHomeSortBy('featured');
+  };
 
   const findCategoryFallbackImage = (title: string): string => {
     const key = String(title || '').trim().toLowerCase();
@@ -374,9 +456,9 @@ export const HomePage: React.FC<HomePageProps> = ({
         <div className="gcg-marquee-viewport">
           <div className="gcg-marquee-track items-center gap-8 text-xs font-semibold tracking-[0.08em] text-[#E8CC86]">
             {[0, 1].map((dup) => (
-              <div key={dup} className="flex items-center gap-8 pr-8 shrink-0">
+              <div key={dup} aria-hidden={dup === 1 ? 'true' : undefined} className="flex items-center gap-8 pr-8 shrink-0">
                 <span className="inline-flex items-center gap-2.5">
-                  <Sparkles className="w-3.5 h-3.5 text-[#D6B66B]" />
+                  <Sparkles className="w-3.5 h-3.5 text-[#D6B66B]" aria-hidden="true" />
                   <span>Bespoke Bridal Blouses</span>
                 </span>
                 <span className="text-[#D6B66B]/40">✦</span>
@@ -396,6 +478,58 @@ export const HomePage: React.FC<HomePageProps> = ({
         </div>
       </div>
 
+      {/* 1C. VERIFIED TRUST & PURCHASE CONFIDENCE BAR */}
+      <section aria-label="Storefront assurances and support" className="bg-[#FAF4EB] border-b border-[#EFE8D8]">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white/85 border border-[#EFE8D8]">
+              <div className="w-9 h-9 rounded-full bg-[#FAF4EB] border border-[#D6B66B]/60 flex items-center justify-center shrink-0 text-[#8F702E]">
+                <Truck className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-[#080808]">Live Order Tracking</p>
+                <p className="text-xs text-[#4A3E2D]">Workshop stages &amp; doorstep dispatch</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white/85 border border-[#EFE8D8]">
+              <div className="w-9 h-9 rounded-full bg-[#FAF4EB] border border-[#D6B66B]/60 flex items-center justify-center shrink-0 text-[#8F702E]">
+                <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-[#080808]">Secure Razorpay Checkout</p>
+                <p className="text-xs text-[#4A3E2D]">Encrypted UPI, cards &amp; netbanking</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white/85 border border-[#EFE8D8]">
+              <div className="w-9 h-9 rounded-full bg-[#FAF4EB] border border-[#D6B66B]/60 flex items-center justify-center shrink-0 text-[#8F702E]">
+                <Scissors className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-[#080808]">Master Tailor Precision Fit</p>
+                <p className="text-xs text-[#4A3E2D]">Saved measurements &amp; QC inspection</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl bg-white/85 border border-[#EFE8D8]">
+              <div className="w-9 h-9 rounded-full bg-[#FAF4EB] border border-[#D6B66B]/60 flex items-center justify-center shrink-0 text-[#8F702E]">
+                <Sparkles className="w-4 h-4" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-[#080808]">Dedicated Atelier Support</p>
+                <p className="text-xs text-[#4A3E2D]">
+                  <a
+                    href="tel:+919840000000"
+                    aria-label="Call Atelier Support: +91 98400 00000"
+                    className="inline-flex items-center min-h-[24px] underline-offset-2 hover:underline"
+                  >
+                    +91 98400 00000
+                  </a>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* 2. 8-CATEGORY LUXURY PORTRAIT STRIP */}
       <section className="bg-[#FFFDF7] py-6 sm:py-8">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
@@ -413,6 +547,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <button
                       key={cat.title}
                       type="button"
+                      aria-label={`Shop ${cat.title} category`}
                       onClick={() => (onSelectCategory ? onSelectCategory(cat.title) : onNavigate(cat.page))}
                       className="group gcg-card-3d rounded-xl overflow-hidden bg-[#F5EBD0] border border-[#E5D4A6] hover:border-[#D6B66B] flex flex-col text-center cursor-pointer"
                     >
@@ -435,7 +570,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       </div>
                       <div className="w-full px-2 py-2.5 bg-[#F5EBD0] group-hover:bg-[#080808] text-[#080808] group-hover:text-[#E8CC86] transition-colors flex items-center justify-center gap-1 text-xs font-bold">
                         <span className="truncate">{cat.title}</span>
-                        <ArrowRight className="w-3 h-3 shrink-0 text-[#4A3E2D] group-hover:text-[#D6B66B] group-hover:translate-x-0.5 transition-all" />
+                        <ArrowRight className="w-3 h-3 shrink-0 text-[#4A3E2D] group-hover:text-[#D6B66B] group-hover:translate-x-0.5 transition-all" aria-hidden="true" />
                       </div>
                     </button>
                   );
@@ -509,18 +644,22 @@ export const HomePage: React.FC<HomePageProps> = ({
                     key={product.id}
                     className="group relative snap-start shrink-0 w-[240px] sm:w-[275px] rounded-[16px] overflow-hidden border border-[#D6B66B]/35 hover:border-[#D6B66B] bg-[#12100C] transition-all duration-500 hover:-translate-y-1.5 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.75)] flex flex-col"
                   >
-                    <div
-                      onClick={() => (onOpenProduct ? onOpenProduct(product.id) : onNavigate('SHOP'))}
-                      className="relative aspect-[4/5] w-full overflow-hidden bg-[#1A1610] cursor-pointer"
-                    >
-                      <img
-                        src={imgSrc}
-                        alt={product.name}
-                        loading="lazy"
-                        className="w-full h-full object-cover object-top group-hover:scale-110 transition-transform duration-700 ease-out"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/15 to-transparent" />
-                      <div className="absolute top-3 left-3 px-2.5 py-1 rounded-full gcg-hud-glass text-[10px] font-bold uppercase tracking-wider text-[#E8CC86]">
+                    <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#1A1610]">
+                      <button
+                        type="button"
+                        onClick={() => (onOpenProduct ? onOpenProduct(product.id) : onNavigate('SHOP'))}
+                        aria-label={`Runway view: ${product.name}`}
+                        className="block w-full h-full p-0 border-0 bg-transparent cursor-pointer"
+                      >
+                        <img
+                          src={imgSrc}
+                          alt={product.name}
+                          loading="lazy"
+                          className="w-full h-full object-cover object-top group-hover:scale-110 transition-transform duration-700 ease-out"
+                        />
+                      </button>
+                      <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#080808] via-[#080808]/15 to-transparent" />
+                      <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-full gcg-hud-glass text-xs font-semibold text-[#E8CC86]">
                         {String(idx + 1).padStart(2, '0')} · {product.category || 'Couture'}
                       </div>
                       <button
@@ -529,10 +668,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                           e.stopPropagation();
                           setQuickViewProduct(cardItem);
                         }}
-                        aria-label={`Quick view ${product.name}`}
-                        className="absolute top-3 right-3 w-8 h-8 rounded-full gcg-hud-glass text-white hover:bg-[#D6B66B] hover:text-[#080808] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all cursor-pointer"
+                        aria-label={`Runway quick view: ${product.name}`}
+                        className="absolute top-3 right-3 w-9 h-9 rounded-full gcg-hud-glass text-white hover:bg-[#D6B66B] hover:text-[#080808] flex items-center justify-center transition-all cursor-pointer"
                       >
-                        <Eye className="w-3.5 h-3.5" />
+                        <Eye className="w-4 h-4" aria-hidden="true" />
                       </button>
                     </div>
 
@@ -550,10 +689,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                       <button
                         type="button"
                         onClick={() => (onOpenProduct ? onOpenProduct(product.id) : onNavigate('SHOP'))}
+                        aria-label={`Explore ${product.name}`}
                         className="gcg-shimmer-btn w-full py-2 px-3 rounded-xl bg-[#1C170F] hover:bg-[#D6B66B] text-[#E8CC86] hover:text-[#080808] border border-[#D6B66B]/45 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                       >
                         <span>Explore Piece</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
+                        <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                       </button>
                     </div>
                   </div>
@@ -613,12 +753,14 @@ export const HomePage: React.FC<HomePageProps> = ({
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {cmsHome.collections.map((col: any) => (
-                <div
+                <button
                   key={col.id}
+                  type="button"
                   onClick={() => (onOpenCollection ? onOpenCollection(col.slug) : onNavigate('COLLECTIONS'))}
-                  className="group card-luxury rounded-[12px] border border-[#EFE8D8] hover:border-[#D6B66B] transition-all overflow-hidden cursor-pointer flex flex-col justify-between"
+                  aria-label={`Explore ${col.name} collection`}
+                  className="group card-luxury rounded-xl border border-[#EFE8D8] hover:border-[#D6B66B] transition-all overflow-hidden cursor-pointer flex flex-col justify-between text-left p-0"
                 >
-                  <div className="relative aspect-[4/5] bg-[#F5EBD0] overflow-hidden">
+                  <div className="relative aspect-[4/5] w-full bg-[#F5EBD0] overflow-hidden">
                     {col.coverImage ? (
                       <img
                         src={col.coverImage}
@@ -627,13 +769,13 @@ export const HomePage: React.FC<HomePageProps> = ({
                         className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-500"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center font-luxury-serif text-3xl text-[#111111]/25">
+                      <div className="w-full h-full flex items-center justify-center font-luxury-serif text-3xl text-[#111111]/25" aria-hidden="true">
                         GCG
                       </div>
                     )}
                   </div>
-                  <div className="p-4 sm:p-5 space-y-1.5">
-                    <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.18em] text-[#4A3E2D] font-semibold">
+                  <div className="p-4 sm:p-5 space-y-1.5 w-full">
+                    <div className="flex items-center justify-between text-xs text-[#4A3E2D] font-semibold">
                       <span>Collection</span>
                       <span>{col.productCount ?? (col.products || []).length} Pieces</span>
                     </div>
@@ -643,12 +785,12 @@ export const HomePage: React.FC<HomePageProps> = ({
                     {col.description && (
                       <p className="text-xs text-[#4A3E2D] line-clamp-2 leading-relaxed">{col.description}</p>
                     )}
-                    <div className="pt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#111111]">
+                    <div className="pt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#080808]">
                       <span>Explore Collection</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#D6B66B] group-hover:translate-x-1 transition-transform" />
+                      <ArrowRight className="w-3.5 h-3.5 text-[#8F702E] group-hover:translate-x-1 transition-transform" aria-hidden="true" />
                     </div>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           </div>
@@ -761,23 +903,133 @@ export const HomePage: React.FC<HomePageProps> = ({
               </div>
             </div>
 
-            <div role="tabpanel" className="space-y-6">
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4">
-                {selectedCategoryTab.items.map((product) => {
-                  const cardItem = toCatalogItem(product);
-                  return (
-                    <ProductCard
-                      key={product.id}
-                      product={cardItem}
-                      isWishlisted={wishlist.includes(product.id)}
-                      onToggleWishlist={onToggleWishlist}
-                      onQuickView={setQuickViewProduct}
-                      onAddToCart={onAddToCart}
-                      onOpenProduct={(pid) => (onOpenProduct ? onOpenProduct(pid) : onNavigate('SHOP'))}
-                    />
-                  );
-                })}
+            <div role="tabpanel" className="space-y-5">
+              {/* Dynamic Catalogue Filter & Sort Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-2.5 p-3 rounded-xl bg-[#FAF4EB]/70 border border-[#EFE8D8]">
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    aria-label="Filter by price range"
+                    value={homePriceFilter}
+                    onChange={(e) => setHomePriceFilter(e.target.value as any)}
+                    className="min-h-[36px] px-3 py-1.5 rounded-md bg-white border border-[#E5DAC4] text-xs font-medium text-[#080808] cursor-pointer"
+                  >
+                    <option value="ALL">All Prices</option>
+                    <option value="UNDER_2000">Under ₹2,000</option>
+                    <option value="2000_5000">₹2,000 – ₹5,000</option>
+                    <option value="ABOVE_5000">Above ₹5,000</option>
+                  </select>
+
+                  {availableColors.length > 0 && (
+                    <select
+                      aria-label="Filter by colour"
+                      value={homeColorFilter}
+                      onChange={(e) => setHomeColorFilter(e.target.value)}
+                      className="min-h-[36px] px-3 py-1.5 rounded-md bg-white border border-[#E5DAC4] text-xs font-medium text-[#080808] cursor-pointer"
+                    >
+                      <option value="ALL">All Colours</option>
+                      {availableColors.map((clr) => (
+                        <option key={clr} value={clr}>{clr}</option>
+                      ))}
+                    </select>
+                  )}
+
+                  {availableFabrics.length > 0 && (
+                    <select
+                      aria-label="Filter by fabric"
+                      value={homeFabricFilter}
+                      onChange={(e) => setHomeFabricFilter(e.target.value)}
+                      className="min-h-[36px] px-3 py-1.5 rounded-md bg-white border border-[#E5DAC4] text-xs font-medium text-[#080808] cursor-pointer"
+                    >
+                      <option value="ALL">All Fabrics</option>
+                      {availableFabrics.map((fab) => (
+                        <option key={fab} value={fab}>{fab}</option>
+                      ))}
+                    </select>
+                  )}
+
+                  {availableOccasions.length > 0 && (
+                    <select
+                      aria-label="Filter by occasion"
+                      value={homeOccasionFilter}
+                      onChange={(e) => setHomeOccasionFilter(e.target.value)}
+                      className="min-h-[36px] px-3 py-1.5 rounded-md bg-white border border-[#E5DAC4] text-xs font-medium text-[#080808] cursor-pointer"
+                    >
+                      <option value="ALL">All Occasions</option>
+                      {availableOccasions.map((occ) => (
+                        <option key={occ} value={occ}>{occ}</option>
+                      ))}
+                    </select>
+                  )}
+
+                  <select
+                    aria-label="Filter by availability"
+                    value={homeAvailabilityFilter}
+                    onChange={(e) => setHomeAvailabilityFilter(e.target.value as any)}
+                    className="min-h-[36px] px-3 py-1.5 rounded-md bg-white border border-[#E5DAC4] text-xs font-medium text-[#080808] cursor-pointer"
+                  >
+                    <option value="ALL">All Availability</option>
+                    <option value="IN_STOCK">In Stock</option>
+                    <option value="MADE_TO_ORDER">Made to Order</option>
+                  </select>
+
+                  {hasActiveHomeFilters && (
+                    <button
+                      type="button"
+                      onClick={resetHomeFilters}
+                      className="min-h-[36px] px-3 py-1.5 rounded-md bg-white border border-[#D6B66B] text-xs font-semibold text-[#080808] hover:bg-[#080808] hover:text-[#FFFDF7] transition-colors cursor-pointer"
+                    >
+                      Reset Filters
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2.5 ml-auto">
+                  <span role="status" aria-live="polite" className="text-xs font-medium text-[#4A3E2D]">
+                    Showing {filteredHomeProducts.length} of {selectedCategoryTab.items.length}
+                  </span>
+                  <select
+                    aria-label="Sort products"
+                    value={homeSortBy}
+                    onChange={(e) => setHomeSortBy(e.target.value as any)}
+                    className="min-h-[36px] px-3 py-1.5 rounded-md bg-white border border-[#E5DAC4] text-xs font-semibold text-[#080808] cursor-pointer"
+                  >
+                    <option value="featured">Sort: Featured</option>
+                    <option value="price_asc">Price: Low to High</option>
+                    <option value="price_desc">Price: High to Low</option>
+                    <option value="newest">New Arrivals</option>
+                  </select>
+                </div>
               </div>
+
+              {filteredHomeProducts.length === 0 ? (
+                <div className="py-10 text-center space-y-3 rounded-xl border border-[#EFE8D8] bg-[#FAF4EB]/40">
+                  <p className="text-sm font-medium text-[#080808]">No garments match the selected filters.</p>
+                  <button
+                    type="button"
+                    onClick={resetHomeFilters}
+                    className="gcg-btn-secondary"
+                  >
+                    Clear All Filters
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 sm:gap-4">
+                  {filteredHomeProducts.map((product) => {
+                    const cardItem = toCatalogItem(product);
+                    return (
+                      <ProductCard
+                        key={product.id}
+                        product={cardItem}
+                        isWishlisted={wishlist.includes(product.id)}
+                        onToggleWishlist={onToggleWishlist}
+                        onQuickView={setQuickViewProduct}
+                        onAddToCart={onAddToCart}
+                        onOpenProduct={(pid) => (onOpenProduct ? onOpenProduct(pid) : onNavigate('SHOP'))}
+                      />
+                    );
+                  })}
+                </div>
+              )}
 
               <div className="text-center pt-1">
                 <button
@@ -874,10 +1126,11 @@ export const HomePage: React.FC<HomePageProps> = ({
               <button
                 type="button"
                 onClick={handleStartCustomization}
+                aria-label={`${siteCfg?.bespokeBanner?.ctaLabel || 'Launch Custom Tailoring Studio'} — Bespoke Studio`}
                 className="gcg-btn-gold gcg-shimmer-btn min-h-[48px] px-8 py-3 shadow-[0_6px_16px_-4px_rgba(214,182,107,0.35)]"
               >
                 <span>{siteCfg?.bespokeBanner?.ctaLabel || 'Launch Custom Tailoring Studio'}</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -958,11 +1211,12 @@ export const HomePage: React.FC<HomePageProps> = ({
             <div key={idx} className="border border-[#EFE8D8] rounded-[10px] bg-[#FFFDF7]/70 overflow-hidden">
               <button
                 type="button"
+                aria-expanded={openFaq === idx}
                 onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
                 className="w-full px-4 py-3.5 flex items-center justify-between text-left cursor-pointer"
               >
                 <span className="text-sm font-semibold text-[#080808]">{faq.q}</span>
-                {openFaq === idx ? <ChevronUp className="w-4 h-4 text-[#111111]" /> : <ChevronDown className="w-4 h-4 text-[#4A3E2D]" />}
+                {openFaq === idx ? <ChevronUp className="w-4 h-4 text-[#080808]" aria-hidden="true" /> : <ChevronDown className="w-4 h-4 text-[#4A3E2D]" aria-hidden="true" />}
               </button>
               {openFaq === idx && (
                 <div className="px-4 pb-3.5 text-xs sm:text-[13px] text-[#4A3E2D] leading-relaxed">

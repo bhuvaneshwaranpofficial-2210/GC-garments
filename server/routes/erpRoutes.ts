@@ -3670,7 +3670,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       eyebrow: 'Giriraj City Garments',
       titleLine1: 'Elegance in',
       titleAccent: 'Every Stitch',
-      imageUrl: '/assets/fashion/hero/hero-fashion-group-4k.webp?v=5',
+      imageUrl: '',
       primaryCtaLabel: 'Shop the Collection',
       secondaryCtaLabel: 'Bespoke Tailoring',
     },
