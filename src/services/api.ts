@@ -391,7 +391,7 @@ export const api = {
         conversion?: { worksheet?: Record<string, string>; unit?: 'in' | 'cm'; fromCustomerProfile?: boolean } | null;
       }>(
         `${API_BASE}/erp/conversions/${type}/${encodeURIComponent(orderId)}${qs}`,
-        { signal: AbortSignal.timeout(5000) }
+        { cache: 'no-store', signal: AbortSignal.timeout(5000) }
       );
       return data?.conversion || null;
     } catch {

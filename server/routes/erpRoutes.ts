@@ -3490,7 +3490,28 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     return String(erpOrd?.customerId || '').trim();
   };
 
+  const parseJsonObj = (raw: unknown): Record<string, any> | null => {
+    if (!raw) return null;
+    if (typeof raw === 'object') return raw as Record<string, any>;
+    if (typeof raw === 'string') {
+      try {
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : null;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  };
+
+  const hasNonEmptyWorksheet = (ws: unknown): boolean => {
+    const obj = parseJsonObj(ws);
+    if (!obj) return false;
+    return Object.values(obj).some((v) => v !== undefined && v !== null && String(v).trim() !== '');
+  };
+
   router.get('/conversions/:type/:orderId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+    res.setHeader('Cache-Control', 'private, no-store');
     try {
       const convType = mapConvType(String(req.params.type || ''));
       if (!convType) {
@@ -3500,20 +3521,23 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       const doc = await prisma.manualConversion.findFirst({
         where: { orderId, conversionType: convType },
       });
-      if (doc) {
+      if (doc && hasNonEmptyWorksheet(doc.worksheetJson)) {
         return res.json({
           ok: true,
-          conversion: { ...doc, worksheet: doc.worksheetJson, fromCustomerProfile: false },
+          conversion: { ...doc, worksheet: parseJsonObj(doc.worksheetJson) || {}, fromCustomerProfile: false },
         });
       }
       const shopKey = `SHOP_CONV_${convType}_${orderId}`;
       const shopRow = await prisma.siteContent.findUnique({ where: { key: shopKey } }).catch(() => null);
-      if (shopRow && shopRow.dataJson && typeof shopRow.dataJson === 'object') {
-        const d: any = shopRow.dataJson;
-        return res.json({
-          ok: true,
-          conversion: { ...d, worksheet: d.worksheet || d.worksheetJson || {}, fromCustomerProfile: false },
-        });
+      const shopData = parseJsonObj(shopRow?.dataJson);
+      if (shopData) {
+        const ws = parseJsonObj(shopData.worksheet) || parseJsonObj(shopData.worksheetJson) || {};
+        if (hasNonEmptyWorksheet(ws)) {
+          return res.json({
+            ok: true,
+            conversion: { ...shopData, worksheet: ws, fromCustomerProfile: false },
+          });
+        }
       }
 
       // Fallback for new / next orders: auto-fill from this customer's saved reusable conversion profile
@@ -3524,12 +3548,15 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       if (resolvedCustomerId) {
         const custKey = `CUST_CONV_${convType}_${resolvedCustomerId}`;
         const custRow = await prisma.siteContent.findUnique({ where: { key: custKey } }).catch(() => null);
-        if (custRow && custRow.dataJson && typeof custRow.dataJson === 'object') {
-          const d: any = custRow.dataJson;
-          return res.json({
-            ok: true,
-            conversion: { ...d, worksheet: d.worksheet || d.worksheetJson || {}, fromCustomerProfile: true },
-          });
+        const custData = parseJsonObj(custRow?.dataJson);
+        if (custData) {
+          const ws = parseJsonObj(custData.worksheet) || parseJsonObj(custData.worksheetJson) || {};
+          if (hasNonEmptyWorksheet(ws)) {
+            return res.json({
+              ok: true,
+              conversion: { ...custData, worksheet: ws, fromCustomerProfile: true },
+            });
+          }
         }
         const latestCustDoc = await prisma.manualConversion
           .findFirst({
@@ -3537,10 +3564,10 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
             orderBy: { updatedAt: 'desc' },
           })
           .catch(() => null);
-        if (latestCustDoc) {
+        if (latestCustDoc && hasNonEmptyWorksheet(latestCustDoc.worksheetJson)) {
           return res.json({
             ok: true,
-            conversion: { ...latestCustDoc, worksheet: latestCustDoc.worksheetJson, fromCustomerProfile: true },
+            conversion: { ...latestCustDoc, worksheet: parseJsonObj(latestCustDoc.worksheetJson) || {}, fromCustomerProfile: true },
           });
         }
       }
@@ -3563,8 +3590,8 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       const resolvedCustomerId = await resolveConversionCustomerId(orderId, customerId);
       const normalizedUnit = unit === 'cm' ? 'cm' : 'in';
 
-      // Always save customer-level reusable conversion profile so future orders auto-fill automatically
-      if (resolvedCustomerId) {
+      // Always save customer-level reusable conversion profile (never overwrite with an all-empty worksheet)
+      if (resolvedCustomerId && hasNonEmptyWorksheet(cleanWorksheet)) {
         const custKey = `CUST_CONV_${convType}_${resolvedCustomerId}`;
         const custPayload = {
           customerId: resolvedCustomerId,

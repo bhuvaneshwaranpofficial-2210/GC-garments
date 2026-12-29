@@ -592,63 +592,38 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
       ),
     });
 
-    if (resolvedOrderType === 'BLOUSE') {
-      api.getConversionRecord('saree', order.id, resolvedCustomerId)
-        .then((sareeRec) => {
-          if (cancelled || !sareeRec?.worksheet) return;
-          const loadedWs = stripEmptyWorksheetEntries(sareeRec.worksheet);
-          const loadedOverrides: Record<string, boolean> = {};
-          if (loadedWs.main_ah && loadedWs.main_ah !== (loadedWs.ah_entry_box || '')) {
-            loadedOverrides.main_ah = true;
-          }
-          if (Object.keys(loadedOverrides).length > 0) {
-            setManualOverridesByTab((prev) => ({
-              ...prev,
-              BLOUSE: { ...prev.BLOUSE, ...loadedOverrides },
-            }));
-          }
-          setConversionRecords((prev) => ({
-            ...prev,
-            __WORKSHEET__: computeAutoMainFields(
-              { ...customerExistingDefaults, ...loadedWs },
-              loadedOverrides,
-              false
-            ),
-          }));
-          if (sareeRec.fromCustomerProfile) {
-            setSavedDbStatus('Auto-filled from Customer Saved Conversion');
-          }
-        })
-        .catch(() => {});
-    } else if (resolvedOrderType === 'KURTHI') {
-      api.getConversionRecord('kurthi', order.id, resolvedCustomerId)
-        .then((kurthiRec) => {
-          if (cancelled || !kurthiRec?.worksheet) return;
-          const loadedWs = stripEmptyWorksheetEntries(kurthiRec.worksheet);
-          const loadedOverrides: Record<string, boolean> = {};
-          if (loadedWs.main_ah && loadedWs.main_ah !== (loadedWs.ah_entry_box || '')) {
-            loadedOverrides.main_ah = true;
-          }
-          if (Object.keys(loadedOverrides).length > 0) {
-            setManualOverridesByTab((prev) => ({
-              ...prev,
-              KURTHI: { ...prev.KURTHI, ...loadedOverrides },
-            }));
-          }
-          setConversionRecords((prev) => ({
-            ...prev,
-            __WORKSHEET_KURTHI__: computeAutoMainFields(
-              { ...customerExistingDefaults, ...loadedWs },
-              loadedOverrides,
-              true
-            ),
-          }));
-          if (kurthiRec.fromCustomerProfile) {
-            setSavedDbStatus('Auto-filled from Customer Saved Conversion');
-          }
-        })
-        .catch(() => {});
-    }
+    const loadConvType: 'saree' | 'kurthi' = resolvedOrderType === 'KURTHI' ? 'kurthi' : 'saree';
+    const targetTab: 'BLOUSE' | 'KURTHI' = resolvedOrderType === 'KURTHI' ? 'KURTHI' : 'BLOUSE';
+    const targetWsKey = resolvedOrderType === 'KURTHI' ? '__WORKSHEET_KURTHI__' : '__WORKSHEET__';
+
+    api.getConversionRecord(loadConvType, order.id, resolvedCustomerId)
+      .then((rec) => {
+        if (cancelled || !rec?.worksheet) return;
+        const loadedWs = stripEmptyWorksheetEntries(rec.worksheet);
+        if (Object.keys(loadedWs).length === 0) return;
+
+        // Preserve every saved box value verbatim on reload so computeAutoMainFields never overwrites saved entries
+        const loadedOverrides: Record<string, boolean> = {};
+        for (const k of Object.keys(loadedWs)) {
+          loadedOverrides[k] = true;
+        }
+        setManualOverridesByTab((prev) => ({
+          ...prev,
+          [targetTab]: { ...prev[targetTab], ...loadedOverrides },
+        }));
+        setConversionRecords((prev) => ({
+          ...prev,
+          [targetWsKey]: computeAutoMainFields(
+            { ...customerExistingDefaults, ...loadedWs },
+            loadedOverrides,
+            resolvedOrderType === 'KURTHI'
+          ),
+        }));
+        if (rec.fromCustomerProfile) {
+          setSavedDbStatus('Auto-filled from Customer Saved Conversion');
+        }
+      })
+      .catch(() => {});
 
     return () => {
       cancelled = true;
