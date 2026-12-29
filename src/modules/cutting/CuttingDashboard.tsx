@@ -12,6 +12,7 @@ const CuttingWorksheetPrint = lazy(() =>
   import('./CuttingWorksheetPrint').then((m) => ({ default: m.CuttingWorksheetPrint }))
 );
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
+import { printHtmlDocument } from '../../utils/printHtmlDocument';
 import { computeSlaAging } from '../../utils/pipelineStage';
 import {
   isCuttingArchived,
@@ -53,7 +54,7 @@ type FilterTab =
   | 'CUTTING_COMPLETED'
   | 'ON_HOLD';
 
-type DateRangeFilter = 'ALL_DATES' | 'TODAY' | 'YESTERDAY' | 'THIS_WEEK' | 'THIS_MONTH' | 'CUSTOM';
+type DateRangeFilter = 'ALL_DATES' | 'TODAY' | 'YESTERDAY' | 'SINGLE_DATE' | 'THIS_WEEK' | 'THIS_MONTH' | 'CUSTOM';
 type SortField = 'fcfs' | 'dueDate' | 'priority' | 'orderDate';
 
 interface CuttingDashboardProps {
@@ -164,7 +165,7 @@ function mapShopOrderToErpOrder(so: ShopOrderDTO): Order {
       customerId: so.shopCustomerId,
       oldRNo: so.customer?.oldRNo || '',
       billNumber: so.billNumber,
-      date: String(so.createdAt || '').slice(0, 10),
+      date: String(so.createdAt || ''),
       customerName: so.customer?.customerName || 'Shop Customer',
       nickname: so.customer?.identification || '',
       customerIntakeType: so.customerIntakeType,
@@ -245,19 +246,25 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
   } = useOrder();
 
   const [shopOrdersMapped, setShopOrdersMapped] = useState<Order[]>([]);
+  const [isRefreshingShop, setIsRefreshingShop] = useState(false);
+
+  const loadShopOrders = React.useCallback(() => {
+    if (orderScope !== 'SHOP') return;
+    setIsRefreshingShop(true);
+    shopApi
+      .listOrders()
+      .then((res) => {
+        if (res.ok && Array.isArray(res.orders)) {
+          setShopOrdersMapped(res.orders.map(mapShopOrderToErpOrder));
+        }
+      })
+      .catch(() => {})
+      .finally(() => setIsRefreshingShop(false));
+  }, [orderScope]);
 
   useEffect(() => {
-    if (orderScope === 'SHOP') {
-      shopApi
-        .listOrders()
-        .then((res) => {
-          if (res.ok && Array.isArray(res.orders)) {
-            setShopOrdersMapped(res.orders.map(mapShopOrderToErpOrder));
-          }
-        })
-        .catch(() => {});
-    }
-  }, [orderScope]);
+    loadShopOrders();
+  }, [loadShopOrders]);
 
   const savedOrders = useMemo(() => {
     if (orderScope === 'SHOP') {
@@ -282,11 +289,21 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
     });
   };
 
+  const toLocalIsoDay = (d: Date): string => {
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  };
+
+  const todayStr = useMemo(() => toLocalIsoDay(new Date()), []);
+
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeFilter, setActiveFilter] = useState<FilterTab>('UNNOTED');
+  const [activeFilter, setActiveFilter] = useState<FilterTab>('ALL');
   const [typeFilter, setTypeFilter] = useState<'ALL' | 'BLOUSE' | 'KURTHI' | 'UNCLASSIFIED'>('ALL');
   const [dateType, setDateType] = useState<'ORDER_DATE' | 'DUE_DATE'>('ORDER_DATE');
   const [dateRangeFilter, setDateRangeFilter] = useState<DateRangeFilter>('ALL_DATES');
+  const [particularDate, setParticularDate] = useState(() => toLocalIsoDay(new Date()));
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
   const [sortField, setSortField] = useState<SortField>('fcfs');
@@ -296,26 +313,24 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
   const [printOrder, setPrintOrder] = useState<Order | null>(null);
   const [deleteConfirmOrder, setDeleteConfirmOrder] = useState<Order | null>(null);
 
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
-
   const yesterdayStr = useMemo(() => {
     const d = new Date();
     d.setDate(d.getDate() - 1);
-    return d.toISOString().split('T')[0];
+    return toLocalIsoDay(d);
   }, []);
 
   const weekStartStr = useMemo(() => {
     const d = new Date();
     const day = d.getDay();
     const diff = d.getDate() - day + (day === 0 ? -6 : 1);
-    const monday = new Date(d.setDate(diff));
-    return monday.toISOString().split('T')[0];
+    d.setDate(diff);
+    return toLocalIsoDay(d);
   }, []);
 
   const weekEndStr = useMemo(() => {
-    const d = new Date(weekStartStr + 'T00:00:00Z');
-    d.setUTCDate(d.getUTCDate() + 6);
-    return d.toISOString().split('T')[0];
+    const [y, m, day] = weekStartStr.split('-').map(Number);
+    const d = new Date(y, (m || 1) - 1, (day || 1) + 6);
+    return toLocalIsoDay(d);
   }, [weekStartStr]);
 
   const monthStartStr = useMemo(() => {
@@ -325,19 +340,24 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
 
   const monthEndStr = useMemo(() => {
     const d = new Date();
-    const lastDay = new Date(Date.UTC(d.getFullYear(), d.getMonth() + 1, 0));
-    return lastDay.toISOString().split('T')[0];
+    const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+    return toLocalIsoDay(lastDay);
   }, []);
 
   const normalizeIsoDay = (raw?: string): string => {
     const s = String(raw || '').trim();
     if (!s) return '';
-    const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    // Full ISO timestamp with time/timezone (e.g. 2026-12-29T19:00:00.000Z) -> convert to local day
+    if (/^\d{4}-\d{2}-\d{2}T/.test(s)) {
+      const parsed = Date.parse(s);
+      if (Number.isFinite(parsed)) return toLocalIsoDay(new Date(parsed));
+    }
+    const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
     if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
     const dmy = s.match(/^(\d{2})[-/](\d{2})[-/](\d{4})/);
     if (dmy) return `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
     const parsed = Date.parse(s);
-    if (Number.isFinite(parsed)) return new Date(parsed).toISOString().split('T')[0];
+    if (Number.isFinite(parsed)) return toLocalIsoDay(new Date(parsed));
     return '';
   };
 
@@ -417,6 +437,9 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
       if (!targetDate) return false;
       if (dateRangeFilter === 'TODAY') return targetDate === todayStr;
       if (dateRangeFilter === 'YESTERDAY') return targetDate === yesterdayStr;
+      if (dateRangeFilter === 'SINGLE_DATE') {
+        return particularDate ? targetDate === particularDate : true;
+      }
       if (dateRangeFilter === 'THIS_WEEK') {
         return targetDate >= weekStartStr && targetDate <= (dateType === 'DUE_DATE' ? weekEndStr : todayStr);
       }
@@ -430,7 +453,7 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
       }
       return true;
     });
-  }, [savedOrders, dateType, dateRangeFilter, customStartDate, customEndDate, todayStr, yesterdayStr, weekStartStr, weekEndStr, monthStartStr, monthEndStr]);
+  }, [savedOrders, dateType, dateRangeFilter, particularDate, customStartDate, customEndDate, todayStr, yesterdayStr, weekStartStr, weekEndStr, monthStartStr, monthEndStr]);
 
   // Live Dashboard Metrics from actual database records
   const dashboardMetrics = useMemo(() => {
@@ -510,11 +533,14 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
         return archivedInCutting;
       }
 
-      // All active cutting tabs exclude archived/completed cutting work automatically
+      // ALL shows every order matching the date/search/type filters (including completed/ready)
+      if (activeFilter === 'ALL') return true;
+      if (activeFilter === 'TODAY_ORDERS') return ordDate === todayStr;
+
+      // Active cutting queue tabs exclude archived/completed cutting work automatically
       if (archivedInCutting) return false;
 
-      if (activeFilter === 'ALL' || activeFilter === 'TOTAL_PENDING') return true;
-      if (activeFilter === 'TODAY_ORDERS') return ordDate === todayStr;
+      if (activeFilter === 'TOTAL_PENDING') return true;
       if (activeFilter === 'PREVIOUS_PENDING') return ordDate < todayStr;
       if (activeFilter === 'UNNOTED') return !noted;
       if (activeFilter === 'NOTED') return noted;
@@ -622,6 +648,152 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
     return 1;
   };
 
+  const getActiveDateFilterSummary = (): string => {
+    const prefix = dateType === 'DUE_DATE' ? 'Due Date' : 'Order Date';
+    if (dateRangeFilter === 'TODAY') return `${prefix}: Today (${formatDateDDMMYYYY(todayStr)})`;
+    if (dateRangeFilter === 'YESTERDAY') return `${prefix}: Yesterday (${formatDateDDMMYYYY(yesterdayStr)})`;
+    if (dateRangeFilter === 'SINGLE_DATE') {
+      return `${prefix}: ${particularDate ? formatDateDDMMYYYY(particularDate) : 'All Dates'}`;
+    }
+    if (dateRangeFilter === 'THIS_WEEK') {
+      return `${prefix}: This Week (${formatDateDDMMYYYY(weekStartStr)} to ${formatDateDDMMYYYY(dateType === 'DUE_DATE' ? weekEndStr : todayStr)})`;
+    }
+    if (dateRangeFilter === 'THIS_MONTH') {
+      return `${prefix}: This Month (${formatDateDDMMYYYY(monthStartStr)} to ${formatDateDDMMYYYY(dateType === 'DUE_DATE' ? monthEndStr : todayStr)})`;
+    }
+    if (dateRangeFilter === 'CUSTOM') {
+      const fromTxt = customStartDate ? formatDateDDMMYYYY(customStartDate) : 'Start';
+      const toTxt = customEndDate ? formatDateDDMMYYYY(customEndDate) : 'End';
+      return `${prefix}: ${fromTxt} to ${toTxt}`;
+    }
+    return `${prefix}: All Dates`;
+  };
+
+  const handlePrintOrderList = () => {
+    const esc = (v: unknown) =>
+      String(v ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+
+    const scopeLabel =
+      orderScope === 'SHOP'
+        ? 'SHOP CUTTING / ORDER LIST'
+        : orderScope === 'ONLINE'
+          ? 'ONLINE CUTTING / ORDER LIST'
+          : 'CUTTING / ORDER LIST';
+    const dateSummary = getActiveDateFilterSummary();
+    const totalPiecesAll = filteredOrders.reduce((sum, o) => sum + getTotalPieces(o), 0);
+    const printedAt = new Date().toLocaleString('en-IN', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
+    const rowsHtml = filteredOrders
+      .map((ord, idx) => {
+        const ordDate = formatDateDDMMYYYY(getOrderDateStr(ord), '—');
+        const dueDate = formatDateDDMMYYYY(getDueDateStr(ord), '—');
+        const rNo = ord.customer?.customerId || '—';
+        const oldRNo = String((ord.customer as any)?.oldRNo || '').trim();
+        const rNoDisplay = oldRNo ? `${rNo} (${oldRNo})` : rNo;
+        const custName = ord.customer?.customerName || 'Customer';
+        const phone = ord.customer?.primaryPhone || '';
+        const typeLbl = ord.cuttingOrderType === 'KURTHI' ? 'Kurthi' : ord.cuttingOrderType === 'BLOUSE' ? 'Blouse' : '—';
+        const itemsTxt = getGarmentSummaryText(ord);
+        const pcs = getTotalPieces(ord);
+        const statusLbl = String(ord.status || getOrderCuttingStatus(ord) || 'NEW').replace(/_/g, ' ');
+        return `
+          <tr>
+            <td style="text-align:center;font-weight:700;">${idx + 1}</td>
+            <td style="font-weight:800;white-space:nowrap;">${esc(ord.customer?.billNumber || ord.serialNumber || ord.id)}</td>
+            <td style="white-space:nowrap;">${esc(ordDate)}</td>
+            <td style="white-space:nowrap;font-weight:700;">${esc(dueDate)}</td>
+            <td style="white-space:nowrap;font-weight:700;">${esc(rNoDisplay)}</td>
+            <td>
+              <div style="font-weight:800;">${esc(custName)}</div>
+              ${phone ? `<div style="font-size:8pt;color:#444;">${esc(phone)}</div>` : ''}
+            </td>
+            <td style="text-align:center;font-weight:700;">${esc(typeLbl)}</td>
+            <td>${esc(itemsTxt)}</td>
+            <td style="text-align:center;font-weight:800;">${pcs}</td>
+            <td style="font-size:8pt;font-weight:700;text-transform:uppercase;">${esc(statusLbl)}</td>
+          </tr>`;
+      })
+      .join('');
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>${esc(scopeLabel)} — ${esc(dateSummary)}</title>
+<style>
+  @page { size: A4 portrait; margin: 10mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #111; background: #fff; font-size: 9pt; }
+  .hdr { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #111; padding-bottom: 2.5mm; margin-bottom: 3mm; }
+  .shop { font-size: 14pt; font-weight: 900; letter-spacing: 0.6px; }
+  .sub { font-size: 9pt; font-weight: 700; color: #333; margin-top: 0.8mm; }
+  .meta { text-align: right; font-size: 8.5pt; line-height: 1.4; }
+  .summary-bar { display: flex; justify-content: space-between; gap: 4mm; background: #f8f6f1; border: 1px solid #111; padding: 1.8mm 3mm; margin-bottom: 3mm; font-size: 9pt; font-weight: 800; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { border: 1px solid #222; padding: 1.4mm 1.8mm; vertical-align: top; text-align: left; }
+  th { background: #111; color: #fff; font-size: 8pt; text-transform: uppercase; letter-spacing: 0.3px; }
+  tr:nth-child(even) td { background: #fafafa; }
+  tfoot td { background: #f3efe6 !important; font-weight: 900; font-size: 9.2pt; }
+</style>
+</head>
+<body>
+  <div class="hdr">
+    <div>
+      <div class="shop">GIRIRAJ CITY GARMENTS</div>
+      <div class="sub">${esc(scopeLabel)}</div>
+    </div>
+    <div class="meta">
+      <div><strong>Filter:</strong> ${esc(dateSummary)}</div>
+      <div><strong>Printed:</strong> ${esc(printedAt)}</div>
+    </div>
+  </div>
+  <div class="summary-bar">
+    <span>Total Orders: ${filteredOrders.length}</span>
+    <span>Total Pieces: ${totalPiecesAll}</span>
+    <span>Type: ${esc(typeFilter)} · Status: ${esc(activeFilter.replace(/_/g, ' '))}</span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:24px;text-align:center;">#</th>
+        <th>Bill No</th>
+        <th>Order Date</th>
+        <th>Due Date</th>
+        <th>R.NO</th>
+        <th>Customer</th>
+        <th style="text-align:center;">Type</th>
+        <th>Items &amp; Qty</th>
+        <th style="width:32px;text-align:center;">Pcs</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rowsHtml || '<tr><td colspan="10" style="text-align:center;padding:8mm;color:#666;">No orders matching selected filter.</td></tr>'}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="8" style="text-align:right;">TOTAL (${filteredOrders.length} Orders)</td>
+        <td style="text-align:center;">${totalPiecesAll}</td>
+        <td></td>
+      </tr>
+    </tfoot>
+  </table>
+</body>
+</html>`;
+
+    printHtmlDocument(html, { frameId: 'giriraj-order-list-print-frame' });
+  };
+
   const activeSelectedOrder = useMemo(() => {
     if (!selectedOrder) return null;
     return savedOrders.find((o) => o.id === selectedOrder.id) || selectedOrder;
@@ -648,7 +820,11 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
           </div>
           <div>
             <h1 className="text-base sm:text-lg font-black text-[#111111] leading-tight">
-              Cutting / Admin Panel
+              {orderScope === 'SHOP'
+                ? 'Shop Cutting / Admin Panel'
+                : orderScope === 'ONLINE'
+                  ? 'Online Cutting / Admin Panel'
+                  : 'Cutting / Admin Panel'}
             </h1>
             <p className="text-[11px] font-semibold text-[#5A4B32]">
               {filteredOrders.length} {filteredOrders.length === 1 ? 'order' : 'orders'} in queue
@@ -690,16 +866,28 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
 
           <button
             type="button"
+            onClick={handlePrintOrderList}
+            disabled={filteredOrders.length === 0}
+            className="h-9 px-3.5 bg-[#111111] hover:bg-[#2A251B] text-[#D6B66B] rounded-[8px] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+            title="Print filtered order list (A4)"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>Print Order List ({filteredOrders.length})</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => {
               checkDbHealth();
               refreshOrders(false);
+              loadShopOrders();
             }}
-            disabled={isSyncing}
+            disabled={isSyncing || isRefreshingShop}
             className="h-9 px-3.5 bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] rounded-[8px] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-60"
             title="Refresh queue from MariaDB"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-            <span>{isSyncing ? 'Syncing...' : 'Refresh'}</span>
+            <RefreshCw className={`w-3.5 h-3.5 ${isSyncing || isRefreshingShop ? 'animate-spin' : ''}`} />
+            <span>{isSyncing || isRefreshingShop ? 'Syncing...' : 'Refresh'}</span>
           </button>
         </div>
       </div>
@@ -738,17 +926,36 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
 
         <select
           value={dateRangeFilter}
-          onChange={(e) => setDateRangeFilter(e.target.value as DateRangeFilter)}
+          onChange={(e) => {
+            const next = e.target.value as DateRangeFilter;
+            setDateRangeFilter(next);
+            if (next !== 'ALL_DATES' && (activeFilter === 'TODAY_ORDERS' || activeFilter === 'PREVIOUS_PENDING')) {
+              setActiveFilter('ALL');
+            }
+          }}
           aria-label="Date Filter"
           className="h-9 px-2.5 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-xs font-bold text-[#111111] cursor-pointer"
         >
           <option value="ALL_DATES">Date: All Dates</option>
           <option value="TODAY">Date: Today</option>
           <option value="YESTERDAY">Date: Yesterday</option>
+          <option value="SINGLE_DATE">Date: Particular Date</option>
           <option value="THIS_WEEK">Date: This Week</option>
           <option value="THIS_MONTH">Date: This Month</option>
           <option value="CUSTOM">Date: Custom Range</option>
         </select>
+
+        {dateRangeFilter === 'SINGLE_DATE' && (
+          <div className="flex items-center gap-1.5">
+            <input
+              type="date"
+              value={particularDate}
+              onChange={(e) => setParticularDate(e.target.value)}
+              className="h-9 px-2 rounded-[8px] border border-[#D6B66B] bg-white text-xs font-bold text-[#111111]"
+              aria-label="Particular Date"
+            />
+          </div>
+        )}
 
         {dateRangeFilter === 'CUSTOM' && (
           <div className="flex items-center gap-1.5">
