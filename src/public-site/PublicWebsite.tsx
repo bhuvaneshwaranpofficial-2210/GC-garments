@@ -4,10 +4,12 @@ import { CustomerRecord } from '../types/order';
 import { PublicHeader, PublicPage } from './PublicHeader';
 import { PublicFooter } from './PublicFooter';
 import { HomePage } from './HomePage';
-import { ShopPage, CatalogItem } from './ShopPage';
-import { CartDrawer } from './CartDrawer';
+import type { CatalogItem } from './ShopPage';
 export type { CartEntry } from './InfoPages';
 import type { DesignStudioConfig } from './DesignStudioPage';
+
+const ShopPage = lazy(() => import('./ShopPage').then((m) => ({ default: m.ShopPage })));
+const CartDrawer = lazy(() => import('./CartDrawer').then((m) => ({ default: m.CartDrawer })));
 
 const KioskCustomTailoring = lazy(() => import('../pages/Page1Customer').then((m) => ({ default: m.Page1Customer })));
 const TailoringAppointmentPage = lazy(() => import('./TailoringAppointmentPage').then((m) => ({ default: m.TailoringAppointmentPage })));
@@ -737,17 +739,21 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
         </Suspense>
       </main>
 
-      <CartDrawer
-        isOpen={cartDrawerOpen}
-        onClose={() => setCartDrawerOpen(false)}
-        cart={cart}
-        onRemove={(idx) => updateCart((prev) => prev.filter((_, i) => i !== idx))}
-        onUpdateQuantity={(idx, qty) =>
-          updateCart((prev) => prev.map((e, i) => (i === idx ? { ...e, quantity: qty } : e)))
-        }
-        onContinueShopping={() => setActivePage('SHOP')}
-        onProceedToCheckout={() => setActivePage('CHECKOUT')}
-      />
+      {cartDrawerOpen && (
+        <Suspense fallback={null}>
+          <CartDrawer
+            isOpen={cartDrawerOpen}
+            onClose={() => setCartDrawerOpen(false)}
+            cart={cart}
+            onRemove={(idx) => updateCart((prev) => prev.filter((_, i) => i !== idx))}
+            onUpdateQuantity={(idx, qty) =>
+              updateCart((prev) => prev.map((e, i) => (i === idx ? { ...e, quantity: qty } : e)))
+            }
+            onContinueShopping={() => setActivePage('SHOP')}
+            onProceedToCheckout={() => setActivePage('CHECKOUT')}
+          />
+        </Suspense>
+      )}
 
       <PublicFooter onNavigate={setActivePage} onOpenPolicy={handleOpenPolicy} onOpenAdmin={onOpenAdmin} />
       <Suspense fallback={null}>

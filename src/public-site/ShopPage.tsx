@@ -500,10 +500,19 @@ export const ShopPage: React.FC<ShopPageProps> = ({
         </aside>
 
         {/* Product Grid */}
-        <div className="lg:col-span-9 xl:col-span-10">
+        <div className="lg:col-span-9 xl:col-span-10 min-h-[75vh]">
       {/* Loading / Error / Empty / Grid */}
       {loading ? (
-        <div className="py-16 text-center text-sm text-[#4A3E2D]">Loading published collections...</div>
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3" aria-label="Loading published collections">
+          {Array.from({ length: 10 }).map((_, idx) => (
+            <div key={idx} className="rounded-xl border border-[#EFE8D8] bg-[#FFFDF7] p-2.5 space-y-2.5">
+              <div className="aspect-[4/5] w-full rounded-xl bg-[#F5EBD0]/60 animate-pulse" />
+              <div className="h-3 w-1/2 rounded bg-[#EFE8D8] animate-pulse" />
+              <div className="h-4 w-3/4 rounded bg-[#EFE8D8] animate-pulse" />
+              <div className="h-9 w-full rounded-md bg-[#EFE8D8] animate-pulse" />
+            </div>
+          ))}
+        </div>
       ) : error ? (
         <div className="p-6 bg-white border border-[#111111] text-center text-sm text-[#111111]">
           {error}

@@ -33,6 +33,25 @@ import {
 } from '../services/mediaStorageService';
 import { getB2StorageUsageReport } from '../services/b2StorageMonitorService';
 
+// In-memory LRU cache for resized WebP thumbnails (keyed by checksum + width + format)
+const RESIZED_MEDIA_CACHE = new Map<string, { buf: Buffer; mime: string }>();
+const MAX_RESIZED_CACHE_ENTRIES = 160;
+const ALLOWED_WIDTHS = [240, 400, 600, 800, 1200];
+
+function resolveRequestedWidth(raw: unknown): number | null {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return ALLOWED_WIDTHS.reduce((prev, curr) => (Math.abs(curr - n) < Math.abs(prev - n) ? curr : prev));
+}
+
+function setResizedCache(key: string, val: { buf: Buffer; mime: string }) {
+  if (RESIZED_MEDIA_CACHE.size >= MAX_RESIZED_CACHE_ENTRIES) {
+    const oldest = RESIZED_MEDIA_CACHE.keys().next().value;
+    if (oldest) RESIZED_MEDIA_CACHE.delete(oldest);
+  }
+  RESIZED_MEDIA_CACHE.set(key, val);
+}
+
 export function createMediaRouter(isDbConnected: () => boolean) {
   const router = Router();
 
@@ -730,22 +749,60 @@ export function createMediaRouter(isDbConnected: () => boolean) {
           }
         }
 
-        const etag = `"${meta.checksum}"`;
+        const targetWidth = resolveRequestedWidth(req.query.w);
+        const wantWebp =
+          String(req.query.fmt || '').toLowerCase() === 'webp' ||
+          (targetWidth !== null && String(req.headers.accept || '').includes('image/webp'));
+
+        const variantSuffix = targetWidth || wantWebp ? `-w${targetWidth || 'orig'}-${wantWebp ? 'webp' : 'orig'}` : '';
+        const etag = `"${meta.checksum}${variantSuffix}"`;
         const cacheControl = PUBLIC_MEDIA_CATEGORIES.has(meta.category)
-          ? 'public, max-age=300, must-revalidate'
+          ? 'public, max-age=86400, stale-while-revalidate=604800'
           : 'private, max-age=3600';
 
         res.setHeader('ETag', etag);
         res.setHeader('Cache-Control', cacheControl);
+        res.setHeader('Vary', 'Accept');
         res.setHeader('X-Content-Type-Options', 'nosniff');
 
         if (req.headers['if-none-match'] === etag) {
           return res.status(304).end();
         }
 
-        res.setHeader('Content-Type', meta.mimeType);
-        res.setHeader('Content-Length', String(buffer.length));
-        res.send(buffer);
+        let outBuf = buffer;
+        let outMime = meta.mimeType;
+
+        if ((targetWidth || wantWebp) && meta.mimeType.startsWith('image/') && !meta.mimeType.includes('svg')) {
+          const cacheKey = `${meta.checksum}${variantSuffix}`;
+          const cached = RESIZED_MEDIA_CACHE.get(cacheKey);
+          if (cached) {
+            outBuf = cached.buf;
+            outMime = cached.mime;
+          } else {
+            try {
+              const sharpMod = await import('sharp');
+              const sharpFn = (sharpMod as any).default || sharpMod;
+              let pipeline = sharpFn(buffer, { failOn: 'none' }).rotate();
+              if (targetWidth) {
+                pipeline = pipeline.resize({ width: targetWidth, withoutEnlargement: true });
+              }
+              if (wantWebp) {
+                pipeline = pipeline.webp({ quality: 80, effort: 4 });
+                outMime = 'image/webp';
+              }
+              outBuf = await pipeline.toBuffer();
+              setResizedCache(cacheKey, { buf: outBuf, mime: outMime });
+            } catch {
+              // Fallback safely to original buffer if sharp transform fails
+              outBuf = buffer;
+              outMime = meta.mimeType;
+            }
+          }
+        }
+
+        res.setHeader('Content-Type', outMime);
+        res.setHeader('Content-Length', String(outBuf.length));
+        res.send(outBuf);
       } catch (err: any) {
         res.status(500).json({ error: err?.message || 'Failed to retrieve image' });
       }

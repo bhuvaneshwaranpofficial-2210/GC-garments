@@ -58,6 +58,7 @@ import { createCustomerAuthCheckoutRouter } from './routes/customerAuthCheckoutR
 import { createCommerceAutomationRouter } from './routes/customer/commerceAutomationRoutes';
 import { createAiAssistantRouter } from './routes/aiAssistantRoutes';
 import { traceIdMiddleware, centralErrorHandler } from './middleware/errorHandler';
+import compression from 'compression';
 import { createMediaRouter, createLegacyMediaFallbackHandler } from './routes/mediaRoutes';
 import {
   getPermanentRedirectTarget,
@@ -134,6 +135,9 @@ app.use((req: Request, res: Response, next) => {
   );
   next();
 });
+
+// Gzip / Brotli compression for JS, CSS, HTML, JSON, SVG (reduces transfer payload ~75%)
+app.use(compression({ threshold: 1024 }));
 
 // Global API abuse / DoS protection (300 requests / minute per IP)
 app.use('/api', createRateLimiter(300, 60 * 1000));
@@ -1602,7 +1606,15 @@ app.get('/favicon.ico', (_req: Request, res: Response) => {
   }
   return res.status(204).end();
 });
-app.use(express.static(distPath, { index: false }));
+app.use(
+  '/assets',
+  express.static(path.join(distPath, 'assets'), {
+    maxAge: '1y',
+    immutable: true,
+    etag: true,
+  })
+);
+app.use(express.static(distPath, { index: false, maxAge: '1d', etag: true }));
 
 app.use(async (req: Request, res: Response, next) => {
   if (req.method === 'GET' && !req.path.startsWith('/api')) {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { loadRazorpayScript } from '../utils/loadRazorpay';
 import { CustomerRecord } from '../types/order';
 import { CartEntry } from './InfoPages';
 import {
@@ -726,6 +727,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                           );
                           return;
                         }
+                        await loadRazorpayScript();
                         const RazorpayCtor = (window as any).Razorpay;
                         if (!RazorpayCtor) {
                           setError('Razorpay checkout script is not loaded in this browser.');

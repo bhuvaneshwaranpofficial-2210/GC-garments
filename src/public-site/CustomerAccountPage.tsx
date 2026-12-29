@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CustomerRecord } from '../types/order';
 import { useOrder } from '../context/OrderContext';
+import { loadRazorpayScript } from '../utils/loadRazorpay';
 import { api } from '../services/api';
 import {
   User,
@@ -99,6 +100,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
           text: json.error || 'Could not initiate payment retry right now.',
         });
       } else {
+        await loadRazorpayScript();
         const rzp = (window as any).Razorpay;
         if (typeof rzp === 'function' && json.keyId && json.razorpayOrderId) {
           const rzpInstance = new rzp({
@@ -285,6 +287,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
         setQuoteActionMsg(json?.error || 'Online advance payment is not available right now.');
         return;
       }
+      await loadRazorpayScript();
       const rzp = (window as any).Razorpay;
       if (typeof rzp === 'function' && json.keyId && json.razorpayOrderId) {
         const instance = new rzp({

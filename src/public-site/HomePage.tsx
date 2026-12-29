@@ -1,10 +1,16 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense, lazy } from 'react';
 import { PublicPage } from './PublicHeader';
 import type { CatalogItem } from './ShopPage';
 import { ProductCard } from './ProductCard';
-import { ProductQuickViewModal } from './ProductQuickViewModal';
 import { HomepageHero } from './HomepageHero';
-import { HangingGarmentRack } from './HangingGarmentRack';
+import { toOptimizedMediaUrl, buildMediaSrcSet } from '../utils/mediaUrl';
+
+const ProductQuickViewModal = lazy(() =>
+  import('./ProductQuickViewModal').then((m) => ({ default: m.ProductQuickViewModal }))
+);
+const HangingGarmentRack = lazy(() =>
+  import('./HangingGarmentRack').then((m) => ({ default: m.HangingGarmentRack }))
+);
 import {
   ArrowRight,
   ChevronDown,
@@ -121,9 +127,23 @@ export const HomePage: React.FC<HomePageProps> = ({
     })),
   });
 
-  const [siteCfg, setSiteCfg] = useState<any>(null);
-  const [cmsHome, setCmsHome] = useState<any>(null);
-  const [loadingConfig, setLoadingConfig] = useState<boolean>(true);
+  const [siteCfg, setSiteCfg] = useState<any>(() => {
+    try {
+      const cached = localStorage.getItem('gcg_storefront_config_cache');
+      return cached ? JSON.parse(cached) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [cmsHome, setCmsHome] = useState<any>(() => {
+    try {
+      const cached = localStorage.getItem('gcg_public_homepage_cache');
+      return cached ? JSON.parse(cached) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [loadingConfig, setLoadingConfig] = useState<boolean>(false);
   const [heroIndex, setHeroIndex] = useState(0);
   const runwayScrollRef = useRef<HTMLDivElement | null>(null);
   const [runwayAutoPlay, setRunwayAutoPlay] = useState(true);
@@ -163,7 +183,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   useEffect(() => {
     let active = true;
-    const p1 = fetch('/api/public/homepage', { cache: 'no-store' })
+    const p1 = fetch('/api/public/homepage')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (active && data) {
@@ -173,7 +193,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       })
       .catch(() => {});
 
-    const p2 = fetch('/api/public/storefront-config', { cache: 'no-store' })
+    const p2 = fetch('/api/public/storefront-config')
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (active && data?.config) {
@@ -187,7 +207,7 @@ export const HomePage: React.FC<HomePageProps> = ({
       if (active) setLoadingConfig(false);
     });
 
-    fetch('/api/catalog', { cache: 'no-store' })
+    fetch('/api/catalog')
       .then((res) => (res.ok ? res.json() : []))
       .then((data) => {
         if (!active) return;
@@ -554,11 +574,14 @@ export const HomePage: React.FC<HomePageProps> = ({
                       <div className="relative aspect-[4/5] w-full overflow-hidden bg-gradient-to-br from-[#FAF4EB] to-[#EFE5D1] flex items-center justify-center">
                         {resolvedImg ? (
                           <img
-                            src={resolvedImg}
+                            src={toOptimizedMediaUrl(resolvedImg, 400)}
+                            srcSet={buildMediaSrcSet(resolvedImg)}
+                            sizes="(max-width: 640px) 46vw, (max-width: 1024px) 22vw, 160px"
                             alt={cat.title}
                             width={400}
                             height={500}
                             loading="lazy"
+                            decoding="async"
                             className="w-full h-full object-cover object-top group-hover:scale-110 transition-transform duration-700 ease-out"
                           />
                         ) : (
@@ -581,25 +604,27 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* 2A. 2027 INTERACTIVE HANGING GARMENT RACK SHOWCASE */}
       {!loadingCatalog && products.length > 0 && (
-        <HangingGarmentRack
-          items={products.slice(0, 18).map((p) => {
-            const cardItem = toCatalogItem(p);
-            return {
-              id: p.id,
-              name: p.name,
-              category: p.category || 'Couture',
-              price: Number(cardItem.price || p.price || p.basePrice || 0),
-              imageUrl: cardItem.imageUrl || '',
-              variants: p.variants,
-              catalogItem: cardItem,
-            };
-          })}
-          wishlist={wishlist}
-          onToggleWishlist={onToggleWishlist}
-          onAddToCart={onAddToCart}
-          onOpenProduct={onOpenProduct}
-          onBrowseAll={() => onNavigate('SHOP')}
-        />
+        <Suspense fallback={null}>
+          <HangingGarmentRack
+            items={products.slice(0, 18).map((p) => {
+              const cardItem = toCatalogItem(p);
+              return {
+                id: p.id,
+                name: p.name,
+                category: p.category || 'Couture',
+                price: Number(cardItem.price || p.price || p.basePrice || 0),
+                imageUrl: toOptimizedMediaUrl(cardItem.imageUrl, 400) || '',
+                variants: p.variants,
+                catalogItem: cardItem,
+              };
+            })}
+            wishlist={wishlist}
+            onToggleWishlist={onToggleWishlist}
+            onAddToCart={onAddToCart}
+            onOpenProduct={onOpenProduct}
+            onBrowseAll={() => onNavigate('SHOP')}
+          />
+        </Suspense>
       )}
 
       {/* 2B. FUTURISTIC INTERACTIVE SLIDING COUTURE RUNWAY */}
@@ -652,9 +677,14 @@ export const HomePage: React.FC<HomePageProps> = ({
                         className="block w-full h-full p-0 border-0 bg-transparent cursor-pointer"
                       >
                         <img
-                          src={imgSrc}
+                          src={toOptimizedMediaUrl(imgSrc, 400)}
+                          srcSet={buildMediaSrcSet(imgSrc)}
+                          sizes="(max-width: 640px) 240px, 275px"
                           alt={product.name}
+                          width={400}
+                          height={500}
                           loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover object-top group-hover:scale-110 transition-transform duration-700 ease-out"
                         />
                       </button>
@@ -1229,14 +1259,16 @@ export const HomePage: React.FC<HomePageProps> = ({
       </section>
 
       {quickViewProduct && (
-        <ProductQuickViewModal
-          product={quickViewProduct}
-          isWishlisted={wishlist.includes(quickViewProduct.id)}
-          onToggleWishlist={(pid) => onToggleWishlist && onToggleWishlist(pid)}
-          onAddToCart={(it, notes, qty) => onAddToCart && onAddToCart(it, notes, qty)}
-          onOpenProduct={(pid) => (onOpenProduct ? onOpenProduct(pid) : onNavigate('SHOP'))}
-          onClose={() => setQuickViewProduct(null)}
-        />
+        <Suspense fallback={null}>
+          <ProductQuickViewModal
+            product={quickViewProduct}
+            isWishlisted={wishlist.includes(quickViewProduct.id)}
+            onToggleWishlist={(pid) => onToggleWishlist && onToggleWishlist(pid)}
+            onAddToCart={(it, notes, qty) => onAddToCart && onAddToCart(it, notes, qty)}
+            onOpenProduct={(pid) => (onOpenProduct ? onOpenProduct(pid) : onNavigate('SHOP'))}
+            onClose={() => setQuickViewProduct(null)}
+          />
+        </Suspense>
       )}
     </div>
   );

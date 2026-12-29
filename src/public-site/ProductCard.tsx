@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Heart, Eye, ShoppingBag, Check } from 'lucide-react';
 import type { CatalogItem } from './ShopPage';
+import { toOptimizedMediaUrl, buildMediaSrcSet } from '../utils/mediaUrl';
 
 const COLOR_HEX_MAP: Record<string, string> = {
   burgundy: '#111111',
@@ -131,7 +132,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     <article
-      className="group card-luxury p-2.5 flex flex-col justify-between transition-all duration-300 hover:border-[#D6B66B]/80 hover:shadow-md"
+      className="group card-luxury gcg-cv-card p-2.5 flex flex-col justify-between transition-all duration-300 hover:border-[#D6B66B]/80 hover:shadow-md"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
     >
@@ -146,10 +147,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           {primaryImage && !imgError ? (
             <>
               <img
-                src={primaryImage}
+                src={toOptimizedMediaUrl(primaryImage, 400)}
+                srcSet={buildMediaSrcSet(primaryImage)}
+                sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 240px"
                 alt={product.name}
-                width={900}
-                height={1200}
+                width={400}
+                height={500}
                 loading="lazy"
                 decoding="async"
                 onLoad={handleImageLoad}
@@ -164,11 +167,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
               />
               {secondaryImage && (
                 <img
-                  src={secondaryImage}
+                  src={toOptimizedMediaUrl(secondaryImage, 400)}
+                  srcSet={buildMediaSrcSet(secondaryImage)}
+                  sizes="(max-width: 640px) 46vw, (max-width: 1024px) 30vw, 240px"
                   alt=""
                   aria-hidden="true"
-                  width={900}
-                  height={1200}
+                  width={400}
+                  height={500}
                   loading="lazy"
                   decoding="async"
                   onError={(e) => {
