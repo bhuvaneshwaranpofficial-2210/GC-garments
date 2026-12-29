@@ -3510,7 +3510,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     return Object.values(obj).some((v) => v !== undefined && v !== null && String(v).trim() !== '');
   };
 
-  router.get('/conversions/:type/:orderId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  router.get(['/conversions/:type/:orderId', '/erp/conversions/:type/:orderId'], requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     res.setHeader('Cache-Control', 'private, no-store');
     try {
       const convType = mapConvType(String(req.params.type || ''));
@@ -3578,7 +3578,7 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
     }
   });
 
-  router.put('/conversions/:type/:orderId', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  router.put(['/conversions/:type/:orderId', '/erp/conversions/:type/:orderId'], requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
     try {
       const convType = mapConvType(String(req.params.type || ''));
       if (!convType) {

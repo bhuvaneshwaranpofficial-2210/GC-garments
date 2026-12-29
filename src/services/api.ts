@@ -390,7 +390,7 @@ export const api = {
         ok: boolean;
         conversion?: { worksheet?: Record<string, string>; unit?: 'in' | 'cm'; fromCustomerProfile?: boolean } | null;
       }>(
-        `${API_BASE}/erp/conversions/${type}/${encodeURIComponent(orderId)}${qs}`,
+        `${API_BASE}/conversions/${type}/${encodeURIComponent(orderId)}${qs}`,
         { cache: 'no-store', signal: AbortSignal.timeout(5000) }
       );
       return data?.conversion || null;
@@ -411,7 +411,7 @@ export const api = {
     }
   ): Promise<boolean> {
     try {
-      await apiRequest(`${API_BASE}/erp/conversions/${type}/${encodeURIComponent(orderId)}`, {
+      await apiRequest(`${API_BASE}/conversions/${type}/${encodeURIComponent(orderId)}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
