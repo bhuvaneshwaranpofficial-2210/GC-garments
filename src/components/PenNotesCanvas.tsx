@@ -44,10 +44,14 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
 
   const existingFold2Panel = drawingPanels.find((p) => p.id === FOLD2_PANEL_ID) || drawingPanels[0];
 
-  // Hydrate existing sketch ONLY when loaded externally (e.g. remount), never wiping live strokes
+  const isKurthiPad = section === 'CHUDIDAR';
+  const canvasWidth = isKurthiPad ? 970 : 1552;
+  const canvasHeight = isKurthiPad ? 900 : 544;
+
+  // Hydrate existing sketch ONLY when loaded externally (e.g. remount or section resize), never wiping live strokes
   useEffect(() => {
     const incomingUrl = existingFold2Panel?.dataUrl || '';
-    if (incomingUrl && incomingUrl === lastSyncedDataUrlRef.current) {
+    if (incomingUrl && incomingUrl === lastSyncedDataUrlRef.current && canvasRef.current?.width === canvasWidth) {
       return;
     }
     const canvas = canvasRef.current;
@@ -67,7 +71,7 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
     } else {
       setHasStrokes(false);
     }
-  }, [existingFold2Panel?.id]);
+  }, [existingFold2Panel?.id, section]);
 
   // Clear canvas if parent reset drawingPanels to empty
   useEffect(() => {
@@ -219,14 +223,14 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
                 <PenTool size={15} className="text-[#C5A059]" />
               )}
               <span>
-                {section === 'CHUDIDAR'
-                  ? 'Kurthi Notes & Drawing Pad (Drawing Prints on Image Sheet)'
+                {isKurthiPad
+                  ? 'Fold 2 Right — Kurthi Notes & Drawing Pad (1:1 Box Size)'
                   : 'Third Fold — Blouse Notes & Drawing Pad (1:1 Fold 3 Size)'}
               </span>
             </h3>
             <p className="text-[11px] text-[#7A7165]">
-              {section === 'CHUDIDAR'
-                ? 'Write notes or draw design sketches with Smart Pen — for Kurthis, drawings print on the separate Image Reference Sheet.'
+              {isKurthiPad
+                ? 'Exact Fold 2 Right box proportion (97mm × 90mm) — both your text notes and sketches print 1:1 on Fold 2 Right.'
                 : 'Exact Third Fold proportion (194mm × 68mm) — both your text notes and sketches print 1:1 on Fold 3.'}
             </p>
           </div>
@@ -364,18 +368,26 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
           </div>
         )}
 
-        {/* Exact Third Fold Box (194mm x 68mm ratio) — Text + Drawing stacked in the SAME box */}
+        {/* Exact Print Box Ratio: Kurthi = Fold 2 Right (97mm × 90mm) | Blouse = Fold 3 (194mm × 68mm) */}
         <div className="flex justify-center">
           <div
-            className={`relative w-full max-w-[820px] aspect-[194/68] min-h-[210px] rounded-xl border-2 overflow-hidden shadow-xs transition-colors ${
+            className={`relative w-full ${
+              isKurthiPad ? 'max-w-[520px] aspect-[97/90] min-h-[340px]' : 'max-w-[820px] aspect-[194/68] min-h-[210px]'
+            } rounded-xl border-2 overflow-hidden shadow-xs transition-colors ${
               activeTool === 'DRAW'
                 ? 'border-[#080808] bg-white ring-2 ring-[#D6B66B]/40'
                 : 'border-[#C5A059] bg-[#FFFDF7]'
             }`}
           >
-            {/* Subtle Fold 3 scale badge */}
+            {/* Subtle 1:1 print box scale badge */}
             <div className="pointer-events-none absolute top-2 right-2.5 z-30 px-2 py-0.5 rounded bg-black/5 text-[10px] font-extrabold uppercase tracking-wider text-[#6B645A]">
-              {activeTool === 'DRAW' ? 'Draw Mode · Fold 3 (194×68mm)' : 'Text Mode · Fold 3 (194×68mm)'}
+              {isKurthiPad
+                ? activeTool === 'DRAW'
+                  ? 'Draw Mode · Fold 2 Right (97×90mm)'
+                  : 'Text Mode · Fold 2 Right (97×90mm)'
+                : activeTool === 'DRAW'
+                  ? 'Draw Mode · Fold 3 (194×68mm)'
+                  : 'Text Mode · Fold 3 (194×68mm)'}
             </div>
 
             {/* Layer 1: Text Input (transparent background so drawing shows right through!) */}
@@ -388,7 +400,9 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
               spellCheck={true}
               placeholder={
                 activeTool === 'TEXT'
-                  ? 'Write notes with Lenovo Smart Pen or keyboard — switch to Draw Sketch to sketch in this exact Fold 3 box...'
+                  ? isKurthiPad
+                    ? 'Write Kurthi notes with Lenovo Smart Pen or keyboard — switch to Draw Sketch to sketch in this exact Fold 2 Right box...'
+                    : 'Write notes with Lenovo Smart Pen or keyboard — switch to Draw Sketch to sketch in this exact Fold 3 box...'
                   : ''
               }
               className={`absolute inset-0 w-full h-full p-4 bg-transparent resize-none focus:outline-none text-base sm:text-lg leading-relaxed font-semibold text-[#121212] placeholder:text-[#9A8E7A] ${
@@ -396,11 +410,11 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
               }`}
             />
 
-            {/* Layer 2: Transparent Drawing Canvas (exact Fold 3 194x68mm proportions) */}
+            {/* Layer 2: Transparent Drawing Canvas (1:1 print box proportions) */}
             <canvas
               ref={canvasRef}
-              width={1552}
-              height={544}
+              width={canvasWidth}
+              height={canvasHeight}
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}

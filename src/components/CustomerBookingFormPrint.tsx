@@ -1039,9 +1039,46 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
               })()
         }<!-- end left half -->
 
-        <!-- RIGHT HALF: CONVERSION TABLE (PRESERVED FOR BOTH BLOUSE & KURTHI) -->
+        <!-- RIGHT HALF: KURTHI = NOTES & DRAWINGS (97×90mm) | BLOUSE = CONVERSION & CUTTING SPECS -->
         <div class="col-stack-right">
           <div class="other-instructions-full">
+            ${
+              isKurthi && !isBlankForm
+                ? (() => {
+                    const kurthiFold2Notes = [decodedNotes.textNotes, masterRemarkText]
+                      .filter((v, i, arr) => Boolean(v) && arr.indexOf(v) === i)
+                      .join('\n')
+                      .trim();
+                    const isSingleKurthiDrawing = drawingRefs.length === 1;
+                    const kDrawCols = drawingRefs.length <= 1 ? 1 : 2;
+                    const kDrawMaxH = drawingRefs.length <= 1 ? '88mm' : '42mm';
+                    const kurthiDrawingsHtml =
+                      drawingRefs.length > 0
+                        ? isSingleKurthiDrawing
+                          ? `<img src="${escHtml(drawingRefs[0].url)}" alt="${escHtml(drawingRefs[0].title || 'Kurthi Design Sketch')}" style="position:absolute;inset:0;z-index:2;width:100%;height:100%;max-height:90mm;object-fit:contain;pointer-events:none;display:block;" />`
+                          : `<div style="position:relative;z-index:2;display:grid;grid-template-columns:repeat(${kDrawCols},minmax(0,1fr));gap:1.5mm;width:100%;margin-top:${kurthiFold2Notes ? '1.5mm' : '0'};flex:1;min-height:0;align-content:start;">
+                              ${drawingRefs
+                                .map(
+                                  (d, idx) => `
+                                <div style="border:1px solid #cbd5e1;border-radius:3px;padding:0.8mm;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;">
+                                  <img src="${escHtml(d.url)}" alt="${escHtml(d.title || `Sketch ${idx + 1}`)}" style="width:100%;max-height:${kDrawMaxH};object-fit:contain;display:block;" />
+                                </div>`
+                                )
+                                .join('')}
+                            </div>`
+                        : '';
+                    return `
+            <div class="other-instructions-title">NOTES &amp; DRAWINGS :</div>
+            <div class="other-instructions-blank" style="position:relative;flex:1;min-height:84mm;display:flex;flex-direction:column;padding:1.5mm 2mm;background:#fff;overflow:hidden;">
+              ${
+                kurthiFold2Notes
+                  ? `<div style="position:relative;z-index:1;font-size:9.5pt;line-height:1.42;font-weight:700;color:#111;white-space:pre-wrap;word-break:break-word;">${escHtml(kurthiFold2Notes)}</div>`
+                  : ''
+              }
+              ${kurthiDrawingsHtml}
+            </div>`;
+                  })()
+                : `
             <div class="other-instructions-title">CONVERSION &amp; CUTTING SPECS :</div>
             ${
               isBlankForm
@@ -1084,6 +1121,7 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
                 </div>
               </div>
             </div>`
+            }`
             }
           </div>
         </div><!-- end right half -->
@@ -1099,26 +1137,26 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
     <div class="bottom-section">
       ${
         isKurthi && !isBlankForm
-          ? `<div style="display:flex; justify-content:space-between; align-items:baseline; gap:2mm; padding:0.5mm 0 1.5mm; margin-bottom:1.8mm; border-bottom:1.5px solid ${borderMain}; font-size:8.8pt; line-height:1.2; width:100%;">
+          ? `<div style="display:flex; justify-content:space-between; align-items:baseline; gap:1.5mm; padding:0.5mm 0 1.2mm; margin-bottom:1.5mm; border-bottom:1.5px solid ${borderMain}; font-size:8.1pt; line-height:1.2; width:100%;">
         <div style="white-space:nowrap;">
-          <span style="font-weight:900; color:#000;">ORDER NO :</span>
-          <span style="font-weight:800; color:#000; border-bottom:1px solid #000; padding:0 1.2mm;">${billNo}</span>
+          <span style="font-weight:900; color:#000;">ORDER :</span>
+          <span style="font-weight:800; color:#000; border-bottom:1px solid #000; padding:0 1mm;">${billNo}</span>
         </div>
-        <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:44mm;">
+        <div style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex:1; min-width:30mm;">
           <span style="font-weight:900; color:#000;">NAME :</span>
-          <span style="font-weight:900; color:${primaryAccent}; border-bottom:1px solid #000; padding:0 1.2mm;">${name}</span>
+          <span style="font-weight:900; color:${primaryAccent}; border-bottom:1px solid #000; padding:0 1mm;">${name}</span>
         </div>
         <div style="white-space:nowrap;">
           <span style="font-weight:900; color:#000;">R.NO :</span>
-          <span style="font-weight:900; color:${primaryAccent}; border-bottom:1px solid #000; padding:0 1.2mm;">${rNo}${oldRNoBadge}</span>
+          <span style="font-weight:900; color:${primaryAccent}; border-bottom:1px solid #000; padding:0 1mm;">${rNo}${oldRNoBadge}</span>
         </div>
         <div style="white-space:nowrap;">
-          <span style="font-weight:900; color:#000;">MOBILE :</span>
-          <span style="font-weight:800; color:#000; border-bottom:1px solid #000; padding:0 1.2mm;">${recent3Phones[0] || ''}</span>
+          <span style="font-weight:900; color:#000;">MOB :</span>
+          <span style="font-weight:800; color:#000; border-bottom:1px solid #000; padding:0 1mm;">${recent3Phones[0] || ''}</span>
         </div>
         <div style="white-space:nowrap;">
-          <span style="font-weight:900; color:#000;">DUE DATE :</span>
-          <span style="font-weight:800; color:#000; border-bottom:1px solid #000; padding:0 1.2mm;">${dueDate}</span>
+          <span style="font-weight:900; color:#000;">DUE :</span>
+          <span style="font-weight:800; color:#000; border-bottom:1px solid #000; padding:0 1mm;">${dueDate}</span>
         </div>
       </div>`
           : `<div class="bottom-strip">
