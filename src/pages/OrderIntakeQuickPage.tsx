@@ -545,11 +545,37 @@ export const OrderIntakeQuickPage: React.FC = () => {
       });
 
       // 2. Upload any drawn garment sketches to Backblaze B2 (never store base64 in MariaDB)
+      // Decode data: URLs directly via atob() instead of fetch(dataUrl) so strict CSP connect-src never blocks it
+      const dataUrlToBlob = (dataUrl: string): Blob => {
+        const commaIdx = dataUrl.indexOf(',');
+        if (commaIdx < 0) throw new Error('Invalid sketch data URL');
+        const header = dataUrl.slice(0, commaIdx);
+        const base64 = dataUrl.slice(commaIdx + 1);
+        const mimeMatch = header.match(/data:([^;]+);/i);
+        const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i += 1) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return new Blob([bytes], { type: mime });
+      };
+
       const uploadedDrawings: Array<{ id?: string; url: string; label?: string; isDrawing: boolean }> = [];
       for (const panel of drawingPanels) {
         if (!panel.dataUrl) continue;
         try {
-          const blob = await (await fetch(panel.dataUrl)).blob();
+          // If already uploaded (non-data URL), reuse directly
+          if (!panel.dataUrl.startsWith('data:')) {
+            uploadedDrawings.push({
+              id: panel.id,
+              url: panel.dataUrl,
+              label: panel.label,
+              isDrawing: true,
+            });
+            continue;
+          }
+          const blob = dataUrlToBlob(panel.dataUrl);
           const safeName = panel.label.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'sketch';
           const file = new File([blob], `sketch-${safeName}-${Date.now()}.png`, { type: 'image/png' });
           const upRes = await api.uploadOrderReferenceImage({
@@ -564,14 +590,18 @@ export const OrderIntakeQuickPage: React.FC = () => {
           });
           if (upRes.ok && upRes.media?.url) {
             uploadedDrawings.push({
-              id: upRes.media.id || panel.id,
+              id: upRes.media.fileId || upRes.media.id || panel.id,
               url: upRes.media.url,
               label: panel.label,
               isDrawing: true,
             });
+          } else {
+            console.error('Sketch upload failed:', upRes.error);
+            showToast(`Drawing upload failed: ${upRes.error || 'Unknown error'}`, 'warning');
           }
-        } catch {
-          // Continue saving order even if one sketch upload fails
+        } catch (sketchErr: any) {
+          console.error('Sketch upload exception:', sketchErr);
+          showToast(`Drawing upload failed: ${sketchErr?.message || 'Could not process sketch'}`, 'warning');
         }
       }
 

@@ -49,6 +49,7 @@ import {
 import { StatusChangeConfirmationModal } from '../../components/StatusChangeConfirmationModal';
 import { OrderReferenceImageSection } from '../../components/OrderReferenceImageSection';
 import { getGarmentSpecBadges } from '../../data/garmentSpecifications';
+import { decodeShopOrderNotes } from '../../components/print/OrderIntakeThreeFoldPrint';
 import {
   ArrowLeft,
   Scissors,
@@ -2741,16 +2742,26 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                         ) : (
                           <span className="text-[#4A3E2D]">—</span>
                         )}
-                        {(spec.tailorInstructions || spec.customerInstructions) && (
-                          <div className="mt-1 space-y-0.5 text-[11px]">
-                            {spec.tailorInstructions && (
-                              <div className="text-amber-900 font-semibold">Directive: {spec.tailorInstructions}</div>
-                            )}
-                            {spec.customerInstructions && (
-                              <div className="text-[#4A3E2D]">Note: {spec.customerInstructions}</div>
-                            )}
-                          </div>
-                        )}
+                        {(() => {
+                          const rawInstr = String(spec.customerInstructions || '');
+                          const displayNote = rawInstr.includes('---SPECS_JSON---') || rawInstr.includes('---FOLD3---')
+                            ? (() => {
+                                const dec = decodeShopOrderNotes(rawInstr);
+                                return [dec.textNotes, dec.fold3Notes].filter(Boolean).join(' · ').trim();
+                              })()
+                            : rawInstr.trim();
+                          if (!spec.tailorInstructions && !displayNote) return null;
+                          return (
+                            <div className="mt-1 space-y-0.5 text-[11px]">
+                              {spec.tailorInstructions && (
+                                <div className="text-amber-900 font-semibold">Directive: {spec.tailorInstructions}</div>
+                              )}
+                              {displayNote && (
+                                <div className="text-[#4A3E2D]">Note: {displayNote}</div>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </td>
 
                       {/* Compact Status Toggles */}

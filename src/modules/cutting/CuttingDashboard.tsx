@@ -3,6 +3,7 @@ import { useOrder } from '../../context/OrderContext';
 import { Order, CuttingStatus } from '../../types/order';
 import { shopApi, type ShopOrderDTO } from '../../services/shopApi';
 import { OrderTypeBadge } from '../../components/OrderTypeBadge';
+import { decodeShopOrderNotes } from '../../components/print/OrderIntakeThreeFoldPrint';
 
 const CuttingOrderDetailPage = lazy(() =>
   import('./CuttingOrderDetailPage').then((m) => ({ default: m.CuttingOrderDetailPage }))
@@ -76,25 +77,82 @@ function mapShopOrderToErpOrder(so: ShopOrderDTO): Order {
       quantity: Number(i.quantity) || 0,
     }));
 
-  const garmentSpecs = items
-    .filter((i) => (Number(i.quantity) || 0) > 0)
-    .flatMap((i, idx) =>
-      Array.from({ length: Math.max(1, Number(i.quantity) || 1) }).map((__, pIdx) => ({
-        id: `${so.id}-spec-${idx}-${pIdx}`,
-        category: i.label,
-        title: `${i.label} 0${pIdx + 1}`,
-        garmentType: i.label,
-        lining: '',
-        sleeveType: '',
-        neckType: '',
-        frontNeckDesign: '',
-        backNeckDesign: '',
-        neckDepthNotes: '',
-        customerInstructions: so.notes || '',
-        tailorInstructions: '',
-        status: 'Pending' as const,
-      }))
-    );
+  const decodedNotes = decodeShopOrderNotes(so.notes);
+  const cleanOrderNotes = [decodedNotes.textNotes, decodedNotes.fold3Notes].filter(Boolean).join('\n').trim();
+  const isChudidarOrder = so.section === 'CHUDIDAR';
+
+  const garmentSpecs =
+    decodedNotes.specGroups.length > 0
+      ? [
+          ...decodedNotes.specGroups.map((g, gIdx) => {
+            const qty = Math.max(1, Number(g.quantity || 1));
+            const liningText =
+              g.liningMaterial && g.lining && g.lining !== 'No Lining'
+                ? `${g.lining} (${g.liningMaterial})`
+                : g.lining || '';
+            const groupNotes = [g.neckDetail, g.notes, gIdx === 0 ? cleanOrderNotes : '']
+              .map((s) => String(s || '').trim())
+              .filter(Boolean)
+              .join(' · ');
+            return {
+              id: `${so.id}-grp-${gIdx}`,
+              category: isChudidarOrder ? 'Kurti / Top' : 'Blouse',
+              title: `${g.pieceLabel?.trim() || `Category ${gIdx + 1}`} (×${qty})`,
+              garmentType: g.cutType || (isChudidarOrder ? 'Kurti' : 'Blouse'),
+              lining: liningText,
+              sleeveType: g.sleeve || '',
+              neckType: g.neckPreset || '',
+              frontNeckDesign: g.frontNeckDetail || '',
+              backNeckDesign: g.backNeckDetail || '',
+              neckDepthNotes: '',
+              customerInstructions: groupNotes,
+              tailorInstructions: '',
+              status: 'Pending' as const,
+            };
+          }),
+          ...items
+            .filter((i) => {
+              if ((Number(i.quantity) || 0) <= 0) return false;
+              const lbl = String(i.label || '').toLowerCase();
+              return isChudidarOrder
+                ? !lbl.includes('kurti') && !lbl.includes('top') && !lbl.includes('chudidar')
+                : !lbl.includes('blouse');
+            })
+            .map((i, idx) => ({
+              id: `${so.id}-extra-${idx}`,
+              category: i.label,
+              title: `${i.label} (×${Number(i.quantity) || 1})`,
+              garmentType: i.label,
+              lining: '',
+              sleeveType: '',
+              neckType: '',
+              frontNeckDesign: '',
+              backNeckDesign: '',
+              neckDepthNotes: '',
+              customerInstructions: '',
+              tailorInstructions: '',
+              status: 'Pending' as const,
+            })),
+        ]
+      : items
+          .filter((i) => (Number(i.quantity) || 0) > 0)
+          .flatMap((i, idx) =>
+            Array.from({ length: Math.max(1, Number(i.quantity) || 1) }).map((__, pIdx) => ({
+              id: `${so.id}-spec-${idx}-${pIdx}`,
+              category: i.label,
+              title: `${i.label} 0${pIdx + 1}`,
+              garmentType: i.label,
+              lining: '',
+              sleeveType: '',
+              neckType: '',
+              frontNeckDesign: '',
+              backNeckDesign: '',
+              neckDepthNotes: '',
+              customerInstructions: cleanOrderNotes,
+              tailorInstructions: '',
+              status: 'Pending' as const,
+            }))
+          );
 
   return {
     id: so.id,
@@ -160,7 +218,7 @@ function mapShopOrderToErpOrder(so: ShopOrderDTO): Order {
         twoByTwoMaterial: 'Not Required',
         otherMaterials: 'Not Required',
       },
-      remarks: so.notes || '',
+      remarks: cleanOrderNotes,
     } as any,
     referenceImages: photos.map((p, idx) => ({
       id: p.id || `${so.id}-ph-${idx}`,
