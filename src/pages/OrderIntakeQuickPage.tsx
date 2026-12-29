@@ -113,6 +113,12 @@ export const OrderIntakeQuickPage: React.FC = () => {
   const [textNotes, setTextNotes] = useState<string>('');
   const [fold3Notes, setFold3Notes] = useState<string>('');
   const [drawingPanels, setDrawingPanels] = useState<GarmentDrawingPanel[]>([]);
+  const textNotesRef = useRef<string>(textNotes);
+  const fold3NotesRef = useRef<string>(fold3Notes);
+  const drawingPanelsRef = useRef<GarmentDrawingPanel[]>(drawingPanels);
+  textNotesRef.current = textNotes;
+  fold3NotesRef.current = fold3Notes;
+  drawingPanelsRef.current = drawingPanels;
   const [billingItems, setBillingItems] = useState<ShopBillingLineItem[]>([]);
   const [billingDiscount, setBillingDiscount] = useState<number>(0);
   const [advancePaid, setAdvancePaid] = useState<number>(0);
@@ -561,8 +567,12 @@ export const OrderIntakeQuickPage: React.FC = () => {
         return new Blob([bytes], { type: mime });
       };
 
+      const latestDrawingPanels = drawingPanelsRef.current;
+      const latestTextNotes = textNotesRef.current;
+      const latestFold3Notes = fold3NotesRef.current;
+
       const uploadedDrawings: Array<{ id?: string; url: string; label?: string; isDrawing: boolean }> = [];
-      for (const panel of drawingPanels) {
+      for (const panel of latestDrawingPanels) {
         if (!panel.dataUrl) continue;
         try {
           // If already uploaded (non-data URL), reuse directly
@@ -606,7 +616,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
       }
 
       // 3. Save order in isolated shop_orders table (if already saved, UPDATE existing order — never create duplicates)
-      const combinedNotes = encodeShopOrderNotes(textNotes, fold3Notes, specGroups);
+      const combinedNotes = encodeShopOrderNotes(latestTextNotes, latestFold3Notes, specGroups);
       const filteredItems = activeItemList.filter((i) => i.quantity > 0);
       const allPhotos = [...photos, ...uploadedDrawings];
 

@@ -206,7 +206,11 @@ export function buildBookingFormHTML(
   // Decode updated Order Intake notes & category-wise spec groups (if present)
   const decodedNotes = decodeShopOrderNotes(order?.measurements?.notes);
   const effectiveSpecGroups = decodedNotes.specGroups;
-  const combinedWritingNotes = [decodedNotes.textNotes, decodedNotes.fold3Notes].filter(Boolean).join('\n').trim();
+  const masterRemarkText = String(order?.cuttingDetails?.cuttingRemarks || '').trim();
+  const combinedWritingNotes = [decodedNotes.textNotes, decodedNotes.fold3Notes, masterRemarkText]
+    .filter((v, i, arr) => Boolean(v) && arr.indexOf(v) === i)
+    .join('\n')
+    .trim();
 
   // Separate drawing/sketch items vs regular photo items from order.referenceImages & garmentSpecs
   const allCollectedRefs: any[] = [];
@@ -302,9 +306,9 @@ html, body {
   flex-direction: column;
 }
 
-/* Fold 1 (Original Blank: 101mm | Populated Order: exact 2 : 2 : 1.3 ratio) */
+/* Fold 1 (Original Blank: 108mm | Populated Order: 92mm so Fold 3 gets full 1:1 drawing height) */
 .fold-1 {
-  ${isBlankForm ? 'height: 108mm;\n  max-height: 108mm;' : 'flex: 2.15 0 0;\n  min-height: 0;'}
+  ${isBlankForm ? 'height: 108mm;\n  max-height: 108mm;' : 'height: 92mm;\n  max-height: 92mm;\n  flex-shrink: 0;'}
   border-bottom: 2px dashed #666;
   padding-bottom: 1.5mm;
   margin-bottom: 1.5mm;
@@ -312,9 +316,9 @@ html, body {
   position: relative;
 }
 
-/* Fold 2 (Equal height to Fold 1) */
+/* Fold 2 (Specs + Conversion & Cutting Specs) */
 .fold-2 {
-  ${isBlankForm ? 'height: 108mm;\n  max-height: 108mm;' : 'flex: 2.15 0 0;\n  min-height: 0;'}
+  ${isBlankForm ? 'height: 108mm;\n  max-height: 108mm;' : 'height: 108mm;\n  max-height: 108mm;\n  flex-shrink: 0;'}
   border-bottom: 2px dashed #666;
   padding-bottom: 1.5mm;
   margin-bottom: 1.5mm;
@@ -322,12 +326,12 @@ html, body {
   position: relative;
 }
 
-/* Fold 3 (Compact Third Fold) */
+/* Fold 3 (Full 1:1 Third Fold ~78mm for Blouse Notes & Drawings / Kurthi Bottom Wear) */
 .fold-3 {
-  ${isBlankForm ? 'flex: 1;' : 'flex: 1 0 0;'}
+  flex: 1 0 0;
   display: flex;
   flex-direction: column;
-  min-height: 0;
+  min-height: ${isBlankForm ? '0' : '78mm'};
   overflow: hidden;
 }
 
@@ -1212,28 +1216,31 @@ table { width: 100%; border-collapse: collapse; flex-shrink: 0; }
       </div>`;
         }
 
-        // BLOUSE MODE: Fold 3 = Writing Notes & Drawings (matching updated Order Intake 3-Fold!)
+        // BLOUSE MODE: Fold 3 = Writing Notes & Drawings (1:1 Full Fold 3 size ~66mm height)
+        const isSingleUnifiedDrawing = drawingRefs.length === 1;
         const drawingCols = drawingRefs.length <= 1 ? 1 : drawingRefs.length <= 4 ? 2 : 3;
-        const drawingMaxH = drawingRefs.length <= 1 ? '44mm' : '28mm';
+        const drawingMaxH = drawingRefs.length <= 1 ? '64mm' : '32mm';
         const blouseDrawingsHtml =
           drawingRefs.length > 0
-            ? `<div style="display:grid;grid-template-columns:repeat(${drawingCols},minmax(0,1fr));gap:1.5mm;width:100%;margin-top:${combinedWritingNotes ? '1.5mm' : '0'};flex:1;min-height:0;align-content:start;">
-                ${drawingRefs
-                  .map(
-                    (d, idx) => `
-                  <div style="border:1px solid #cbd5e1;border-radius:3px;padding:0.8mm;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;">
-                    <img src="${escHtml(d.url)}" alt="${escHtml(d.title || `Sketch ${idx + 1}`)}" style="width:100%;max-height:${drawingMaxH};object-fit:contain;display:block;" />
-                  </div>`
-                  )
-                  .join('')}
-              </div>`
+            ? isSingleUnifiedDrawing
+              ? `<img src="${escHtml(drawingRefs[0].url)}" alt="${escHtml(drawingRefs[0].title || 'Design Sketch')}" style="position:absolute;inset:0;z-index:2;width:100%;height:100%;max-height:66mm;object-fit:contain;pointer-events:none;display:block;" />`
+              : `<div style="position:relative;z-index:2;display:grid;grid-template-columns:repeat(${drawingCols},minmax(0,1fr));gap:1.5mm;width:100%;margin-top:${combinedWritingNotes ? '1.5mm' : '0'};flex:1;min-height:0;align-content:start;">
+                  ${drawingRefs
+                    .map(
+                      (d, idx) => `
+                    <div style="border:1px solid #cbd5e1;border-radius:3px;padding:0.8mm;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;">
+                      <img src="${escHtml(d.url)}" alt="${escHtml(d.title || `Sketch ${idx + 1}`)}" style="width:100%;max-height:${drawingMaxH};object-fit:contain;display:block;" />
+                    </div>`
+                    )
+                    .join('')}
+                </div>`
             : '';
 
         return `
-      <div style="flex:1;min-height:0;display:flex;flex-direction:column;padding:1mm 0.5mm;background:#fff;overflow:hidden;">
+      <div style="position:relative;flex:1;min-height:58mm;display:flex;flex-direction:column;padding:1mm 0.5mm;background:#fff;overflow:hidden;">
         ${
           combinedWritingNotes
-            ? `<div style="font-size:9pt;line-height:1.4;font-weight:700;color:#111;white-space:pre-wrap;word-break:break-word;">${escHtml(combinedWritingNotes)}</div>`
+            ? `<div style="position:relative;z-index:1;font-size:9.5pt;line-height:1.42;font-weight:700;color:#111;white-space:pre-wrap;word-break:break-word;">${escHtml(combinedWritingNotes)}</div>`
             : ''
         }
         ${blouseDrawingsHtml}

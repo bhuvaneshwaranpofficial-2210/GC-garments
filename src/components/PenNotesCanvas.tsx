@@ -40,25 +40,30 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
   const isDrawingRef = useRef(false);
   const lastPointRef = useRef<{ x: number; y: number } | null>(null);
   const historyRef = useRef<string[]>([]);
+  const lastSyncedDataUrlRef = useRef<string>('');
 
   const existingFold2Panel = drawingPanels.find((p) => p.id === FOLD2_PANEL_ID) || drawingPanels[0];
 
-  // Hydrate existing sketch if parent already has one (e.g. after remount)
+  // Hydrate existing sketch ONLY when loaded externally (e.g. remount), never wiping live strokes
   useEffect(() => {
+    const incomingUrl = existingFold2Panel?.dataUrl || '';
+    if (incomingUrl && incomingUrl === lastSyncedDataUrlRef.current) {
+      return;
+    }
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    if (existingFold2Panel?.dataUrl) {
+    if (incomingUrl) {
       const img = new Image();
       img.onload = () => {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
         setHasStrokes(true);
       };
-      img.src = existingFold2Panel.dataUrl;
+      img.src = incomingUrl;
     } else {
       setHasStrokes(false);
     }
@@ -78,6 +83,7 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
   }, [drawingPanels.length]);
 
   const syncSketchToParent = (dataUrl: string) => {
+    lastSyncedDataUrlRef.current = dataUrl;
     onChangeDrawingPanels((prev) => {
       if (!dataUrl) {
         return prev.filter((p) => p.id !== FOLD2_PANEL_ID);
@@ -399,6 +405,7 @@ export const PenNotesCanvas: React.FC<PenNotesCanvasProps> = ({
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
+              onLostPointerCapture={handlePointerUp}
               style={{ touchAction: activeTool === 'DRAW' ? 'none' : 'auto' }}
               className={`absolute inset-0 w-full h-full block bg-transparent ${
                 activeTool === 'DRAW' ? 'z-20 pointer-events-auto cursor-crosshair' : 'z-10 pointer-events-none'

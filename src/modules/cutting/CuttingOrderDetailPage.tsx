@@ -947,6 +947,10 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
       ...order.customer,
       oldRNo: (order.customer as any)?.oldRNo || (linkedCustomer as any)?.oldRNo || '',
     },
+    cuttingDetails: {
+      ...(order.cuttingDetails as any),
+      cuttingRemarks: masterRemarks,
+    } as Order['cuttingDetails'],
     conversionRecords: {
       ...conversionRecords,
       [activeWorksheetKey]: worksheetBoxValues,
