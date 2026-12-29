@@ -60,6 +60,7 @@ import { createAiAssistantRouter } from './routes/aiAssistantRoutes';
 import { traceIdMiddleware, centralErrorHandler } from './middleware/errorHandler';
 import compression from 'compression';
 import { createMediaRouter, createLegacyMediaFallbackHandler } from './routes/mediaRoutes';
+import { createDelhiveryRouter } from './routes/delhiveryRoutes';
 import {
   getPermanentRedirectTarget,
   generateDynamicSitemapXml,
@@ -251,6 +252,7 @@ app.use('/api/media', createMediaRouter(() => isDatabaseReady()));
 app.use('/api/shop', requireAuth, requireStaff, shopOrderRoutes);
 app.use('/api', createCustomerAuthCheckoutRouter(() => isDatabaseReady()));
 app.use('/api', createErpRouter(() => isDatabaseReady()));
+app.use('/api/shipping/delhivery', createDelhiveryRouter());
 app.use('/api', createCmsRouter(() => isDatabaseReady()));
 app.use('/api', createCommerceAuthRouter(() => isDatabaseReady()));
 app.use('/api', createCommerceRouter(() => isDatabaseReady()));

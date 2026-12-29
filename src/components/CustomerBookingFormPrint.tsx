@@ -235,7 +235,14 @@ export function buildBookingFormHTML(
   const isDrawingRef = (ref: any): boolean => {
     if (ref?.isDrawing) return true;
     const lbl = String(ref?.title || ref?.label || ref?.garmentType || ref?.notes || '').toLowerCase();
-    return lbl.includes('sketch') || lbl.includes('drawing') || lbl.includes('fold 2 sketch');
+    const urlStr = String(ref?.url || '').toLowerCase();
+    return (
+      lbl.includes('sketch') ||
+      lbl.includes('drawing') ||
+      lbl.includes('fold 2 sketch') ||
+      lbl.includes('pen note') ||
+      urlStr.includes('sketch-')
+    );
   };
   const drawingRefs = allCollectedRefs.filter(isDrawingRef);
   const photoRefs = allCollectedRefs.filter((r) => !isDrawingRef(r));

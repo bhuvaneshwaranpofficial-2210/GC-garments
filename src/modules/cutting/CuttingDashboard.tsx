@@ -165,7 +165,9 @@ function mapShopOrderToErpOrder(so: ShopOrderDTO): Order {
     referenceImages: photos.map((p, idx) => ({
       id: p.id || `${so.id}-ph-${idx}`,
       url: p.url,
-      title: p.label || `Order Photo ${idx + 1}`,
+      title: p.label || ((p as any).isDrawing ? `Design Drawing ${idx + 1}` : `Order Photo ${idx + 1}`),
+      label: p.label || '',
+      isDrawing: Boolean((p as any).isDrawing),
       uploadedAt: so.createdAt,
     })) as any,
     createdAt: so.createdAt,

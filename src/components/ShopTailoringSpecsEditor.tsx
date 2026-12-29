@@ -84,7 +84,9 @@ const NECK_DESIGN_PILLS = [
   'V-Neck',
   'Sweetheart',
   'Design Neck',
-  ...BLOUSE_DESIGN_OPTIONS.filter((d) => !['Round Neck', 'Square Neck'].includes(d)),
+  'Hand Work',
+  'Machine Embroidery',
+  ...BLOUSE_DESIGN_OPTIONS.filter((d) => !['Round Neck', 'Square Neck', 'Hand Work', 'Machine Embroidery'].includes(d)),
 ];
 
 export function createDefaultSpecGroup(
@@ -530,37 +532,23 @@ export const ShopTailoringSpecsEditor: React.FC<ShopTailoringSpecsEditorProps> =
                         ))}
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                        <input
-                          type="text"
-                          value={grp.frontNeckDetail || ''}
-                          onChange={(e) => updateGroup(grp.id, { frontNeckDetail: e.target.value })}
-                          placeholder="Front Neck detail (e.g. Boat neck 4.5, Piping)"
-                          className="h-9 px-3 rounded-[8px] border border-[#D6B66B]/60 bg-white text-xs font-semibold text-[#080808]"
-                        />
-                        <input
-                          type="text"
-                          value={grp.backNeckDetail || ''}
-                          onChange={(e) => updateGroup(grp.id, { backNeckDetail: e.target.value })}
-                          placeholder="Back Neck detail (e.g. Deep pot neck + dori tassels)"
-                          className="h-9 px-3 rounded-[8px] border border-[#D6B66B]/60 bg-white text-xs font-semibold text-[#080808]"
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        <input
-                          type="text"
-                          value={grp.neckDetail}
-                          onChange={(e) => updateGroup(grp.id, { neckDetail: e.target.value })}
-                          placeholder="Design / Neck Note (e.g. Sandle - boat neck design)"
-                          className="h-9 px-3 rounded-[8px] border border-[#D6B66B]/60 bg-white text-xs font-semibold text-[#080808]"
-                        />
-                        <input
-                          type="text"
-                          value={grp.notes}
-                          onChange={(e) => updateGroup(grp.id, { notes: e.target.value })}
-                          placeholder="Extra Notes (e.g. All shop lining, back hook, lace)"
-                          className="h-9 px-3 rounded-[8px] border border-[#D6B66B]/60 bg-white text-xs font-semibold text-[#080808]"
+                      <div className="pt-1 space-y-1">
+                        <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[#5A4B32]">
+                          Common Notes
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={grp.notes || [grp.frontNeckDetail, grp.backNeckDetail, grp.neckDetail].filter(Boolean).join(' · ')}
+                          onChange={(e) =>
+                            updateGroup(grp.id, {
+                              notes: e.target.value,
+                              frontNeckDetail: '',
+                              backNeckDetail: '',
+                              neckDetail: '',
+                            })
+                          }
+                          placeholder="Common notes for this group (e.g. All shop lining, back hook, hand work, lace, dori...)"
+                          className="w-full px-3 py-2 rounded-[8px] border border-[#D6B66B]/60 bg-white text-xs font-semibold text-[#080808] resize-y"
                         />
                       </div>
                     </div>
