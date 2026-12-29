@@ -46,120 +46,17 @@ export function printOrderReferenceImages(order: Order, targetImages: OrderRefer
   const dueDateFormatted = dueDateRaw ? formatDateDDMMYYYY(dueDateRaw) : '—';
   const rNoDisplay = c.oldRNo ? `${c.customerId || '—'} (Old: ${c.oldRNo})` : (c.customerId || '—');
 
-  const imagesHtml = targetImages
-    .map(
-      (img, idx) => `
-      <div class="img-block${idx > 0 ? ' next-page' : ''}">
-        ${
-          targetImages.length > 1 || img.garmentType || img.notes
-            ? `<div class="img-caption">
-                <strong>${escapePrintHtml(img.garmentType || `Reference Image ${idx + 1}`)}</strong>
-                ${img.notes ? `<span> — ${escapePrintHtml(img.notes)}</span>` : ''}
-              </div>`
-            : ''
-        }
-        <img src="${escapePrintHtml(img.url)}" alt="${escapePrintHtml(img.title || 'Customer Design Reference')}" />
-      </div>`
-    )
-    .join('\n');
+  const CHUNK_SIZE = 6;
+  const chunks: OrderReferenceImage[][] = [];
+  for (let i = 0; i < targetImages.length; i += CHUNK_SIZE) {
+    chunks.push(targetImages.slice(i, i + CHUNK_SIZE));
+  }
 
-  const html = `<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <title>Design Reference — ${escapePrintHtml(order.id)} (${escapePrintHtml(c.customerName || 'Customer')})</title>
-    <style>
-      @page { size: A4 portrait; margin: 10mm; }
-      * { box-sizing: border-box; }
-      html, body {
-        margin: 0;
-        padding: 0;
-        font-family: 'Segoe UI', Arial, sans-serif;
-        color: #111827;
-        background: #ffffff;
-      }
-      .header-card {
-        border: 2px solid #111111;
-        border-radius: 6px;
-        padding: 8px 12px;
-        margin-bottom: 10px;
-      }
-      .brand-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        border-bottom: 1px solid #d1d5db;
-        padding-bottom: 5px;
-        margin-bottom: 6px;
-      }
-      .brand-title {
-        font-size: 13px;
-        font-weight: 800;
-        letter-spacing: 0.08em;
-        color: #111111;
-        text-transform: uppercase;
-      }
-      .doc-label {
-        font-size: 10px;
-        font-weight: 700;
-        color: #4b5563;
-        text-transform: uppercase;
-      }
-      .meta-grid {
-        display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 6px;
-      }
-      .meta-item {
-        background: #f9fafb;
-        border: 1px solid #e5e7eb;
-        border-radius: 4px;
-        padding: 4px 7px;
-      }
-      .meta-label {
-        font-size: 8.5px;
-        font-weight: 700;
-        text-transform: uppercase;
-        color: #6b7280;
-        letter-spacing: 0.04em;
-      }
-      .meta-value {
-        font-size: 12px;
-        font-weight: 800;
-        color: #111827;
-        margin-top: 2px;
-        word-break: break-word;
-      }
-      .img-block {
-        margin: 0;
-        text-align: center;
-        page-break-inside: avoid;
-      }
-      .img-block.next-page {
-        page-break-before: always;
-      }
-      .img-caption {
-        font-size: 11px;
-        color: #374151;
-        margin-bottom: 6px;
-        text-align: left;
-      }
-      .img-block img {
-        max-width: 100%;
-        max-height: 215mm;
-        object-fit: contain;
-        border: 1px solid #d1d5db;
-        border-radius: 4px;
-        display: block;
-        margin: 0 auto;
-      }
-    </style>
-  </head>
-  <body>
+  const headerHtml = (pageIdx: number) => `
     <div class="header-card">
       <div class="brand-row">
         <span class="brand-title">Giriraj City Garments</span>
-        <span class="doc-label">Customer Design Reference</span>
+        <span class="doc-label">Customer Design Reference${chunks.length > 1 ? ` · Page ${pageIdx + 1} / ${chunks.length}` : ''} (${targetImages.length} ${targetImages.length === 1 ? 'Image' : 'Images'})</span>
       </div>
       <div class="meta-grid">
         <div class="meta-item">
@@ -183,8 +80,166 @@ export function printOrderReferenceImages(order: Order, targetImages: OrderRefer
           <div class="meta-value">${escapePrintHtml(dueDateFormatted)}</div>
         </div>
       </div>
-    </div>
-    ${imagesHtml}
+    </div>`;
+
+  const pagesHtml = chunks
+    .map(
+      (chunk, pageIdx) => `
+      <div class="sheet${pageIdx > 0 ? ' next-page' : ''}">
+        ${headerHtml(pageIdx)}
+        <div class="img-grid">
+          ${chunk
+            .map((img, localIdx) => {
+              const globalIdx = pageIdx * CHUNK_SIZE + localIdx;
+              const captionTitle = img.garmentType || `Reference Image ${globalIdx + 1}`;
+              return `
+              <div class="img-card">
+                <div class="img-caption">
+                  <span class="img-badge">#${globalIdx + 1}</span>
+                  <strong>${escapePrintHtml(captionTitle)}</strong>
+                  ${img.notes ? `<span class="img-note"> — ${escapePrintHtml(img.notes)}</span>` : ''}
+                </div>
+                <div class="img-wrap">
+                  <img src="${escapePrintHtml(img.url)}" alt="${escapePrintHtml(img.title || 'Customer Design Reference')}" />
+                </div>
+              </div>`;
+            })
+            .join('\n')}
+        </div>
+      </div>`
+    )
+    .join('\n');
+
+  const html = `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Design Reference — ${escapePrintHtml(order.id)} (${escapePrintHtml(c.customerName || 'Customer')})</title>
+    <style>
+      @page { size: A4 portrait; margin: 8mm; }
+      * { box-sizing: border-box; }
+      html, body {
+        margin: 0;
+        padding: 0;
+        font-family: 'Segoe UI', Arial, sans-serif;
+        color: #111827;
+        background: #ffffff;
+      }
+      .sheet.next-page {
+        page-break-before: always;
+      }
+      .header-card {
+        border: 2px solid #111111;
+        border-radius: 6px;
+        padding: 6px 10px;
+        margin-bottom: 8px;
+      }
+      .brand-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid #d1d5db;
+        padding-bottom: 4px;
+        margin-bottom: 5px;
+      }
+      .brand-title {
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: #111111;
+        text-transform: uppercase;
+      }
+      .doc-label {
+        font-size: 9.5px;
+        font-weight: 700;
+        color: #4b5563;
+        text-transform: uppercase;
+      }
+      .meta-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 5px;
+      }
+      .meta-item {
+        background: #f9fafb;
+        border: 1px solid #e5e7eb;
+        border-radius: 4px;
+        padding: 3px 6px;
+      }
+      .meta-label {
+        font-size: 8px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #6b7280;
+        letter-spacing: 0.04em;
+      }
+      .meta-value {
+        font-size: 11px;
+        font-weight: 800;
+        color: #111827;
+        margin-top: 1px;
+        word-break: break-word;
+      }
+      .img-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .img-card {
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        padding: 5px;
+        background: #ffffff;
+        display: flex;
+        flex-direction: column;
+        height: 78mm;
+        page-break-inside: avoid;
+      }
+      .img-caption {
+        font-size: 9.5px;
+        color: #111827;
+        margin-bottom: 4px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .img-badge {
+        display: inline-block;
+        background: #111111;
+        color: #ffffff;
+        font-size: 8.5px;
+        font-weight: 800;
+        padding: 1px 5px;
+        border-radius: 3px;
+        flex-shrink: 0;
+      }
+      .img-note {
+        color: #4b5563;
+        font-weight: 500;
+      }
+      .img-wrap {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background: #f9fafb;
+        border-radius: 4px;
+      }
+      .img-wrap img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    ${pagesHtml}
   </body>
 </html>`;
 

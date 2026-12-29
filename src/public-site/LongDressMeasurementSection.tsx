@@ -250,11 +250,11 @@ export const LongDressMeasurementSection: React.FC<LongDressMeasurementSectionPr
                   <div className="relative w-24">
                     <input
                       type="text"
-                      inputMode="decimal"
+                      inputMode="text"
                       value={values[s.key] || ''}
                       onFocus={() => setActiveCode(s.code)}
                       onChange={(e) => handleInputChange(s.key, e.target.value)}
-                      placeholder="0.0"
+                      placeholder="6/14"
                       className="w-full h-7 px-2 pr-7 rounded-md border border-[#EFE8D8] bg-white text-xs font-semibold"
                     />
                     <span className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[9px] font-bold text-[#4A3E2D]">

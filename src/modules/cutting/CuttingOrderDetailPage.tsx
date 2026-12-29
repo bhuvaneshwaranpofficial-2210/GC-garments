@@ -738,12 +738,33 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
         [activeWorksheetKey]: nextWs,
       };
     });
+    autoSaveDirtyRef.current.conversions = true;
+    setSavedDbStatus('Auto-saving...');
+    setAutoSaveRev((r) => r + 1);
   };
 
   const handleInlineMeasurementChange = (fieldKey: string, val: string) => {
     if (val !== '' && !/^[0-9./+\-\s]*$/.test(val)) return;
     setLocalMeasurements((prev) => ({ ...prev, [fieldKey]: val }));
+    autoSaveDirtyRef.current.measurements = true;
+    setSavedDbStatus('Auto-saving...');
+    setAutoSaveRev((r) => r + 1);
   };
+
+  const autoSaveDirtyRef = React.useRef<{ measurements: boolean; conversions: boolean }>({
+    measurements: false,
+    conversions: false,
+  });
+  const autoSaveTimerRef = React.useRef<number | null>(null);
+  const [autoSaveRev, setAutoSaveRev] = useState(0);
+
+  useEffect(() => {
+    autoSaveDirtyRef.current = { measurements: false, conversions: false };
+    if (autoSaveTimerRef.current) {
+      window.clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
+  }, [order.id]);
 
   const handleSaveInlineMeasurements = async (silent = false) => {
     const cid = String(order.customer.customerId || '').trim();
@@ -813,6 +834,7 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
 
       const timeLabel = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
       if (savedConvOk) {
+        autoSaveDirtyRef.current = { measurements: false, conversions: false };
         setSavedDbStatus(`Saved for Order & Customer · ${timeLabel}`);
         setToastNotification(
           `✓ Measurements & Conversions saved for Order #${order.customer?.billNumber || order.id} & Customer Profile (auto-fills next order)`
@@ -826,6 +848,68 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
       setIsSavingConversion(false);
     }
   };
+
+  const performAutoSaveRef = React.useRef<() => Promise<void>>(async () => {});
+  performAutoSaveRef.current = async () => {
+    const dirty = { ...autoSaveDirtyRef.current };
+    if (!dirty.measurements && !dirty.conversions) return;
+    autoSaveDirtyRef.current = { measurements: false, conversions: false };
+
+    try {
+      await handleSaveInlineMeasurements(true);
+      if (dirty.conversions) {
+        const payloadToSave = {
+          ...conversionRecords,
+          [activeWorksheetKey]: worksheetBoxValues,
+        };
+        await saveOrderConversionRecords(order.id, payloadToSave).catch(() => {});
+        const commonMeta = {
+          customerId: resolvedCustomerId || order.customer?.customerId || '',
+          customerName: order.customer?.customerName || '',
+          billNumber: order.customer?.billNumber || '',
+          unit: order.measurements?.unit || 'in',
+        };
+        const savedConvOk = await api
+          .saveConversionRecord(isKurthiMode ? 'kurthi' : 'saree', order.id, {
+            ...commonMeta,
+            worksheet: worksheetBoxValues,
+          })
+          .catch(() => false);
+        const timeLabel = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        setSavedDbStatus(savedConvOk ? `Auto-saved · ${timeLabel}` : `Auto-save retry needed`);
+      } else {
+        const timeLabel = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        setSavedDbStatus(`Auto-saved · ${timeLabel}`);
+      }
+    } catch {
+      setSavedDbStatus('Auto-save retry needed');
+    }
+  };
+
+  useEffect(() => {
+    if (autoSaveRev === 0) return;
+    if (autoSaveTimerRef.current) {
+      window.clearTimeout(autoSaveTimerRef.current);
+    }
+    autoSaveTimerRef.current = window.setTimeout(() => {
+      autoSaveTimerRef.current = null;
+      void performAutoSaveRef.current();
+    }, 800);
+    return () => {
+      if (autoSaveTimerRef.current) {
+        window.clearTimeout(autoSaveTimerRef.current);
+        autoSaveTimerRef.current = null;
+      }
+    };
+  }, [autoSaveRev]);
+
+  useEffect(() => {
+    return () => {
+      if (autoSaveDirtyRef.current.measurements || autoSaveDirtyRef.current.conversions) {
+        void performAutoSaveRef.current();
+      }
+    };
+  }, []);
 
   const handleHistoricalClassifyConfirm = async () => {
     if (!historicalChoice) return;
@@ -1868,11 +1952,11 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
                                 <td className="p-0 w-32 sm:w-36">
                                   <input
                                     type="text"
-                                    inputMode="decimal"
+                                    inputMode="text"
                                     aria-label={`${s.code} ${s.label}`}
                                     value={v}
                                     onChange={(e) => handleInlineMeasurementChange(s.key, e.target.value)}
-                                    placeholder="—"
+                                    placeholder="e.g. 6/14"
                                     className="w-full h-12 sm:h-14 !px-1.5 !py-0 !border-0 !shadow-none text-center font-black text-lg text-[#1A1710] bg-transparent focus:bg-[#FFF8E7] focus:ring-2 focus:ring-inset focus:ring-[#D6B66B] focus:outline-none"
                                   />
                                 </td>
