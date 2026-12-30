@@ -683,19 +683,22 @@ router.put('/orders/:id/billing', async (req: Request, res: Response) => {
     const body = req.body || {};
     const items = Array.isArray(body.items)
       ? body.items.map((it: any, idx: number) => {
-          const qty = Math.max(0, Number(it?.qty || 0));
+          const category = ['GARMENT', 'DESIGN', 'MATERIAL', 'EMBROIDERY', 'EXTRA'].includes(String(it?.category))
+            ? String(it.category)
+            : 'EXTRA';
+          const isMaterial = category === 'MATERIAL';
+          const rawQty = Math.max(0, Number(it?.qty || 0));
+          const qty = isMaterial ? Math.round(rawQty * 1000) / 1000 : Math.round(rawQty);
           const unitPrice = Math.max(0, Number(it?.unitPrice || 0));
           return {
             id: String(it?.id || `item-${idx}`),
             label: String(it?.label || '').trim() || 'Item',
-            category: ['GARMENT', 'DESIGN', 'MATERIAL', 'EMBROIDERY', 'EXTRA'].includes(String(it?.category))
-              ? String(it.category)
-              : 'EXTRA',
+            category,
             qty,
-            ...(it?.unit === 'mtr' || it?.unit === 'pc' ? { unit: it.unit } : {}),
+            ...(isMaterial && (it?.unit === 'mtr' || it?.unit === 'pc') ? { unit: it.unit } : {}),
             ...(it?.barcode ? { barcode: String(it.barcode).trim().slice(0, 64) } : {}),
             unitPrice,
-            total: Math.round(qty * unitPrice * 100) / 100,
+            total: isMaterial ? Math.round(qty * unitPrice * 100) / 100 : Math.round(qty * unitPrice),
           };
         })
       : [];

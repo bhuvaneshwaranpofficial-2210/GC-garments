@@ -712,8 +712,8 @@ export const OrderIntakeQuickPage: React.FC = () => {
 
   return (
     <div className="max-w-6xl mx-auto p-3 sm:p-5 space-y-5">
-      {/* Header + 4-Block Quick Jump Strip */}
-      <div className="bg-[#080808] text-white rounded-[16px] p-4 sm:p-5 border-2 border-[#D6B66B]/60 space-y-3.5 shadow-sm">
+      {/* Sticky Header + 4-Block Quick Jump Strip */}
+      <div className="sticky top-14 z-20 bg-[#080808] text-white rounded-[16px] p-3.5 sm:p-4 border-2 border-[#D6B66B]/60 space-y-3 shadow-md">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#D6B66B]">
@@ -747,8 +747,8 @@ export const OrderIntakeQuickPage: React.FC = () => {
               id: 'intake-block-1',
               num: '01',
               title: 'Customer & Due',
-              meta: block1Ready ? `${name.trim().slice(0, 14)} · Ready` : 'Name, Phone & Due',
-              accent: 'border-amber-400/60 bg-amber-500/10',
+              meta: block1Ready ? `${name.trim().slice(0, 14)} · Ready` : 'Required: Phone, Name, Due',
+              accent: block1Ready ? 'border-emerald-400/70 bg-emerald-500/15' : 'border-red-400/80 bg-red-500/15',
               done: block1Ready,
             },
             {
@@ -756,7 +756,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
               num: '02',
               title: 'Garments & Design',
               meta: `${totalQty} pcs · ${specGroups.length} group${specGroups.length === 1 ? '' : 's'}`,
-              accent: 'border-sky-400/60 bg-sky-500/10',
+              accent: totalQty > 0 ? 'border-emerald-400/70 bg-emerald-500/15' : 'border-blue-400/80 bg-blue-500/15',
               done: totalQty > 0,
             },
             {
@@ -764,7 +764,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
               num: '03',
               title: 'Notes & Photos',
               meta: `${photos.length} photo${photos.length === 1 ? '' : 's'} · ${drawingPanels.filter((d) => Boolean(d.dataUrl)).length} sketch`,
-              accent: 'border-emerald-400/60 bg-emerald-500/10',
+              accent: 'border-sky-400/60 bg-sky-500/10',
               done: photos.length > 0 || Boolean(textNotes.trim()) || drawingPanels.some((d) => Boolean(d.dataUrl)),
             },
             {
@@ -772,7 +772,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
               num: '04',
               title: 'Billing & Print',
               meta: savedOrderRef ? `Saved #${savedOrderRef.billNumber}` : `Est. ₹${roughEstimateTotalLive.toLocaleString('en-IN')}`,
-              accent: 'border-[#D6B66B] bg-[#D6B66B]/15',
+              accent: savedOrderRef ? 'border-emerald-400/80 bg-emerald-500/20' : 'border-blue-400/80 bg-blue-500/15',
               done: Boolean(savedOrderRef),
             },
           ].map((b) => (
@@ -853,114 +853,163 @@ export const OrderIntakeQuickPage: React.FC = () => {
         </div>
 
         <div className="p-4 sm:p-5 space-y-4">
-
-        {customerMode === 'EXISTING' && searchOpen && (
-          <div className="p-3.5 rounded-[10px] bg-[#FFFDF7] border border-[#D6B66B] space-y-2.5">
-            <div className="relative">
-              <Search className="w-4 h-4 text-[#8F702E] absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search by Name, Mobile, R.NO, or Old R.No..."
-                className="w-full h-11 !pl-10 pr-4 rounded-[8px] border border-[#D6B66B] bg-white text-sm font-bold"
-              />
-            </div>
-            {searching && <p className="text-xs text-[#8F702E] font-semibold">Searching customers...</p>}
-            {searchResults.length > 0 && (
-              <div className="max-h-48 overflow-y-auto divide-y divide-[#EFE8D8] border border-[#EFE8D8] rounded-[8px] bg-white">
-                {searchResults.map((c) => (
-                  <button
-                    key={c.customerId}
-                    type="button"
-                    onClick={() => handlePickExisting(c)}
-                    className={`w-full px-3.5 py-2.5 text-left flex items-center justify-between gap-2 hover:bg-[#FAF4EB] cursor-pointer ${
-                      selectedExisting?.customerId === c.customerId ? 'bg-[#F5EBD0]' : ''
-                    }`}
-                  >
-                    <div>
-                      <p className="text-sm font-extrabold text-[#080808]">
-                        {c.customerName}{' '}
-                        <span className="text-xs font-bold text-[#8F702E]">
-                          · R.NO: {c.customerId}
-                          {c.oldRNo ? ` (Old: ${c.oldRNo})` : ''}
-                        </span>
-                      </p>
-                      <p className="text-xs text-[#4A3E2D]">
-                        {Array.isArray(c.allPhones) && c.allPhones.length > 0
-                          ? c.allPhones.slice(0, 5).join(' · ')
-                          : c.primaryPhone}
-                      </p>
-                    </div>
-                    <span className="text-xs font-extrabold text-[#080808] px-2.5 py-1 rounded bg-[#D6B66B]/30">
-                      Select
-                    </span>
-                  </button>
-                ))}
-              </div>
+        {/* Always-Visible Global Customer Lookup Bar (Blue Highlight) */}
+        <div className="p-3.5 rounded-[10px] bg-blue-50/80 border-2 border-blue-400 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-black uppercase tracking-wider text-blue-900 inline-flex items-center gap-1.5">
+              <Search className="w-3.5 h-3.5 text-blue-700" />
+              <span>Quick Customer Search (Name, Mobile, R.NO, Old R.NO)</span>
+            </span>
+            {selectedExisting ? (
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[10.5px] font-extrabold">
+                ✓ Linked: {selectedExisting.customerId}
+                {selectedExisting.oldRNo ? ` (Old: ${selectedExisting.oldRNo})` : ''}
+              </span>
+            ) : (
+              <span className="px-2.5 py-0.5 rounded-full bg-blue-700 text-white text-[10.5px] font-extrabold">
+                {customerMode === 'EXISTING' ? 'Existing Mode' : 'New Customer Mode'}
+              </span>
             )}
           </div>
-        )}
-
-        {selectedExisting && (
-          <div className="px-3.5 py-2 rounded-[8px] bg-[#EEF2FF] border border-[#C7D2FE] text-xs font-extrabold text-[#1E3A8A] flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <span>EXISTING CUSTOMER</span>
-              <span>R.NO: {selectedExisting.customerId}</span>
-              {selectedExisting.oldRNo && <span>OLD R.NO: {selectedExisting.oldRNo}</span>}
-            </div>
-            <button
-              type="button"
-              onClick={() => setSearchOpen((prev) => !prev)}
-              className="px-2.5 py-1 rounded bg-white border border-[#C7D2FE] text-[#1E3A8A] text-[11px] font-extrabold cursor-pointer"
-            >
-              {searchOpen ? 'Close Search' : 'Change Customer'}
-            </button>
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <div>
-            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">
-              Mobile Number <span className="text-rose-600">*</span>
-            </label>
-            <input
-              type="tel"
-              inputMode="numeric"
-              required
-              value={phone}
-              onChange={(e) => setPhone(e.target.value)}
-              placeholder="10-digit mobile"
-              className={`w-full h-11 px-3 rounded-[8px] border-2 text-sm font-bold ${
-                attemptedSubmit && phone.replace(/\D/g, '').slice(-10).length < 10
-                  ? 'border-rose-500 bg-rose-50/70 ring-2 ring-rose-200'
-                  : 'border-[#D6B66B]/70 bg-[#FFFDF7]'
-              }`}
-            />
-            {attemptedSubmit && phone.replace(/\D/g, '').slice(-10).length < 10 && (
-              <p className="text-[11px] font-bold text-rose-600 mt-1">10-digit mobile number is required</p>
-            )}
-          </div>
-          <div>
-            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">
-              Customer Name <span className="text-rose-600">*</span>
-            </label>
+          <div className="relative">
+            <Search className="w-4 h-4 text-blue-700 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              required
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Full name"
-              className={`w-full h-11 px-3 rounded-[8px] border-2 text-sm font-bold ${
-                attemptedSubmit && !name.trim()
-                  ? 'border-rose-500 bg-rose-50/70 ring-2 ring-rose-200'
-                  : 'border-[#D6B66B]/70 bg-[#FFFDF7]'
-              }`}
+              value={searchQuery}
+              onFocus={() => setSearchOpen(true)}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setSearchOpen(true);
+                if (e.target.value.trim()) setCustomerMode('EXISTING');
+              }}
+              placeholder="Type mobile number, customer name, R.NO, or Old R.NO to auto-fill..."
+              className="w-full h-11 !pl-10 pr-4 rounded-[8px] border-2 border-blue-300 focus:border-blue-600 bg-white text-sm font-bold text-[#080808] focus:outline-none"
             />
-            {attemptedSubmit && !name.trim() && (
-              <p className="text-[11px] font-bold text-rose-600 mt-1">Customer name is required</p>
-            )}
           </div>
+          {searching && <p className="text-xs text-blue-800 font-semibold">Searching customers...</p>}
+          {searchOpen && searchResults.length > 0 && (
+            <div className="max-h-52 overflow-y-auto border border-blue-200 rounded-[8px] bg-white">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead className="sticky top-0 bg-blue-900 text-white uppercase text-[10px] font-extrabold">
+                  <tr>
+                    <th className="py-1.5 px-3">Customer Name</th>
+                    <th className="py-1.5 px-3 w-36">R.NO / Old R.NO</th>
+                    <th className="py-1.5 px-3">Mobile(s)</th>
+                    <th className="py-1.5 px-3 w-20 text-right">Pick</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-blue-100">
+                  {searchResults.map((c) => (
+                    <tr
+                      key={c.customerId}
+                      onClick={() => handlePickExisting(c)}
+                      className={`hover:bg-blue-50 cursor-pointer ${
+                        selectedExisting?.customerId === c.customerId ? 'bg-emerald-50' : ''
+                      }`}
+                    >
+                      <td className="py-2 px-3 font-extrabold text-[#080808]">{c.customerName}</td>
+                      <td className="py-2 px-3 font-mono font-bold text-blue-800">
+                        {c.customerId}
+                        {c.oldRNo ? ` (${c.oldRNo})` : ''}
+                      </td>
+                      <td className="py-2 px-3 text-[#4A3E2D]">
+                        {Array.isArray(c.allPhones) && c.allPhones.length > 0
+                          ? c.allPhones.slice(0, 3).join(' · ')
+                          : c.primaryPhone}
+                      </td>
+                      <td className="py-2 px-3 text-right">
+                        <span className="inline-block px-2.5 py-1 rounded bg-blue-700 text-white text-[10.5px] font-extrabold">
+                          Select
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        {/* Essential Mandatory Fields Table Strip (Red when empty, Green when filled) */}
+        <div className="rounded-[12px] border-2 border-red-300 bg-red-50/40 p-3.5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-black uppercase tracking-wider text-red-800">
+              Mandatory Order Details (Fill all 3 to confirm order)
+            </span>
+            <span
+              className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold ${
+                block1Ready ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'
+              }`}
+            >
+              {block1Ready ? '✓ Ready' : 'Required Fields Pending'}
+            </span>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-extrabold uppercase text-red-900 mb-1">
+                Mobile Number <span className="text-red-600">*</span>
+              </label>
+              <input
+                type="tel"
+                inputMode="numeric"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="10-digit mobile"
+                className={`w-full h-11 px-3 rounded-[8px] border-2 text-sm font-black ${
+                  phone.replace(/\D/g, '').slice(-10).length >= 10
+                    ? 'border-emerald-500 bg-emerald-50/50 text-emerald-950'
+                    : 'border-red-400 bg-white text-[#080808]'
+                }`}
+              />
+              {attemptedSubmit && phone.replace(/\D/g, '').slice(-10).length < 10 && (
+                <p className="text-[11px] font-bold text-red-600 mt-1">10-digit mobile number is required</p>
+              )}
+            </div>
+            <div>
+              <label className="block text-xs font-extrabold uppercase text-red-900 mb-1">
+                Customer Name <span className="text-red-600">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Full name"
+                className={`w-full h-11 px-3 rounded-[8px] border-2 text-sm font-black ${
+                  name.trim()
+                    ? 'border-emerald-500 bg-emerald-50/50 text-emerald-950'
+                    : 'border-red-400 bg-white text-[#080808]'
+                }`}
+              />
+              {attemptedSubmit && !name.trim() && (
+                <p className="text-[11px] font-bold text-red-600 mt-1">Customer name is required</p>
+              )}
+            </div>
+            <div>
+              <label className="block text-xs font-extrabold uppercase text-red-900 mb-1">
+                Due Date <span className="text-red-600">*</span>
+              </label>
+              <input
+                type="date"
+                required
+                value={dueDate}
+                onChange={(e) => setDueDate(e.target.value)}
+                className={`w-full h-11 px-3 rounded-[8px] border-2 text-sm font-black ${
+                  dueDate.trim()
+                    ? 'border-emerald-500 bg-emerald-50/50 text-emerald-950'
+                    : 'border-red-400 bg-white text-[#080808]'
+                }`}
+              />
+              {attemptedSubmit && !dueDate.trim() && (
+                <p className="text-[11px] font-bold text-red-600 mt-1">Due date is required</p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Optional Customer Profile & Address Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">Identification (Optional)</label>
             <input
@@ -968,10 +1017,9 @@ export const OrderIntakeQuickPage: React.FC = () => {
               value={nickname}
               onChange={(e) => setNickname(e.target.value)}
               placeholder="Optional identification"
-              className="w-full h-11 px-3 rounded-[8px] border border-[#D6B66B]/70 bg-[#FFFDF7] text-sm font-bold"
+              className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-sm font-semibold"
             />
           </div>
-
           <div>
             <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">Relation</label>
             <div className="grid grid-cols-3 gap-1.5">
@@ -980,9 +1028,9 @@ export const OrderIntakeQuickPage: React.FC = () => {
                   key={rel}
                   type="button"
                   onClick={() => setRelationType(rel)}
-                  className={`h-11 rounded-[8px] border text-xs font-extrabold cursor-pointer ${
+                  className={`h-10 rounded-[8px] border text-xs font-extrabold cursor-pointer ${
                     relationType === rel
-                      ? 'bg-[#080808] text-[#D6B66B] border-[#080808]'
+                      ? 'bg-blue-700 text-white border-blue-700'
                       : 'bg-[#FFFDF7] text-[#4A3E2D] border-[#EFE8D8]'
                   }`}
                 >
@@ -998,27 +1046,8 @@ export const OrderIntakeQuickPage: React.FC = () => {
               value={relationName}
               onChange={(e) => setRelationName(e.target.value)}
               placeholder="Surname / guardian"
-              className="w-full h-11 px-3 rounded-[8px] border border-[#D6B66B]/70 bg-[#FFFDF7] text-sm font-bold"
+              className="w-full h-10 px-3 rounded-[8px] border border-[#EFE8D8] bg-[#FFFDF7] text-sm font-semibold"
             />
-          </div>
-          <div>
-            <label className="block text-xs font-extrabold uppercase text-[#4A3E2D] mb-1">
-              Due Date <span className="text-rose-600">*</span>
-            </label>
-            <input
-              type="date"
-              required
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              className={`w-full h-11 px-3 rounded-[8px] border-2 text-sm font-bold ${
-                attemptedSubmit && !dueDate.trim()
-                  ? 'border-rose-500 bg-rose-50/70 ring-2 ring-rose-200'
-                  : 'border-[#D6B66B]/70 bg-[#FFFDF7]'
-              }`}
-            />
-            {attemptedSubmit && !dueDate.trim() && (
-              <p className="text-[11px] font-bold text-rose-600 mt-1">Due date is required</p>
-            )}
           </div>
 
           <div>
@@ -1177,114 +1206,206 @@ export const OrderIntakeQuickPage: React.FC = () => {
         <div className="p-4 sm:p-5 space-y-5">
 
         {section === 'BLOUSE' ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {BLOUSE_ITEMS.map((item) => {
-              const qty = quantities[item.key] || 0;
-              return (
-                <div
-                  key={item.key}
-                  className={`p-3.5 rounded-[12px] border-2 flex items-center justify-between gap-2 ${
-                    qty > 0 ? 'border-[#080808] bg-[#FAF4EB]' : 'border-[#EFE8D8] bg-[#FFFDF7]'
-                  }`}
-                >
-                  <span className="text-sm sm:text-base font-extrabold text-[#080808]">{item.label}</span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => adjustQty(item.key, -1)}
-                      className="w-9 h-9 rounded-[8px] border border-[#D6B66B] bg-white flex items-center justify-center cursor-pointer"
+          <div className="overflow-x-auto border-2 border-[#EFE8D8] rounded-[12px]">
+            <table className="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr className="bg-[#080808] text-[#D6B66B] uppercase text-[11px] font-extrabold tracking-wider">
+                  <th className="py-2.5 px-3 w-10 text-center">#</th>
+                  <th className="py-2.5 px-3">Garment / Item</th>
+                  <th className="py-2.5 px-3 w-36 hidden sm:table-cell">Category</th>
+                  <th className="py-2.5 px-3 w-44 text-center">Quantity (Pcs)</th>
+                  <th className="py-2.5 px-3 w-28 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EFE8D8]">
+                {BLOUSE_ITEMS.map((item, idx) => {
+                  const qty = quantities[item.key] || 0;
+                  const groupTag =
+                    item.key === 'blouse'
+                      ? 'Main Garment'
+                      : item.key === 'saree' || item.key === 'falls' || item.key === 'zigzag'
+                        ? 'Saree & Work'
+                        : 'Lining';
+                  return (
+                    <tr
+                      key={item.key}
+                      className={qty > 0 ? 'bg-[#FAF4EB]' : idx % 2 === 0 ? 'bg-white' : 'bg-[#FFFDF7]'}
                     >
-                      <Minus className="w-4 h-4" />
-                    </button>
-                    <span className="w-6 text-center text-base font-black">{qty}</span>
-                    <button
-                      type="button"
-                      onClick={() => adjustQty(item.key, 1)}
-                      className="w-9 h-9 rounded-[8px] bg-[#080808] text-[#D6B66B] flex items-center justify-center cursor-pointer"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                      <td className="py-2.5 px-3 text-center text-xs font-bold text-[#5A4B32]">{idx + 1}</td>
+                      <td className="py-2.5 px-3 font-extrabold text-[#080808]">{item.label}</td>
+                      <td className="py-2.5 px-3 hidden sm:table-cell">
+                        <span className="px-2 py-0.5 rounded bg-white border border-[#EFE8D8] text-[10.5px] font-bold text-[#5A4B32]">
+                          {groupTag}
+                        </span>
+                      </td>
+                      <td className="py-2.5 px-3">
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => adjustQty(item.key, -1)}
+                            className="w-9 h-9 rounded-[8px] border border-[#D6B66B] bg-white hover:bg-[#FAF4EB] flex items-center justify-center cursor-pointer"
+                          >
+                            <Minus className="w-4 h-4" />
+                          </button>
+                          <span className="w-8 text-center text-base font-black text-[#080808]">{qty}</span>
+                          <button
+                            type="button"
+                            onClick={() => adjustQty(item.key, 1)}
+                            className="w-9 h-9 rounded-[8px] bg-[#080808] hover:bg-[#1E190C] text-[#D6B66B] flex items-center justify-center cursor-pointer"
+                          >
+                            <Plus className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                      <td className="py-2.5 px-3 text-right">
+                        {qty > 0 ? (
+                          <span className="inline-block px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold">
+                            ✓ Selected × {qty}
+                          </span>
+                        ) : (
+                          <span className="text-xs font-semibold text-[#9A8F7E]">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         ) : (
           <div className="space-y-4">
-            <div>
-              <p className="text-xs font-extrabold uppercase tracking-wider text-[#8F702E] mb-2">
-                Chudidar Set (Top / Bottom / Dupatta)
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {CHUDIDAR_SET_ITEMS.map((item) => {
-                  const qty = quantities[item.key] || 0;
-                  return (
-                    <div
-                      key={item.key}
-                      className={`p-3.5 rounded-[12px] border-2 flex items-center justify-between gap-2 ${
-                        qty > 0 ? 'border-[#080808] bg-[#FAF4EB]' : 'border-[#EFE8D8] bg-[#FFFDF7]'
-                      }`}
-                    >
-                      <span className="text-sm sm:text-base font-extrabold text-[#080808]">{item.label}</span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => adjustQty(item.key, -1)}
-                          className="w-9 h-9 rounded-[8px] border border-[#D6B66B] bg-white flex items-center justify-center cursor-pointer"
-                        >
-                          <Minus className="w-4 h-4" />
-                        </button>
-                        <span className="w-6 text-center text-base font-black">{qty}</span>
-                        <button
-                          type="button"
-                          onClick={() => adjustQty(item.key, 1)}
-                          className="w-9 h-9 rounded-[8px] bg-[#080808] text-[#D6B66B] flex items-center justify-center cursor-pointer"
-                        >
-                          <Plus className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+            {/* Chudidar / Kurti Set Table with 1-click Full Set button */}
+            <div className="overflow-x-auto border-2 border-[#D6B66B] rounded-[12px]">
+              <div className="px-3.5 py-2 bg-[#FAF4EB] border-b border-[#D6B66B]/60 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-black uppercase tracking-wider text-[#080808]">
+                  Chudidar / Kurti Set (Top, Bottom &amp; Shawl)
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    adjustQty('top', 1);
+                    adjustQty('bottom', 1);
+                    adjustQty('dupatta', 1);
+                  }}
+                  className="px-3 py-1 rounded-[7px] bg-[#080808] hover:bg-[#1E190C] text-[#E8CC86] text-[11px] font-extrabold cursor-pointer"
+                >
+                  + Add 1 Full Kurti Set
+                </button>
               </div>
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="bg-[#080808] text-[#D6B66B] uppercase text-[11px] font-extrabold tracking-wider">
+                    <th className="py-2 px-3 w-10 text-center">#</th>
+                    <th className="py-2 px-3">Set Item</th>
+                    <th className="py-2 px-3 w-44 text-center">Quantity (Pcs)</th>
+                    <th className="py-2 px-3 w-28 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EFE8D8]">
+                  {CHUDIDAR_SET_ITEMS.map((item, idx) => {
+                    const qty = quantities[item.key] || 0;
+                    const displayLabel = item.key === 'dupatta' ? 'Dupatta / Shawl' : item.label;
+                    return (
+                      <tr
+                        key={item.key}
+                        className={qty > 0 ? 'bg-[#FAF4EB]' : idx % 2 === 0 ? 'bg-white' : 'bg-[#FFFDF7]'}
+                      >
+                        <td className="py-2.5 px-3 text-center text-xs font-bold text-[#5A4B32]">{idx + 1}</td>
+                        <td className="py-2.5 px-3 font-extrabold text-[#080808]">{displayLabel}</td>
+                        <td className="py-2.5 px-3">
+                          <div className="flex items-center justify-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => adjustQty(item.key, -1)}
+                              className="w-9 h-9 rounded-[8px] border border-[#D6B66B] bg-white hover:bg-[#FAF4EB] flex items-center justify-center cursor-pointer"
+                            >
+                              <Minus className="w-4 h-4" />
+                            </button>
+                            <span className="w-8 text-center text-base font-black text-[#080808]">{qty}</span>
+                            <button
+                              type="button"
+                              onClick={() => adjustQty(item.key, 1)}
+                              className="w-9 h-9 rounded-[8px] bg-[#080808] hover:bg-[#1E190C] text-[#D6B66B] flex items-center justify-center cursor-pointer"
+                            >
+                              <Plus className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                        <td className="py-2.5 px-3 text-right">
+                          {qty > 0 ? (
+                            <span className="inline-block px-2.5 py-1 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold">
+                              ✓ Selected × {qty}
+                            </span>
+                          ) : (
+                            <span className="text-xs font-semibold text-[#9A8F7E]">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
 
-            <div>
-              <p className="text-xs font-extrabold uppercase tracking-wider text-[#8F702E] mb-2">
-                Other Ethnic / Dress Types
-              </p>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {CHUDIDAR_OTHER_ITEMS.map((item) => {
-                  const qty = quantities[item.key] || 0;
-                  return (
-                    <div
-                      key={item.key}
-                      className={`p-3.5 rounded-[12px] border-2 flex items-center justify-between gap-2 ${
-                        qty > 0 ? 'border-[#080808] bg-[#FAF4EB]' : 'border-[#EFE8D8] bg-[#FFFDF7]'
-                      }`}
-                    >
-                      <span className="text-sm font-extrabold text-[#080808]">{item.label}</span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => adjustQty(item.key, -1)}
-                          className="w-8 h-8 rounded-[8px] border border-[#D6B66B] bg-white flex items-center justify-center cursor-pointer"
-                        >
-                          <Minus className="w-3.5 h-3.5" />
-                        </button>
-                        <span className="w-5 text-center text-sm font-black">{qty}</span>
-                        <button
-                          type="button"
-                          onClick={() => adjustQty(item.key, 1)}
-                          className="w-8 h-8 rounded-[8px] bg-[#080808] text-[#D6B66B] flex items-center justify-center cursor-pointer"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
+            {/* Other Ethnic / Dress Types Table */}
+            <div className="overflow-x-auto border-2 border-[#EFE8D8] rounded-[12px]">
+              <div className="px-3.5 py-2 bg-[#FFFDF7] border-b border-[#EFE8D8]">
+                <span className="text-xs font-black uppercase tracking-wider text-[#5A4B32]">
+                  Other Ethnic / Dress Types
+                </span>
               </div>
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="bg-[#080808] text-[#D6B66B] uppercase text-[11px] font-extrabold tracking-wider">
+                    <th className="py-2 px-3 w-10 text-center">#</th>
+                    <th className="py-2 px-3">Dress Type</th>
+                    <th className="py-2 px-3 w-44 text-center">Quantity (Pcs)</th>
+                    <th className="py-2 px-3 w-28 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EFE8D8]">
+                  {CHUDIDAR_OTHER_ITEMS.map((item, idx) => {
+                    const qty = quantities[item.key] || 0;
+                    return (
+                      <tr
+                        key={item.key}
+                        className={qty > 0 ? 'bg-[#FAF4EB]' : idx % 2 === 0 ? 'bg-white' : 'bg-[#FFFDF7]'}
+                      >
+                        <td className="py-2 px-3 text-center text-xs font-bold text-[#5A4B32]">{idx + 1}</td>
+                        <td className="py-2 px-3 font-extrabold text-[#080808]">{item.label}</td>
+                        <td className="py-2 px-3">
+                          <div className="flex items-center justify-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => adjustQty(item.key, -1)}
+                              className="w-8 h-8 rounded-[8px] border border-[#D6B66B] bg-white hover:bg-[#FAF4EB] flex items-center justify-center cursor-pointer"
+                            >
+                              <Minus className="w-3.5 h-3.5" />
+                            </button>
+                            <span className="w-7 text-center text-sm font-black text-[#080808]">{qty}</span>
+                            <button
+                              type="button"
+                              onClick={() => adjustQty(item.key, 1)}
+                              className="w-8 h-8 rounded-[8px] bg-[#080808] hover:bg-[#1E190C] text-[#D6B66B] flex items-center justify-center cursor-pointer"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </td>
+                        <td className="py-2 px-3 text-right">
+                          {qty > 0 ? (
+                            <span className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-extrabold">
+                              ✓ Selected × {qty}
+                            </span>
+                          ) : (
+                            <span className="text-xs font-semibold text-[#9A8F7E]">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           </div>
         )}
