@@ -47,6 +47,11 @@ const COLLECTION_SLUGS: Record<string, { name: string; category: string; descrip
     category: 'Saree',
     description: 'Classic silk and festive sarees paired with bespoke blouse tailoring.',
   },
+  blouse: {
+    name: 'Bespoke Bridal & Designer Blouse Collection',
+    category: 'Blouse',
+    description: 'Custom-stitched bridal, silk, Aari, and everyday designer blouses tailored to exact measurements at Giriraj City Garments.',
+  },
 };
 
 export interface ServerRouteSeo {
@@ -439,12 +444,35 @@ const STATIC_PUBLIC_ROUTES: Record<
     ],
     sectionsHtml: '<section><h2>Create Your Custom Design</h2><p>Select garment silhouettes, neckline finishes, sleeve lengths, linings, and handwork details directly in our online atelier studio.</p></section>',
   },
+  '/fabrics': {
+    title: 'Fabric Catalogue for Custom Tailoring | Giriraj City Garments',
+    description: 'Browse curated silk, pure cotton, organza, and festive tailoring fabrics available at Giriraj City Garments atelier.',
+    eyebrow: 'ATELIER TEXTILES',
+    h1: 'GCG Fabric Catalogue',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Fabric Catalogue', path: '/fabrics' },
+    ],
+    sectionsHtml: '<section><h2>Curated Fabrics for Bespoke Stitching</h2><p>Select boutique silk, cotton, and matching lining fabrics for your custom blouse, kurthi, or festive ensemble.</p></section>',
+  },
+  '/offers': {
+    title: 'Active Offers & Promo Codes | Giriraj City Garments',
+    description: 'Explore genuine seasonal offers, active coupon codes, and festive collections from Giriraj City Garments.',
+    eyebrow: 'OFFICIAL OFFERS',
+    h1: 'Active Offers & Promo Codes',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Offers', path: '/offers' },
+    ],
+    sectionsHtml: '<section><h2>Verified Store Offers</h2><p>Apply official Giriraj City Garments coupon codes directly at checkout.</p></section>',
+  },
 };
 
 const PRIVATE_NON_INDEXABLE_PREFIXES = [
   '/admin',
   '/erp',
   '/staff',
+  '/commerce',
   '/cart',
   '/checkout',
   '/account',
@@ -468,7 +496,7 @@ export function getPermanentRedirectTarget(req: Request): string | null {
   if (lower === '/tailoring') return '/custom-tailoring';
   if (lower === '/track') return '/track-order';
   if (lower === '/terms') return '/policies/terms-and-conditions';
-  if (lower === '/privacy-policy') return '/policies/privacy-policy';
+  if (lower === '/privacy' || lower === '/privacy-policy') return '/policies/privacy-policy';
   if (lower.startsWith('/product/')) {
     const slug = clean.slice('/product/'.length);
     return `/products/${slug}`;
@@ -490,13 +518,19 @@ export async function resolveServerRouteSeo(
       try {
         const prisma = getPrisma();
         const seoRow = await prisma.siteContent.findUnique({ where: { key: 'SEO_PAGE_METADATA' } });
-        const customMap = (seoRow?.dataJson && typeof seoRow.dataJson === 'object' ? seoRow.dataJson : {}) as Record<
-          string,
-          { title?: string; description?: string }
-        >;
-        const override = customMap[lower] || customMap[clean];
-        if (override?.title) meta.title = String(override.title).slice(0, 160);
-        if (override?.description) meta.description = String(override.description).slice(0, 320);
+        let override: { title?: string; description?: string; seoTitle?: string; metaDescription?: string } | undefined;
+        if (Array.isArray(seoRow?.dataJson)) {
+          override = (seoRow!.dataJson as any[]).find(
+            (entry) => String(entry?.url || '').trim().toLowerCase() === lower || String(entry?.url || '').trim() === clean
+          );
+        } else if (seoRow?.dataJson && typeof seoRow.dataJson === 'object') {
+          const customMap = seoRow.dataJson as Record<string, any>;
+          override = customMap[lower] || customMap[clean];
+        }
+        const customTitle = override?.seoTitle || override?.title;
+        const customDesc = override?.metaDescription || override?.description;
+        if (customTitle) meta.title = String(customTitle).slice(0, 160);
+        if (customDesc) meta.description = String(customDesc).slice(0, 320);
       } catch {}
     }
     const jsonLd: Record<string, any>[] = [];
@@ -1138,7 +1172,7 @@ export async function serveSpaWithSeo(
   const extraHeadTags = [
     `<meta name="robots" content="${seo.robots}" />`,
     ...(seo.jsonLd || []).map(
-      (obj) => `<script type="application/ld+json">${JSON.stringify(obj)}</script>`
+      (obj) => `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, '\\u003c')}</script>`
     ),
   ].join('\n    ');
 

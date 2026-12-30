@@ -49,8 +49,11 @@ import { CustomDueDateCalendar } from '../components/CustomDueDateCalendar';
 
 interface Page1CustomerProps {
   onOpenSearch?: () => void;
+  isKioskLocked?: boolean;
   publicOnlineMode?: boolean;
   loggedInCustomer?: CustomerRecord | null;
+  initialStudioDesign?: any;
+  initialFabricName?: string;
   onTrackOrder?: (orderId: string) => void;
   onOpenMyTailoring?: (requestId?: string) => void;
   onBookAppointment?: () => void;
@@ -70,8 +73,11 @@ const INTAKE_STEP_STORAGE_KEY = 'gcg_walkin_intake_step_v1';
 
 export const Page1Customer: React.FC<Page1CustomerProps> = ({
   onOpenSearch = () => {},
+  isKioskLocked = false,
   publicOnlineMode = false,
   loggedInCustomer = null,
+  initialStudioDesign = null,
+  initialFabricName = '',
   onTrackOrder,
   onOpenMyTailoring,
   onBookAppointment,
@@ -117,7 +123,37 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
       }
     } catch {}
   }, [intakeStep, publicOnlineMode, stepStorageKey]);
-  const [customerMode, setCustomerMode] = useState<boolean>(false);
+  const [customerMode, setCustomerMode] = useState<boolean>(isKioskLocked);
+
+  // Sync Kiosk Lock from App Header: enforce customer-only isolation & auto-reset on 3-minute inactivity
+  useEffect(() => {
+    if (isKioskLocked && !publicOnlineMode) {
+      setCustomerMode(true);
+    }
+  }, [isKioskLocked, publicOnlineMode]);
+
+  useEffect(() => {
+    if (publicOnlineMode || (!isKioskLocked && !customerMode)) return;
+    let idleTimer: number | null = null;
+    const resetIdleTimer = () => {
+      if (idleTimer !== null) window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
+        clearOrder();
+        setIntakeStep(1);
+        try {
+          sessionStorage.removeItem(stepStorageKey);
+        } catch {}
+        window.dispatchEvent(new CustomEvent('gcg:kiosk-idle-reset'));
+      }, 3 * 60 * 1000);
+    };
+    const events: Array<keyof WindowEventMap> = ['pointerdown', 'keydown', 'touchstart', 'scroll'];
+    events.forEach((ev) => window.addEventListener(ev, resetIdleTimer, { passive: true }));
+    resetIdleTimer();
+    return () => {
+      if (idleTimer !== null) window.clearTimeout(idleTimer);
+      events.forEach((ev) => window.removeEventListener(ev, resetIdleTimer));
+    };
+  }, [isKioskLocked, customerMode, publicOnlineMode, clearOrder, stepStorageKey]);
   const [showWelcome, setShowWelcome] = useState<boolean>(() => {
     if (publicOnlineMode) return false;
     try {
@@ -572,12 +608,20 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
       const currentImgs = Array.isArray(spec.referenceImages) ? [...spec.referenceImages] : [];
       const pieceLabel = spec.title || spec.category || `Garment ${pieceIdx + 1}`;
       if (publicOnlineMode) {
+        const tokRes = await fetch('/api/public/tailoring/upload-token', {
+          method: 'POST',
+          credentials: 'include',
+        });
+        const tokJson = await tokRes.json().catch(() => ({}));
+        const uploadToken = String(tokJson?.uploadToken || '');
         const fd = new FormData();
         fd.append('image', file);
         fd.append('garmentType', pieceLabel);
         fd.append('title', `${pieceLabel} — Reference Photo`);
         const uploadRes = await fetch('/api/public/tailoring/upload-photo', {
           method: 'POST',
+          credentials: 'include',
+          headers: uploadToken ? { 'x-tailoring-upload-token': uploadToken } : undefined,
           body: fd,
         });
         const uploadJson = await uploadRes.json().catch(() => ({}));
@@ -747,6 +791,56 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
     return () => window.clearInterval(interval);
   }, [submittedReceipt]);
 
+  // Online tailoring fabric & optional measurement state (publicOnlineMode only)
+  const [onlineFabrics, setOnlineFabrics] = useState<Array<{ id: string; name: string; color?: string; pricePerMeter?: number }>>([]);
+  const [fabricMode, setFabricMode] = useState<'OWN_FABRIC' | 'GCG_FABRIC'>(() =>
+    initialFabricName ? 'GCG_FABRIC' : 'OWN_FABRIC'
+  );
+  const [selectedGcgFabric, setSelectedGcgFabric] = useState<string>(initialFabricName || '');
+  const [onlineMeasurementMethod, setOnlineMeasurementMethod] = useState<'IN_STORE' | 'SAVED_PROFILE' | 'SELF_MEASURED'>('IN_STORE');
+  const [onlineMeasurements, setOnlineMeasurements] = useState<Record<string, string>>({
+    chest: '',
+    waist: '',
+    shoulder: '',
+    blouseLength: '',
+    sleeveLength: '',
+    topLength: '',
+  });
+
+  useEffect(() => {
+    if (!publicOnlineMode) return;
+    if (initialFabricName) {
+      setFabricMode('GCG_FABRIC');
+      setSelectedGcgFabric(initialFabricName);
+    }
+    fetch('/api/public/tailoring/fabrics', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const list = Array.isArray(d?.fabrics) ? d.fabrics : Array.isArray(d) ? d : [];
+        setOnlineFabrics(list);
+      })
+      .catch(() => {});
+  }, [publicOnlineMode, initialFabricName]);
+
+  useEffect(() => {
+    if (!publicOnlineMode || !initialStudioDesign) return;
+    const summary = [
+      initialStudioDesign.garmentName || initialStudioDesign.garmentCategory,
+      initialStudioDesign.fabric ? `Fabric: ${initialStudioDesign.fabric}` : '',
+      initialStudioDesign.neckline ? `Neckline: ${initialStudioDesign.neckline}` : '',
+      initialStudioDesign.sleeve ? `Sleeve: ${initialStudioDesign.sleeve}` : '',
+      initialStudioDesign.color ? `Color: ${initialStudioDesign.color}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    if (summary) {
+      setNotesInput((prev) => (prev.includes(summary) ? prev : [prev, `Design Studio Selection: ${summary}`].filter(Boolean).join(' | ')));
+    }
+    if (initialStudioDesign.fabric && !selectedGcgFabric) {
+      setSelectedGcgFabric(String(initialStudioDesign.fabric));
+    }
+  }, [publicOnlineMode, initialStudioDesign]);
+
   const handleDirectSubmitOrder = async () => {
     if (isSubmittingOrder) return;
     setStepError(null);
@@ -808,14 +902,19 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
               liningOption: firstSpec?.lining === 'No' ? 'WITHOUT_LINING' : 'WITH_LINING',
               designNotes: summaryLines.join('\n'),
               garmentSpecs: order.garmentSpecs,
+              ...(initialStudioDesign ? { studioDesignConfig: initialStudioDesign } : {}),
             },
             fabricSelection: {
-              mode: 'OWN_FABRIC',
+              mode: fabricMode,
+              ...(fabricMode === 'GCG_FABRIC' ? { fabricName: selectedGcgFabric || 'GCG Store Sourced Fabric' } : {}),
               ownFabricNotes: notesInput.trim() || 'Online Kiosk Custom Tailoring Order',
             },
-            measurementMethod: 'IN_STORE',
+            measurementMethod: onlineMeasurementMethod,
             measurementUnit: 'in',
-            measurementSnapshot: order.measurements || {},
+            measurementSnapshot:
+              onlineMeasurementMethod === 'SELF_MEASURED'
+                ? Object.fromEntries(Object.entries(onlineMeasurements).filter(([, v]) => String(v).trim() !== ''))
+                : order.measurements || {},
             instructions: [
               order.billing?.dueDate ? `Preferred Due Date: ${order.billing.dueDate}` : '',
               notesInput.trim(),
@@ -1042,7 +1141,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
               <div className="inline-flex items-center px-5 py-2.5 rounded-[16px] bg-[#FFFDF7] border-2 border-[#D6B66B] shadow-md sm:scale-115 origin-left">
                 <BrandLogo variant="horizontal" />
               </div>
-              {customerMode && (
+              {customerMode && !isKioskLocked && (
                 <button
                   type="button"
                   onClick={() => {
@@ -1248,7 +1347,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
                 <span>Reset</span>
               </button>
             </>
-          ) : (
+          ) : !isKioskLocked ? (
             <button
               type="button"
               onClick={() => {
@@ -1259,7 +1358,7 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
             >
               Exit Customer Tablet Mode (Staff)
             </button>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -2108,6 +2207,101 @@ export const Page1Customer: React.FC<Page1CustomerProps> = ({
               onChange={(val) => updateBillingMeta({ dueDate: val })}
             />
           </div>
+
+          {publicOnlineMode && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Public GCG Fabric Source Selector */}
+              <div className="p-4 rounded-[10px] bg-[#FFFDF7] border border-[#EFE8D8] space-y-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#080808]">
+                  Fabric Selection
+                </p>
+                <div className="flex gap-2">
+                  {(['OWN_FABRIC', 'GCG_FABRIC'] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setFabricMode(m)}
+                      className={`flex-1 py-2 px-3 rounded-[8px] text-xs font-bold cursor-pointer border ${
+                        fabricMode === m
+                          ? 'bg-[#080808] text-[#E8CC86] border-[#080808]'
+                          : 'bg-white text-[#4A3E2D] border-[#EFE8D8]'
+                      }`}
+                    >
+                      {m === 'OWN_FABRIC' ? 'My Own Fabric' : 'GCG Fabric Catalogue'}
+                    </button>
+                  ))}
+                </div>
+                {fabricMode === 'GCG_FABRIC' && (
+                  <div className="space-y-2">
+                    <select
+                      aria-label="Choose GCG Fabric"
+                      value={selectedGcgFabric}
+                      onChange={(e) => setSelectedGcgFabric(e.target.value)}
+                      className="w-full px-3 py-2 rounded-[8px] border border-[#E5D4A6] bg-white text-xs text-[#080808]"
+                    >
+                      <option value="">Choose fabric from GCG store...</option>
+                      {onlineFabrics.map((f, idx) => (
+                        <option key={f.id || idx} value={f.name}>
+                          {f.name}{f.color ? ` (${f.color})` : ''}{f.pricePerMeter ? ` — ₹${f.pricePerMeter}/m` : ''}
+                        </option>
+                      ))}
+                      <option value="GCG Store Matching Silk / Lining">GCG Store Matching Silk / Lining</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              {/* Public Optional Measurements Selector */}
+              <div className="p-4 rounded-[10px] bg-[#FFFDF7] border border-[#EFE8D8] space-y-3">
+                <p className="text-xs font-bold uppercase tracking-wider text-[#080808]">
+                  Measurement Preference
+                </p>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    { id: 'IN_STORE' as const, label: 'In-Store / Sample' },
+                    { id: 'SAVED_PROFILE' as const, label: 'Saved on File' },
+                    { id: 'SELF_MEASURED' as const, label: 'Enter Online' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setOnlineMeasurementMethod(opt.id)}
+                      className={`py-2 px-2 rounded-[8px] text-[11px] font-bold cursor-pointer border ${
+                        onlineMeasurementMethod === opt.id
+                          ? 'bg-[#080808] text-[#E8CC86] border-[#080808]'
+                          : 'bg-white text-[#4A3E2D] border-[#EFE8D8]'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                {onlineMeasurementMethod === 'SELF_MEASURED' && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+                    {[
+                      { k: 'chest', label: 'Chest (in)' },
+                      { k: 'waist', label: 'Waist (in)' },
+                      { k: 'shoulder', label: 'Shoulder (in)' },
+                      { k: 'blouseLength', label: 'Blouse Len (in)' },
+                      { k: 'sleeveLength', label: 'Sleeve Len (in)' },
+                      { k: 'topLength', label: 'Kurthi Len (in)' },
+                    ].map((field) => (
+                      <input
+                        key={field.k}
+                        type="text"
+                        placeholder={field.label}
+                        value={onlineMeasurements[field.k] || ''}
+                        onChange={(e) =>
+                          setOnlineMeasurements((prev) => ({ ...prev, [field.k]: e.target.value }))
+                        }
+                        className="px-2.5 py-1.5 rounded-[6px] border border-[#E5D4A6] bg-white text-xs text-[#080808]"
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Garment Pieces + Photos + Specifications */}
           <div className="space-y-3">

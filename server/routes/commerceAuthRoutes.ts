@@ -98,10 +98,28 @@ export function createCommerceAuthRouter(isDbConnected: () => boolean): Router {
     }
   });
 
-  // ── E-COMMERCE ADMIN SIGN UP ────────────────────────────────────────────────
+  // ── E-COMMERCE ADMIN SIGN UP (RESTRICTED: Bootstrap only or Authenticated Super Admin) ──
   router.post('/commerce/auth/register', noCache, commerceAuthWriteRateLimit, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     try {
+      const existingCount = await prisma.commerceAdminUser.count();
+      if (existingCount > 0) {
+        // Require authenticated COMMERCE_SUPER_ADMIN or ERP SUPER_ADMIN / OWNER to provision additional admins
+        const { extractCommerceToken, verifyCommerceAuthToken } = await import('../middleware/commerceAuth');
+        const { extractToken, verifyAuthToken } = await import('../middleware/auth');
+        const commPayload = verifyCommerceAuthToken(extractCommerceToken(req) || '');
+        const erpPayload = verifyAuthToken(extractToken(req) || '');
+        const isAuthorizedProvisioner =
+          commPayload?.role === 'COMMERCE_SUPER_ADMIN' ||
+          erpPayload?.role === 'SUPER_ADMIN' ||
+          erpPayload?.role === 'OWNER';
+        if (!isAuthorizedProvisioner) {
+          return res.status(403).json({
+            error: 'Self-registration is disabled. Only an authenticated Super Admin can create E-Commerce Admin accounts.',
+          });
+        }
+      }
+
       const fullName = String(req.body?.fullName || '').trim();
       const email = String(req.body?.email || '').trim().toLowerCase();
       const rawUsername = String(req.body?.username || '').trim().toLowerCase();
@@ -137,7 +155,6 @@ export function createCommerceAuthRouter(isDbConnected: () => boolean): Router {
         });
       }
 
-      const existingCount = await prisma.commerceAdminUser.count();
       const isBootstrap = (BOOTSTRAP_SUPER_ADMIN_EMAILS as readonly string[]).includes(email);
       const roleCode: CommerceAdminRole = existingCount === 0 || isBootstrap
         ? 'COMMERCE_SUPER_ADMIN'

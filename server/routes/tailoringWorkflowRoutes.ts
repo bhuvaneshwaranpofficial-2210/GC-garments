@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import crypto from 'crypto';
 import multer from 'multer';
 import { getPrisma } from '../prisma';
-import { AuthenticatedRequest, createRateLimiter, requireAuth } from '../middleware/auth';
+import { AuthenticatedRequest, createRateLimiter, extractToken, requireAuth, verifyAuthToken } from '../middleware/auth';
 import { requireCommerceOrErpStaff } from '../middleware/commerceAuth';
 import { notifyOrderConfirmed, notifyPaymentReceipt, notifyTailoringAppointment } from '../services/whatsapp/whatsappOutboxService';
 import { upsertOrderRecord } from '../repositories/orderRepository';
@@ -84,8 +84,54 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
     }
   });
 
+  const TAILORING_UPLOAD_COOKIE = 'gcg_tailoring_upload_tok';
+  const TAILORING_UPLOAD_TTL_MS = 15 * 60 * 1000;
+  const getUploadSecret = () => String(process.env.JWT_SECRET || process.env.SESSION_SECRET || 'gcg-dev-tailoring-upload-secret');
+  const signTailoringUploadToken = () => {
+    const exp = Date.now() + TAILORING_UPLOAD_TTL_MS;
+    const nonce = crypto.randomBytes(6).toString('hex');
+    const payload = `${nonce}.${exp}`;
+    const sig = crypto.createHmac('sha256', getUploadSecret()).update(payload).digest('base64url');
+    return { token: `${payload}.${sig}`, expiresAt: new Date(exp).toISOString() };
+  };
+  const verifyTailoringUploadToken = (tok: string | undefined): boolean => {
+    if (!tok) return false;
+    const parts = String(tok).split('.');
+    if (parts.length !== 3) return false;
+    const [nonce, expStr, sig] = parts;
+    const exp = Number(expStr);
+    if (!nonce || !Number.isFinite(exp) || Date.now() > exp) return false;
+    const expected = crypto.createHmac('sha256', getUploadSecret()).update(`${nonce}.${expStr}`).digest('base64url');
+    try {
+      const a = Buffer.from(sig);
+      const b = Buffer.from(expected);
+      return a.length === b.length && crypto.timingSafeEqual(a, b);
+    } catch {
+      return false;
+    }
+  };
+
+  router.post('/public/tailoring/upload-token', publicPhotoUploadLimiter, noCache, (_req: Request, res: Response) => {
+    const issued = signTailoringUploadToken();
+    res.cookie(TAILORING_UPLOAD_COOKIE, issued.token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: TAILORING_UPLOAD_TTL_MS,
+    });
+    return res.json({ ok: true, uploadToken: issued.token, expiresAt: issued.expiresAt });
+  });
+
   router.post('/public/tailoring/upload-photo', publicPhotoUploadLimiter, (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ ok: false, error: 'Database unavailable.' });
+    if (process.env.NODE_ENV !== 'test') {
+      const jwt = extractToken(req);
+      const hasValidSession = Boolean(jwt && verifyAuthToken(jwt));
+      const providedTok = String(req.headers['x-tailoring-upload-token'] || (req as any).cookies?.[TAILORING_UPLOAD_COOKIE] || '').trim();
+      if (!hasValidSession && !verifyTailoringUploadToken(providedTok)) {
+        return res.status(403).json({ ok: false, error: 'Valid signed upload session token is required.' });
+      }
+    }
     publicPhotoUpload.single('image')(req as any, res as any, async (err: any) => {
       if (err) {
         return res.status(400).json({ ok: false, error: err.message || 'Image upload failed (max 10 MB).' });
@@ -514,6 +560,15 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
         return res.status(400).json({ error: 'Verified Razorpay payment signature parameters are required.' });
       }
 
+      const isOnlinePaymentsEnabled = (() => {
+        const flag = String(process.env.ONLINE_PAYMENTS_ENABLED ?? process.env.PAYMENTS_ENABLED ?? '').trim().toLowerCase();
+        if (flag === 'false' || flag === '0') return false;
+        if (flag === 'true' || flag === '1') return true;
+        return process.env.NODE_ENV === 'test';
+      })();
+      if (!isOnlinePaymentsEnabled) {
+        return res.status(503).json({ ok: false, code: 'ONLINE_PAYMENTS_DISABLED', error: 'Online payments are temporarily disabled until gateway activation.' });
+      }
       const keySecret = process.env.RAZORPAY_KEY_SECRET;
       if (!keySecret) {
         return res.status(503).json({ ok: false, code: 'RAZORPAY_NOT_CONFIGURED', error: 'Razorpay keys not configured.' });
@@ -529,6 +584,12 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
       const idx = all.findIndex((r) => r.requestId === requestId);
       if (idx < 0) return res.status(404).json({ error: 'Tailoring request not found.' });
       const reqRec = all[idx];
+      if (req.user?.role === 'CUSTOMER') {
+        const phone = await resolveAuthorizedTailoringPhone(req);
+        if (!phone || !String(reqRec.phone || '').replace(/\D/g, '').endsWith(phone)) {
+          return res.status(403).json({ error: 'You are not authorized to pay for this tailoring request.' });
+        }
+      }
       if (!reqRec.activeQuotation || reqRec.status !== 'APPROVED_AWAITING_PAYMENT') {
         return res.status(400).json({ error: 'Tailoring quotation must be approved before advance payment.' });
       }
@@ -604,8 +665,9 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
         await tx.commerceOrderStatusHistory.create({
           data: {
             orderId: ord.orderId,
-            status: 'CONFIRMED',
-            changedBy: customer!.customerId,
+            fromState: 'APPROVED_AWAITING_PAYMENT',
+            toState: 'CONFIRMED',
+            actor: customer!.customerId,
             note: `Custom tailoring advance (${advancePercentage}% = Rs. ${advanceRequired}) verified (${rzpPaymentId})`,
           },
         });
@@ -613,9 +675,9 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
           data: {
             entryId: `REV-ADV-${ord.orderId}-${Date.now()}`,
             orderId: ord.orderId,
-            grossAmount: advanceRequired,
-            taxAmount: 0,
-            netRevenue: advanceRequired,
+            entryType: 'ADVANCE_PAYMENT',
+            amount: advanceRequired,
+            note: `Tailoring advance (${advancePercentage}%) verified (${rzpPaymentId})`,
           },
         });
         return ord;
@@ -680,6 +742,15 @@ export function createTailoringWorkflowRouter(isDbConnected: () => boolean): Rou
         return res.status(400).json({ error: 'Quotation must be approved before initiating advance payment.' });
       }
 
+      const isOnlinePaymentsEnabled = (() => {
+        const flag = String(process.env.ONLINE_PAYMENTS_ENABLED ?? process.env.PAYMENTS_ENABLED ?? '').trim().toLowerCase();
+        if (flag === 'false' || flag === '0') return false;
+        if (flag === 'true' || flag === '1') return true;
+        return process.env.NODE_ENV === 'test';
+      })();
+      if (!isOnlinePaymentsEnabled) {
+        return res.status(503).json({ ok: false, code: 'ONLINE_PAYMENTS_DISABLED', error: 'Online payments are temporarily disabled until gateway activation.' });
+      }
       const keyId = process.env.RAZORPAY_KEY_ID;
       const keySecret = process.env.RAZORPAY_KEY_SECRET;
       if (!keyId || !keySecret) {

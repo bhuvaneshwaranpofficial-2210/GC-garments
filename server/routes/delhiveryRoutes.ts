@@ -1,5 +1,6 @@
 import { Router, Request, Response } from 'express';
-import { requireAuth, requireStaff, AuthenticatedRequest } from '../middleware/auth';
+import { AuthenticatedRequest } from '../middleware/auth';
+import { requireCommerceOrErpStaff } from '../middleware/commerceAuth';
 import {
   getDelhiveryPublicStatus,
   checkDelhiveryServiceability,
@@ -11,7 +12,7 @@ import {
 export function createDelhiveryRouter() {
   const router = Router();
 
-  router.get('/status', requireAuth, requireStaff, (_req: AuthenticatedRequest, res: Response) => {
+  router.get('/status', requireCommerceOrErpStaff, (_req: AuthenticatedRequest, res: Response) => {
     res.setHeader('Cache-Control', 'private, no-store');
     res.json({ ok: true, ...getDelhiveryPublicStatus() });
   });
@@ -30,7 +31,7 @@ export function createDelhiveryRouter() {
     return res.status(result.ok ? 200 : 404).json(result);
   });
 
-  router.post('/create-shipment', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  router.post('/create-shipment', requireCommerceOrErpStaff, async (req: AuthenticatedRequest, res: Response) => {
     const body = req.body || {};
     if (!body.orderId || !body.customerName || !body.phone || !body.address || !body.pinCode) {
       return res.status(400).json({
@@ -57,7 +58,7 @@ export function createDelhiveryRouter() {
     return res.status(result.ok ? 200 : 400).json(result);
   });
 
-  router.get('/label/:waybill', requireAuth, requireStaff, async (req: AuthenticatedRequest, res: Response) => {
+  router.get('/label/:waybill', requireCommerceOrErpStaff, async (req: AuthenticatedRequest, res: Response) => {
     const waybill = String(req.params.waybill || '').trim();
     const result = await getDelhiveryPackingSlip(waybill);
     res.setHeader('Cache-Control', 'private, no-store');

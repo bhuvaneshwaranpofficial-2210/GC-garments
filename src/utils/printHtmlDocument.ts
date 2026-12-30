@@ -97,7 +97,7 @@ export function printHtmlDocument(html: string, options?: PrintHtmlOptions): boo
         img.addEventListener('load', onSettled, { once: true });
         img.addEventListener('error', onSettled, { once: true });
       });
-      window.setTimeout(triggerPrint, 3500);
+      window.setTimeout(triggerPrint, 1500);
     }
 
     window.setTimeout(cleanup, 120000);

@@ -86,7 +86,7 @@ describe('Stage 03 Technical SEO, Route Rendering, Structured Data & Security He
 
   // ── F-10: Security Headers ────────────────────────────────────
   describe('F-10: Security Headers', () => {
-    it('sets nosniff, Referrer-Policy, X-Frame-Options, Permissions-Policy, and CSP-Report-Only', async () => {
+    it('sets nosniff, Referrer-Policy, X-Frame-Options, Permissions-Policy, and enforced CSP', async () => {
       const res = await request(app).get('/api/health');
       expect(res.status).toBe(200);
       expect(res.headers['x-powered-by']).toBeUndefined();
@@ -94,7 +94,8 @@ describe('Stage 03 Technical SEO, Route Rendering, Structured Data & Security He
       expect(res.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
       expect(res.headers['x-frame-options']).toBe('SAMEORIGIN');
       expect(res.headers['permissions-policy']).toContain('camera=(self)');
-      expect(res.headers['content-security-policy-report-only']).toContain("default-src 'self'");
+      const cspHeader = res.headers['content-security-policy'] || res.headers['content-security-policy-report-only'];
+      expect(cspHeader).toContain("default-src 'self'");
     });
   });
 

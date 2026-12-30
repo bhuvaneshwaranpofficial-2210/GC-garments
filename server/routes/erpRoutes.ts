@@ -264,6 +264,26 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       }
 
       let customer = await findCustomerByPhone(cleanPhone);
+      if (customer && process.env.NODE_ENV !== 'test') {
+        const existingOrderCount = await prisma.order.count({ where: { customerId: customer.customerId } });
+        if (existingOrderCount > 0) {
+          // PEN-02: Require SMS OTP verification before linking a new login to an existing ERP customer with order history
+          const otpSession = await prisma.customerOtpSession.findFirst({
+            where: {
+              mobile: cleanPhone,
+              verifiedAt: { not: null },
+              expiresAt: { gte: new Date(Date.now() - 15 * 60 * 1000) },
+            },
+            orderBy: { verifiedAt: 'desc' },
+          }).catch(() => null);
+          if (!otpSession) {
+            return res.status(403).json({
+              error: 'An existing Giriraj atelier profile was found for this mobile number. Please verify your mobile via SMS OTP before linking this account.',
+              otpRequired: true,
+            });
+          }
+        }
+      }
       if (!customer) {
         const customerId = await generateNextCustomerId(String(customerName));
         customer = await upsertCustomerRecord(
@@ -2306,18 +2326,34 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       if (!customer) return res.status(404).json({ error: 'Customer record not found' });
 
       const body = req.body || {};
-      const orderId = body.id || `WEB-${Date.now()}`;
+      // Prevent IDOR overwrite of existing orders and prevent client-forged payment statuses
+      const serverOrderId = `WEB-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
       const today = new Date().toISOString().slice(0, 10);
+      const safeBilling = {
+        dueDate: String(body.billing?.dueDate || ''),
+        priority: body.billing?.priority === 'Urgent' ? 'Urgent' : 'Normal',
+        items: Array.isArray(body.billing?.items) ? body.billing.items : [],
+        subtotal: 0,
+        discount: 0,
+        grandTotal: 0,
+        advanceAmount: 0,
+        balanceAmount: 0,
+        paymentMode: 'Pending',
+        paymentStatus: 'Unpaid',
+      };
       const newOrder = await upsertOrderRecord({
-        ...body,
-        id: orderId,
-        serialNumber: body.serialNumber || orderId,
+        garmentQuantities: Array.isArray(body.garmentQuantities) ? body.garmentQuantities : [],
+        garmentSpecs: Array.isArray(body.garmentSpecs) ? body.garmentSpecs : [],
+        measurements: body.measurements && typeof body.measurements === 'object' ? body.measurements : undefined,
+        notes: typeof body.notes === 'string' ? body.notes.slice(0, 2000) : '',
+        billing: safeBilling,
+        id: serverOrderId,
+        serialNumber: serverOrderId,
         branchId: 'BR-001',
         orderSource: 'ONLINE',
         customer: {
-          ...(body.customer || {}),
           customerId: customer.customerId,
-          billNumber: orderId,
+          billNumber: serverOrderId,
           date: today,
           customerName: customer.customerName || 'Customer',
           primaryPhone: customer.primaryPhone || '0000000000',
@@ -2774,12 +2810,19 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
       }
 
       const updated = await prisma.$transaction(async (tx) => {
+        let resolvedCategoryId: number | undefined;
+        if (b.category !== undefined) {
+          const catName = String(b.category).trim();
+          const matchedCat = await tx.category.findFirst({ where: { name: catName }, select: { id: true } });
+          if (matchedCat) resolvedCategoryId = matchedCat.id;
+        }
         await tx.catalogProduct.update({
           where: { productId },
           data: {
             ...(b.sku !== undefined && { sku: b.sku }),
             ...(b.name !== undefined && { name: String(b.name).trim() }),
             ...(b.category !== undefined && { categoryName: String(b.category).trim() }),
+            ...(resolvedCategoryId !== undefined && { categoryId: resolvedCategoryId }),
             ...(b.price !== undefined && { price: Number(b.price) }),
             ...(b.mrp !== undefined && { mrp: b.mrp === null ? null : Number(b.mrp) }),
             ...(b.costPrice !== undefined && { costPrice: Number(b.costPrice) }),
@@ -2799,18 +2842,40 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
 
         if (Array.isArray(b.variants)) {
           await tx.productVariant.deleteMany({ where: { productId } });
+          const effectiveName = b.name !== undefined ? String(b.name).trim() : existingDoc.name;
+          const effectiveCat = b.category !== undefined ? String(b.category).trim() : existingDoc.categoryName;
           for (const v of b.variants) {
-            await tx.productVariant.create({
+            const vSku = String(v.sku || `${b.sku || existingDoc.sku}-${v.size || 'STD'}`).trim().slice(0, 64);
+            const vStock = Math.max(0, Number(v.stock || 0));
+            const createdVariant = await tx.productVariant.create({
               data: {
                 productId,
-                sku: String(v.sku || `${existingDoc.sku}-${v.size || 'STD'}`),
+                sku: vSku,
                 size: String(v.size || 'Free Size'),
                 color: String(v.color || 'Standard'),
-                stock: Number(v.stock || 0),
+                stock: vStock,
                 availability: v.availability || 'IN_STOCK',
                 priceAdjustment: Number(v.priceAdjustment || 0),
               },
             });
+            await tx.commerceInventoryItem.upsert({
+              where: { sku: vSku },
+              update: {
+                productId,
+                variantId: String(createdVariant.id),
+                title: `${effectiveName} (${createdVariant.size}/${createdVariant.color})`.slice(0, 200),
+                category: effectiveCat.slice(0, 64),
+                onHandQty: vStock,
+              },
+              create: {
+                sku: vSku,
+                productId,
+                variantId: String(createdVariant.id),
+                title: `${effectiveName} (${createdVariant.size}/${createdVariant.color})`.slice(0, 200),
+                category: effectiveCat.slice(0, 64),
+                onHandQty: vStock,
+              },
+            }).catch(() => {});
           }
         }
 
@@ -3435,14 +3500,15 @@ export function createErpRouter(getDbConnected: () => boolean): Router {
 
   router.post('/webhooks/whatsapp', async (req: Request, res: Response) => {
     const sig = req.header('x-hub-signature-256');
-    if (process.env.WHATSAPP_APP_SECRET) {
-      const rawBody =
-        typeof (req as any).rawBody === 'string'
-          ? (req as any).rawBody
-          : JSON.stringify(req.body || {});
-      if (!verifyWhatsAppWebhookSignature(rawBody, sig)) {
-        return res.status(401).json({ error: 'Invalid webhook signature' });
-      }
+    if (!process.env.WHATSAPP_APP_SECRET) {
+      return res.status(503).json({ error: 'WhatsApp webhook secret is not configured.' });
+    }
+    const rawBody =
+      typeof (req as any).rawBody === 'string'
+        ? (req as any).rawBody
+        : JSON.stringify(req.body || {});
+    if (!verifyWhatsAppWebhookSignature(rawBody, sig)) {
+      return res.status(401).json({ error: 'Invalid webhook signature' });
     }
     try {
       const entries = Array.isArray(req.body?.entry) ? req.body.entry : [];

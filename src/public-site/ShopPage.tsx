@@ -227,6 +227,15 @@ export const ShopPage: React.FC<ShopPageProps> = ({
       return 0;
     });
 
+  const [currentPage, setCurrentPage] = useState(1);
+  const ITEMS_PER_PAGE = 24;
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [category, search, sortBy, priceRange, fabricFilter, occasionFilter, colorFilter, availabilityFilter]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ITEMS_PER_PAGE));
+  const paginatedItems = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE);
+
   const openProductModal = (item: CatalogItem) => {
     setSelectedProduct(item);
     setActiveImageUrl(
@@ -563,18 +572,54 @@ export const ShopPage: React.FC<ShopPageProps> = ({
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
-          {filtered.map((item) => (
-            <ProductCard
-              key={item.id}
-              product={item}
-              isWishlisted={wishlist.includes(item.id)}
-              onToggleWishlist={toggleWishlist}
-              onQuickView={openProductModal}
-              onAddToCart={(it, notes, qty) => onAddToCart(it, notes, qty)}
-              onOpenProduct={(pid) => (onOpenProduct ? onOpenProduct(pid) : openProductModal(item))}
-            />
-          ))}
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+            {paginatedItems.map((item) => (
+              <ProductCard
+                key={item.id}
+                product={item}
+                isWishlisted={wishlist.includes(item.id)}
+                onToggleWishlist={toggleWishlist}
+                onQuickView={openProductModal}
+                onAddToCart={(it, notes, qty) => onAddToCart(it, notes, qty)}
+                onOpenProduct={(pid) => (onOpenProduct ? onOpenProduct(pid) : openProductModal(item))}
+              />
+            ))}
+          </div>
+          {totalPages > 1 && (
+            <nav aria-label="Product catalogue pagination" className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#EFE8D8] text-xs">
+              <span className="text-[#4A3E2D]">
+                Showing {(currentPage - 1) * ITEMS_PER_PAGE + 1}–{Math.min(currentPage * ITEMS_PER_PAGE, filtered.length)} of {filtered.length} pieces
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={currentPage <= 1}
+                  onClick={() => {
+                    setCurrentPage((p) => Math.max(1, p - 1));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="px-4 py-2 rounded-[8px] border border-[#EFE8D8] bg-white hover:border-[#080808] font-semibold disabled:opacity-40 cursor-pointer"
+                >
+                  Previous
+                </button>
+                <span className="font-bold text-[#080808] px-2">
+                  Page {currentPage} of {totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={currentPage >= totalPages}
+                  onClick={() => {
+                    setCurrentPage((p) => Math.min(totalPages, p + 1));
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                  }}
+                  className="px-4 py-2 rounded-[8px] border border-[#EFE8D8] bg-white hover:border-[#080808] font-semibold disabled:opacity-40 cursor-pointer"
+                >
+                  Next
+                </button>
+              </div>
+            </nav>
+          )}
         </div>
       )}
 

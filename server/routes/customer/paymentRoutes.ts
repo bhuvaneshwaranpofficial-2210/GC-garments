@@ -13,8 +13,22 @@ export function registerPaymentRoutes(router: Router, isDbConnected: () => boole
   const paymentRateLimiter = createRateLimiter(30, 5 * 60 * 1000);
   const webhookRateLimiter = createRateLimiter(120, 60 * 1000);
 
+  const isOnlinePaymentsEnabled = (): boolean => {
+    const flag = String(process.env.ONLINE_PAYMENTS_ENABLED ?? process.env.PAYMENTS_ENABLED ?? '').trim().toLowerCase();
+    if (flag === 'false' || flag === '0') return false;
+    if (flag === 'true' || flag === '1') return true;
+    return process.env.NODE_ENV === 'test';
+  };
+
   router.post('/payment/create', paymentRateLimiter, noCache, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    if (!isOnlinePaymentsEnabled()) {
+      return res.status(503).json({
+        ok: false,
+        code: 'ONLINE_PAYMENTS_DISABLED',
+        error: 'Online payments are temporarily disabled until gateway activation.',
+      });
+    }
     const keyId = process.env.RAZORPAY_KEY_ID;
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
     if (!keyId || !keySecret) {
@@ -50,6 +64,13 @@ export function registerPaymentRoutes(router: Router, isDbConnected: () => boole
 
   router.post('/payment/verify', paymentRateLimiter, noCache, async (req: Request, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    if (!isOnlinePaymentsEnabled()) {
+      return res.status(503).json({
+        ok: false,
+        code: 'ONLINE_PAYMENTS_DISABLED',
+        error: 'Online payments are temporarily disabled until gateway activation.',
+      });
+    }
     const keySecret = process.env.RAZORPAY_KEY_SECRET;
     if (!keySecret) return res.status(503).json({ ok: false, error: 'Razorpay secret not configured' });
 
@@ -302,7 +323,7 @@ export function registerPaymentRoutes(router: Router, isDbConnected: () => boole
           customerId: cid,
           OR: [{ orderNumber }, { orderId: orderNumber }],
         },
-        include: { payments: { orderBy: { createdAt: 'desc' } } },
+        include: { payments: { orderBy: { paidAt: 'desc' } } },
       });
 
       if (!order) {
@@ -322,6 +343,13 @@ export function registerPaymentRoutes(router: Router, isDbConnected: () => boole
         return res.status(400).json({ error: 'No positive balance due for this order.' });
       }
 
+      if (!isOnlinePaymentsEnabled()) {
+        return res.status(503).json({
+          ok: false,
+          code: 'ONLINE_PAYMENTS_DISABLED',
+          error: 'Online payment retry is temporarily disabled until gateway activation.',
+        });
+      }
       const keyId = process.env.RAZORPAY_KEY_ID;
       const keySecret = process.env.RAZORPAY_KEY_SECRET;
       if (!keyId || !keySecret) {
@@ -339,7 +367,7 @@ export function registerPaymentRoutes(router: Router, isDbConnected: () => boole
           p.method === 'RAZORPAY' &&
           Math.abs(Number(p.amount || 0) - payableAmount) < 0.01 &&
           p.gatewayRef &&
-          new Date(p.createdAt) >= fifteenMinutesAgo
+          new Date(p.paidAt) >= fifteenMinutesAgo
       );
       if (pendingRecent) {
         return res.json({
@@ -395,6 +423,9 @@ export function registerPaymentRoutes(router: Router, isDbConnected: () => boole
   );
 
   router.post('/payment/webhook', webhookRateLimiter, noCache, async (req: Request, res: Response) => {
+    if (!isOnlinePaymentsEnabled()) {
+      return res.status(503).json({ ok: false, code: 'ONLINE_PAYMENTS_DISABLED', error: 'Online payments are disabled.' });
+    }
     const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || process.env.RAZORPAY_KEY_SECRET;
     const sig = String(req.header('x-razorpay-signature') || '').trim();
     if (!webhookSecret || !sig) {
@@ -427,7 +458,7 @@ export function registerPaymentRoutes(router: Router, isDbConnected: () => boole
               ...(orderIdNote ? [{ orderId: orderIdNote }] : []),
             ],
           },
-          orderBy: { createdAt: 'desc' },
+          orderBy: { paidAt: 'desc' },
         })
         .catch(() => null);
 
@@ -439,6 +470,10 @@ export function registerPaymentRoutes(router: Router, isDbConnected: () => boole
           await tx.commercePayment.update({
             where: { paymentId: paymentRow.paymentId },
             data: { status: 'CAPTURED', gatewayRef: rzpPaymentId || paymentRow.gatewayRef },
+          });
+          const existingOrd = await tx.commerceOrder.findUnique({
+            where: { orderId: paymentRow.orderId },
+            select: { status: true },
           });
           await tx.commerceOrder.update({
             where: { orderId: paymentRow.orderId },
@@ -452,8 +487,9 @@ export function registerPaymentRoutes(router: Router, isDbConnected: () => boole
           await tx.commerceOrderStatusHistory.create({
             data: {
               orderId: paymentRow.orderId,
-              status: 'CONFIRMED',
-              changedBy: 'RAZORPAY_WEBHOOK',
+              fromState: existingOrd?.status || 'PAYMENT_PENDING',
+              toState: 'CONFIRMED',
+              actor: 'RAZORPAY_WEBHOOK',
               note: `Webhook captured payment ${rzpPaymentId || rzpOrderId}`,
             },
           });
@@ -482,10 +518,11 @@ export function registerPaymentRoutes(router: Router, isDbConnected: () => boole
     return res.json({ ok: true, received: true, event: eventType || 'processed' });
   });
 
-  router.get('/erp/integrations/status', requireAuth, requireCommerceOrErpStaff, noCache, (_req: Request, res: Response) => {
+  router.get('/erp/integrations/status', requireCommerceOrErpStaff, noCache, (_req: Request, res: Response) => {
     const smtpConfigured = Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
     const rzpKey = String(process.env.RAZORPAY_KEY_ID || '');
-    const rzpConfigured = Boolean(rzpKey && process.env.RAZORPAY_KEY_SECRET);
+    const onlinePaymentsFlag = isOnlinePaymentsEnabled();
+    const rzpConfigured = onlinePaymentsFlag && Boolean(rzpKey && process.env.RAZORPAY_KEY_SECRET);
     const waConfigured = Boolean(process.env.WHATSAPP_API_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID);
     const smsConfigured = Boolean(process.env.SMS_API_KEY && process.env.SMS_SENDER_ID);
     return res.json({

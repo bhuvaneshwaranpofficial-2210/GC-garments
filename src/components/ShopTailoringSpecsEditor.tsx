@@ -338,16 +338,22 @@ export const ShopTailoringSpecsEditor: React.FC<ShopTailoringSpecsEditorProps> =
                           <input
                             type="number"
                             min={1}
+                            max={totalPrimaryQty > 0 ? Math.max(grp.quantity, grp.quantity + remainingQty) : 50}
                             value={grp.quantity}
-                            onChange={(e) =>
-                              updateGroup(grp.id, { quantity: Math.max(1, Number(e.target.value) || 1) })
-                            }
+                            onChange={(e) => {
+                              const maxAllowed = totalPrimaryQty > 0 ? Math.max(grp.quantity, grp.quantity + remainingQty) : 50;
+                              updateGroup(grp.id, { quantity: Math.max(1, Math.min(maxAllowed, Number(e.target.value) || 1)) });
+                            }}
                             className="w-16 h-10 text-center rounded-[8px] border border-[#D6B66B]/70 bg-[#FFFDF7] text-sm font-black text-[#080808]"
                           />
                           <button
                             type="button"
-                            onClick={() => updateGroup(grp.id, { quantity: grp.quantity + 1 })}
-                            className="w-10 h-10 rounded-[8px] bg-[#080808] text-[#E8CC86] flex items-center justify-center cursor-pointer"
+                            disabled={totalPrimaryQty > 0 ? remainingQty <= 0 : grp.quantity >= 50}
+                            onClick={() => {
+                              const maxAllowed = totalPrimaryQty > 0 ? grp.quantity + remainingQty : 50;
+                              updateGroup(grp.id, { quantity: Math.min(maxAllowed, grp.quantity + 1) });
+                            }}
+                            className="w-10 h-10 rounded-[8px] bg-[#080808] text-[#E8CC86] flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <Plus className="w-4 h-4" />
                           </button>

@@ -52,7 +52,13 @@ export const ShopDashboardView: React.FC<ShopDashboardViewProps> = () => {
       if (!hasCustMeas && !hasOrdMeas) measPending++;
 
       if (o.status === 'IN_CUTTING' || o.status === 'IN_STITCHING') inProduction++;
-      if (o.status === 'READY_FOR_TRIAL' || o.status === 'DELIVERED' || o.status === 'COMPLETED') {
+      if (
+        o.status === 'READY_FOR_TRIAL' ||
+        o.status === 'READY_FOR_DELIVERY' ||
+        o.status === 'DISPATCHED' ||
+        o.status === 'DELIVERED' ||
+        o.status === 'COMPLETED'
+      ) {
         readyOrDelivered++;
       }
 

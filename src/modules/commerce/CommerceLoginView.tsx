@@ -227,29 +227,17 @@ export const CommerceLoginView: React.FC<CommerceLoginViewProps> = ({
 
           {/* Sign In / Sign Up Switcher */}
           {(mode === 'login' || mode === 'signup') && (
-            <div className="pt-3 grid grid-cols-2 gap-1.5">
+            <div className="pt-3 flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => switchMode('login')}
-                className={`h-9 rounded-[7px] text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-                  mode === 'login'
-                    ? 'bg-[#D6B66B] text-[#080808]'
-                    : 'bg-[#080808] text-white border border-[#D6B66B]/35 hover:border-[#D6B66B]'
-                }`}
+                className="flex-1 h-9 rounded-[7px] text-xs font-bold uppercase tracking-wider bg-[#D6B66B] text-[#080808] cursor-pointer"
               >
-                Sign In
+                Admin Sign In
               </button>
-              <button
-                type="button"
-                onClick={() => switchMode('signup')}
-                className={`h-9 rounded-[7px] text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer ${
-                  mode === 'signup'
-                    ? 'bg-[#D6B66B] text-[#080808]'
-                    : 'bg-[#080808] text-white border border-[#D6B66B]/35 hover:border-[#D6B66B]'
-                }`}
-              >
-                Sign Up
-              </button>
+              <span className="text-[11px] font-semibold text-[#C8BEB0] px-2">
+                Invite-only access
+              </span>
             </div>
           )}
         </div>

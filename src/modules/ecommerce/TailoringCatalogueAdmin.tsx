@@ -461,19 +461,83 @@ export const TailoringCatalogueAdmin: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {(tab === 'GARMENTS' ? garments : tab === 'DESIGNS' ? designs : works).map(
-              (item, idx) => (
-                <div key={idx} className="p-3.5 rounded-[8px] border border-[#EFE8D8] bg-white flex justify-between items-center">
-                  <div>
-                    <p className="text-sm font-bold text-[#111111]">{item.name}</p>
-                    <p className="text-xs text-[#4A3E2D]">
-                      ₹{Number(item.basePrice ?? item.pricePerMetre ?? item.additionalPrice ?? item.price ?? 0).toLocaleString('en-IN')}
-                    </p>
+              (item, idx) => {
+                const itemId = item.garmentId || item.designId || item.workId || item.id;
+                const endpoint =
+                  tab === 'GARMENTS'
+                    ? `/api/admin/tailoring/garments/${encodeURIComponent(itemId)}`
+                    : tab === 'DESIGNS'
+                      ? `/api/admin/tailoring/designs/${encodeURIComponent(itemId)}`
+                      : `/api/admin/tailoring/works/${encodeURIComponent(itemId)}`;
+                const currentPrice = Number(item.basePrice ?? item.additionalPrice ?? item.price ?? 0);
+                return (
+                  <div key={itemId || idx} className="p-3.5 rounded-[8px] border border-[#EFE8D8] bg-white flex flex-col gap-2.5 justify-between">
+                    <div className="flex justify-between items-start gap-2">
+                      <div>
+                        <p className="text-sm font-bold text-[#111111]">{item.name}</p>
+                        <p className="text-xs text-[#4A3E2D]">
+                          ₹{currentPrice.toLocaleString('en-IN')}
+                          {item.designCategory ? ` · ${item.designCategory}` : ''}
+                        </p>
+                      </div>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-[5px] ${item.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-[#F5EBD0] text-[#4A3E2D]'}`}>
+                        {item.isActive ? 'Active' : 'Archived'}
+                      </span>
+                    </div>
+                    {itemId && (
+                      <div className="flex items-center gap-2 pt-1 border-t border-[#F3EEE6]">
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const nextName = window.prompt('Edit name:', item.name);
+                            if (nextName === null || !nextName.trim()) return;
+                            const nextPriceStr = window.prompt('Edit price (₹):', String(currentPrice));
+                            if (nextPriceStr === null) return;
+                            const nextPrice = Math.max(0, Number(nextPriceStr) || 0);
+                            const payload =
+                              tab === 'GARMENTS'
+                                ? { name: nextName.trim(), basePrice: nextPrice }
+                                : tab === 'DESIGNS'
+                                  ? { name: nextName.trim(), additionalPrice: nextPrice }
+                                  : { name: nextName.trim(), price: nextPrice };
+                            const r = await fetch(endpoint, {
+                              method: 'PATCH',
+                              headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+                              credentials: 'include',
+                              body: JSON.stringify(payload),
+                            });
+                            if (r.ok) {
+                              setStatusMsg(`Updated "${nextName.trim()}".`);
+                              void loadAll();
+                            }
+                          }}
+                          className="px-2.5 py-1 rounded border border-[#D6B66B] bg-[#FFFDF7] text-[11px] font-bold text-[#080808] cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const r = await fetch(endpoint, {
+                              method: 'PATCH',
+                              headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+                              credentials: 'include',
+                              body: JSON.stringify({ isActive: !item.isActive }),
+                            });
+                            if (r.ok) {
+                              setStatusMsg(`${item.name} ${item.isActive ? 'archived' : 'restored'}.`);
+                              void loadAll();
+                            }
+                          }}
+                          className="px-2.5 py-1 rounded border border-[#EFE8D8] bg-white text-[11px] font-semibold text-[#4A3E2D] cursor-pointer"
+                        >
+                          {item.isActive ? 'Archive' : 'Restore'}
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-[5px] ${item.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-[#F5EBD0] text-[#4A3E2D]'}`}>
-                    {item.isActive ? 'Active' : 'Archived'}
-                  </span>
-                </div>
-              )
+                );
+              }
             )}
           </div>
         </div>

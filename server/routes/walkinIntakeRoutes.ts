@@ -157,15 +157,15 @@ export function createWalkinIntakeRouter(isDbConnected: () => boolean): Router {
     return res.json({ ok: true, session: safeSession });
   });
 
-  // 4. Minimal Existing-Customer Lookup by Mobile Number (No full DB dump / no internal notes)
-  router.post('/erp/walkin-intake/customer-lookup', requireAuth, noCache, async (req: AuthenticatedRequest, res: Response) => {
+  // 4. Minimal Existing-Customer Lookup by Mobile Number (Staff-only; no full DB dump / no internal notes)
+  router.post('/erp/walkin-intake/customer-lookup', requireAuth, requireStaff, noCache, async (req: AuthenticatedRequest, res: Response) => {
     if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
     const cleanPhone = String(req.body?.phone || '').replace(/\D/g, '').slice(-10);
     if (cleanPhone.length < 10) {
       return res.status(400).json({ error: 'Please enter a valid 10-digit mobile number.' });
     }
 
-    const matches = await prisma.customer.findMany({
+    const rawMatches = await prisma.customer.findMany({
       where: {
         isArchived: false,
         OR: [
@@ -177,10 +177,20 @@ export function createWalkinIntakeRouter(isDbConnected: () => boolean): Router {
         customerId: true,
         customerName: true,
         primaryPhone: true,
-        areaLocation: true,
+        addresses: {
+          take: 1,
+          select: { areaLocation: true, city: true },
+        },
       },
       take: 5,
     });
+
+    const matches = rawMatches.map((m) => ({
+      customerId: m.customerId,
+      customerName: m.customerName,
+      primaryPhone: m.primaryPhone,
+      areaLocation: m.addresses?.[0]?.areaLocation || m.addresses?.[0]?.city || '',
+    }));
 
     return res.json({ ok: true, matches });
   });

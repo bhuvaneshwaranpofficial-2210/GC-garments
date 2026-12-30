@@ -13,6 +13,7 @@ import { requireCommerceOrErpStaff } from '../middleware/commerceAuth';
 import { prisma } from '../prisma';
 import {
   MAX_MEDIA_FILE_SIZE_BYTES,
+  PUBLIC_MEDIA_CATEGORIES,
   saveBinaryImageToStorage,
   deleteMediaFromStorage,
   toMediaDTO,

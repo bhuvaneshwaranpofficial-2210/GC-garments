@@ -229,6 +229,17 @@ export function validateWhatsAppStartupConfig(): {
     if (!urlToken || urlToken.length < 32) {
       warnings.push('WATI_WEBHOOK_URL_TOKEN (>= 32 chars) is missing; POST /api/webhooks/wati will fail closed.');
     }
+  } else if (provider === 'waapi') {
+    if (!process.env.WAAPI_API_TOKEN) {
+      warnings.push('WAAPI_API_TOKEN is missing; WAAPI live message sends remain safely blocked.');
+    }
+    if (!process.env.WAAPI_INSTANCE_ID) {
+      warnings.push('WAAPI_INSTANCE_ID is missing; WAAPI live sends require an active WhatsApp instance ID.');
+    }
+    const waapiHookToken = String(process.env.WAAPI_WEBHOOK_TOKEN || '').trim();
+    if (!waapiHookToken || waapiHookToken.length < 16) {
+      warnings.push('WAAPI_WEBHOOK_TOKEN (>= 16 chars) is missing; POST /api/webhooks/waapi will fail closed.');
+    }
   } else {
     const rawVer = String(process.env.META_GRAPH_API_VERSION || 'v27.0').trim();
     if (!/^v\d+\.\d+$/.test(rawVer)) {

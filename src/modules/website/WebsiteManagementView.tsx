@@ -1528,6 +1528,27 @@ export const WebsiteManagementView: React.FC = () => {
                       <div className="flex flex-wrap gap-1.5 pt-1">
                         <button
                           type="button"
+                          onClick={async () => {
+                            const nextName = window.prompt('Edit category name:', cat.name);
+                            if (nextName === null || !nextName.trim()) return;
+                            const nextSubtitle = window.prompt('Edit category subtitle:', cat.subtitle || '') ?? (cat.subtitle || '');
+                            const res = await fetch(`/api/admin/categories/${encodeURIComponent(cat.id)}`, {
+                              method: 'PUT',
+                              headers: getAuthHeaders({ 'Content-Type': 'application/json' }),
+                              credentials: 'include',
+                              body: JSON.stringify({ name: nextName.trim(), subtitle: nextSubtitle.trim() }),
+                            });
+                            if (res.ok) {
+                              setToast({ type: 'ok', text: `Category "${nextName.trim()}" updated.` });
+                              await loadAll();
+                            }
+                          }}
+                          className="px-2.5 py-1 border border-[#D6B66B] bg-[#FFFDF7] text-[#080808] text-[11px] font-semibold rounded cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
                           onClick={() =>
                             openPicker('CATEGORY_BANNER', `Change Banner for ${cat.name}`, async (asset) => {
                               const res = await fetch(`/api/admin/categories/${encodeURIComponent(cat.id)}`, {

@@ -114,6 +114,45 @@ export function registerCartRoutes(router: Router, isDbConnected: () => boolean)
     return res.json({ ok: true, items });
   });
 
+  // Authoritative sync for authenticated cart add/update/remove/clear mutations
+  router.put('/cart/sync', requireAuth, requireCustomerSession, noCache, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const cid = req.user?.customerId;
+    if (!cid) return res.status(403).json({ error: 'Customer session required' });
+    const incoming = Array.isArray(req.body?.items) ? req.body.items : [];
+    const nextItems: any[] = [];
+    for (const raw of incoming) {
+      const productId = String(raw?.productId || '').trim();
+      if (!productId) continue;
+      const quantity = Math.max(1, Math.floor(Number(raw?.quantity || 1)));
+      const size = String(raw?.size || 'Standard');
+      const color = String(raw?.color || '');
+      const variantSku = String(raw?.variantSku || '').trim();
+      const product = await prisma.catalogProduct.findUnique({
+        where: { productId },
+        include: { variants: true },
+      });
+      if (!product || product.publicationStatus !== 'PUBLISHED' || !product.isActive) continue;
+      const { matched, unitPrice } = resolveProductVariantPricing(product, variantSku, size, color);
+      if (!Number.isFinite(unitPrice) || unitPrice <= 0) continue;
+      const itemId = `${productId}__${matched?.size || size}__${matched?.color || color}`;
+      nextItems.push({
+        id: itemId,
+        productId,
+        variantSku: matched?.sku || variantSku || '',
+        name: product.name,
+        size: matched?.size || size,
+        color: matched?.color || color,
+        quantity,
+        unitPrice,
+        imageUrl: product.mainImage,
+      });
+    }
+    await writeJson(`CUSTOMER_CART_${cid}`, 'CUSTOMER_CART', `Cart ${cid}`, nextItems, cid);
+    await syncCommerceCartRow(cid, nextItems, req.body?.attribution || null);
+    return res.json({ ok: true, items: nextItems });
+  });
+
   router.post('/cart/items', requireAuth, requireCustomerSession, noCache, async (req: AuthenticatedRequest, res: Response) => {
     const cid = req.user?.customerId;
     if (!cid) return res.status(403).json({ error: 'Customer session required' });

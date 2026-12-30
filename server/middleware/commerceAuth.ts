@@ -127,6 +127,20 @@ export function verifyCommerceAuthToken(token: string): CommerceAuthPayload | nu
   }
 }
 
+async function verifyCommerceAdminActiveInDb(decoded: CommerceAuthPayload): Promise<boolean> {
+  try {
+    const { getPrisma } = await import('../prisma');
+    const row = await getPrisma().commerceAdminUser.findUnique({
+      where: { adminId: decoded.adminId },
+      select: { isActive: true, tokenVersion: true },
+    });
+    if (!row) return process.env.NODE_ENV !== 'production';
+    return Boolean(row.isActive) && Number(row.tokenVersion) === Number(decoded.tokenVersion ?? 0);
+  } catch {
+    return process.env.NODE_ENV !== 'production';
+  }
+}
+
 export async function requireCommerceAuth(
   req: CommerceAuthenticatedRequest,
   res: Response,
@@ -140,6 +154,10 @@ export async function requireCommerceAuth(
   if (rawToken) {
     const decoded = verifyCommerceAuthToken(rawToken);
     if (decoded) {
+      const stillValid = await verifyCommerceAdminActiveInDb(decoded);
+      if (!stillValid) {
+        return res.status(401).json({ error: 'E-commerce session revoked or account deactivated. Please sign in again.' });
+      }
       req.commerceUser = decoded;
       return next();
     }
@@ -194,6 +212,10 @@ export async function requireCommerceWorkspaceAuth(
   if (commerceToken) {
     const decoded = verifyCommerceAuthToken(commerceToken);
     if (decoded) {
+      const stillValid = await verifyCommerceAdminActiveInDb(decoded);
+      if (!stillValid) {
+        return res.status(401).json({ error: 'E-commerce session revoked or account deactivated. Please sign in again.' });
+      }
       req.commerceUser = decoded;
       req.user = {
         userId: decoded.adminId,
@@ -256,6 +278,10 @@ export async function requireCommerceOrErpStaff(
   if (commToken) {
     const decoded = verifyCommerceAuthToken(commToken);
     if (decoded) {
+      const stillValid = await verifyCommerceAdminActiveInDb(decoded);
+      if (!stillValid) {
+        return res.status(401).json({ error: 'E-commerce session revoked or account deactivated. Please sign in again.' });
+      }
       req.commerceUser = decoded;
       req.user = {
         userId: decoded.adminId,

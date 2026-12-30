@@ -26,7 +26,7 @@ import {
   type QuickIntakePrintData,
 } from '../components/print/OrderIntakeThreeFoldPrint';
 import { printShopBill } from '../components/print/ShopBillPrint';
-import { ShopBillingEditor } from '../components/ShopBillingEditor';
+import { ShopBillingEditor, buildGarmentBillingRows } from '../components/ShopBillingEditor';
 import { PenNotesCanvas, type GarmentDrawingPanel } from '../components/PenNotesCanvas';
 import {
   ShopTailoringSpecsEditor,
@@ -392,39 +392,13 @@ export const OrderIntakeQuickPage: React.FC = () => {
   const totalQty = activeItemList.reduce((sum, i) => sum + i.quantity, 0);
 
   // Sync selected dress quantities into simple flat GARMENT billing rows
-  // (preserving typed rates & all manual extra rows; in billing only, Saree includes Falls & Zigzag)
+  // (preserving typed rates & all manual extra rows; in billing only:
+  //  - BLOUSE: Saree combines Falls & Zigzag
+  //  - CHUDIDAR / KURTI: Top + Bottom + Shawl/Dupatta combine into Kurti Set, with separate leftover Top / Bottom)
   useEffect(() => {
     const selectedGarments = activeItemList.filter((i) => i.quantity > 0);
     setBillingItems((prev) => {
-      const rateById = new Map<string, number>();
-      const rateByLabel = new Map<string, number>();
-      for (const row of prev) {
-        rateById.set(row.id, row.unitPrice);
-        rateByLabel.set(row.label.toLowerCase(), row.unitPrice);
-      }
-
-      const hasSareeInOrder = selectedGarments.some((g) => g.label.toLowerCase() === 'saree' && g.quantity > 0);
-      const garmentRows: ShopBillingLineItem[] = [];
-
-      for (const g of selectedGarments) {
-        const lowerLbl = g.label.toLowerCase();
-        // In Billing ONLY: Sarees come along with Falls & Zigzag as one combined billing row
-        if (hasSareeInOrder && (lowerLbl === 'falls' || lowerLbl === 'zigzag')) {
-          continue;
-        }
-        const displayLabel = lowerLbl === 'saree' ? 'Saree (Falls & Zigzag)' : g.label;
-        const rowId = `garment-${displayLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-        const rate = rateById.get(rowId) ?? rateByLabel.get(displayLabel.toLowerCase()) ?? 0;
-        garmentRows.push({
-          id: rowId,
-          label: displayLabel,
-          category: 'GARMENT',
-          qty: g.quantity,
-          unitPrice: rate,
-          total: g.quantity * rate,
-        });
-      }
-
+      const garmentRows = buildGarmentBillingRows(selectedGarments, section, prev);
       const manualRows = prev.filter(
         (r) => r.category !== 'GARMENT' || (!r.id.startsWith('garment-') && !r.id.startsWith('specgrp-'))
       );
@@ -1616,6 +1590,7 @@ export const OrderIntakeQuickPage: React.FC = () => {
         <div className="p-4 sm:p-5 space-y-4">
           <ShopBillingEditor
             mode="ESTIMATE"
+            section={section}
             items={billingItems}
             onChangeItems={setBillingItems}
             discount={billingDiscount}

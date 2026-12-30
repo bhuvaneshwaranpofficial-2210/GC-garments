@@ -143,6 +143,12 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       section: 'SHOP ORDERS'
     },
     {
+      id: 'ORDER_INTAKE',
+      label: 'Order Intake',
+      shortLabel: 'Intake',
+      icon: PlusCircle,
+    },
+    {
       id: 'SHOP_ORDERS',
       label: 'Shop Order Management',
       shortLabel: 'Shop Orders',
@@ -215,6 +221,26 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       badgeColor: 'bg-[#FFFDF7] text-[#111111]'
     },
     {
+      id: 'STITCHING_DEPT',
+      label: 'Stitching & Wages',
+      shortLabel: 'Stitching',
+      icon: Sparkles,
+      badge: stitchingCount > 0 ? String(stitchingCount) : undefined,
+    },
+    {
+      id: 'DISPATCH_DEPT',
+      label: 'Dispatch & Delivery',
+      shortLabel: 'Dispatch',
+      icon: Package,
+      badge: dispatchCount > 0 ? String(dispatchCount) : undefined,
+    },
+    {
+      id: 'INCOMING_COMMERCE',
+      label: 'Incoming Commerce Work',
+      shortLabel: 'Commerce In',
+      icon: Globe,
+    },
+    {
       id: 'CUSTOMERS',
       label: 'Customer Management',
       shortLabel: 'Customers',
@@ -234,6 +260,12 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       shortLabel: 'Employees',
       icon: Briefcase,
       section: 'BUSINESS MANAGEMENT'
+    },
+    {
+      id: 'INVENTORY',
+      label: 'Material Inventory',
+      shortLabel: 'Inventory',
+      icon: Boxes,
     },
     {
       id: 'ACCOUNTS',

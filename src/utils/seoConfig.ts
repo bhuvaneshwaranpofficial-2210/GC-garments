@@ -60,6 +60,12 @@ export const COLLECTION_DEFS: CollectionDef[] = [
     title: 'Saree Collection',
     description: 'Classic silk and festive sarees paired with bespoke blouse tailoring.',
   },
+  {
+    slug: 'blouse',
+    category: 'Blouse',
+    title: 'Bespoke Bridal & Designer Blouse Collection',
+    description: 'Custom-stitched bridal, silk, Aari, and everyday designer blouses tailored to exact measurements at Giriraj City Garments.',
+  },
 ];
 
 export function categoryToSlug(category: string): string {
@@ -82,6 +88,8 @@ const CATEGORY_SLUG_ALIASES: Record<string, string> = {
   'long-tops': 'Long Top',
   'anarkali-frocks': 'Anarkali / Frock',
   sarees: 'Saree',
+  blouses: 'Blouse',
+  'bridal-blouses': 'Blouse',
 };
 
 export function slugToCategory(slug: string): string | null {
@@ -109,6 +117,8 @@ export const PUBLIC_PAGE_PATHS: Record<PublicPage, string> = {
   WISHLIST: '/wishlist',
   SEARCH: '/search',
   POLICY: '/policies/privacy-policy',
+  FABRICS: '/fabrics',
+  OFFERS: '/offers',
   NOT_FOUND: '/404',
 };
 
@@ -275,6 +285,26 @@ export const PUBLIC_SEO_META: Record<PublicPage, RouteSeoMeta> = {
       { name: 'Policies', path: '/policies/privacy-policy' },
     ],
   },
+  FABRICS: {
+    title: 'Fabric Catalogue for Custom Tailoring | Giriraj City Garments',
+    description: 'Browse curated silk, cotton, organza, and festive tailoring fabrics available at Giriraj City Garments atelier.',
+    canonicalPath: '/fabrics',
+    robots: 'index, follow',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Fabric Catalogue', path: '/fabrics' },
+    ],
+  },
+  OFFERS: {
+    title: 'Active Offers & Promo Codes | Giriraj City Garments',
+    description: 'Explore genuine seasonal offers, active coupon codes, and festive collections from Giriraj City Garments.',
+    canonicalPath: '/offers',
+    robots: 'index, follow',
+    breadcrumbs: [
+      { name: 'Home', path: '/' },
+      { name: 'Offers', path: '/offers' },
+    ],
+  },
   NOT_FOUND: {
     title: 'Page Not Found (404) | Giriraj City Garments',
     description: 'The page you requested could not be found on Giriraj City Garments.',
@@ -314,6 +344,9 @@ export function parsePublicRoute(pathname: string): ParsedPublicRoute {
     const cat = slugToCategory(slug);
     if (cat) {
       return { page: 'COLLECTIONS', collectionSlug: categoryToSlug(cat), category: cat };
+    }
+    if (slug && /^[a-z0-9-]+$/i.test(slug)) {
+      return { page: 'COLLECTIONS', collectionSlug: slug };
     }
     return { page: 'NOT_FOUND' };
   }
@@ -360,6 +393,8 @@ export function parsePublicRoute(pathname: string): ParsedPublicRoute {
   if (lower === '/about') return { page: 'ABOUT' };
   if (lower === '/contact') return { page: 'CONTACT' };
   if (lower === '/faq') return { page: 'FAQ' };
+  if (lower === '/fabrics' || lower === '/fabric-catalogue') return { page: 'FABRICS' };
+  if (lower === '/offers' || lower === '/coupons') return { page: 'OFFERS' };
   if (lower === '/cart') return { page: 'CART' };
   if (lower === '/checkout') return { page: 'CHECKOUT', checkoutStep: 'details' };
   if (lower === '/checkout/review') return { page: 'CHECKOUT', checkoutStep: 'review' };
@@ -367,7 +402,9 @@ export function parsePublicRoute(pathname: string): ParsedPublicRoute {
   if (lower === '/checkout/confirmation') return { page: 'CHECKOUT', checkoutStep: 'confirmation' };
 
   const topLevelPolicies: Record<string, string> = {
+    '/privacy': 'privacy-policy',
     '/privacy-policy': 'privacy-policy',
+    '/terms': 'terms-and-conditions',
     '/terms-and-conditions': 'terms-and-conditions',
     '/shipping-policy': 'shipping-policy',
     '/return-refund-policy': 'return-and-refund-policy',
@@ -447,6 +484,13 @@ export function parsePublicRoute(pathname: string): ParsedPublicRoute {
 
 export const ERP_MODULE_PATHS: Record<string, string> = {
   OVERVIEW: '/erp/dashboard',
+  SHOP_DASHBOARD: '/erp/shop-dashboard',
+  ORDER_INTAKE: '/erp/order-intake',
+  SHOP_ORDERS: '/erp/shop-orders',
+  SHOP_CUTTING_DEPT: '/erp/shop-cutting',
+  SHOP_CUSTOMERS: '/erp/shop-customers',
+  SHOP_DELIVERY: '/erp/shop-delivery',
+  SHOP_AUDIT: '/erp/shop-audit',
   FRONT_DESK: '/erp/front-desk',
   CUSTOMERS: '/erp/customers',
   ORDERS: '/erp/orders',

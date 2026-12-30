@@ -139,6 +139,7 @@ export const SeoIntelligencePanel: React.FC = () => {
       : [...pages, editingPage];
     const res = await fetch('/api/admin/seo/pages', {
       method: 'PUT',
+      credentials: 'include',
       headers: authHeaders(),
       body: JSON.stringify({ pages: nextPages }),
     });
@@ -155,6 +156,7 @@ export const SeoIntelligencePanel: React.FC = () => {
   const handleSaveSynonyms = async (nextList: SynonymGroup[]) => {
     const res = await fetch('/api/admin/seo/synonyms', {
       method: 'PUT',
+      credentials: 'include',
       headers: authHeaders(),
       body: JSON.stringify({ synonyms: nextList }),
     });
@@ -499,7 +501,7 @@ export const SeoIntelligencePanel: React.FC = () => {
                       <input
                         value={editingPage.seoTitle}
                         onChange={(e) => setEditingPage({ ...editingPage, seoTitle: e.target.value })}
-                        className="w-full px-3 py-2 text-xs rounded-lg bg-[#111111] border border-[#EFE8D8] text-[#080808]"
+                        className="w-full px-3 py-2 text-xs rounded-lg bg-white border border-[#D6B66B] text-[#111111]"
                       />
                     </div>
                     <div>
@@ -510,7 +512,7 @@ export const SeoIntelligencePanel: React.FC = () => {
                         rows={3}
                         value={editingPage.metaDescription}
                         onChange={(e) => setEditingPage({ ...editingPage, metaDescription: e.target.value })}
-                        className="w-full px-3 py-2 text-xs rounded-lg bg-[#111111] border border-[#EFE8D8] text-[#080808]"
+                        className="w-full px-3 py-2 text-xs rounded-lg bg-white border border-[#D6B66B] text-[#111111]"
                       />
                     </div>
                     <div>
@@ -518,7 +520,7 @@ export const SeoIntelligencePanel: React.FC = () => {
                       <input
                         value={editingPage.primaryKeyword || ''}
                         onChange={(e) => setEditingPage({ ...editingPage, primaryKeyword: e.target.value })}
-                        className="w-full px-3 py-2 text-xs rounded-lg bg-[#111111] border border-[#EFE8D8] text-[#080808]"
+                        className="w-full px-3 py-2 text-xs rounded-lg bg-white border border-[#D6B66B] text-[#111111]"
                       />
                     </div>
                     <div>
@@ -526,7 +528,7 @@ export const SeoIntelligencePanel: React.FC = () => {
                       <select
                         value={editingPage.status}
                         onChange={(e) => setEditingPage({ ...editingPage, status: e.target.value as 'DRAFT' | 'PUBLISHED' })}
-                        className="w-full px-3 py-2 text-xs rounded-lg bg-[#111111] border border-[#EFE8D8] text-[#080808]"
+                        className="w-full px-3 py-2 text-xs rounded-lg bg-white border border-[#D6B66B] text-[#111111]"
                       >
                         <option value="PUBLISHED">PUBLISHED</option>
                         <option value="DRAFT">DRAFT</option>
@@ -568,7 +570,7 @@ export const SeoIntelligencePanel: React.FC = () => {
                     value={newTerm}
                     onChange={(e) => setNewTerm(e.target.value)}
                     placeholder="e.g. lehenga"
-                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#111111] border border-[#EFE8D8] text-[#080808]"
+                    className="w-full px-3 py-2 text-xs rounded-lg bg-white border border-[#D6B66B] text-[#111111]"
                   />
                 </div>
                 <div className="md:col-span-2">
@@ -577,7 +579,7 @@ export const SeoIntelligencePanel: React.FC = () => {
                     value={newAliases}
                     onChange={(e) => setNewAliases(e.target.value)}
                     placeholder="e.g. gagra, ghagra, chaniya choli"
-                    className="w-full px-3 py-2 text-xs rounded-lg bg-[#111111] border border-[#EFE8D8] text-[#080808]"
+                    className="w-full px-3 py-2 text-xs rounded-lg bg-white border border-[#D6B66B] text-[#111111]"
                   />
                 </div>
                 <button

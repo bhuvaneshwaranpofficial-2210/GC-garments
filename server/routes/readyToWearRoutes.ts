@@ -1,5 +1,38 @@
 import { Router, Request, Response } from 'express';
+import crypto from 'crypto';
 import { getPrisma } from '../prisma';
+
+const DRAFT_TOKEN_COOKIE = 'gcg_chk_draft_tok';
+const DRAFT_TOKEN_TTL_MS = 48 * 60 * 60 * 1000;
+
+function getDraftSigningSecret(): string {
+  return String(process.env.JWT_SECRET || process.env.SESSION_SECRET || 'gcg-dev-draft-signing-secret');
+}
+
+function signDraftToken(draftId: string): string {
+  const exp = Date.now() + DRAFT_TOKEN_TTL_MS;
+  const payload = `${draftId}.${exp}`;
+  const sig = crypto.createHmac('sha256', getDraftSigningSecret()).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyDraftToken(token: string | undefined, expectedDraftId: string): boolean {
+  if (!token) return false;
+  const parts = String(token).split('.');
+  if (parts.length !== 3) return false;
+  const [draftId, expStr, sig] = parts;
+  if (draftId !== expectedDraftId) return false;
+  const exp = Number(expStr);
+  if (!Number.isFinite(exp) || Date.now() > exp) return false;
+  const expectedSig = crypto.createHmac('sha256', getDraftSigningSecret()).update(`${draftId}.${expStr}`).digest('base64url');
+  try {
+    const a = Buffer.from(sig);
+    const b = Buffer.from(expectedSig);
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch {
+    return false;
+  }
+}
 
 interface CartInputItem {
   productId: string;
@@ -155,10 +188,15 @@ export function createReadyToWearRouter(isDbConnected: () => boolean): Router {
       }
 
       const incomingDraftId = String(req.body?.draftId || '').trim();
-      const draftId =
-        incomingDraftId && incomingDraftId.startsWith('CHK-DRAFT-')
-          ? incomingDraftId
-          : `CHK-DRAFT-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+      const incomingToken =
+        String(req.headers['x-draft-token'] || req.body?.draftToken || (req as any).cookies?.[DRAFT_TOKEN_COOKIE] || '').trim();
+      const canReuseIncoming =
+        incomingDraftId &&
+        incomingDraftId.startsWith('CHK-DRAFT-') &&
+        verifyDraftToken(incomingToken, incomingDraftId);
+      const draftId = canReuseIncoming
+        ? incomingDraftId
+        : `CHK-DRAFT-${Date.now()}-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
 
       const payload = {
         draftId,
@@ -189,7 +227,15 @@ export function createReadyToWearRouter(isDbConnected: () => boolean): Router {
         },
       });
 
-      return res.json({ ok: true, ...payload });
+      const draftToken = signDraftToken(draftId);
+      res.cookie(DRAFT_TOKEN_COOKIE, draftToken, {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        maxAge: DRAFT_TOKEN_TTL_MS,
+      });
+
+      return res.json({ ok: true, draftToken, ...payload });
     } catch (err: any) {
       return res.status(500).json({ error: err?.message || 'Unable to prepare checkout draft.' });
     }
@@ -201,6 +247,12 @@ export function createReadyToWearRouter(isDbConnected: () => boolean): Router {
     const draftId = String(req.params.draftId || '').trim();
     if (!draftId.startsWith('CHK-DRAFT-')) {
       return res.status(400).json({ error: 'Invalid draft reference.' });
+    }
+    const providedToken = String(
+      req.headers['x-draft-token'] || req.query.token || (req as any).cookies?.[DRAFT_TOKEN_COOKIE] || ''
+    ).trim();
+    if (!verifyDraftToken(providedToken, draftId)) {
+      return res.status(403).json({ error: 'Valid signed draft token is required to access this checkout draft.' });
     }
     const row = await prisma.siteContent.findUnique({ where: { key: `CHECKOUT_DRAFT_${draftId}` } });
     if (!row) return res.status(404).json({ error: 'Checkout draft not found.' });

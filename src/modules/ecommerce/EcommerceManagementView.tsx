@@ -1039,8 +1039,7 @@ export const EcommerceManagementView: React.FC = () => {
         </div>
       </div>
 
-      {/* Bespoke Tailoring Catalogue Management */}
-      <TailoringCatalogueAdmin />
+      {/* Bespoke Tailoring Catalogue is managed under Commerce Workspace -> Design & Tailoring Studio */}
         </>
       )}
     </div>

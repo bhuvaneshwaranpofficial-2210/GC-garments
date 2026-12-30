@@ -41,6 +41,9 @@ import {
   Download,
   ChevronDown,
   ChevronUp,
+  Tag,
+  Sparkles,
+  Settings,
 } from 'lucide-react';
 import { getAuthHeaders } from '../../services/api';
 import { printHtmlDocument } from '../../utils/printHtmlDocument';
@@ -71,6 +74,15 @@ const EditorialManagerPanel = lazy(() =>
 const SeoIntelligencePanel = lazy(() =>
   import('./SeoIntelligencePanel').then((m) => ({ default: m.SeoIntelligencePanel }))
 );
+const CommerceCouponsPanel = lazy(() =>
+  import('./CommerceCouponsAndAutomationPanel').then((m) => ({ default: m.CommerceCouponsPanel }))
+);
+const CommerceAutomationPanel = lazy(() =>
+  import('./CommerceCouponsAndAutomationPanel').then((m) => ({ default: m.CommerceAutomationPanel }))
+);
+const EcommerceAdminSettingsPanel = lazy(() =>
+  import('../../components/EcommerceAdminSettingsPanel').then((m) => ({ default: m.EcommerceAdminSettingsPanel }))
+);
 
 type CommerceTab =
   | 'OVERVIEW'
@@ -83,11 +95,14 @@ type CommerceTab =
   | 'FULFILMENT'
   | 'RETURNS'
   | 'CUSTOMERS'
+  | 'COUPONS'
+  | 'AUTOMATION'
   | 'WEBSITE'
   | 'STUDIO'
   | 'FINANCE'
   | 'REPORTS'
-  | 'SEO';
+  | 'SEO'
+  | 'SETTINGS';
 
 type DateRangePreset = 'today' | 'yesterday' | '7d' | '30d' | '90d' | 'this_month' | 'prev_month' | 'custom';
 
@@ -221,11 +236,14 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
     FULFILMENT: '/commerce/fulfilment',
     RETURNS: '/commerce/returns',
     CUSTOMERS: '/commerce/customers',
+    COUPONS: '/commerce/coupons',
+    AUTOMATION: '/commerce/automation',
     WEBSITE: '/commerce/website',
     STUDIO: '/commerce/studio',
     FINANCE: '/commerce/finance',
     REPORTS: '/commerce/reports',
     SEO: '/commerce/seo',
+    SETTINGS: '/commerce/settings',
   };
 
   const navigateTab = (tab: CommerceTab) => {
@@ -344,7 +362,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
         <td style="border:1px solid #222;padding:6px;text-align:center;">${i + 1}</td>
         <td style="border:1px solid #222;padding:6px;font-weight:700;">${esc(it.garmentName || it.name || 'Item')}${it.sku ? ` <span style="color:#555;">(${esc(it.sku)})</span>` : ''}</td>
         <td style="border:1px solid #222;padding:6px;text-align:center;font-weight:700;">${esc(it.quantity || 1)}</td>
-        <td style="border:1px solid #222;padding:6px;text-align:right;font-weight:700;">${esc(INR(it.totalPrice ?? it.unitPrice))}</td>
+        <td style="border:1px solid #222;padding:6px;text-align:right;font-weight:700;">${esc(INR(it.lineTotal ?? it.totalPrice ?? it.unitPrice))}</td>
       </tr>`
       )
       .join('');
@@ -357,7 +375,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
       </div>
       <div style="margin-top:12px;font-size:10pt;line-height:1.6;">
         <strong>Customer:</strong> ${esc(ord.customerName)} (${esc(ord.customerPhone)})<br/>
-        <strong>Delivery Address:</strong> ${esc(ord.deliveryAddress || '—')}<br/>
+        <strong>Delivery Address:</strong> ${esc(ord.deliveryAddress || (ord.addresses?.[0] ? [ord.addresses[0].fullAddress, ord.addresses[0].city, ord.addresses[0].state, ord.addresses[0].pinCode].filter(Boolean).join(', ') : '—'))}<br/>
         ${ord.specialInstructions ? `<strong>Special Instructions:</strong> ${esc(ord.specialInstructions)}<br/>` : ''}
       </div>
       <table>
@@ -618,19 +636,29 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
       group: 'Store & Finance',
       items: [
         { id: 'CUSTOMERS', label: 'Online Customers', icon: <Users className="w-4 h-4" /> },
+        { id: 'COUPONS', label: 'Coupons & Discounts', icon: <Tag className="w-4 h-4" /> },
+        { id: 'AUTOMATION', label: 'Automations & Newsletter', icon: <Sparkles className="w-4 h-4" /> },
         { id: 'WEBSITE', label: 'Website & Media Studio', icon: <Globe className="w-4 h-4" /> },
         { id: 'STUDIO', label: 'Design & Tailoring Studio', icon: <Scissors className="w-4 h-4" /> },
         { id: 'FINANCE', label: 'Finance & Settlements', icon: <IndianRupee className="w-4 h-4" /> },
         { id: 'REPORTS', label: 'Analytics & Reports', icon: <BarChart3 className="w-4 h-4" /> },
         { id: 'SEO', label: 'SEO & Search Intelligence', icon: <Globe className="w-4 h-4" /> },
+        { id: 'SETTINGS', label: 'Store & COD Settings', icon: <Settings className="w-4 h-4" /> },
       ],
     },
   ];
+  const [customerPage, setCustomerPage] = useState(1);
+  const [selectedCustomerDetail, setSelectedCustomerDetail] = useState<any | null>(null);
+  const CUSTOMERS_PER_PAGE = 20;
 
   const qLower = globalSearch.trim().toLowerCase();
 
+  const resolveInvHealth = (it: any): string =>
+    String(it?.healthStatus || (Array.isArray(it?.healthFlags) && it.healthFlags[0]) || 'HEALTHY');
+
   const filteredInventory = inventoryItems.filter((it) => {
-    if (inventoryFilter !== 'ALL' && it.healthStatus !== inventoryFilter) return false;
+    const health = resolveInvHealth(it);
+    if (inventoryFilter !== 'ALL' && health !== inventoryFilter && !(Array.isArray(it?.healthFlags) && it.healthFlags.includes(inventoryFilter))) return false;
     if (!qLower) return true;
     return (
       String(it.sku || '').toLowerCase().includes(qLower) ||
@@ -699,7 +727,10 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
 
   const sidebarBadges: Partial<Record<CommerceTab, number>> = {
     ORDERS: orders.filter((o) => o.status === 'NEW' || o.status === 'CONFIRMED').length,
-    INVENTORY: inventoryItems.filter((i) => i.healthStatus === 'LOW_STOCK' || i.healthStatus === 'OUT_OF_STOCK').length,
+    INVENTORY: inventoryItems.filter((i) => {
+      const h = resolveInvHealth(i);
+      return h === 'LOW_STOCK' || h === 'OUT_OF_STOCK' || (Array.isArray(i.healthFlags) && (i.healthFlags.includes('LOW_STOCK') || i.healthFlags.includes('OUT_OF_STOCK')));
+    }).length,
     FULFILMENT: fulfilmentShipments.filter((s) => s.fulfillmentStatus !== 'DELIVERED').length,
     RETURNS: returnsList.filter((r) => r.status !== 'REFUNDED' && r.status !== 'REJECTED').length,
   };
@@ -1386,7 +1417,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                       <tr key={l.productId} className="border-b border-[#F3EEE6] last:border-b-0">
                         <td className="p-3 font-bold">{l.sku}</td>
                         <td className="p-3 font-semibold">{l.name}</td>
-                        <td className="p-3 font-black">{l.healthScore}%</td>
+                        <td className="p-3 font-black">{l.healthScore ?? Math.max(0, 100 - (Array.isArray(l.issues) ? l.issues.length * 20 : 0))}%</td>
                         <td className="p-3">
                           {(() => {
                             const rowFlags: string[] = Array.isArray(l.flags)
@@ -1537,8 +1568,8 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                         {it.reservedQty} reserved · {it.damagedQty} damaged
                       </td>
                       <td className="p-3">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${HEALTH_BADGE_STYLE[it.healthStatus] || 'bg-[#FFFDF7] border-[#EFE8D8] text-[#080808]'}`}>
-                          {friendlyLabel(it.healthStatus)}
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${HEALTH_BADGE_STYLE[resolveInvHealth(it)] || 'bg-[#FFFDF7] border-[#EFE8D8] text-[#080808]'}`}>
+                          {friendlyLabel(resolveInvHealth(it))}
                         </span>
                       </td>
                       <td className="p-3">
@@ -1546,7 +1577,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                           <span className="text-[11px] text-[#7F899F]">New / No 30d sales yet</span>
                         ) : (
                           <span className="text-[11px] font-semibold">
-                            {it.velocity?.units30d} sold / 30d · Restock +{it.suggestedReplenishment}
+                            {it.velocity?.units30d ?? it.sales30d ?? 0} sold / 30d · Restock +{it.suggestedReplenishment ?? 0}
                           </span>
                         )}
                       </td>
@@ -1681,7 +1712,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                         {s.shipmentId} · {s.supplierName} {s.poNumber ? `(${s.poNumber})` : ''}
                       </p>
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${
-                        s.status === 'COMPLETED'
+                        s.status === 'COMPLETED' || s.status === 'RECEIVED' || s.status === 'CLOSED'
                           ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
                           : s.status === 'CANCELLED'
                             ? 'bg-rose-50 text-rose-800 border-rose-300'
@@ -1695,7 +1726,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                       {(s.items || []).map((i: any) => `${i.sku} (${i.acceptedQty}/${i.orderedQty} accepted, ${i.damagedQty} damaged)`).join(', ')}
                     </p>
                   </div>
-                  {s.status !== 'COMPLETED' && s.status !== 'CANCELLED' && (
+                  {s.status !== 'COMPLETED' && s.status !== 'RECEIVED' && s.status !== 'CLOSED' && s.status !== 'CANCELLED' && (
                     <button
                       type="button"
                       onClick={() => openReceiveModal(s)}
@@ -1757,7 +1788,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 <h3 className="text-sm font-bold text-[#8F702E]">Customer &amp; Delivery</h3>
                 <p><strong>Name:</strong> {selectedOnlineOrder.customerName}</p>
                 <p><strong>Phone:</strong> {selectedOnlineOrder.customerPhone}</p>
-                <p><strong>Address:</strong> {selectedOnlineOrder.deliveryAddress || '—'}</p>
+                <p><strong>Address:</strong> {selectedOnlineOrder.deliveryAddress || (selectedOnlineOrder.addresses?.[0] ? [selectedOnlineOrder.addresses[0].fullAddress, selectedOnlineOrder.addresses[0].city, selectedOnlineOrder.addresses[0].state, selectedOnlineOrder.addresses[0].pinCode].filter(Boolean).join(', ') : '—')}</p>
                 <p><strong>Special Instructions:</strong> {selectedOnlineOrder.specialInstructions || '—'}</p>
               </div>
               <div className="bg-white border border-[#EFE8D8] rounded-[8px] p-5 space-y-2">
@@ -1776,7 +1807,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
               {(selectedOnlineOrder.items || []).map((it: any, idx: number) => (
                 <div key={idx} className="py-2 border-b border-[#F3EEE6] last:border-b-0 flex justify-between">
                   <span>{it.garmentName || it.name} × {it.quantity} {it.sku ? `(${it.sku})` : ''}</span>
-                  <span className="font-bold">{INR(it.totalPrice ?? it.unitPrice)}</span>
+                  <span className="font-bold">{INR(it.lineTotal ?? it.totalPrice ?? it.unitPrice)}</span>
                 </div>
               ))}
             </div>
@@ -1899,7 +1930,7 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                         aria-label={`Update status for ${ord.orderId}`}
                         className="h-8 px-2.5 rounded-lg border border-[#D6B66B]/70 bg-[#FFFDF7] text-xs font-bold text-[#080808] cursor-pointer"
                       >
-                        {['NEW', 'CONFIRMED', 'PROCESSING', 'READY_FOR_DISPATCH', 'DISPATCHED', 'DELIVERED', 'CANCELLED'].map((st) => (
+                        {['NEW', 'CONFIRMED', 'PAYMENT_PENDING', 'PARTIALLY_PAID', 'PAID', 'PROCESSING', 'SENT_TO_ERP', 'READY_FOR_DISPATCH', 'DISPATCHED', 'DELIVERED', 'CANCELLED', 'REFUNDED'].map((st) => (
                           <option key={st} value={st}>Status: {friendlyLabel(st)}</option>
                         ))}
                       </select>
@@ -2082,8 +2113,9 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">SKU</label>
+                <label className="block text-[10px] font-bold uppercase text-[#4A3E2D] mb-1">SKU *</label>
                 <input
+                  required
                   value={returnForm.sku}
                   onChange={(e) => setReturnForm({ ...returnForm, sku: e.target.value })}
                   placeholder="GCG-KRT-001"
@@ -2211,7 +2243,9 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredCustomers.map((c) => (
+                  {filteredCustomers
+                    .slice((customerPage - 1) * CUSTOMERS_PER_PAGE, customerPage * CUSTOMERS_PER_PAGE)
+                    .map((c) => (
                     <tr key={c.customerId} className="border-b border-[#F3EEE6] last:border-b-0 hover:bg-[#FFFDF7]">
                       <td className="p-3 font-bold text-[#080808]">{c.customerId}</td>
                       <td className="p-3 font-semibold text-[#080808]">{c.customerName}</td>
@@ -2219,16 +2253,25 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                       <td className="p-3">{c.email || '—'}</td>
                       <td className="p-3 font-bold">{c._count?.orders ?? 0}</td>
                       <td className="p-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setGlobalSearch(c.primaryPhone || c.customerName || '');
-                            navigateTab('ORDERS');
-                          }}
-                          className="h-7 px-2.5 rounded-md border border-[#EFE8D8] bg-[#FFFDF7] hover:border-[#D6B66B] text-[11px] font-bold text-[#080808] cursor-pointer"
-                        >
-                          View Orders
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedCustomerDetail(c)}
+                            className="h-7 px-2.5 rounded-md border border-[#EFE8D8] bg-white hover:border-[#D6B66B] text-[11px] font-bold text-[#080808] cursor-pointer"
+                          >
+                            Details
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setGlobalSearch(c.primaryPhone || c.customerName || '');
+                              navigateTab('ORDERS');
+                            }}
+                            className="h-7 px-2.5 rounded-md border border-[#EFE8D8] bg-[#FFFDF7] hover:border-[#D6B66B] text-[11px] font-bold text-[#080808] cursor-pointer"
+                          >
+                            View Orders
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -2238,8 +2281,91 @@ export const CommerceWorkspaceView: React.FC<CommerceWorkspaceViewProps> = ({
                 </tbody>
               </table>
             </div>
+            {filteredCustomers.length > CUSTOMERS_PER_PAGE && (
+              <div className="flex items-center justify-between text-xs pt-2">
+                <span className="text-[#4A3E2D]">
+                  Page {customerPage} of {Math.ceil(filteredCustomers.length / CUSTOMERS_PER_PAGE)} ({filteredCustomers.length} customers)
+                </span>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={customerPage <= 1}
+                    onClick={() => setCustomerPage((p) => Math.max(1, p - 1))}
+                    className="px-3 py-1.5 rounded-lg border border-[#EFE8D8] bg-white font-bold disabled:opacity-40 cursor-pointer"
+                  >
+                    Previous
+                  </button>
+                  <button
+                    type="button"
+                    disabled={customerPage >= Math.ceil(filteredCustomers.length / CUSTOMERS_PER_PAGE)}
+                    onClick={() => setCustomerPage((p) => p + 1)}
+                    className="px-3 py-1.5 rounded-lg border border-[#EFE8D8] bg-white font-bold disabled:opacity-40 cursor-pointer"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
+            {selectedCustomerDetail && (
+              <div className="fixed inset-0 z-50 bg-black/40 flex justify-end">
+                <div className="bg-white w-full max-w-md h-full p-6 overflow-y-auto shadow-2xl border-l border-[#EFE8D8] space-y-4">
+                  <div className="flex items-center justify-between border-b border-[#EFE8D8] pb-3">
+                    <div>
+                      <h3 className="text-lg font-black text-[#080808]">{selectedCustomerDetail.customerName}</h3>
+                      <p className="text-xs text-[#4A3E2D]">{selectedCustomerDetail.customerId}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCustomerDetail(null)}
+                      aria-label="Close customer details"
+                      className="p-1.5 rounded-lg border border-[#EFE8D8] cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div className="space-y-2 text-xs">
+                    <p><strong>Phone:</strong> {selectedCustomerDetail.primaryPhone}</p>
+                    <p><strong>Email:</strong> {selectedCustomerDetail.email || '—'}</p>
+                    <p><strong>Status:</strong> {selectedCustomerDetail.isActive === false ? 'Inactive' : 'Active'}</p>
+                    <p><strong>Orders Count:</strong> {selectedCustomerDetail._count?.orders ?? 0}</p>
+                  </div>
+                  <div className="space-y-2 text-xs border-t border-[#EFE8D8] pt-3">
+                    <h4 className="font-bold uppercase tracking-wider text-[#8F702E]">
+                      Saved Addresses ({Array.isArray(selectedCustomerDetail.addresses) ? selectedCustomerDetail.addresses.length : 0})
+                    </h4>
+                    {Array.isArray(selectedCustomerDetail.addresses) && selectedCustomerDetail.addresses.length > 0 ? (
+                      selectedCustomerDetail.addresses.map((a: any, idx: number) => (
+                        <div key={a.id || idx} className="p-3 rounded-lg bg-[#FFFDF7] border border-[#EFE8D8]">
+                          <p className="font-bold">{a.label || 'Home'} {a.isDefault ? '· Default' : ''}</p>
+                          <p className="text-[#4A3E2D]">
+                            {[a.addressLine1, a.city, a.state, a.pinCode].filter(Boolean).join(', ')}
+                          </p>
+                        </div>
+                      ))
+                    ) : (
+                      <p className="text-[#4A3E2D]">No saved delivery addresses.</p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGlobalSearch(selectedCustomerDetail.primaryPhone || selectedCustomerDetail.customerName || '');
+                      setSelectedCustomerDetail(null);
+                      navigateTab('ORDERS');
+                    }}
+                    className="w-full py-2.5 rounded-lg bg-[#080808] text-[#D6B66B] text-xs font-extrabold cursor-pointer"
+                  >
+                    Filter Orders for This Customer →
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         )}
+
+        {activeTab === 'COUPONS' && <CommerceCouponsPanel />}
+        {activeTab === 'AUTOMATION' && <CommerceAutomationPanel />}
+        {activeTab === 'SETTINGS' && <EcommerceAdminSettingsPanel />}
 
         {activeTab === 'WEBSITE' && <WebsiteManagementView />}
         {activeTab === 'STUDIO' && (

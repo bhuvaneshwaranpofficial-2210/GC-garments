@@ -214,17 +214,45 @@ export async function requireAuth(req: AuthenticatedRequest, res: Response, next
       if (payload.userId) {
         try {
           const { getPrisma } = await import('../prisma');
-          const dbUser = await getPrisma().staffUser.findUnique({
-            where: { userId: payload.userId },
-            select: { isActive: true, tokenVersion: true, roleCode: true, email: true },
-          });
-          if (dbUser) {
-            if (!dbUser.isActive || Number(dbUser.tokenVersion) !== Number(payload.tokenVersion ?? 0)) {
-              return res.status(401).json({ error: 'Session revoked or expired. Please sign in again.' });
+          const prismaClient = getPrisma();
+          if (payload.role === 'CUSTOMER') {
+            // Customer sessions may belong to CommerceCustomer (CC-...) OR legacy ERP StaffUser (CUSTOMER role)
+            const commCustomer = payload.customerId
+              ? await prismaClient.commerceCustomer.findUnique({
+                  where: { customerId: payload.customerId },
+                  select: { isActive: true, tokenVersion: true, email: true },
+                })
+              : null;
+            if (commCustomer) {
+              if (!commCustomer.isActive || Number(commCustomer.tokenVersion) !== Number(payload.tokenVersion ?? 0)) {
+                return res.status(401).json({ error: 'Session revoked or expired. Please sign in again.' });
+              }
+              payload.email = commCustomer.email || payload.email;
+            } else {
+              const dbCustomerUser = await prismaClient.staffUser.findUnique({
+                where: { userId: payload.userId },
+                select: { isActive: true, tokenVersion: true, email: true },
+              });
+              if (dbCustomerUser) {
+                if (!dbCustomerUser.isActive || Number(dbCustomerUser.tokenVersion) !== Number(payload.tokenVersion ?? 0)) {
+                  return res.status(401).json({ error: 'Session revoked or expired. Please sign in again.' });
+                }
+                payload.email = dbCustomerUser.email || payload.email;
+              } else if (process.env.NODE_ENV === 'production') {
+                return res.status(401).json({ error: 'Account not found. Please sign in again.' });
+              }
             }
-            payload.role = (dbUser.roleCode || payload.role) as UserRole;
-            payload.email = dbUser.email || payload.email;
-            if (payload.role !== 'CUSTOMER') {
+          } else {
+            const dbUser = await prismaClient.staffUser.findUnique({
+              where: { userId: payload.userId },
+              select: { isActive: true, tokenVersion: true, roleCode: true, email: true },
+            });
+            if (dbUser) {
+              if (!dbUser.isActive || Number(dbUser.tokenVersion) !== Number(payload.tokenVersion ?? 0)) {
+                return res.status(401).json({ error: 'Session revoked or expired. Please sign in again.' });
+              }
+              payload.role = (dbUser.roleCode || payload.role) as UserRole;
+              payload.email = dbUser.email || payload.email;
               const { getWorkerEffectivePermissions } = await import('../services/workerAuthService');
               const eff = await getWorkerEffectivePermissions(payload.userId, payload.role);
               if (eff.accountStatus !== 'ACTIVE' || !eff.emailVerified) {
@@ -232,9 +260,9 @@ export async function requireAuth(req: AuthenticatedRequest, res: Response, next
               }
               payload.tabPermissions = eff.tabPermissions;
               payload.allowedModules = eff.allowedModules;
+            } else if (process.env.NODE_ENV === 'production') {
+              return res.status(401).json({ error: 'Account not found. Please sign in again.' });
             }
-          } else if (process.env.NODE_ENV === 'production') {
-            return res.status(401).json({ error: 'Account not found. Please sign in again.' });
           }
         } catch {
           if (process.env.NODE_ENV === 'production') {

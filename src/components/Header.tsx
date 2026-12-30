@@ -12,6 +12,8 @@ import {
   Menu,
   ChevronRight,
   Lock,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 
 interface HeaderProps {
@@ -70,6 +72,23 @@ export const Header: React.FC<HeaderProps> = ({
   } = useOrder();
 
   const [showHelpDropdown, setShowHelpDropdown] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(() =>
+    typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
+  );
+
+  const handleToggleFullscreen = async () => {
+    try {
+      if (!document.fullscreenElement) {
+        await document.documentElement.requestFullscreen();
+        setIsFullscreen(true);
+      } else {
+        await document.exitFullscreen();
+        setIsFullscreen(false);
+      }
+    } catch {
+      // Fullscreen API may be restricted by browser gesture/sandbox rules
+    }
+  };
 
   // Compute urgent/express pending count for notification badge
   const pendingUrgentCount = savedOrders.filter(
@@ -121,6 +140,19 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 <Lock className="w-3.5 h-3.5 shrink-0" />
                 <span>{isKioskLocked ? 'Unlock' : 'Lock'}</span>
+              </button>
+            )}
+
+            {(isKioskLocked || activeModule === 'FRONT_DESK') && (
+              <button
+                type="button"
+                onClick={() => void handleToggleFullscreen()}
+                aria-label={isFullscreen ? 'Exit Kiosk Fullscreen' : 'Enter Kiosk Fullscreen'}
+                title={isFullscreen ? 'Exit Fullscreen' : 'Enter Kiosk Fullscreen'}
+                className="h-8 px-2.5 rounded-[7px] border border-[#EFE8D8] bg-[#FFFDF7] hover:bg-[#F5EBD0] text-[#111111] text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+              >
+                {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
+                <span className="hidden sm:inline">{isFullscreen ? 'Exit Full' : 'Fullscreen'}</span>
               </button>
             )}
 

@@ -468,8 +468,12 @@ export function createErpAnalyticsRouter(isDbConnected: () => boolean): Router {
         .filter((r) => matchesActivityLogTextFilters(r, actorFilter, moduleFilter, search))
         .map(mapActivityLogRow);
       const esc = (v: unknown) => {
-        const s = String(v ?? '').replace(/"/g, '""');
-        return `"${s}"`;
+        let s = String(v ?? '');
+        // Prevent CSV formula injection in spreadsheet software (Excel/LibreOffice)
+        if (/^[=+\-@\t\r]/.test(s)) {
+          s = `'${s}`;
+        }
+        return `"${s.replace(/"/g, '""')}"`;
       };
       const header = ['ID', 'Timestamp', 'Actor', 'Role', 'Branch', 'EntityType', 'EntityID', 'Action', 'Details'].join(',');
       const lines = rows.map((r) =>

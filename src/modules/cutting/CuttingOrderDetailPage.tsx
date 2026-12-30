@@ -997,6 +997,9 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
       const holdR = target === 'ON_HOLD' ? holdReasonInput : undefined;
       const actualQty = target === 'CUTTING_COMPLETED' ? totalGarments : undefined;
       updateCuttingStatus(order.id, target, remarks, holdR, actualQty);
+      if (order.customer?.orderSource === 'SHOP_COUNTER') {
+        void shopApi.updateOrder(order.id, { status: target }).catch(() => {});
+      }
       setToastNotification(`Order status updated to ${target.replace(/_/g, ' ')}${sentWhatsApp ? ' • WhatsApp notification dispatched to customer!' : ''}`);
     }
 

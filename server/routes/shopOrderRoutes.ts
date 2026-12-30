@@ -1,19 +1,20 @@
 import { Router, Request, Response } from 'express';
 import { getPrisma } from '../prisma';
 import { deleteMediaFromStorage } from '../services/mediaStorageService';
+import { requirePermission } from '../middleware/auth';
 
 const router = Router();
 
-async function allocateNextShopBillNumber(): Promise<string> {
-  const prisma = getPrisma();
+async function allocateNextShopBillNumber(tx?: any): Promise<string> {
+  const client = tx || getPrisma();
   const now = new Date();
   const dd = String(now.getDate()).padStart(2, '0');
   const mm = String(now.getMonth() + 1).padStart(2, '0');
   const yy = String(now.getFullYear()).slice(-2);
   const prefix = `SH${dd}${mm}${yy}`;
 
-  const existing = await prisma.$queryRaw<Array<{ bill_number: string }>>`
-    SELECT bill_number FROM shop_orders WHERE LEFT(bill_number, ${prefix.length}) = ${prefix}
+  const existing = await client.$queryRaw<Array<{ bill_number: string }>>`
+    SELECT bill_number FROM shop_orders WHERE LEFT(bill_number, ${prefix.length}) = ${prefix} FOR UPDATE
   `;
   let maxSeq = 0;
   for (const row of existing) {
@@ -26,16 +27,16 @@ async function allocateNextShopBillNumber(): Promise<string> {
   return `${prefix}${String(maxSeq + 1).padStart(3, '0')}`;
 }
 
-async function allocateNextShopCustomerId(customerName: string): Promise<string> {
-  const prisma = getPrisma();
+async function allocateNextShopCustomerId(customerName: string, tx?: any): Promise<string> {
+  const client = tx || getPrisma();
   const firstLetter = String(customerName || 'S')
     .trim()
     .toUpperCase()
     .replace(/[^A-Z]/g, '')
     .slice(0, 1) || 'S';
   const prefix = `S${firstLetter}`;
-  const existing = await prisma.$queryRaw<Array<{ shop_customer_id: string }>>`
-    SELECT shop_customer_id FROM shop_customers WHERE LEFT(shop_customer_id, ${prefix.length}) = ${prefix}
+  const existing = await client.$queryRaw<Array<{ shop_customer_id: string }>>`
+    SELECT shop_customer_id FROM shop_customers WHERE LEFT(shop_customer_id, ${prefix.length}) = ${prefix} FOR UPDATE
   `;
   let maxNum = 0;
   for (const row of existing) {
@@ -564,29 +565,31 @@ router.post('/orders', async (req: Request, res: Response) => {
       return res.status(200).json({ ok: true, order: exactRecentMatch, deduplicated: true });
     }
 
-    const billNumber = await allocateNextShopBillNumber();
-    const orderId = billNumber;
+    const created = await prisma.$transaction(async (tx) => {
+      const billNumber = await allocateNextShopBillNumber(tx);
+      const orderId = billNumber;
 
-    const created = await prisma.shopOrder.create({
-      data: {
-        id: orderId,
-        billNumber,
-        shopCustomerId,
-        customerIntakeType: body.customerIntakeType === 'EXISTING' ? 'EXISTING' : 'NEW',
-        section: normalizedSection,
-        status: String(body.status || 'NEW'),
-        priority: body.priority === 'Urgent' ? 'Urgent' : 'Normal',
-        dueDate: normalizedDueDate,
-        itemsJson: normalizedItems,
-        photosJson: Array.isArray(body.photos) ? body.photos : [],
-        measurementsJson: body.measurements && typeof body.measurements === 'object' ? body.measurements : undefined,
-        notes: normalizedNotes,
-      },
-      include: {
-        customer: {
-          include: { measurements: true },
+      return tx.shopOrder.create({
+        data: {
+          id: orderId,
+          billNumber,
+          shopCustomerId,
+          customerIntakeType: body.customerIntakeType === 'EXISTING' ? 'EXISTING' : 'NEW',
+          section: normalizedSection,
+          status: String(body.status || 'NEW'),
+          priority: body.priority === 'Urgent' ? 'Urgent' : 'Normal',
+          dueDate: normalizedDueDate,
+          itemsJson: normalizedItems,
+          photosJson: Array.isArray(body.photos) ? body.photos : [],
+          measurementsJson: body.measurements && typeof body.measurements === 'object' ? body.measurements : undefined,
+          notes: normalizedNotes,
         },
-      },
+        include: {
+          customer: {
+            include: { measurements: true },
+          },
+        },
+      });
     });
 
     if (clientOrderKey) {
@@ -635,7 +638,7 @@ router.patch('/orders/:id', async (req: Request, res: Response) => {
 });
 
 // DELETE /api/shop/orders/:id (allowed ONLY before production starts, i.e. status === 'NEW')
-router.delete('/orders/:id', async (req: Request, res: Response) => {
+router.delete('/orders/:id', requirePermission('delete'), async (req: Request, res: Response) => {
   try {
     const prisma = getPrisma();
     const id = String(req.params.id || '').trim();

@@ -14,6 +14,7 @@ import {
   verifyAuthToken,
   isDevAuthBypassEnabled,
 } from '../middleware/auth';
+import { requireCommerceOrErpStaff } from '../middleware/commerceAuth';
 import { prisma } from '../prisma';
 import {
   MAX_MEDIA_FILE_SIZE_BYTES,
@@ -320,9 +321,7 @@ export function createMediaRouter(isDbConnected: () => boolean) {
   // Generic Central Media Library upload (CATALOG_PRODUCT, HERO_BANNER, CATEGORY_BANNER, etc.)
   router.post(
     '/upload',
-    requireAuth,
-    requireStaff,
-    requirePermission('update'),
+    requireCommerceOrErpStaff,
     (req: AuthenticatedRequest, res: Response) => {
       if (!isDbConnected()) {
         return res.status(503).json({ error: 'Database unavailable.' });
@@ -336,8 +335,9 @@ export function createMediaRouter(isDbConnected: () => boolean) {
           return res.status(400).json({ error: 'No image file provided' });
         }
         try {
+          const commerceUser = (req as any).commerceUser;
           const branchId = String(req.body?.branchId || req.user?.branchIds?.[0] || 'BR-001').trim();
-          if (!canAccessBranch(req.user!, branchId)) {
+          if (req.user && !canAccessBranch(req.user, branchId)) {
             return res.status(403).json({ error: 'Forbidden: Branch access denied' });
           }
           const category = (String(req.body?.category || 'CATALOG_PRODUCT').toUpperCase() || 'CATALOG_PRODUCT') as MediaCategoryType;
@@ -345,7 +345,7 @@ export function createMediaRouter(isDbConnected: () => boolean) {
             buffer: file.buffer,
             originalFilename: file.originalname,
             declaredMimeType: file.mimetype,
-            uploadedBy: req.user?.username || req.user?.fullName || 'STAFF',
+            uploadedBy: req.user?.username || req.user?.fullName || commerceUser?.username || commerceUser?.fullName || 'STAFF',
             branchId,
             orderId: String(req.body?.orderId || '').trim(),
             customerId: String(req.body?.customerId || '').trim(),
@@ -602,6 +602,18 @@ export function createMediaRouter(isDbConnected: () => boolean) {
         const category = String(req.query.category || '').trim();
         const q = String(req.query.q || '').trim();
         const where: any = { isDeleted: false };
+        if (req.user && req.user.role !== 'SUPER_ADMIN' && req.user.role !== 'OWNER' && req.user.role !== 'ADMIN') {
+          const allowedBranches = Array.isArray(req.user.branchIds) ? req.user.branchIds : [];
+          where.AND = [
+            {
+              OR: [
+                { branchId: null },
+                { branchId: '' },
+                ...(allowedBranches.length > 0 ? [{ branchId: { in: allowedBranches } }] : []),
+              ],
+            },
+          ];
+        }
         if (category && category !== 'ALL') where.category = category;
         if (q) {
           where.OR = [
@@ -646,6 +658,9 @@ export function createMediaRouter(isDbConnected: () => boolean) {
           where: { fileId: String(req.params.fileId), isDeleted: false },
         });
         if (!existing) return res.status(404).json({ error: 'Image not found' });
+        if (existing.branchId && req.user && !canAccessBranch(req.user, existing.branchId)) {
+          return res.status(403).json({ error: 'Forbidden: Branch access denied' });
+        }
 
         const updated = await prisma.mediaAsset.update({
           where: { fileId: existing.fileId },

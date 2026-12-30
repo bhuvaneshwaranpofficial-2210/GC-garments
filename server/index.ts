@@ -164,6 +164,29 @@ app.use(
   })
 );
 app.use(cookieParser());
+// CSRF Origin validation for cookie-authenticated state-changing API requests (skips external webhooks)
+app.use('/api', (req: Request, res: Response, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  if (req.path.includes('/webhooks/') || req.path === '/payment/webhook' || req.path === '/public/payments/webhook') {
+    return next();
+  }
+  const hasAuthCookie = Boolean(
+    req.cookies?.giriraj_session ||
+      req.cookies?.gcg_commerce_session ||
+      req.cookies?.gcg_customer_refresh ||
+      req.cookies?.gcg_erp_refresh
+  );
+  const origin = req.headers.origin;
+  if (hasAuthCookie && origin) {
+    const rawHost = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    const rawProto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
+    const selfOrigin = rawHost ? `${rawProto}://${rawHost}` : '';
+    if (!ALLOWED_ORIGINS.includes(origin) && (!selfOrigin || origin !== selfOrigin)) {
+      return res.status(403).json({ error: 'CSRF check failed: untrusted request origin.' });
+    }
+  }
+  next();
+});
 app.use(
   express.json({
     limit: '25mb',
@@ -1096,7 +1119,7 @@ app.get('/api/customers', requireAuth, requireStaff, requirePermission('read'), 
   }
 });
 
-app.get('/api/customers/:customerId', requireAuth, requireStaff, requirePermission('read'), async (req: Request, res: Response) => {
+app.get('/api/customers/:customerId', requireAuth, requireStaff, requirePermission('read'), async (req: AuthenticatedRequest, res: Response) => {
   if (!isDatabaseReady()) {
     return res.status(503).json({ error: 'Database disconnected' });
   }
@@ -1116,7 +1139,8 @@ app.get('/api/customers/:customerId', requireAuth, requireStaff, requirePermissi
       include: ORDER_INCLUDE,
       orderBy: { createdAt: 'desc' },
     });
-    res.json({ customer, orders: orderRows.map(toOrderDTO) });
+    const scopedOrders = req.user ? orderRows.filter((o) => canAccessBranch(req.user!, o.branchId)) : orderRows;
+    res.json({ customer, orders: scopedOrders.map(toOrderDTO) });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
@@ -1349,26 +1373,31 @@ app.post('/api/sync', requireAuth, requireStaff, requirePermission('create'), as
 // TAILOR MANAGEMENT ENDPOINTS
 // ==========================================
 
-app.get('/api/tailors', requireAuth, requireStaff, requirePermission('read'), async (_req: Request, res: Response) => {
+app.get('/api/tailors', requireAuth, requireStaff, requirePermission('read'), async (req: AuthenticatedRequest, res: Response) => {
   if (!isDatabaseReady()) {
     return res.status(503).json({ error: 'Database disconnected' });
   }
   try {
     const prisma = getPrisma();
     const tailors = await prisma.tailor.findMany({ orderBy: { createdAt: 'asc' } });
-    res.json(tailors.map((t) => ({ ...t, defaultPieceRate: Number(t.defaultPieceRate) })));
+    const scoped = req.user ? tailors.filter((t) => canAccessBranch(req.user!, t.branchId)) : tailors;
+    res.json(scoped.map((t) => ({ ...t, defaultPieceRate: Number(t.defaultPieceRate) })));
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
 });
 
-app.post('/api/tailors', requireAuth, requireStaff, requirePermission('production'), async (req: Request, res: Response) => {
+app.post('/api/tailors', requireAuth, requireStaff, requirePermission('production'), async (req: AuthenticatedRequest, res: Response) => {
   if (!isDatabaseReady()) {
     return res.status(503).json({ error: 'Database disconnected' });
   }
   try {
     const prisma = getPrisma();
     const tailor = req.body;
+    const targetBranch = String(tailor?.branchId || 'BR-001');
+    if (req.user && !canAccessBranch(req.user, targetBranch)) {
+      return res.status(403).json({ error: 'Forbidden: Branch access denied for tailor assignment.' });
+    }
     const upserted = await prisma.tailor.upsert({
       where: { id: tailor.id },
       update: {

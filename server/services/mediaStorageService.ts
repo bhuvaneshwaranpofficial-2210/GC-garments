@@ -653,11 +653,16 @@ export async function auditMediaReferences(): Promise<MediaReferenceAuditReport>
 
   for (const asset of assets) {
     let exists = false;
-    try {
-      const fullPath = resolveSafeMediaPath(asset.fileKey);
-      exists = fs.existsSync(fullPath);
-    } catch {
-      exists = false;
+    if (asset.storageType === 'BACKBLAZE_B2') {
+      // B2 objects are stored remotely in Backblaze B2, not on local filesystem
+      exists = Boolean(asset.fileKey);
+    } else {
+      try {
+        const fullPath = resolveSafeMediaPath(asset.fileKey);
+        exists = fs.existsSync(fullPath);
+      } catch {
+        exists = false;
+      }
     }
     if (!exists) {
       missingOnDisk.push({

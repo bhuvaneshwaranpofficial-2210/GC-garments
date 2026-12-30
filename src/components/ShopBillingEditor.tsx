@@ -4,6 +4,7 @@ import type { ShopBillingLineItem } from '../services/shopApi';
 
 interface ShopBillingEditorProps {
   mode: 'ESTIMATE' | 'FINAL';
+  section?: 'BLOUSE' | 'CHUDIDAR';
   items: ShopBillingLineItem[];
   onChangeItems: React.Dispatch<React.SetStateAction<ShopBillingLineItem[]>>;
   discount: number;
@@ -19,13 +20,110 @@ interface ShopBillingEditorProps {
   onChangeBillingNotes: (val: string) => void;
 }
 
-const QUICK_ADD_PRESETS: Array<{ label: string; category: ShopBillingLineItem['category'] }> = [
+const BLOUSE_QUICK_ADD_PRESETS: Array<{ label: string; category: ShopBillingLineItem['category'] }> = [
   { label: 'Blouse Design', category: 'DESIGN' },
   { label: 'Shop Lining Material', category: 'MATERIAL' },
   { label: 'Embroidery Work', category: 'EMBROIDERY' },
   { label: 'Piping / Tassels', category: 'EXTRA' },
   { label: 'Falls / Pico Extra', category: 'EXTRA' },
 ];
+
+const KURTI_QUICK_ADD_PRESETS: Array<{ label: string; category: ShopBillingLineItem['category'] }> = [
+  { label: 'Kurti Set (Top, Bottom & Shawl)', category: 'GARMENT' },
+  { label: 'Top', category: 'GARMENT' },
+  { label: 'Bottom', category: 'GARMENT' },
+  { label: 'Neck Design', category: 'DESIGN' },
+  { label: 'Shop Lining Material', category: 'MATERIAL' },
+  { label: 'Embroidery Work', category: 'EMBROIDERY' },
+  { label: 'Piping / Tassels', category: 'EXTRA' },
+];
+
+/**
+ * Builds auto-synced GARMENT billing rows from selected intake dress items.
+ * - In BLOUSE section (billing only): Saree combines Falls & Zigzag as one row.
+ * - In CHUDIDAR / KURTI section (billing only): matching Top + Bottom + Dupatta/Shawl
+ *   combine into "Kurti Set (Top, Bottom & Shawl)", while any leftover Top, Bottom,
+ *   or Shawl / Dupatta appear as separate rows.
+ */
+export function buildGarmentBillingRows(
+  selectedGarments: Array<{ label: string; quantity: number }>,
+  section: 'BLOUSE' | 'CHUDIDAR',
+  existingRows: ShopBillingLineItem[] = []
+): ShopBillingLineItem[] {
+  const rateById = new Map<string, number>();
+  const rateByLabel = new Map<string, number>();
+  for (const row of existingRows) {
+    rateById.set(row.id, row.unitPrice);
+    rateByLabel.set(row.label.toLowerCase(), row.unitPrice);
+  }
+
+  const makeRow = (displayLabel: string, qty: number): ShopBillingLineItem => {
+    const rowId = `garment-${displayLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+    const rate = rateById.get(rowId) ?? rateByLabel.get(displayLabel.toLowerCase()) ?? 0;
+    return {
+      id: rowId,
+      label: displayLabel,
+      category: 'GARMENT',
+      qty,
+      unitPrice: rate,
+      total: qty * rate,
+    };
+  };
+
+  const garmentRows: ShopBillingLineItem[] = [];
+
+  if (section === 'CHUDIDAR') {
+    let topQty = 0;
+    let bottomQty = 0;
+    let shawlQty = 0;
+    const otherItems: Array<{ label: string; quantity: number }> = [];
+
+    for (const g of selectedGarments) {
+      const q = Math.max(0, Number(g.quantity || 0));
+      if (q <= 0) continue;
+      const lower = g.label.trim().toLowerCase();
+      if (lower === 'top') topQty += q;
+      else if (lower === 'bottom') bottomQty += q;
+      else if (lower === 'dupatta' || lower === 'shawl' || lower === 'shawl / dupatta') shawlQty += q;
+      else otherItems.push({ label: g.label, quantity: q });
+    }
+
+    const kurtiSetQty = Math.min(topQty, bottomQty, shawlQty);
+    const remTop = topQty - kurtiSetQty;
+    const remBottom = bottomQty - kurtiSetQty;
+    const remShawl = shawlQty - kurtiSetQty;
+
+    if (kurtiSetQty > 0) {
+      garmentRows.push(makeRow('Kurti Set (Top, Bottom & Shawl)', kurtiSetQty));
+    }
+    if (remTop > 0) {
+      garmentRows.push(makeRow('Top', remTop));
+    }
+    if (remBottom > 0) {
+      garmentRows.push(makeRow('Bottom', remBottom));
+    }
+    if (remShawl > 0) {
+      garmentRows.push(makeRow('Shawl / Dupatta', remShawl));
+    }
+    for (const o of otherItems) {
+      garmentRows.push(makeRow(o.label, o.quantity));
+    }
+    return garmentRows;
+  }
+
+  const hasSareeInOrder = selectedGarments.some((g) => g.label.toLowerCase() === 'saree' && g.quantity > 0);
+  for (const g of selectedGarments) {
+    if (g.quantity <= 0) continue;
+    const lowerLbl = g.label.toLowerCase();
+    // In Billing ONLY: Sarees come along with Falls & Zigzag as one combined billing row
+    if (hasSareeInOrder && (lowerLbl === 'falls' || lowerLbl === 'zigzag')) {
+      continue;
+    }
+    const displayLabel = lowerLbl === 'saree' ? 'Saree (Falls & Zigzag)' : g.label;
+    garmentRows.push(makeRow(displayLabel, g.quantity));
+  }
+  return garmentRows;
+}
 
 const CATEGORY_BADGE: Record<ShopBillingLineItem['category'], string> = {
   GARMENT: 'bg-[#FAF4EB] text-[#5A4B32] border-[#D6B66B]/60',
@@ -37,6 +135,7 @@ const CATEGORY_BADGE: Record<ShopBillingLineItem['category'], string> = {
 
 export const ShopBillingEditor: React.FC<ShopBillingEditorProps> = ({
   mode,
+  section = 'BLOUSE',
   items,
   onChangeItems,
   discount,
@@ -204,7 +303,7 @@ export const ShopBillingEditor: React.FC<ShopBillingEditorProps> = ({
                       ₹{Math.round(rowTotal).toLocaleString('en-IN')}
                     </td>
                     <td className="py-2 px-2 text-center">
-                      {it.category !== 'GARMENT' && (
+                      {(it.category !== 'GARMENT' || !it.id.startsWith('garment-')) && (
                         <button
                           type="button"
                           onClick={() => removeRow(it.id)}
@@ -229,7 +328,7 @@ export const ShopBillingEditor: React.FC<ShopBillingEditorProps> = ({
           <span className="text-[11px] font-black uppercase text-[#5A4B32] inline-flex items-center gap-1 mr-1">
             <Sparkles className="w-3.5 h-3.5 text-[#8F702E]" /> Quick Add:
           </span>
-          {QUICK_ADD_PRESETS.map((p) => (
+          {(section === 'CHUDIDAR' ? KURTI_QUICK_ADD_PRESETS : BLOUSE_QUICK_ADD_PRESETS).map((p) => (
             <button
               key={p.label}
               type="button"
@@ -267,8 +366,9 @@ export const ShopBillingEditor: React.FC<ShopBillingEditorProps> = ({
               onChange={(e) => setNewCategory(e.target.value as ShopBillingLineItem['category'])}
               className="w-full h-10 px-2 rounded-[8px] border border-[#D6B66B]/70 bg-white text-xs font-bold text-[#080808]"
             >
+              <option value="GARMENT">Garment / Set</option>
               <option value="EMBROIDERY">Embroidery</option>
-              <option value="DESIGN">Blouse Design</option>
+              <option value="DESIGN">{section === 'CHUDIDAR' ? 'Neck / Kurti Design' : 'Blouse Design'}</option>
               <option value="MATERIAL">Shop Lining / Material</option>
               <option value="EXTRA">Extra Work</option>
             </select>

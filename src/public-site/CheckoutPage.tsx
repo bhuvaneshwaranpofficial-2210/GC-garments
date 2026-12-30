@@ -76,6 +76,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
   }>({ loaded: false, razorpayConfigured: false, codEnabled: false });
   const [paymentMethod, setPaymentMethod] = useState<'CARD' | 'UPI' | 'COD'>('UPI');
   const [confirmedOrderId, setConfirmedOrderId] = useState<string | null>(null);
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discountAmount: number; description?: string } | null>(null);
+  const [couponMessage, setCouponMessage] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
 
   useEffect(() => {
     fetch('/api/checkout/config', { cache: 'no-store' })
@@ -236,7 +240,46 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
     0
   );
   const subtotal = validatedSummary?.subtotal ?? fallbackSubtotal;
-  const totalPayable = validatedSummary?.totalPayable ?? fallbackSubtotal;
+  const couponDiscount = appliedCoupon ? Math.min(subtotal, Math.max(0, appliedCoupon.discountAmount)) : 0;
+  const totalPayable = Math.max(0, (validatedSummary?.totalPayable ?? fallbackSubtotal) - couponDiscount);
+
+  const handleApplyCoupon = async () => {
+    const code = couponInput.trim().toUpperCase();
+    if (!code) {
+      setCouponMessage({ type: 'error', text: 'Please enter a coupon code.' });
+      return;
+    }
+    setApplyingCoupon(true);
+    setCouponMessage(null);
+    try {
+      const res = await fetch('/api/public/coupons/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ code, subtotal, primaryPhone: phone.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.valid) {
+        setAppliedCoupon(null);
+        setCouponMessage({ type: 'error', text: data?.error || 'Coupon is invalid or not applicable.' });
+        return;
+      }
+      setAppliedCoupon({
+        code: data.code,
+        discountAmount: Number(data.discountAmount || 0),
+        description: data.description,
+      });
+      setCouponInput(data.code);
+      setCouponMessage({
+        type: 'success',
+        text: `Coupon ${data.code} applied — you save ₹${Number(data.discountAmount || 0).toLocaleString('en-IN')}.`,
+      });
+    } catch {
+      setCouponMessage({ type: 'error', text: 'Unable to validate coupon right now.' });
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
 
   const handleContinueToReview = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -269,6 +312,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           pinCode: address.pinCode,
+          couponCode: appliedCoupon?.code || undefined,
+          primaryPhone: phone.trim(),
           items: cart.map((entry) => ({ productId: entry.item.id, quantity: entry.quantity })),
         }),
       });
@@ -806,6 +851,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                         };
                         const r = await fetch('/api/checkout/create-order', {
                           method: 'POST',
+                          credentials: 'include',
                           headers: { 'Content-Type': 'application/json' },
                           body: JSON.stringify({
                             paymentMethod: 'COD',
@@ -814,13 +860,17 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                             email: email.trim(),
                             pinCode: address.pinCode,
                             deliveryAddress: formatPublicAddressLine(address),
+                            couponCode: appliedCoupon?.code || undefined,
                             items: serializedItems,
                             attribution,
                           }),
                         });
                         const d = await r.json();
                         if (!r.ok || !d.ok) setError(d.error || 'COD order failed.');
-                        else setConfirmedOrderId(d.orderId);
+                        else {
+                          onClearCart();
+                          setConfirmedOrderId(d.orderId);
+                        }
                       } finally {
                         setSubmitting(false);
                       }
@@ -875,10 +925,68 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({
                 );
               })}
             </div>
-            <div className="pt-3 border-t border-[#EFE8D8] space-y-2 text-sm">
+            <div className="pt-3 border-t border-[#EFE8D8] space-y-2.5 text-sm">
+              {/* Coupon Code Box */}
+              <div className="space-y-1.5 pb-2 border-b border-[#EFE8D8]">
+                <label htmlFor="gcg-checkout-coupon" className="block text-[11px] font-bold uppercase tracking-wider text-[#4A3E2D]">
+                  Promo / Coupon Code
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="gcg-checkout-coupon"
+                    type="text"
+                    value={couponInput}
+                    onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                    placeholder="Enter coupon code"
+                    className="flex-1 px-3 py-2 rounded-[8px] border border-[#EFE8D8] text-xs uppercase tracking-wider focus:outline-none focus:border-[#111111]"
+                  />
+                  {appliedCoupon ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppliedCoupon(null);
+                        setCouponInput('');
+                        setCouponMessage(null);
+                      }}
+                      className="px-3.5 py-2 rounded-[8px] border border-[#111111] text-xs font-semibold text-[#111111] hover:bg-[#FAF6EC] cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={applyingCoupon}
+                      onClick={handleApplyCoupon}
+                      className="px-4 py-2 rounded-[8px] bg-[#111111] text-white text-xs font-semibold hover:bg-[#2B2B2B] cursor-pointer disabled:opacity-50"
+                    >
+                      {applyingCoupon ? 'Checking...' : 'Apply'}
+                    </button>
+                  )}
+                </div>
+                {couponMessage && (
+                  <p
+                    role="status"
+                    aria-live="polite"
+                    className={`text-xs font-medium ${couponMessage.type === 'success' ? 'text-emerald-700' : 'text-red-700'}`}
+                  >
+                    {couponMessage.text}
+                  </p>
+                )}
+              </div>
+
               <div className="flex justify-between text-[#4A3E2D]">
                 <span>Server-Validated Subtotal</span>
                 <span>{validating ? 'Checking...' : `₹${subtotal.toLocaleString('en-IN')}`}</span>
+              </div>
+              {couponDiscount > 0 && (
+                <div className="flex justify-between text-emerald-700 font-semibold">
+                  <span>Coupon Discount ({appliedCoupon?.code})</span>
+                  <span>− ₹{couponDiscount.toLocaleString('en-IN')}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-[#4A3E2D]">
+                <span>Taxes (GST)</span>
+                <span>Inclusive of all taxes</span>
               </div>
               <div className="flex justify-between text-[#4A3E2D]">
                 <span>Shipping</span>

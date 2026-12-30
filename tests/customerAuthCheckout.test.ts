@@ -91,20 +91,16 @@ describe('E-Commerce Customer Auth, Email OTP, PIN Serviceability, Cart Sync & R
     customerCookie = cookies[0];
   }, 15000);
 
-  it('authenticates via Email + Password + Login OTP and supports cross-device cart sync', async () => {
+  it('authenticates via Email + Password and supports cross-device cart sync', async () => {
     const loginRes = await request(app)
       .post('/api/auth/login')
-      .send({ email: TEST_EMAIL, password: STRONG_PW });
-    // Resend cooldown (60s) may apply right after register OTP if same purpose; LOGIN is separate key so it succeeds!
+      .send({ email: TEST_EMAIL, password: STRONG_PW, rememberMe: true });
     expect(loginRes.status).toBe(200);
-    const loginOtp = loginRes.body.otpForTestOnly;
-    expect(loginOtp).toMatch(/^\d{6}$/);
-
-    const verLogin = await request(app)
-      .post('/api/auth/verify-login-otp')
-      .send({ email: TEST_EMAIL, otp: loginOtp, rememberMe: true });
-    expect(verLogin.status).toBe(200);
-    customerCookie = (verLogin.headers['set-cookie'] || [])[0] || customerCookie;
+    expect(loginRes.body.ok).toBe(true);
+    expect(loginRes.body.customer?.email).toBe(TEST_EMAIL);
+    const loginCookies = loginRes.headers['set-cookie'] || [];
+    expect(loginCookies.some((c: string) => c.includes('HttpOnly'))).toBe(true);
+    customerCookie = loginCookies[0] || customerCookie;
 
     // Cross-device cart add & retrieve
     const addCart = await request(app)
@@ -181,7 +177,7 @@ describe('E-Commerce Customer Auth, Email OTP, PIN Serviceability, Cart Sync & R
     expect(dupRes.body.orderId).toBe(createdOrderId);
   });
 
-  it('supports mobile-number login email-OTP fallback and staff integration status check', async () => {
+  it('supports mobile-number password login and staff integration status check', async () => {
     const bcrypt = (await import('bcryptjs')).default;
     const mPhone = `9333${Date.now().toString().slice(-6)}`;
     const mEmail = `cac-mobile-${Date.now()}@example.com`;
@@ -202,9 +198,8 @@ describe('E-Commerce Customer Auth, Email OTP, PIN Serviceability, Cart Sync & R
         password: STRONG_PW,
       });
       expect(mobileLogin.status).toBe(200);
-      expect(mobileLogin.body.otpRequired).toBe(true);
-      expect(mobileLogin.body.email).toBe(mEmail);
-      expect(mobileLogin.body.deliveryChannel).toBe('EMAIL_FOR_MOBILE');
+      expect(mobileLogin.body.ok).toBe(true);
+      expect(mobileLogin.body.customer?.email).toBe(mEmail);
     } finally {
       await getPrisma().commerceCustomer.deleteMany({ where: { customerId: mCustId } }).catch(() => {});
     }

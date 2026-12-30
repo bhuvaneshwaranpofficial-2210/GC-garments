@@ -6,24 +6,72 @@ import { signAuthToken } from '../server/middleware/auth';
 import { parsePublicRoute } from '../src/utils/seoConfig';
 
 const TEST_PHONE = '9898989891';
+const TEST_CUST_ID = `CC-PH3-${Date.now()}`;
+const OTHER_CUST_ID = `CC-PH3-OTH-${Date.now()}`;
 
 describe('Phase 3 — Custom Tailoring, Measurement Versioning, Appointments & Quotations (Payment On Hold)', () => {
   let staffToken = '';
+  let customerToken = '';
+  let otherCustomerToken = '';
   let createdRequestId = '';
 
-  beforeAll(() => {
+  beforeAll(async () => {
     setTestDatabaseReadyOverride(true);
+    const prisma = getPrisma();
     staffToken = signAuthToken({
       staffId: 'PH3-STAFF-1',
       name: 'Phase 3 Commerce Staff',
       role: 'COMMERCE_SUPER_ADMIN',
       workspace: 'COMMERCE',
     });
+    await prisma.commerceCustomer.upsert({
+      where: { primaryPhone: TEST_PHONE },
+      update: { isActive: true },
+      create: {
+        customerId: TEST_CUST_ID,
+        customerName: 'Meera Nair',
+        primaryPhone: TEST_PHONE,
+        isActive: true,
+        tokenVersion: 1,
+      },
+    });
+    const custRow = await prisma.commerceCustomer.findUnique({ where: { primaryPhone: TEST_PHONE } });
+    customerToken = signAuthToken({
+      userId: custRow!.customerId,
+      username: TEST_PHONE,
+      fullName: 'Meera Nair',
+      role: 'CUSTOMER',
+      branchIds: [],
+      customerId: custRow!.customerId,
+      tokenVersion: custRow!.tokenVersion,
+    });
+    await prisma.commerceCustomer.upsert({
+      where: { primaryPhone: '9000000000' },
+      update: { isActive: true },
+      create: {
+        customerId: OTHER_CUST_ID,
+        customerName: 'Other Customer',
+        primaryPhone: '9000000000',
+        isActive: true,
+        tokenVersion: 1,
+      },
+    });
+    const otherRow = await prisma.commerceCustomer.findUnique({ where: { primaryPhone: '9000000000' } });
+    otherCustomerToken = signAuthToken({
+      userId: otherRow!.customerId,
+      username: '9000000000',
+      fullName: 'Other Customer',
+      role: 'CUSTOMER',
+      branchIds: [],
+      customerId: otherRow!.customerId,
+      tokenVersion: otherRow!.tokenVersion,
+    });
   });
 
   afterAll(async () => {
     const prisma = getPrisma();
     await prisma.siteContent.deleteMany({ where: { key: `MEAS_PROFILES_${TEST_PHONE}` } });
+    await prisma.commerceCustomer.deleteMany({ where: { customerId: { in: [TEST_CUST_ID, OTHER_CUST_ID] } } }).catch(() => {});
     // Clean up test tailoring requests and appointments from the shared SiteContent lists
     const reqRow = await prisma.siteContent.findUnique({ where: { key: 'COMMERCE_TAILORING_REQUESTS' } });
     if (reqRow && Array.isArray(reqRow.dataJson)) {
@@ -52,13 +100,20 @@ describe('Phase 3 — Custom Tailoring, Measurement Versioning, Appointments & Q
   });
 
   it('validates and versions customer measurement profiles without overwriting prior versions', async () => {
+    const unauthRes = await request(app)
+      .post('/api/public/tailoring/measurements')
+      .send({ phone: TEST_PHONE, garmentType: 'Blouse', unit: 'in', values: { chest: 36 } });
+    expect(unauthRes.status).toBe(401);
+
     const badRes = await request(app)
       .post('/api/public/tailoring/measurements')
+      .set('Authorization', `Bearer ${customerToken}`)
       .send({ phone: TEST_PHONE, garmentType: 'Blouse', unit: 'in', values: { chest: -5 } });
     expect(badRes.status).toBe(400);
 
     const v1Res = await request(app)
       .post('/api/public/tailoring/measurements')
+      .set('Authorization', `Bearer ${customerToken}`)
       .send({
         phone: TEST_PHONE,
         garmentType: 'Blouse',
@@ -71,6 +126,7 @@ describe('Phase 3 — Custom Tailoring, Measurement Versioning, Appointments & Q
 
     const v2Res = await request(app)
       .post('/api/public/tailoring/measurements')
+      .set('Authorization', `Bearer ${customerToken}`)
       .send({
         profileId: v1Res.body.profile.profileId,
         phone: TEST_PHONE,
@@ -163,15 +219,22 @@ describe('Phase 3 — Custom Tailoring, Measurement Versioning, Appointments & Q
     expect(q2.body.request.quotationVersions.length).toBe(2);
     expect(q2.body.request.activeQuotation.totalQuotation).toBe(2150);
 
-    // Wrong customer phone blocked with 403
+    // Unauthenticated blocked with 401; wrong customer session blocked with 403
+    const unauthQuote = await request(app)
+      .post(`/api/public/tailoring/requests/${createdRequestId}/quotation-action`)
+      .send({ action: 'APPROVE', phone: TEST_PHONE });
+    expect(unauthQuote.status).toBe(401);
+
     const forbidden = await request(app)
       .post(`/api/public/tailoring/requests/${createdRequestId}/quotation-action`)
+      .set('Authorization', `Bearer ${otherCustomerToken}`)
       .send({ action: 'APPROVE', phone: '9000000000' });
     expect(forbidden.status).toBe(403);
 
     // Customer approves quotation -> APPROVED_AWAITING_PAYMENT (PAYMENT_ON_HOLD)
     const approveRes = await request(app)
       .post(`/api/public/tailoring/requests/${createdRequestId}/quotation-action`)
+      .set('Authorization', `Bearer ${customerToken}`)
       .send({ action: 'APPROVE', phone: TEST_PHONE });
     expect(approveRes.status).toBe(200);
     expect(approveRes.body.request.status).toBe('APPROVED_AWAITING_PAYMENT');

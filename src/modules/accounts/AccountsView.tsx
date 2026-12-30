@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useOrder } from '../../context/OrderContext';
 import { api } from '../../services/api';
+import { shopApi } from '../../services/shopApi';
 import { Order } from '../../types/order';
 import {
   Search,
@@ -21,6 +22,12 @@ export const AccountsView: React.FC = () => {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'ALL' | 'PENDING' | 'PAID'>('ALL');
   const [payments, setPayments] = useState<any[]>([]);
+  const [shopOrdersSummary, setShopOrdersSummary] = useState<{
+    count: number;
+    sales: number;
+    collected: number;
+    outstanding: number;
+  }>({ count: 0, sales: 0, collected: 0, outstanding: 0 });
   const [financeBi, setFinanceBi] = useState<any>(null);
   const [biError, setBiError] = useState<string | null>(null);
 
@@ -62,21 +69,35 @@ export const AccountsView: React.FC = () => {
   useEffect(() => {
     void loadPayments();
     void loadFinanceBi();
+    shopApi
+      .listOrders()
+      .then((res) => {
+        const rows = Array.isArray(res?.orders) ? res.orders : [];
+        const active = rows.filter((r: any) => String(r?.status || '').toUpperCase() !== 'CANCELLED');
+        const sales = active.reduce((s: number, r: any) => s + Number(r?.grandTotal ?? r?.totalAmount ?? 0), 0);
+        const collected = active.reduce((s: number, r: any) => s + Number(r?.advancePaid ?? r?.amountPaid ?? 0), 0);
+        const outstanding = active.reduce((s: number, r: any) => s + Math.max(0, Number(r?.balanceAmount ?? (Number(r?.grandTotal ?? 0) - Number(r?.advancePaid ?? 0)))), 0);
+        setShopOrdersSummary({ count: active.length, sales, collected, outstanding });
+      })
+      .catch(() => {});
   }, [loadPayments, loadFinanceBi]);
 
   const activePeriodOrders = savedOrders.filter((o) => String(o.status || '').toUpperCase() !== 'CANCELLED');
-  const totalSales =
+  const erpSales =
     typeof financeBi?.summary?.totalSales === 'number'
       ? financeBi.summary.totalSales
       : activePeriodOrders.reduce((acc, o) => acc + (o.billing?.grandTotal || 0), 0);
-  const totalCollected =
+  const erpCollected =
     typeof financeBi?.summary?.totalCollected === 'number'
       ? financeBi.summary.totalCollected
       : activePeriodOrders.reduce((acc, o) => acc + (o.billing?.amountPaid || 0), 0);
-  const totalOutstanding =
+  const erpOutstanding =
     typeof financeBi?.summary?.totalOutstanding === 'number'
       ? financeBi.summary.totalOutstanding
       : activePeriodOrders.reduce((acc, o) => acc + Math.max(0, o.billing?.balanceAmount || 0), 0);
+  const totalSales = erpSales + shopOrdersSummary.sales;
+  const totalCollected = erpCollected + shopOrdersSummary.collected;
+  const totalOutstanding = erpOutstanding + shopOrdersSummary.outstanding;
 
   const filtered = savedOrders.filter((ord) => {
     const q = search.toLowerCase().trim();

@@ -16,6 +16,8 @@ export type PublicPage =
   | 'WISHLIST'
   | 'SEARCH'
   | 'POLICY'
+  | 'FABRICS'
+  | 'OFFERS'
   | 'NOT_FOUND';
 
 export interface MegaCategoryItem {

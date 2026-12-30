@@ -550,4 +550,148 @@ export function registerCustomerAccountRoutes(router: Router, isDbConnected: () 
       return res.status(500).json({ error: 'Failed to link Google account.' });
     }
   });
+
+  // ── DB-BACKED CUSTOMER WISHLIST (commerce_wishlists) ──────────────────────
+  router.get('/customer/wishlist', requireAuth, requireCustomerSession, noCache, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const cid = req.user?.customerId;
+    if (!cid) return res.status(403).json({ error: 'Customer session required' });
+    const items = await prisma.commerceWishlist.findMany({
+      where: { customerId: cid },
+      orderBy: { createdAt: 'desc' },
+    });
+    return res.json({
+      ok: true,
+      productIds: items.map((i) => i.productId),
+      items: items.map((i) => ({ id: String(i.id), productId: i.productId, createdAt: i.createdAt })),
+    });
+  });
+
+  router.post('/customer/wishlist', requireAuth, requireCustomerSession, noCache, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const cid = req.user?.customerId;
+    if (!cid) return res.status(403).json({ error: 'Customer session required' });
+    const productId = String(req.body?.productId || '').trim().slice(0, 48);
+    if (!productId) return res.status(400).json({ error: 'productId is required.' });
+    await prisma.commerceWishlist.upsert({
+      where: { customerId_productId: { customerId: cid, productId } },
+      update: {},
+      create: { customerId: cid, productId },
+    });
+    const all = await prisma.commerceWishlist.findMany({ where: { customerId: cid }, orderBy: { createdAt: 'desc' } });
+    return res.status(201).json({ ok: true, productIds: all.map((i) => i.productId) });
+  });
+
+  router.delete('/customer/wishlist/:productId', requireAuth, requireCustomerSession, noCache, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const cid = req.user?.customerId;
+    if (!cid) return res.status(403).json({ error: 'Customer session required' });
+    const productId = String(req.params.productId || '').trim().slice(0, 48);
+    await prisma.commerceWishlist.deleteMany({ where: { customerId: cid, productId } });
+    const all = await prisma.commerceWishlist.findMany({ where: { customerId: cid }, orderBy: { createdAt: 'desc' } });
+    return res.json({ ok: true, productIds: all.map((i) => i.productId) });
+  });
+
+  // ── CUSTOMER SELF-SERVICE ORDER CANCELLATION REQUEST ──────────────────────
+  router.post('/customer/orders/:orderNumber/cancel', requireAuth, requireCustomerSession, noCache, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const cid = req.user?.customerId;
+    if (!cid) return res.status(403).json({ error: 'Customer session required' });
+    const orderNumber = String(req.params.orderNumber || '').trim();
+    const reason = String(req.body?.reason || 'Cancelled by customer').trim().slice(0, 240);
+    const order = await prisma.commerceOrder.findFirst({
+      where: { customerId: cid, OR: [{ orderNumber }, { orderId: orderNumber }] },
+    });
+    if (!order) return res.status(404).json({ error: 'Order not found.' });
+
+    const cancellableStatuses = new Set(['NEW', 'CONFIRMED', 'PAYMENT_PENDING']);
+    if (!cancellableStatuses.has(String(order.status || '').toUpperCase())) {
+      return res.status(409).json({
+        error: `Order ${order.orderNumber} cannot be cancelled online because it is already ${order.status}. Please contact store support.`,
+      });
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const ord = await tx.commerceOrder.update({
+        where: { orderId: order.orderId },
+        data: { status: 'CANCELLED' },
+      });
+      await tx.commerceOrderStatusHistory.create({
+        data: {
+          orderId: order.orderId,
+          fromState: order.status,
+          toState: 'CANCELLED',
+          actor: cid,
+          note: `Customer cancellation: ${reason}`,
+        },
+      });
+      await tx.commerceCustomerHistory.create({
+        data: {
+          customerId: cid,
+          eventType: 'ORDER_CANCELLED',
+          note: `Customer cancelled order ${order.orderNumber}: ${reason}`,
+        },
+      }).catch(() => {});
+      return ord;
+    });
+
+    return res.json({
+      ok: true,
+      orderId: updated.orderId,
+      orderNumber: updated.orderNumber,
+      status: updated.status,
+      message: `Order ${updated.orderNumber} has been cancelled.`,
+    });
+  });
+
+  // ── CUSTOMER SELF-SERVICE RETURN / REPLACEMENT REQUEST ────────────────────
+  router.post('/customer/orders/:orderNumber/return-request', requireAuth, requireCustomerSession, noCache, async (req: AuthenticatedRequest, res: Response) => {
+    if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+    const cid = req.user?.customerId;
+    if (!cid) return res.status(403).json({ error: 'Customer session required' });
+    const orderNumber = String(req.params.orderNumber || '').trim();
+    const reason = String(req.body?.reason || '').trim().slice(0, 300);
+    const requestType = String(req.body?.requestType || 'RETURN').toUpperCase() === 'REPLACEMENT' ? 'REPLACEMENT' : 'RETURN';
+    if (!reason || reason.length < 5) {
+      return res.status(400).json({ error: 'Please provide a brief reason (at least 5 characters).' });
+    }
+    const order = await prisma.commerceOrder.findFirst({
+      where: { customerId: cid, OR: [{ orderNumber }, { orderId: orderNumber }] },
+      include: { items: true },
+    });
+    if (!order) return res.status(404).json({ error: 'Order not found.' });
+    const eligibleStatuses = new Set(['DELIVERED', 'COMPLETED', 'DISPATCHED']);
+    if (!eligibleStatuses.has(String(order.status || '').toUpperCase())) {
+      return res.status(409).json({
+        error: `Return or replacement requests are only available after delivery (current status: ${order.status}).`,
+      });
+    }
+    const firstItem = order.items[0];
+    const requestedSku = String(req.body?.sku || firstItem?.productId || order.orderNumber).slice(0, 64);
+    const createdReturn = await prisma.commerceReturn.create({
+      data: {
+        returnId: `RET-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
+        orderId: order.orderId,
+        sku: requestedSku,
+        quantity: Math.max(1, Number(req.body?.quantity || firstItem?.quantity || 1)),
+        reason: `[${requestType}] ${reason}`,
+        status: 'REQUESTED',
+        refundAmount: requestType === 'RETURN' ? Number(order.totalAmount || 0) : 0,
+      },
+    });
+    await prisma.commerceCustomerHistory.create({
+      data: {
+        customerId: cid,
+        eventType: `${requestType}_REQUESTED`,
+        note: `Order ${order.orderNumber} (${createdReturn.returnId}): ${reason}`,
+      },
+    }).catch(() => {});
+
+    return res.status(201).json({
+      ok: true,
+      returnId: createdReturn.returnId,
+      status: createdReturn.status,
+      message: `${requestType === 'REPLACEMENT' ? 'Replacement' : 'Return'} request ${createdReturn.returnId} submitted for store review.`,
+    });
+  });
 }

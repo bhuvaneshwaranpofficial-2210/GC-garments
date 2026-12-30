@@ -30,6 +30,8 @@ const ContactPage = lazy(() => import('./InfoPages').then((m) => ({ default: m.C
 const CartPage = lazy(() => import('./InfoPages').then((m) => ({ default: m.CartPage })));
 const FAQPage = lazy(() => import('./InfoPages').then((m) => ({ default: m.FAQPage })));
 const NotFoundPage = lazy(() => import('./InfoPages').then((m) => ({ default: m.NotFoundPage })));
+const PublicFabricsPage = lazy(() => import('./PublicFabricsAndOffersPages').then((m) => ({ default: m.PublicFabricsPage })));
+const PublicOffersPage = lazy(() => import('./PublicFabricsAndOffersPages').then((m) => ({ default: m.PublicOffersPage })));
 import { GCG_FAQ_ITEMS } from '../data/faqItems';
 import type { CartEntry } from './InfoPages';
 import {
@@ -37,6 +39,7 @@ import {
   PUBLIC_SEO_META,
   COLLECTION_DEFS,
   categoryToSlug,
+  slugToCategory,
   parsePublicRoute,
   applyClientSeo,
   RouteSeoMeta,
@@ -60,6 +63,32 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
   const [checkoutStep, setCheckoutStep] = useState<string>(initialRoute.checkoutStep || 'details');
   const [policySlug, setPolicySlug] = useState<string>(initialRoute.policySlug || 'privacy-policy');
   const [studioDesignConfig, setStudioDesignConfig] = useState<DesignStudioConfig | null>(null);
+  const [selectedTailoringFabric, setSelectedTailoringFabric] = useState<string>('');
+  const [cmsPublic, setCmsPublic] = useState<{
+    announcements?: Array<{ id?: string; text?: string; message?: string; active?: boolean; isActive?: boolean; link?: string }>;
+    promoBanners?: any[];
+    homepageSections?: Record<string, any> | any[];
+    websiteSettings?: { contactPhone?: string; contactEmail?: string; tagline?: string; storeAddress?: string } | null;
+  } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/cms/public', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!alive || !d) return;
+        setCmsPublic({
+          announcements: Array.isArray(d.announcements) ? d.announcements : Array.isArray(d.CMS_ANNOUNCEMENTS) ? d.CMS_ANNOUNCEMENTS : [],
+          promoBanners: Array.isArray(d.promoBanners) ? d.promoBanners : Array.isArray(d.CMS_PROMO_BANNERS) ? d.CMS_PROMO_BANNERS : [],
+          homepageSections: d.homepageSections || d.CMS_HOMEPAGE_SECTIONS || null,
+          websiteSettings: d.websiteSettings || d.CMS_WEBSITE_SETTINGS || null,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [selectedShopCategory, setSelectedShopCategory] = useState<string>(initialRoute.category || 'ALL');
   const [shopSearchQuery, setShopSearchQuery] = useState<string>(() => {
     if (typeof window !== 'undefined') {
@@ -335,10 +364,26 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
 
   const toggleWishlist = (productId: string) => {
     setWishlist((prev) => {
-      const next = prev.includes(productId) ? prev.filter((id) => id !== productId) : [...prev, productId];
+      const exists = prev.includes(productId);
+      const next = exists ? prev.filter((id) => id !== productId) : [...prev, productId];
       try {
         localStorage.setItem('gcg_public_wishlist_v1', JSON.stringify(next));
       } catch {}
+      if (loggedInCustomer?.customerId) {
+        if (exists) {
+          fetch(`/api/customer/wishlist/${encodeURIComponent(productId)}`, {
+            method: 'DELETE',
+            credentials: 'include',
+          }).catch(() => {});
+        } else {
+          fetch('/api/customer/wishlist', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ productId }),
+          }).catch(() => {});
+        }
+      }
       return next;
     });
   };
@@ -350,12 +395,35 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
     return [];
   });
 
+  const syncCartToServer = (itemsToSync: CartEntry[]) => {
+    if (!loggedInCustomer?.customerId) return;
+    const payloadItems = itemsToSync.map((entry) => {
+      const skuMatch = String(entry.notes || '').match(/SKU:\s*([^·\n]+)/i);
+      const sizeMatch = String(entry.notes || '').match(/Size:\s*([^·\n]+)/i);
+      const colorMatch = String(entry.notes || '').match(/Colou?r:\s*([^·\n]+)/i);
+      return {
+        productId: entry.item.id,
+        variantSku: skuMatch ? skuMatch[1].trim() : '',
+        quantity: Number(entry.quantity || 1),
+        size: sizeMatch ? sizeMatch[1].trim() : 'Standard',
+        color: colorMatch ? colorMatch[1].trim() : '',
+      };
+    });
+    fetch('/api/cart/sync', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ items: payloadItems }),
+    }).catch(() => {});
+  };
+
   const updateCart = (updater: (prev: CartEntry[]) => CartEntry[]) => {
     setCart((prev) => {
       const next = updater(prev);
       try {
         localStorage.setItem('gcg_public_cart_v1', JSON.stringify(next));
       } catch {}
+      syncCartToServer(next);
       return next;
     });
   };
@@ -412,6 +480,31 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
             });
           }
           return additions.length > 0 ? [...prev, ...additions] : prev;
+        });
+      })
+      .catch(() => {});
+
+    // Hydrate DB-backed customer wishlist and push any local guest wishlist items
+    fetch('/api/customer/wishlist', { credentials: 'include', cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data?.ok || !Array.isArray(data.productIds)) return;
+        const serverIds: string[] = data.productIds;
+        setWishlist((prev) => {
+          const merged = Array.from(new Set([...serverIds, ...prev]));
+          const toPush = prev.filter((id) => !serverIds.includes(id));
+          toPush.forEach((productId) => {
+            fetch('/api/customer/wishlist', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'include',
+              body: JSON.stringify({ productId }),
+            }).catch(() => {});
+          });
+          try {
+            localStorage.setItem('gcg_public_wishlist_v1', JSON.stringify(merged));
+          } catch {}
+          return merged;
         });
       })
       .catch(() => {});
@@ -475,8 +568,21 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const activeAnnouncement = (cmsPublic?.announcements || []).find(
+    (a) => a && a.active !== false && a.isActive !== false && String(a.text || a.message || '').trim().length > 0
+  );
+
   return (
     <div className="luxury-root min-h-screen flex flex-col bg-[#FFFDF7] text-[#080808]">
+      {activeAnnouncement && (
+        <div
+          role="region"
+          aria-label="Store announcement"
+          className="bg-[#111111] text-[#E8CC86] text-xs font-medium text-center px-4 py-2 border-b border-[#2C2C2C]"
+        >
+          <span>{activeAnnouncement.text || activeAnnouncement.message}</span>
+        </div>
+      )}
       <PublicHeader
         activePage={activePage}
         onNavigate={setActivePage}
@@ -484,6 +590,11 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
         onSearch={handleHeaderSearch}
         onOpenProduct={handleOpenProduct}
         onOpenCollection={(slug) => {
+          const matchedCat = slugToCategory(slug);
+          if (matchedCat) {
+            handleSelectShopCategory(matchedCat);
+            return;
+          }
           setSelectedCollectionSlug(slug);
           window.history.pushState({ page: 'COLLECTIONS', collectionSlug: slug }, '', `/collections/${encodeURIComponent(slug)}`);
           setActivePageState('COLLECTIONS');
@@ -571,6 +682,8 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
             <KioskCustomTailoring
               publicOnlineMode
               loggedInCustomer={loggedInCustomer}
+              initialStudioDesign={studioDesignConfig}
+              initialFabricName={selectedTailoringFabric}
               onTrackOrder={handleTrackOrder}
               onBookAppointment={() => {
                 setTailoringStepSlug('appointment');
@@ -680,6 +793,21 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
         {activePage === 'ABOUT' && <AboutPage />}
         {activePage === 'CONTACT' && <ContactPage />}
         {activePage === 'FAQ' && <FAQPage onNavigate={setActivePage} />}
+        {activePage === 'FABRICS' && (
+          <PublicFabricsPage
+            onBookWithFabric={(fabricName) => {
+              setSelectedTailoringFabric(fabricName);
+              setActivePage('TAILORING');
+            }}
+            onNavigateShop={() => setActivePage('SHOP')}
+          />
+        )}
+        {activePage === 'OFFERS' && (
+          <PublicOffersPage
+            onNavigateShop={() => setActivePage('SHOP')}
+            onBookTailoring={() => handleBookTailoring('Blouse')}
+          />
+        )}
         {activePage === 'NOT_FOUND' && <NotFoundPage onNavigate={setActivePage} />}
         {activePage === 'CART' && (
           <CartPage
@@ -755,7 +883,19 @@ export const PublicWebsite: React.FC<PublicWebsiteProps> = ({ onOpenAdmin }) => 
         </Suspense>
       )}
 
-      <PublicFooter onNavigate={setActivePage} onOpenPolicy={handleOpenPolicy} onOpenAdmin={onOpenAdmin} />
+      <PublicFooter
+        onNavigate={setActivePage}
+        onSelectCategory={handleSelectShopCategory}
+        onOpenAccountOrders={() => {
+          setAccountSection('orders');
+          window.history.pushState({ page: 'ACCOUNT', section: 'orders' }, '', '/account/orders');
+          setActivePageState('ACCOUNT');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenPolicy={handleOpenPolicy}
+        onOpenAdmin={onOpenAdmin}
+        websiteSettings={cmsPublic?.websiteSettings || null}
+      />
       <Suspense fallback={null}>
         <PublicAssistantWidget
           onNavigatePath={(targetPath) => {

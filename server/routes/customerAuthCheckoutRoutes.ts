@@ -4,9 +4,10 @@ import { registerCustomerAccountRoutes } from './customer/customerAccountRoutes'
 import { registerCartRoutes } from './customer/cartRoutes';
 import { registerCheckoutRoutes } from './customer/checkoutRoutes';
 import { registerPaymentRoutes } from './customer/paymentRoutes';
+import { registerCouponRoutes } from './customer/couponRoutes';
 
 /**
- * Modular orchestrator preserving all customer auth, account, cart, checkout, and payment endpoints.
+ * Modular orchestrator preserving all customer auth, account, cart, checkout, payment, and coupon endpoints.
  */
 export function createCustomerAuthCheckoutRouter(isDbConnected: () => boolean): Router {
   const router = Router();
@@ -15,5 +16,6 @@ export function createCustomerAuthCheckoutRouter(isDbConnected: () => boolean): 
   registerCartRoutes(router, isDbConnected);
   registerCheckoutRoutes(router, isDbConnected);
   registerPaymentRoutes(router, isDbConnected);
+  registerCouponRoutes(router, isDbConnected);
   return router;
 }

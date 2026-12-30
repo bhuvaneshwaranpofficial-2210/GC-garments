@@ -13,7 +13,7 @@ import {
 import { shopApi, type ShopOrderDTO, type ShopBillingLineItem } from '../../services/shopApi';
 import { useOrder } from '../../context/OrderContext';
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
-import { ShopBillingEditor } from '../../components/ShopBillingEditor';
+import { ShopBillingEditor, buildGarmentBillingRows } from '../../components/ShopBillingEditor';
 import { printShopBill } from '../../components/print/ShopBillPrint';
 
 export const ShopDeliveryView: React.FC = () => {
@@ -98,14 +98,15 @@ export const ShopDeliveryView: React.FC = () => {
       setBillingNotes(saved.notes || '');
       setRoughEstimateTotal(Number(saved.roughEstimateTotal || saved.finalTotal || 0));
     } else {
-      const baseItems: ShopBillingLineItem[] = (ord.itemsJson || []).map((it, idx) => ({
-        id: `garment-${idx}-${it.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-        label: it.label,
-        category: 'GARMENT',
-        qty: Math.max(1, Number(it.quantity || 1)),
-        unitPrice: 0,
-        total: 0,
-      }));
+      const ordSection: 'BLOUSE' | 'CHUDIDAR' =
+        String(ord.section || '').toUpperCase() === 'CHUDIDAR' ? 'CHUDIDAR' : 'BLOUSE';
+      const baseItems = buildGarmentBillingRows(
+        (ord.itemsJson || []).map((it) => ({
+          label: it.label,
+          quantity: Math.max(1, Number(it.quantity || 1)),
+        })),
+        ordSection
+      );
       setItems(baseItems);
       setDiscount(0);
       setAdvancePaid(0);
@@ -343,6 +344,7 @@ export const ShopDeliveryView: React.FC = () => {
             <div className="p-4 sm:p-5 overflow-y-auto flex-1">
               <ShopBillingEditor
                 mode="FINAL"
+                section={String(activeOrder.section || '').toUpperCase() === 'CHUDIDAR' ? 'CHUDIDAR' : 'BLOUSE'}
                 items={items}
                 onChangeItems={setItems}
                 discount={discount}

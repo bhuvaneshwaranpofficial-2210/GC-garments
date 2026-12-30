@@ -4,11 +4,11 @@ import type { CatalogItem } from './ShopPage';
 import { toOptimizedMediaUrl, buildMediaSrcSet } from '../utils/mediaUrl';
 
 const COLOR_HEX_MAP: Record<string, string> = {
-  burgundy: '#111111',
-  wine: '#111111',
-  maroon: '#111111',
-  red: '#111111',
-  crimson: '#111111',
+  burgundy: '#6D1B2D',
+  wine: '#5E1A2C',
+  maroon: '#7A1820',
+  red: '#B91C1C',
+  crimson: '#9E1B32',
   ivory: '#FFFDF7',
   cream: '#F5EBD0',
   white: '#FFFFFF',

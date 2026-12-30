@@ -342,7 +342,9 @@ const MainLayout: React.FC<{
                 tailors={tailors}
                 onAddTailor={addTailor}
                 onUpdateTailor={updateTailor}
-                onDeleteTailor={() => {}}
+                onDeleteTailor={async (tailorId: string) => {
+                  await updateTailor(tailorId, { active: false, availability: 'On Leave' });
+                }}
               />
             </main>
           ) : activeModule === 'INVENTORY' ? (
@@ -393,7 +395,14 @@ const MainLayout: React.FC<{
 
               {/* Workflow Step Pages (Step 1 = Customer Kiosk Intake, Step 2 = Measurements, Step 3 = Billing & Payment) */}
               <main className={`flex-1 pt-2 w-full ${currentStep >= 2 ? 'pb-24' : 'pb-6'}`}>
-                {currentStep === 1 && <Page1Customer onOpenSearch={() => setIsSearchOpen(true)} />}
+                {currentStep === 1 && (
+                  <Page1Customer
+                    isKioskLocked={isKioskLocked}
+                    onOpenSearch={() => {
+                      if (!isKioskLocked) setIsSearchOpen(true);
+                    }}
+                  />
+                )}
                 {currentStep === 2 && <Page2Measurements />}
                 {currentStep >= 3 && <Page3BillingPayment />}
               </main>
@@ -409,7 +418,7 @@ const MainLayout: React.FC<{
       </div>
 
       <Suspense fallback={null}>
-        {isSearchOpen && (
+        {isSearchOpen && !isKioskLocked && (
           <CustomerSearchModal 
             isOpen={isSearchOpen} 
             onClose={() => setIsSearchOpen(false)} 

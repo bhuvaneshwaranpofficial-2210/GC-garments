@@ -13,15 +13,25 @@ import {
   DEFAULT_PINCODES,
   DEFAULT_COD_CONFIG,
 } from './shared';
+import { validateAndCalculateCoupon, recordCouponRedemption } from './couponRoutes';
 
 export function registerCheckoutRoutes(router: Router, isDbConnected: () => boolean): void {
   const checkoutLimiter = createRateLimiter(20, 5 * 60 * 1000);
+  const isOnlinePaymentsEnabled = (): boolean => {
+    const flag = String(process.env.ONLINE_PAYMENTS_ENABLED ?? process.env.PAYMENTS_ENABLED ?? '').trim().toLowerCase();
+    if (flag === 'false' || flag === '0') return false;
+    if (flag === 'true' || flag === '1') return true;
+    return process.env.NODE_ENV === 'test';
+  };
+
   router.get('/checkout/config', noCache, async (_req: Request, res: Response) => {
     const codConfig = await readJson('COMMERCE_COD_CONFIG', DEFAULT_COD_CONFIG);
-    const razorpayConfigured = Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+    const razorpayKeysPresent = Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+    const razorpayConfigured = isOnlinePaymentsEnabled() && razorpayKeysPresent;
     return res.json({
       ok: true,
       razorpayConfigured,
+      onlinePaymentsEnabled: isOnlinePaymentsEnabled(),
       codEnabled: Boolean(codConfig.enabled),
       minCodOrderValue: Number(codConfig.minOrderValue || 0),
       maxCodOrderValue: Number(codConfig.maxOrderValue || 999999),
@@ -120,11 +130,13 @@ export function registerCheckoutRoutes(router: Router, isDbConnected: () => bool
   router.put('/commerce/admin/cod-config', requireCommerceOrErpStaff, noCache, async (req, res) => {
     const current = await readJson('COMMERCE_COD_CONFIG', DEFAULT_COD_CONFIG);
     const body = req.body || {};
+    const rawMin = body.minOrderValue !== undefined ? Number(body.minOrderValue) : Number(body.minOrderAmount);
+    const rawMax = body.maxOrderValue !== undefined ? Number(body.maxOrderValue) : Number(body.maxOrderAmount);
     const next = {
       ...current,
       ...(typeof body.enabled === 'boolean' ? { enabled: body.enabled } : {}),
-      ...(typeof body.minOrderAmount === 'number' && Number.isFinite(body.minOrderAmount) ? { minOrderAmount: body.minOrderAmount } : {}),
-      ...(typeof body.maxOrderAmount === 'number' && Number.isFinite(body.maxOrderAmount) ? { maxOrderAmount: body.maxOrderAmount } : {}),
+      ...(Number.isFinite(rawMin) && rawMin >= 0 ? { minOrderValue: rawMin, minOrderAmount: rawMin } : {}),
+      ...(Number.isFinite(rawMax) && rawMax >= 0 ? { maxOrderValue: rawMax, maxOrderAmount: rawMax } : {}),
       ...(typeof body.codFee === 'number' && Number.isFinite(body.codFee) ? { codFee: body.codFee } : {}),
       ...(typeof body.note === 'string' ? { note: body.note.trim() } : {}),
     };
@@ -137,12 +149,36 @@ export function registerCheckoutRoutes(router: Router, isDbConnected: () => bool
     const pinCode = String(req.body?.pinCode || '').trim();
     const check = await verifyCartAndPin(req.body?.items || [], pinCode);
     if (!check.ok) return res.status(check.status || 400).json(check);
+    const subtotal = Number(check.totalAmount || 0);
+    let discountAmount = 0;
+    let appliedCouponCode: string | null = null;
+    let couponError: string | null = null;
+    const rawCoupon = String(req.body?.couponCode || '').trim();
+    if (rawCoupon) {
+      const couponRes = await validateAndCalculateCoupon(rawCoupon, subtotal, req.body?.primaryPhone);
+      if (couponRes.valid) {
+        discountAmount = couponRes.discountAmount;
+        appliedCouponCode = couponRes.code;
+      } else {
+        couponError = couponRes.error || 'Invalid coupon code.';
+      }
+    }
+    const finalTotal = Math.max(0, subtotal - discountAmount);
     const codConfig = await readJson('COMMERCE_COD_CONFIG', DEFAULT_COD_CONFIG);
     const codAvailable =
       Boolean(codConfig.enabled) &&
-      (check.totalAmount || 0) >= Number(codConfig.minOrderValue || 0) &&
-      (check.totalAmount || 0) <= Number(codConfig.maxOrderValue || 999999);
-    return res.json({ ok: true, ...check, codAvailable });
+      finalTotal >= Number(codConfig.minOrderValue || 0) &&
+      finalTotal <= Number(codConfig.maxOrderValue || 999999);
+    return res.json({
+      ok: true,
+      ...check,
+      subtotal,
+      discountAmount,
+      couponCode: appliedCouponCode,
+      couponError,
+      totalAmount: finalTotal,
+      codAvailable,
+    });
   });
 
   router.post('/checkout/create-order', checkoutLimiter, noCache, async (req: Request, res: Response) => {
@@ -158,7 +194,26 @@ export function registerCheckoutRoutes(router: Router, isDbConnected: () => bool
     const check = await verifyCartAndPin(req.body?.items || [], String(req.body?.pinCode || ''));
     if (!check.ok) return res.status(check.status || 400).json(check);
 
-    const total = Number(check.totalAmount || 0);
+    const customerPhone = String(req.body?.primaryPhone || '').replace(/\D/g, '').slice(-10);
+    const customerName = String(req.body?.customerName || '').trim();
+    if (!customerName || customerPhone.length < 10) {
+      return res.status(400).json({ error: 'Customer name and 10-digit mobile number are required.' });
+    }
+
+    const subtotal = Number(check.totalAmount || 0);
+    let discountAmount = 0;
+    let appliedCouponCode = '';
+    const rawCoupon = String(req.body?.couponCode || '').trim();
+    if (rawCoupon) {
+      const couponRes = await validateAndCalculateCoupon(rawCoupon, subtotal, customerPhone);
+      if (!couponRes.valid) {
+        return res.status(400).json({ error: couponRes.error || 'Invalid coupon code.' });
+      }
+      discountAmount = couponRes.discountAmount;
+      appliedCouponCode = couponRes.code;
+    }
+
+    const total = Math.max(0, subtotal - discountAmount);
     if (total < Number(codConfig.minOrderValue || 0) || total > Number(codConfig.maxOrderValue || 999999)) {
       return res.status(400).json({
         error: `COD is available only for orders between ₹${codConfig.minOrderValue} and ₹${codConfig.maxOrderValue}.`,
@@ -169,12 +224,6 @@ export function registerCheckoutRoutes(router: Router, isDbConnected: () => bool
     if (idemKey) {
       const existing = await prisma.commerceOrder.findUnique({ where: { idempotencyKey: idemKey } });
       if (existing) return res.json({ ok: true, orderId: existing.orderId, deduplicated: true });
-    }
-
-    const customerPhone = String(req.body?.primaryPhone || '').replace(/\D/g, '').slice(-10);
-    const customerName = String(req.body?.customerName || '').trim();
-    if (!customerName || customerPhone.length < 10) {
-      return res.status(400).json({ error: 'Customer name and 10-digit mobile number are required.' });
     }
 
     // 60-second rapid-duplicate COD order guard (protects against refresh/double-click even without Idempotency-Key)
@@ -224,6 +273,7 @@ export function registerCheckoutRoutes(router: Router, isDbConnected: () => bool
             status: 'NEW',
             paymentStatus: 'PENDING',
             totalAmount: total,
+            discountAmount,
             advanceAmount: 0,
             balanceAmount: total,
             items: {
@@ -264,6 +314,9 @@ export function registerCheckoutRoutes(router: Router, isDbConnected: () => bool
       }
       throw err;
     }
+    if (appliedCouponCode) {
+      await recordCouponRedemption(appliedCouponCode, created.orderId, customer.primaryPhone, discountAmount).catch(() => {});
+    }
     void notifyOrderConfirmed({
       orderId: created.orderId,
       orderNumber: created.orderNumber,
@@ -274,6 +327,14 @@ export function registerCheckoutRoutes(router: Router, isDbConnected: () => bool
       sourceTag: 'COMMERCE_COD',
     }).catch(() => {});
 
-    return res.status(201).json({ ok: true, orderId: created.orderId, paymentStatus: 'PENDING', totalAmount: total });
+    return res.status(201).json({
+      ok: true,
+      orderId: created.orderId,
+      paymentStatus: 'PENDING',
+      subtotal,
+      discountAmount,
+      couponCode: appliedCouponCode || null,
+      totalAmount: total,
+    });
   });
 }

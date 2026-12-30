@@ -74,9 +74,21 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
         return res.status(400).json({ error: 'customerName and primaryPhone are required' });
       }
 
-      const existing = await prisma.commerceCustomer.findUnique({ where: { primaryPhone } });
+      const existing = await prisma.commerceCustomer.findUnique({
+        where: { primaryPhone },
+        select: { customerId: true, customerName: true, primaryPhone: true, isActive: true },
+      });
       if (existing) {
-        return res.status(200).json({ ok: true, customer: existing, existing: true });
+        // Never expose passwordHash, email, or tokenVersion on unauthenticated lookup
+        return res.status(200).json({
+          ok: true,
+          customer: {
+            customerId: existing.customerId,
+            customerName: existing.customerName,
+            primaryPhone: existing.primaryPhone,
+          },
+          existing: true,
+        });
       }
 
       const customerId = `CC-${Date.now()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
@@ -91,6 +103,7 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
             create: [{ eventType: 'REGISTERED', note: 'Online storefront customer registration' }],
           },
         },
+        select: { customerId: true, customerName: true, primaryPhone: true, email: true, isActive: true },
       });
       return res.status(201).json({ ok: true, customer });
     } catch (err: any) {
@@ -745,7 +758,7 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
         if (!existing) return res.status(404).json({ error: 'ERP handoff not found' });
 
         const nextTransferStatus =
-          productionStatus === 'DISPATCHED'
+          productionStatus === 'DISPATCHED' || productionStatus === 'DELIVERED'
             ? 'COMPLETED'
             : productionStatus === 'PRODUCTION_ON_HOLD'
               ? 'IN_PRODUCTION'
@@ -769,24 +782,31 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
             },
           });
 
-          // Send fulfilment status update back to Commerce order (never revenue/customers)
-          await tx.commerceOrder.update({
+          // Send fulfilment status update back to Commerce order if linked (guard tailoring override handoffs)
+          const linkedCommerceOrder = await tx.commerceOrder.findUnique({
             where: { orderId: existing.sourceCommerceOrderId },
-            data: {
-              productionStatus,
-              transferStatus: nextTransferStatus,
-              ...(productionStatus === 'READY_FOR_DISPATCH' ? { status: 'READY_FOR_DISPATCH' } : {}),
-              ...(productionStatus === 'DISPATCHED' ? { status: 'DISPATCHED' } : {}),
-              fulfillment: {
-                create: {
-                  erpReference,
-                  productionStatus,
-                  updatedBy: req.user?.username || 'ERP',
-                  note: note || `ERP updated production status to ${productionStatus}`,
+            select: { orderId: true },
+          });
+          if (linkedCommerceOrder) {
+            await tx.commerceOrder.update({
+              where: { orderId: existing.sourceCommerceOrderId },
+              data: {
+                productionStatus,
+                transferStatus: nextTransferStatus,
+                ...(productionStatus === 'READY_FOR_DISPATCH' ? { status: 'READY_FOR_DISPATCH' } : {}),
+                ...(productionStatus === 'DISPATCHED' ? { status: 'DISPATCHED' } : {}),
+                ...(productionStatus === 'DELIVERED' ? { status: 'DELIVERED' } : {}),
+                fulfillment: {
+                  create: {
+                    erpReference,
+                    productionStatus,
+                    updatedBy: req.user?.username || 'ERP',
+                    note: note || `ERP updated production status to ${productionStatus}`,
+                  },
                 },
               },
-            },
-          });
+            });
+          }
 
           return h;
         });

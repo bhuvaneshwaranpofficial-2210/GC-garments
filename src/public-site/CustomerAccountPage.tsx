@@ -24,7 +24,12 @@ import {
   CreditCard,
   Heart,
   ArrowRight,
+  Download,
+  ChevronDown,
+  ChevronUp,
+  Edit3,
 } from 'lucide-react';
+import { printHtmlDocument } from '../utils/printHtmlDocument';
 import { CustomerSecuritySessionsPanel } from './CustomerSecuritySessionsPanel';
 import { CustomerWhatsAppConsentPanel } from './CustomerWhatsAppConsentPanel';
 import { SmsOtpPanel } from './SmsOtpPanel';
@@ -81,6 +86,110 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
   const [retryFeedback, setRetryFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [smsOtpTab, setSmsOtpTab] = useState<'EMAIL' | 'SMS_OTP'>('EMAIL');
   const [smsOtpPurpose, setSmsOtpPurpose] = useState<'LOGIN' | 'REGISTER' | 'FORGOT_PASSWORD'>('LOGIN');
+  const [expandedOrderIds, setExpandedOrderIds] = useState<Record<string, boolean>>({});
+  const [orderActionMsg, setOrderActionMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [cancellingOrderNo, setCancellingOrderNo] = useState<string | null>(null);
+  const [returnTargetOrder, setReturnTargetOrder] = useState<string | null>(null);
+  const [returnType, setReturnType] = useState<'RETURN' | 'REPLACEMENT'>('RETURN');
+  const [returnReason, setReturnReason] = useState('');
+  const [submittingReturn, setSubmittingReturn] = useState(false);
+  const [editingAddressId, setEditingAddressId] = useState<string | null>(null);
+
+  const handleDownloadInvoice = (ord: any) => {
+    const ordNo = String(ord.orderNumber || ord.orderId || '');
+    const dateStr = ord.createdAt ? new Date(ord.createdAt).toLocaleDateString('en-IN') : new Date().toLocaleDateString('en-IN');
+    const itemsRows = (Array.isArray(ord.items) ? ord.items : [])
+      .map(
+        (it: any) => `
+        <tr>
+          <td style="padding:8px;border-bottom:1px solid #E5D4A6;">${String(it.garmentName || 'Garment').replace(/</g, '&lt;')}</td>
+          <td style="padding:8px;border-bottom:1px solid #E5D4A6;text-align:center;">${Number(it.quantity || 1)}</td>
+          <td style="padding:8px;border-bottom:1px solid #E5D4A6;text-align:right;">₹${Number(it.unitPrice || 0).toLocaleString('en-IN')}</td>
+          <td style="padding:8px;border-bottom:1px solid #E5D4A6;text-align:right;font-weight:700;">₹${Number(it.lineTotal || 0).toLocaleString('en-IN')}</td>
+        </tr>`
+      )
+      .join('');
+    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Invoice ${ordNo}</title>
+      <style>body{font-family:Segoe UI,Arial,sans-serif;color:#111;padding:24px;max-width:760px;margin:0 auto}h1{margin:0;font-size:22px}table{width:100%;border-collapse:collapse;margin-top:16px}th{background:#FAF6F0;padding:8px;border-bottom:2px solid #111;text-align:left;font-size:12px}</style>
+      </head><body>
+      <div style="display:flex;justify-content:space-between;border-bottom:2px solid #111;padding-bottom:12px;">
+        <div><h1>GIRIRAJ CITY GARMENTS</h1><div style="font-size:12px;color:#555;">Indian Ethnic Wear &amp; Custom Tailoring · Coimbatore</div></div>
+        <div style="text-align:right;font-size:12px;"><strong>TAX INVOICE</strong><div>Order #${ordNo}</div><div>Date: ${dateStr}</div></div>
+      </div>
+      <div style="margin-top:16px;font-size:13px;">
+        <div><strong>Customer:</strong> ${String(loggedInCustomer?.customerName || '').replace(/</g, '&lt;')} (${String(loggedInCustomer?.primaryPhone || '')})</div>
+        <div><strong>Delivery Address:</strong> ${String(ord.deliveryAddress || 'Store Pickup / Registered Address').replace(/</g, '&lt;')}</div>
+        <div><strong>Order Status:</strong> ${String(ord.status || '')} · <strong>Payment Status:</strong> ${String(ord.paymentStatus || '')}</div>
+      </div>
+      <table>
+        <thead><tr><th>Item</th><th style="text-align:center;">Qty</th><th style="text-align:right;">Unit Price</th><th style="text-align:right;">Amount</th></tr></thead>
+        <tbody>${itemsRows || '<tr><td colspan="4" style="padding:10px;">Order line items recorded on receipt.</td></tr>'}</tbody>
+      </table>
+      <div style="margin-top:16px;text-align:right;font-size:14px;">
+        <div>Total Amount (Inclusive of GST): <strong>₹${Number(ord.totalAmount || 0).toLocaleString('en-IN')}</strong></div>
+        <div>Paid / Advance: ₹${Number(ord.advanceAmount || 0).toLocaleString('en-IN')} · Balance Due: <strong>₹${Number(ord.balanceAmount || 0).toLocaleString('en-IN')}</strong></div>
+      </div>
+      <p style="margin-top:24px;font-size:11px;color:#666;">Computer-generated invoice from Giriraj City Garments (https://girirajcitygarments.com).</p>
+    </body></html>`;
+    printHtmlDocument(html);
+  };
+
+  const handleCancelOrder = async (ordNo: string) => {
+    setCancellingOrderNo(ordNo);
+    setOrderActionMsg(null);
+    try {
+      const res = await fetch(`/api/customer/orders/${encodeURIComponent(ordNo)}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ reason: 'Customer self-service cancellation from My Orders' }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setOrderActionMsg({ type: 'err', text: data.error || 'Unable to cancel this order.' });
+        return;
+      }
+      setCommerceOrders((prev) =>
+        prev.map((o) =>
+          o.orderNumber === ordNo || o.orderId === ordNo ? { ...o, status: 'CANCELLED' } : o
+        )
+      );
+      setOrderActionMsg({ type: 'ok', text: data.message || `Order #${ordNo} cancelled.` });
+    } catch {
+      setOrderActionMsg({ type: 'err', text: 'Network error while cancelling order.' });
+    } finally {
+      setCancellingOrderNo(null);
+    }
+  };
+
+  const handleSubmitReturnRequest = async (ordNo: string) => {
+    if (returnReason.trim().length < 5) {
+      setOrderActionMsg({ type: 'err', text: 'Please enter a reason (at least 5 characters).' });
+      return;
+    }
+    setSubmittingReturn(true);
+    setOrderActionMsg(null);
+    try {
+      const res = await fetch(`/api/customer/orders/${encodeURIComponent(ordNo)}/return-request`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ requestType: returnType, reason: returnReason.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setOrderActionMsg({ type: 'err', text: data.error || 'Could not submit return request.' });
+        return;
+      }
+      setReturnTargetOrder(null);
+      setReturnReason('');
+      setOrderActionMsg({ type: 'ok', text: data.message || 'Return/replacement request submitted.' });
+    } catch {
+      setOrderActionMsg({ type: 'err', text: 'Network error submitting request.' });
+    } finally {
+      setSubmittingReturn(false);
+    }
+  };
 
   const handleRetryPayment = async (ord: any) => {
     const orderNo = String(ord.orderNumber || ord.orderId || '');
@@ -203,12 +312,40 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
         if (d && Array.isArray(d.profiles)) setSavedProfiles(d.profiles);
       })
       .catch(() => {});
-    fetch('/api/public/tailoring/saved-designs', { credentials: 'include', cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d && Array.isArray(d.designs)) setSavedDesigns(d.designs);
-      })
-      .catch(() => {});
+    Promise.all([
+      fetch('/api/public/tailoring/saved-designs', { credentials: 'include', cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+      fetch('/api/designs', { credentials: 'include', cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null),
+    ]).then(([tailoringRes, studioRes]) => {
+      const merged: any[] = [];
+      const seen = new Set<string>();
+      const pushUnique = (item: any) => {
+        const key = String(item?.designId || item?.id || '');
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        merged.push(item);
+      };
+      if (tailoringRes && Array.isArray(tailoringRes.designs)) {
+        tailoringRes.designs.forEach(pushUnique);
+      }
+      if (studioRes && Array.isArray(studioRes.designs)) {
+        studioRes.designs.forEach((sd: any) =>
+          pushUnique({
+            designId: sd.designId || sd.id,
+            title: sd.title || sd.designName || 'Studio Design',
+            garmentType: sd.garmentType || sd.garmentCategory || 'Custom Garment',
+            designSelection: sd.designSelection || sd.configuration || {},
+            notes: sd.notes || '',
+            createdAt: sd.createdAt,
+            source: 'DESIGN_STUDIO',
+          })
+        );
+      }
+      if (merged.length > 0) setSavedDesigns(merged);
+    });
   }, [loggedInCustomer?.primaryPhone]);
 
   React.useEffect(() => {
@@ -718,23 +855,42 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => { setMode('LOGIN'); setError(null); setInfoMsg(null); }}
+                  onClick={() => { setMode('LOGIN'); setSmsOtpTab('EMAIL'); setError(null); setInfoMsg(null); }}
                   className={`flex-1 py-2.5 rounded-[8px] text-sm font-semibold cursor-pointer transition-colors ${
-                    mode === 'LOGIN' ? 'bg-[#111111] text-white' : 'bg-[#FFFDF7] border border-[#EFE8D8] text-[#4A3E2D] hover:text-[#080808]'
+                    mode === 'LOGIN' && smsOtpTab === 'EMAIL' ? 'bg-[#111111] text-white' : 'bg-[#FFFDF7] border border-[#EFE8D8] text-[#4A3E2D] hover:text-[#080808]'
                   }`}
                 >
                   Sign In
                 </button>
                 <button
                   type="button"
-                  onClick={() => { setMode('REGISTER'); setError(null); setInfoMsg(null); }}
+                  onClick={() => { setMode('REGISTER'); setSmsOtpTab('EMAIL'); setError(null); setInfoMsg(null); }}
                   className={`flex-1 py-2.5 rounded-[8px] text-sm font-semibold cursor-pointer transition-colors ${
-                    mode === 'REGISTER' ? 'bg-[#111111] text-white' : 'bg-[#FFFDF7] border border-[#EFE8D8] text-[#4A3E2D] hover:text-[#080808]'
+                    mode === 'REGISTER' && smsOtpTab === 'EMAIL' ? 'bg-[#111111] text-white' : 'bg-[#FFFDF7] border border-[#EFE8D8] text-[#4A3E2D] hover:text-[#080808]'
                   }`}
                 >
                   Create Account
                 </button>
+                <button
+                  type="button"
+                  onClick={() => { setSmsOtpTab('SMS_OTP'); setSmsOtpPurpose(mode === 'REGISTER' ? 'REGISTER' : 'LOGIN'); setError(null); setInfoMsg(null); }}
+                  className={`flex-1 py-2.5 rounded-[8px] text-xs font-semibold cursor-pointer transition-colors ${
+                    smsOtpTab === 'SMS_OTP' ? 'bg-[#111111] text-white' : 'bg-[#FFFDF7] border border-[#EFE8D8] text-[#4A3E2D] hover:text-[#080808]'
+                  }`}
+                >
+                  Mobile OTP
+                </button>
               </div>
+              {smsOtpTab === 'SMS_OTP' && (
+                <div className="pt-2">
+                  <SmsOtpPanel
+                    purpose={smsOtpPurpose}
+                    onVerifiedLoginOrRegister={(data: any) => {
+                      if (data?.customer) applyLoggedInCustomer(data.customer);
+                    }}
+                  />
+                </div>
+              )}
             </div>
           )}
 
@@ -1011,9 +1167,9 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
           </>
           <div className="pt-2 border-t border-[#EFE8D8] text-center text-[11px] text-[#4A3E2D]">
             By continuing, you agree to Giriraj City Garments{' '}
-            <a href="/terms" className="underline font-semibold text-[#111111]">Terms of Service</a>{' '}
+            <a href="/policies/terms-and-conditions" className="underline font-semibold text-[#111111]">Terms of Service</a>{' '}
             and{' '}
-            <a href="/privacy" className="underline font-semibold text-[#111111]">Privacy Policy</a>.
+            <a href="/policies/privacy-policy" className="underline font-semibold text-[#111111]">Privacy Policy</a>.
           </div>
         </div>
       </div>
@@ -1199,12 +1355,22 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold uppercase text-[#4A3E2D] mb-1">Mobile Number</label>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-xs font-bold uppercase text-[#4A3E2D]">Mobile Number (Verified)</label>
+                  <button
+                    type="button"
+                    onClick={() => selectSection('security')}
+                    className="text-[11px] font-semibold text-[#8F702E] hover:underline cursor-pointer"
+                  >
+                    Change via SMS OTP →
+                  </button>
+                </div>
                 <input
                   type="tel"
+                  readOnly
+                  aria-readonly="true"
                   value={editPhone}
-                  onChange={(e) => setEditPhone(e.target.value)}
-                  className="w-full px-4 py-2.5 rounded-[10px] border border-[#E5D4A6] bg-[#FAF6F0]/40 text-sm focus:outline-none focus:border-[#0B0908]"
+                  className="w-full px-4 py-2.5 rounded-[10px] border border-[#E5D4A6] bg-[#FAF6F0] text-[#4A3E2D] text-sm cursor-not-allowed focus:outline-none"
                 />
               </div>
               <div>
@@ -1299,6 +1465,29 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                       {addr.label || 'Home'} {addr.isDefault ? '· Default' : ''}
                     </span>
                     <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingAddressId(String(addr.id));
+                          const parts = String(addr.addressLine1 || '').split(',').map((s: string) => s.trim());
+                          setAddrForm({
+                            label: addr.label || 'Home',
+                            doorNo: parts[0] || '',
+                            street: parts[1] || addr.addressLine1 || '',
+                            areaLocation: parts.slice(2).join(', '),
+                            city: addr.city || '',
+                            district: addr.city || '',
+                            state: addr.state || '',
+                            pinCode: addr.pinCode || '',
+                            landmark: '',
+                            isDefault: Boolean(addr.isDefault),
+                          });
+                          setAddrMsg(`Editing "${addr.label || 'Home'}" address below.`);
+                        }}
+                        className="text-[11px] font-semibold text-[#8F702E] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Edit3 className="w-3 h-3" /> Edit
+                      </button>
                       {!addr.isDefault && (
                         <button
                           type="button"
@@ -1352,15 +1541,28 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
             onSubmit={async (e) => {
               e.preventDefault();
               setAddrMsg(null);
-              const res = await fetch('/api/customer/addresses', {
-                method: 'POST',
+              const isEdit = Boolean(editingAddressId);
+              const url = isEdit
+                ? `/api/customer/addresses/${encodeURIComponent(editingAddressId!)}`
+                : '/api/customer/addresses';
+              const res = await fetch(url, {
+                method: isEdit ? 'PUT' : 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
                 body: JSON.stringify(addrForm),
               });
               const data = await res.json();
               if (res.ok && data.ok && data.address) {
-                setCustomerAddresses((prev) => [data.address, ...prev]);
+                if (isEdit) {
+                  setCustomerAddresses((prev) =>
+                    prev.map((a) => (String(a.id) === String(editingAddressId) ? data.address : a))
+                  );
+                  setEditingAddressId(null);
+                  setAddrMsg('Address updated successfully.');
+                } else {
+                  setCustomerAddresses((prev) => [data.address, ...prev]);
+                  setAddrMsg('Address saved to your account.');
+                }
                 setAddrForm({
                   label: 'Home',
                   doorNo: '',
@@ -1374,14 +1576,41 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
                   isDefault: false,
                 });
                 setAddrPinStatus(null);
-                setAddrMsg('Address saved to your account.');
               } else {
                 setAddrMsg(data.error || 'Could not save address.');
               }
             }}
             className="pt-4 border-t border-[#EFE8D8] space-y-3"
           >
-            <p className="text-xs font-bold uppercase text-[#4A3E2D]">Add New Address</p>
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold uppercase text-[#4A3E2D]">
+                {editingAddressId ? 'Edit Saved Address' : 'Add New Address'}
+              </p>
+              {editingAddressId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingAddressId(null);
+                    setAddrForm({
+                      label: 'Home',
+                      doorNo: '',
+                      street: '',
+                      areaLocation: '',
+                      city: '',
+                      district: '',
+                      state: '',
+                      pinCode: '',
+                      landmark: '',
+                      isDefault: false,
+                    });
+                    setAddrMsg(null);
+                  }}
+                  className="text-xs font-semibold text-red-700 hover:underline cursor-pointer"
+                >
+                  Cancel Edit
+                </button>
+              )}
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <input
                 placeholder="Label (Home / Office)"
@@ -1477,7 +1706,7 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
               type="submit"
               className="px-5 py-2 rounded-[6px] bg-[#111111] text-white text-xs font-semibold cursor-pointer"
             >
-              Add Delivery Address
+              {editingAddressId ? 'Update Delivery Address' : 'Add Delivery Address'}
             </button>
           </form>
         </div>
@@ -2105,45 +2334,173 @@ export const CustomerAccountPage: React.FC<CustomerAccountPageProps> = ({
               {retryFeedback.text}
             </div>
           )}
+          {orderActionMsg && (
+            <div
+              role="status"
+              aria-live="polite"
+              className={`p-3 rounded-[8px] border text-xs font-semibold ${
+                orderActionMsg.type === 'ok'
+                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                  : 'border-red-200 bg-red-50 text-red-700'
+              }`}
+            >
+              {orderActionMsg.text}
+            </div>
+          )}
           {commerceOrders.length > 0 && (
             <div className="space-y-3 pb-3 border-b border-[#EFE8D8]">
               {commerceOrders.map((ord) => {
-                const canRetry =
-                  String(ord.status || '').toUpperCase() !== 'CANCELLED' &&
-                  String(ord.paymentStatus || '').toUpperCase() !== 'PAID';
+                const statusUpper = String(ord.status || '').toUpperCase();
+                const canRetry = statusUpper !== 'CANCELLED' && String(ord.paymentStatus || '').toUpperCase() !== 'PAID';
+                const canCancel = ['NEW', 'CONFIRMED', 'PAYMENT_PENDING'].includes(statusUpper);
+                const canReturn = ['DELIVERED', 'COMPLETED', 'DISPATCHED'].includes(statusUpper);
                 const ordNo = String(ord.orderNumber || ord.orderId || '');
+                const isExpanded = Boolean(expandedOrderIds[ord.orderId]);
                 return (
                   <div
                     key={ord.orderId}
-                    className="p-4 rounded-[8px] border border-[#EFE8D8] flex flex-wrap items-center justify-between gap-4"
+                    className="p-4 rounded-[10px] border border-[#EFE8D8] bg-white space-y-3"
                   >
-                    <div>
-                      <p className="font-bold text-sm text-[#080808]">
-                        Online Order #{ordNo}
-                      </p>
-                      <p className="text-xs text-[#4A3E2D]">
-                        Status: <strong>{ord.status}</strong> · Payment: <strong>{ord.paymentStatus}</strong> · Total: ₹{Number(ord.totalAmount || 0).toLocaleString('en-IN')}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {canRetry && (
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <div>
+                        <p className="font-bold text-sm text-[#080808]">
+                          Online Order #{ordNo}
+                        </p>
+                        <p className="text-xs text-[#4A3E2D]">
+                          Status: <strong>{ord.status}</strong> · Payment: <strong>{ord.paymentStatus}</strong> · Total: ₹{Number(ord.totalAmount || 0).toLocaleString('en-IN')}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
-                          disabled={retryingOrderNo === ordNo}
-                          onClick={() => void handleRetryPayment(ord)}
-                          className="px-4 py-2 rounded-[6px] bg-[#111111] hover:bg-[#333333] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                          onClick={() =>
+                            setExpandedOrderIds((prev) => ({ ...prev, [ord.orderId]: !prev[ord.orderId] }))
+                          }
+                          className="px-3 py-2 rounded-[6px] border border-[#EFE8D8] bg-[#FAF6F0] text-xs font-semibold text-[#080808] inline-flex items-center gap-1 cursor-pointer"
                         >
-                          {retryingOrderNo === ordNo ? 'Preparing...' : 'Retry Payment'}
+                          {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                          <span>{isExpanded ? 'Hide Details' : 'Order Details'}</span>
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => onTrackOrder(ord.orderId)}
-                        className="px-4 py-2 rounded-[6px] bg-[#FFFDF7] border border-[#EFE8D8] text-xs font-semibold cursor-pointer"
-                      >
-                        Track
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadInvoice(ord)}
+                          className="px-3 py-2 rounded-[6px] border border-[#EFE8D8] bg-white hover:bg-[#FAF6F0] text-xs font-semibold text-[#080808] inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                          <span>Invoice</span>
+                        </button>
+                        {canRetry && (
+                          <button
+                            type="button"
+                            disabled={retryingOrderNo === ordNo}
+                            onClick={() => void handleRetryPayment(ord)}
+                            className="px-3 py-2 rounded-[6px] bg-[#111111] hover:bg-[#333333] disabled:opacity-50 text-white text-xs font-semibold cursor-pointer"
+                          >
+                            {retryingOrderNo === ordNo ? 'Preparing...' : 'Retry Payment'}
+                          </button>
+                        )}
+                        {canCancel && (
+                          <button
+                            type="button"
+                            disabled={cancellingOrderNo === ordNo}
+                            onClick={() => void handleCancelOrder(ordNo)}
+                            className="px-3 py-2 rounded-[6px] border border-red-200 text-red-700 hover:bg-red-50 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                          >
+                            {cancellingOrderNo === ordNo ? 'Cancelling...' : 'Cancel Order'}
+                          </button>
+                        )}
+                        {canReturn && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReturnTargetOrder((cur) => (cur === ordNo ? null : ordNo));
+                              setReturnReason('');
+                            }}
+                            className="px-3 py-2 rounded-[6px] border border-[#D6B66B] bg-[#FAF6F0] text-[#080808] text-xs font-semibold cursor-pointer"
+                          >
+                            Return / Replace
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onTrackOrder(ord.orderId)}
+                          className="px-3 py-2 rounded-[6px] bg-[#FFFDF7] border border-[#EFE8D8] text-xs font-semibold cursor-pointer"
+                        >
+                          Track
+                        </button>
+                      </div>
                     </div>
+
+                    {isExpanded && (
+                      <div className="pt-3 border-t border-[#EFE8D8] text-xs space-y-2 bg-[#FFFDF7] p-3 rounded-[8px]">
+                        <p className="text-[#4A3E2D]">
+                          <strong>Placed On:</strong> {ord.createdAt ? new Date(ord.createdAt).toLocaleString('en-IN') : '—'}
+                          {ord.deliveryAddress ? ` · Delivery Address: ${ord.deliveryAddress}` : ''}
+                        </p>
+                        {Array.isArray(ord.items) && ord.items.length > 0 && (
+                          <div className="divide-y divide-[#EFE8D8]">
+                            {ord.items.map((it: any) => (
+                              <div key={it.id} className="py-1.5 flex items-center justify-between gap-2">
+                                <span className="font-medium text-[#080808]">
+                                  {it.garmentName} × {it.quantity}
+                                </span>
+                                <span className="font-bold text-[#080808]">
+                                  ₹{Number(it.lineTotal || 0).toLocaleString('en-IN')}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        <div className="flex flex-wrap justify-between gap-2 pt-1 font-semibold text-[#080808]">
+                          <span>Paid: ₹{Number(ord.advanceAmount || 0).toLocaleString('en-IN')}</span>
+                          <span>Balance Due: ₹{Number(ord.balanceAmount || 0).toLocaleString('en-IN')}</span>
+                        </div>
+                      </div>
+                    )}
+
+                    {returnTargetOrder === ordNo && (
+                      <div className="pt-3 border-t border-[#EFE8D8] bg-[#FAF6F0] p-3 rounded-[8px] space-y-2.5 text-xs">
+                        <p className="font-bold text-[#080808]">Submit Return or Replacement Request for #{ordNo}</p>
+                        <div className="flex gap-2">
+                          {(['RETURN', 'REPLACEMENT'] as const).map((t) => (
+                            <button
+                              key={t}
+                              type="button"
+                              onClick={() => setReturnType(t)}
+                              className={`px-3 py-1.5 rounded-[6px] font-semibold cursor-pointer ${
+                                returnType === t ? 'bg-[#111111] text-white' : 'bg-white border border-[#EFE8D8] text-[#4A3E2D]'
+                              }`}
+                            >
+                              {t === 'RETURN' ? 'Return & Refund' : 'Size / Piece Replacement'}
+                            </button>
+                          ))}
+                        </div>
+                        <textarea
+                          rows={2}
+                          value={returnReason}
+                          onChange={(e) => setReturnReason(e.target.value)}
+                          placeholder="Describe the issue (e.g., fitting adjustment needed, damaged packaging, wrong size)..."
+                          className="w-full px-3 py-2 rounded-[6px] border border-[#EFE8D8] bg-white text-xs"
+                        />
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            disabled={submittingReturn}
+                            onClick={() => void handleSubmitReturnRequest(ordNo)}
+                            className="px-4 py-1.5 rounded-[6px] bg-[#111111] text-white font-semibold cursor-pointer disabled:opacity-50"
+                          >
+                            {submittingReturn ? 'Submitting...' : 'Submit Request'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setReturnTargetOrder(null)}
+                            className="px-3 py-1.5 rounded-[6px] border border-[#EFE8D8] bg-white text-[#4A3E2D] font-semibold cursor-pointer"
+                          >
+                            Close
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 );
               })}
