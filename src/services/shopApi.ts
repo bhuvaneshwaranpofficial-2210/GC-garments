@@ -30,8 +30,21 @@ export interface ShopBillingLineItem {
   label: string;
   category: 'GARMENT' | 'DESIGN' | 'MATERIAL' | 'EMBROIDERY' | 'EXTRA';
   qty: number;
+  unit?: 'pc' | 'mtr';
   unitPrice: number;
   total: number;
+  barcode?: string;
+}
+
+export interface ShopMaterialCatalogItem {
+  id: string;
+  barcode: string;
+  name: string;
+  category: ShopBillingLineItem['category'];
+  unit?: 'pc' | 'mtr';
+  defaultRate: number;
+  usageCount: number;
+  lastUsedAt: string;
 }
 
 export interface ShopOrderBillingDTO {
@@ -191,6 +204,39 @@ export const shopApi = {
       headers: getAuthHeaders(),
       credentials: 'include',
       body: JSON.stringify(payload),
+    });
+    return res.json();
+  },
+
+  async listMaterials(q = ''): Promise<{ ok: boolean; materials: ShopMaterialCatalogItem[]; error?: string }> {
+    const res = await fetch(`/api/shop/materials${q ? `?q=${encodeURIComponent(q)}` : ''}`, {
+      headers: getAuthHeaders(),
+      credentials: 'include',
+    });
+    return res.json();
+  },
+
+  async upsertMaterial(payload: {
+    name: string;
+    category?: ShopBillingLineItem['category'];
+    unit?: 'pc' | 'mtr';
+    defaultRate?: number;
+    barcode?: string;
+  }): Promise<{ ok: boolean; material?: ShopMaterialCatalogItem; materials?: ShopMaterialCatalogItem[]; error?: string }> {
+    const res = await fetch('/api/shop/materials/upsert', {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      credentials: 'include',
+      body: JSON.stringify(payload),
+    });
+    return res.json();
+  },
+
+  async deleteMaterial(id: string): Promise<{ ok: boolean; materials?: ShopMaterialCatalogItem[]; error?: string }> {
+    const res = await fetch(`/api/shop/materials/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+      credentials: 'include',
     });
     return res.json();
   },

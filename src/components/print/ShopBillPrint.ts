@@ -66,7 +66,10 @@ export function printShopBill(data: ShopBillPrintPayload): void {
     validItems.length > 0
       ? validItems
           .map((it, idx) => {
-            const lineTotal = Number(it.qty || 0) * Number(it.unitPrice || 0);
+            const qtyVal = Number(it.qty || 0);
+            const unitSuffix = it.unit === 'mtr' ? ' mtr' : '';
+            const rateSuffix = it.unit === 'mtr' ? '/m' : '';
+            const lineTotal = Math.round(qtyVal * Number(it.unitPrice || 0) * 100) / 100;
             const tag = CATEGORY_SHORT[it.category] || 'Work';
             return `
             <tr>
@@ -75,8 +78,8 @@ export function printShopBill(data: ShopBillPrintPayload): void {
                 <strong>${esc(it.label)}</strong>
                 <span style="font-size:6.8pt;color:#555;margin-left:3px;">(${esc(tag)})</span>
               </td>
-              <td style="text-align:center;font-weight:800;">${Number(it.qty || 0)}</td>
-              <td style="text-align:right;white-space:nowrap;">${money(it.unitPrice)}</td>
+              <td style="text-align:center;font-weight:800;white-space:nowrap;">${qtyVal}${unitSuffix}</td>
+              <td style="text-align:right;white-space:nowrap;">${money(it.unitPrice)}${rateSuffix}</td>
               <td style="text-align:right;font-weight:900;white-space:nowrap;">${money(lineTotal)}</td>
             </tr>`;
           })

@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { Plus, Trash2, IndianRupee, Sparkles, AlertCircle } from 'lucide-react';
-import type { ShopBillingLineItem } from '../services/shopApi';
+import React, { useEffect, useState } from 'react';
+import { Plus, Trash2, IndianRupee, Sparkles, AlertCircle, Search, Barcode, Database, CheckCircle2 } from 'lucide-react';
+import { shopApi, type ShopBillingLineItem, type ShopMaterialCatalogItem } from '../services/shopApi';
 
 interface ShopBillingEditorProps {
   mode: 'ESTIMATE' | 'FINAL';
@@ -151,9 +151,138 @@ export const ShopBillingEditor: React.FC<ShopBillingEditorProps> = ({
   onChangeBillingNotes,
 }) => {
   const [newLabel, setNewLabel] = useState('');
-  const [newCategory, setNewCategory] = useState<ShopBillingLineItem['category']>('EMBROIDERY');
+  const [newCategory, setNewCategory] = useState<ShopBillingLineItem['category']>('MATERIAL');
+  const [newUnit, setNewUnit] = useState<'pc' | 'mtr'>('mtr');
   const [newQty, setNewQty] = useState<string>('1');
   const [newRate, setNewRate] = useState<string>('');
+  const [newBarcode, setNewBarcode] = useState<string>('');
+
+  // Saved DB Materials / Products List & Barcode Scanner Lookup
+  const [savedMaterials, setSavedMaterials] = useState<ShopMaterialCatalogItem[]>([]);
+  const [materialSearch, setMaterialSearch] = useState('');
+  const [showMaterialDropdown, setShowMaterialDropdown] = useState(false);
+  const [scanFeedback, setScanFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    shopApi
+      .listMaterials()
+      .then((res) => {
+        if (alive && res?.ok && Array.isArray(res.materials)) {
+          setSavedMaterials(res.materials);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const addSavedMaterialToBill = (mat: ShopMaterialCatalogItem) => {
+    onChangeItems((prev) => {
+      const existingIdx = prev.findIndex(
+        (it) =>
+          (mat.barcode && it.barcode && it.barcode.toUpperCase() === mat.barcode.toUpperCase()) ||
+          it.label.trim().toLowerCase() === mat.name.trim().toLowerCase()
+      );
+      if (existingIdx >= 0) {
+        return prev.map((it, i) => {
+          if (i !== existingIdx) return it;
+          const nextQty = Math.round((Number(it.qty || 0) + 1) * 1000) / 1000;
+          const nextRate = Number(it.unitPrice || 0) > 0 ? Number(it.unitPrice) : Number(mat.defaultRate || 0);
+          return {
+            ...it,
+            qty: nextQty,
+            unitPrice: nextRate,
+            total: Math.round(nextQty * nextRate * 100) / 100,
+          };
+        });
+      }
+      const rate = Math.max(0, Number(mat.defaultRate || 0));
+      const resolvedUnit: 'pc' | 'mtr' =
+        mat.unit === 'mtr' || mat.unit === 'pc'
+          ? mat.unit
+          : mat.category === 'MATERIAL'
+            ? 'mtr'
+            : 'pc';
+      return [
+        ...prev,
+        {
+          id: `mat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          label: mat.name,
+          category: mat.category || 'MATERIAL',
+          unit: resolvedUnit,
+          qty: 1,
+          unitPrice: rate,
+          total: rate,
+          barcode: mat.barcode,
+        },
+      ];
+    });
+    setMaterialSearch('');
+    setShowMaterialDropdown(false);
+    const unitTag = (mat.unit || (mat.category === 'MATERIAL' ? 'mtr' : 'pc')) === 'mtr' ? '/mtr' : '/pc';
+    setScanFeedback(`Added "${mat.name}" (₹${Number(mat.defaultRate || 0).toLocaleString('en-IN')}${unitTag}) from saved list`);
+    setTimeout(() => setScanFeedback(null), 3000);
+    // Refresh usage count in DB asynchronously
+    shopApi
+      .upsertMaterial({
+        name: mat.name,
+        category: mat.category,
+        unit: mat.unit,
+        defaultRate: mat.defaultRate,
+        barcode: mat.barcode,
+      })
+      .then((res) => {
+        if (res?.ok && Array.isArray(res.materials)) setSavedMaterials(res.materials);
+      })
+      .catch(() => {});
+  };
+
+  const handleMaterialSearchEnter = () => {
+    const q = materialSearch.trim();
+    if (!q) return;
+    const qLower = q.toLowerCase();
+    // 1. Exact barcode match (for USB/Bluetooth barcode scanners)
+    const exactBarcode = savedMaterials.find((m) => m.barcode.toLowerCase() === qLower);
+    if (exactBarcode) {
+      addSavedMaterialToBill(exactBarcode);
+      return;
+    }
+    // 2. Exact name match
+    const exactName = savedMaterials.find((m) => m.name.toLowerCase() === qLower);
+    if (exactName) {
+      addSavedMaterialToBill(exactName);
+      return;
+    }
+    // 3. Single filtered match
+    const matches = savedMaterials.filter(
+      (m) => m.name.toLowerCase().includes(qLower) || m.barcode.toLowerCase().includes(qLower)
+    );
+    if (matches.length === 1) {
+      addSavedMaterialToBill(matches[0]);
+      return;
+    }
+    // 4. Not found yet — prefill manual add box so staff can enter rate once and save to DB!
+    if (/^[A-Z0-9_-]{4,}$/i.test(q) && /\d/.test(q)) {
+      setNewBarcode(q.toUpperCase());
+      setScanFeedback(`New barcode "${q.toUpperCase()}" — enter Name & Rate below to save in database for future scans.`);
+    } else {
+      setNewLabel(q);
+      setScanFeedback(`"${q}" is not in saved list yet — enter Rate below and click + Add to save it in database.`);
+    }
+    setShowMaterialDropdown(false);
+  };
+
+  const filteredSavedMaterials = savedMaterials.filter((m) => {
+    const q = materialSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      m.name.toLowerCase().includes(q) ||
+      m.barcode.toLowerCase().includes(q) ||
+      m.category.toLowerCase().includes(q)
+    );
+  });
 
   const subtotal = items.reduce((s, it) => s + Number(it.qty || 0) * Number(it.unitPrice || 0), 0);
   const safeDiscount = Math.max(0, Number(discount || 0));
@@ -167,23 +296,49 @@ export const ShopBillingEditor: React.FC<ShopBillingEditorProps> = ({
     const label = preset ? preset.label : newLabel.trim();
     const category = preset ? preset.category : newCategory;
     if (!label) return;
-    const qty = Math.max(1, Number(preset ? 1 : newQty) || 1);
+    const rawQty = Number(preset ? 1 : newQty);
+    const qty = Number.isFinite(rawQty) && rawQty > 0 ? Math.round(rawQty * 1000) / 1000 : 1;
     const unitPrice = Math.max(0, Number(preset ? 0 : newRate) || 0);
+    const unit: 'pc' | 'mtr' = preset ? (category === 'MATERIAL' ? 'mtr' : 'pc') : newUnit;
+    const barcode = preset ? undefined : newBarcode.trim().toUpperCase() || undefined;
+    const lineTotal = Math.round(qty * unitPrice * 100) / 100;
     onChangeItems((prev) => [
       ...prev,
       {
         id: `extra-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         label,
         category,
+        unit,
         qty,
         unitPrice,
-        total: qty * unitPrice,
+        total: lineTotal,
+        barcode,
       },
     ]);
     if (!preset) {
+      // Automatically persist newly added material/product in MariaDB for future customers
+      shopApi
+        .upsertMaterial({
+          name: label,
+          category,
+          unit,
+          defaultRate: unitPrice,
+          barcode,
+        })
+        .then((res) => {
+          if (res?.ok && Array.isArray(res.materials)) {
+            setSavedMaterials(res.materials);
+            setScanFeedback(
+              `Saved "${label}"${res.material?.barcode ? ` (${res.material.barcode})` : ''} @ ₹${unitPrice}/${unit} to database!`
+            );
+            setTimeout(() => setScanFeedback(null), 3500);
+          }
+        })
+        .catch(() => {});
       setNewLabel('');
       setNewQty('1');
       setNewRate('');
+      setNewBarcode('');
     }
   };
 
@@ -191,14 +346,17 @@ export const ShopBillingEditor: React.FC<ShopBillingEditorProps> = ({
     onChangeItems((prev) =>
       prev.map((it) => {
         if (it.id !== id) return it;
-        const nextQty = patch.qty !== undefined ? Math.max(0, Number(patch.qty) || 0) : it.qty;
+        const nextQty =
+          patch.qty !== undefined
+            ? Math.max(0, Math.round((Number(patch.qty) || 0) * 1000) / 1000)
+            : it.qty;
         const nextRate = patch.unitPrice !== undefined ? Math.max(0, Number(patch.unitPrice) || 0) : it.unitPrice;
         return {
           ...it,
           ...patch,
           qty: nextQty,
           unitPrice: nextRate,
-          total: nextQty * nextRate,
+          total: Math.round(nextQty * nextRate * 100) / 100,
         };
       })
     );
@@ -240,6 +398,111 @@ export const ShopBillingEditor: React.FC<ShopBillingEditorProps> = ({
         </div>
       )}
 
+      {/* Saved Shop Materials / Products Picker + Barcode Scanner Input */}
+      <div className="p-3.5 rounded-[10px] bg-[#FAF4EB] border-2 border-[#D6B66B]/80 space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-[11px] font-black uppercase tracking-wider text-[#080808] inline-flex items-center gap-1.5">
+            <Database className="w-3.5 h-3.5 text-[#8F702E]" />
+            <span>Shop Materials &amp; Products History ({savedMaterials.length} saved in DB)</span>
+          </span>
+          <span className="text-[10.5px] font-bold text-[#5A4B32] inline-flex items-center gap-1">
+            <Barcode className="w-3.5 h-3.5 text-[#8F702E]" />
+            <span>Choose from list or scan barcode + Enter</span>
+          </span>
+        </div>
+
+        <div className="relative">
+          <Search className="w-4 h-4 text-[#8F702E] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="text"
+            value={materialSearch}
+            onFocus={() => setShowMaterialDropdown(true)}
+            onBlur={() => setTimeout(() => setShowMaterialDropdown(false), 180)}
+            onChange={(e) => {
+              setMaterialSearch(e.target.value);
+              setShowMaterialDropdown(true);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                handleMaterialSearchEnter();
+              }
+            }}
+            placeholder="Search saved material/product (e.g. Cotton Lining, Falls, Lace) or scan barcode..."
+            className="w-full h-10 pl-9 pr-3 rounded-[8px] border border-[#D6B66B] bg-white text-xs font-bold text-[#080808] focus:outline-none focus:ring-2 focus:ring-[#D6B66B]/40"
+          />
+
+          {showMaterialDropdown && filteredSavedMaterials.length > 0 && (
+            <div className="absolute z-30 left-0 right-0 mt-1 max-h-60 overflow-y-auto rounded-[10px] border border-[#D6B66B] bg-white shadow-xl divide-y divide-[#EFE8D8]">
+              {filteredSavedMaterials.slice(0, 25).map((mat) => (
+                <div
+                  key={mat.id}
+                  className="px-3 py-2 flex items-center justify-between gap-2 hover:bg-[#FFFDF7]"
+                >
+                  <button
+                    type="button"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      addSavedMaterialToBill(mat);
+                    }}
+                    className="flex-1 text-left flex items-center justify-between gap-2 cursor-pointer"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-extrabold text-[#080808] truncate">{mat.name}</p>
+                      <p className="text-[10px] font-semibold text-[#5A4B32]">
+                        <span className="font-mono">{mat.barcode}</span> · {mat.category} · Used {mat.usageCount}×
+                      </p>
+                    </div>
+                    <span className="px-2 py-0.5 rounded bg-[#FAF4EB] border border-[#D6B66B]/60 text-xs font-black text-[#080808] shrink-0">
+                      ₹{Number(mat.defaultRate || 0).toLocaleString('en-IN')}/{(mat.unit || (mat.category === 'MATERIAL' ? 'mtr' : 'pc'))}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    title="Delete from saved list"
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      shopApi
+                        .deleteMaterial(mat.id)
+                        .then((r) => {
+                          if (r?.ok && Array.isArray(r.materials)) setSavedMaterials(r.materials);
+                        })
+                        .catch(() => {});
+                    }}
+                    className="p-1 text-rose-600 hover:bg-rose-50 rounded cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {savedMaterials.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[10px] font-extrabold uppercase text-[#5A4B32] mr-0.5">Recent / Popular:</span>
+            {savedMaterials.slice(0, 8).map((mat) => (
+              <button
+                key={mat.id}
+                type="button"
+                onClick={() => addSavedMaterialToBill(mat)}
+                className="px-2.5 py-1 rounded-[7px] bg-white hover:bg-[#080808] hover:text-[#E8CC86] border border-[#D6B66B]/80 text-[11px] font-bold text-[#080808] cursor-pointer transition-colors"
+              >
+                + {mat.name} {mat.defaultRate > 0 ? `(₹${Math.round(mat.defaultRate)})` : ''}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {scanFeedback && (
+          <p role="status" aria-live="polite" className="text-[11px] font-bold text-emerald-800 inline-flex items-center gap-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+            <span>{scanFeedback}</span>
+          </p>
+        )}
+      </div>
+
       {/* Itemized Price-per-Piece Table */}
       <div className="overflow-x-auto border border-[#EFE8D8] rounded-[10px]">
         <table className="w-full text-left border-collapse text-xs">
@@ -247,8 +510,8 @@ export const ShopBillingEditor: React.FC<ShopBillingEditorProps> = ({
             <tr className="bg-[#080808] text-[#D6B66B] uppercase text-[11px] font-extrabold">
               <th className="py-2.5 px-3">Item / Work</th>
               <th className="py-2.5 px-3 w-28">Type</th>
-              <th className="py-2.5 px-3 w-24 text-center">Qty / Count</th>
-              <th className="py-2.5 px-3 w-32 text-right">Rate / Piece (₹)</th>
+              <th className="py-2.5 px-3 w-36 text-center">Qty / Meters</th>
+              <th className="py-2.5 px-3 w-32 text-right">Rate / Unit (₹)</th>
               <th className="py-2.5 px-3 w-28 text-right">Total (₹)</th>
               <th className="py-2.5 px-2 w-10"></th>
             </tr>
@@ -281,26 +544,65 @@ export const ShopBillingEditor: React.FC<ShopBillingEditorProps> = ({
                       </span>
                     </td>
                     <td className="py-2 px-3 text-center">
-                      <input
-                        type="number"
-                        min={0}
-                        value={it.qty}
-                        onChange={(e) => updateRow(it.id, { qty: Number(e.target.value) })}
-                        className="w-20 h-9 px-2 text-center rounded-[7px] border border-[#D6B66B]/70 bg-white text-sm font-black text-[#080808]"
-                      />
+                      <div className="flex items-center justify-center gap-1">
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          step="any"
+                          min={0}
+                          value={it.qty}
+                          onChange={(e) => updateRow(it.id, { qty: Number(e.target.value) })}
+                          className="w-20 h-9 px-2 text-center rounded-[7px] border border-[#D6B66B]/70 bg-white text-sm font-black text-[#080808]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateRow(it.id, {
+                              unit: (it.unit || (it.category === 'MATERIAL' ? 'mtr' : 'pc')) === 'mtr' ? 'pc' : 'mtr',
+                            })
+                          }
+                          title="Click to switch between Piece (pc) and Meter (mtr)"
+                          className="h-9 px-2 rounded-[7px] border border-[#EFE8D8] bg-[#FAF4EB] hover:border-[#D6B66B] text-[10px] font-black uppercase text-[#5A4B32] cursor-pointer"
+                        >
+                          {it.unit || (it.category === 'MATERIAL' ? 'mtr' : 'pc')}
+                        </button>
+                      </div>
+                      {(it.unit === 'mtr' || (!it.unit && it.category === 'MATERIAL')) && (
+                        <div className="flex flex-wrap justify-center gap-1 mt-1">
+                          {[0.5, 0.75, 1, 1.25, 1.5, 2].map((m) => (
+                            <button
+                              key={m}
+                              type="button"
+                              onClick={() => updateRow(it.id, { qty: m, unit: 'mtr' })}
+                              className={`px-1.5 py-0.5 rounded text-[9.5px] font-extrabold border cursor-pointer ${
+                                Number(it.qty) === m
+                                  ? 'bg-[#080808] text-[#E8CC86] border-[#080808]'
+                                  : 'bg-white text-[#5A4B32] border-[#EFE8D8] hover:border-[#D6B66B]'
+                              }`}
+                            >
+                              {m}m
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </td>
                     <td className="py-2 px-3 text-right">
                       <input
                         type="number"
+                        inputMode="decimal"
+                        step="any"
                         min={0}
                         placeholder="0"
                         value={it.unitPrice || ''}
                         onChange={(e) => updateRow(it.id, { unitPrice: Number(e.target.value) })}
                         className="w-28 h-9 px-2.5 text-right rounded-[7px] border border-[#D6B66B]/70 bg-white text-sm font-black text-[#080808]"
                       />
+                      <span className="block text-[9.5px] font-bold text-[#7A7165] mt-0.5">
+                        per {(it.unit || (it.category === 'MATERIAL' ? 'mtr' : 'pc')) === 'mtr' ? 'meter' : 'piece'}
+                      </span>
                     </td>
                     <td className="py-2 px-3 text-right text-sm font-black text-[#080808] whitespace-nowrap">
-                      ₹{Math.round(rowTotal).toLocaleString('en-IN')}
+                      ₹{(Math.round(rowTotal * 100) / 100).toLocaleString('en-IN')}
                     </td>
                     <td className="py-2 px-2 text-center">
                       {(it.category !== 'GARMENT' || !it.id.startsWith('garment-')) && (
@@ -341,9 +643,9 @@ export const ShopBillingEditor: React.FC<ShopBillingEditorProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-end">
-          <div className="sm:col-span-4">
+          <div className="sm:col-span-3">
             <label className="block text-[10px] font-extrabold uppercase text-[#5A4B32] mb-1">
-              Manual Work / Material Name
+              Material / Product / Work Name
             </label>
             <input
               type="text"
@@ -355,33 +657,63 @@ export const ShopBillingEditor: React.FC<ShopBillingEditorProps> = ({
                   handleAddRow();
                 }
               }}
-              placeholder="e.g. Embroidery, Designer Neck, Shop Lining..."
+              placeholder="e.g. Cotton Lining, Falls, Lace..."
               className="w-full h-10 px-3 rounded-[8px] border border-[#D6B66B]/70 bg-white text-xs font-bold text-[#080808]"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label className="block text-[10px] font-extrabold uppercase text-[#5A4B32] mb-1">Barcode (Optional)</label>
+            <input
+              type="text"
+              value={newBarcode}
+              onChange={(e) => setNewBarcode(e.target.value)}
+              placeholder="Auto MAT-1001"
+              className="w-full h-10 px-2.5 rounded-[8px] border border-[#D6B66B]/70 bg-white text-xs font-mono font-bold text-[#080808]"
             />
           </div>
           <div className="sm:col-span-2">
             <label className="block text-[10px] font-extrabold uppercase text-[#5A4B32] mb-1">Category</label>
             <select
               value={newCategory}
-              onChange={(e) => setNewCategory(e.target.value as ShopBillingLineItem['category'])}
+              onChange={(e) => {
+                const nextCat = e.target.value as ShopBillingLineItem['category'];
+                setNewCategory(nextCat);
+                setNewUnit(nextCat === 'MATERIAL' ? 'mtr' : 'pc');
+              }}
               className="w-full h-10 px-2 rounded-[8px] border border-[#D6B66B]/70 bg-white text-xs font-bold text-[#080808]"
             >
+              <option value="MATERIAL">Shop Material / Product</option>
               <option value="GARMENT">Garment / Set</option>
               <option value="EMBROIDERY">Embroidery</option>
               <option value="DESIGN">{section === 'CHUDIDAR' ? 'Neck / Kurti Design' : 'Blouse Design'}</option>
-              <option value="MATERIAL">Shop Lining / Material</option>
               <option value="EXTRA">Extra Work</option>
             </select>
           </div>
           <div className="sm:col-span-2">
-            <label className="block text-[10px] font-extrabold uppercase text-[#5A4B32] mb-1">Count / Qty</label>
-            <input
-              type="number"
-              min={1}
-              value={newQty}
-              onChange={(e) => setNewQty(e.target.value)}
-              className="w-full h-10 px-2.5 rounded-[8px] border border-[#D6B66B]/70 bg-white text-xs font-black text-center text-[#080808]"
-            />
+            <label className="block text-[10px] font-extrabold uppercase text-[#5A4B32] mb-1">
+              Qty ({newUnit === 'mtr' ? 'Meters' : 'Pcs'})
+            </label>
+            <div className="flex gap-1">
+              <input
+                type="number"
+                inputMode="decimal"
+                step="any"
+                min={0.05}
+                value={newQty}
+                onChange={(e) => setNewQty(e.target.value)}
+                placeholder={newUnit === 'mtr' ? '1.5' : '1'}
+                className="w-full h-10 px-2 rounded-[8px] border border-[#D6B66B]/70 bg-white text-xs font-black text-center text-[#080808]"
+              />
+              <select
+                aria-label="Unit"
+                value={newUnit}
+                onChange={(e) => setNewUnit(e.target.value as 'pc' | 'mtr')}
+                className="h-10 px-1.5 rounded-[8px] border border-[#D6B66B]/70 bg-[#FAF4EB] text-[11px] font-extrabold text-[#080808]"
+              >
+                <option value="mtr">mtr</option>
+                <option value="pc">pc</option>
+              </select>
+            </div>
           </div>
           <div className="sm:col-span-2">
             <label className="block text-[10px] font-extrabold uppercase text-[#5A4B32] mb-1">Rate (₹)</label>

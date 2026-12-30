@@ -692,6 +692,8 @@ router.put('/orders/:id/billing', async (req: Request, res: Response) => {
               ? String(it.category)
               : 'EXTRA',
             qty,
+            ...(it?.unit === 'mtr' || it?.unit === 'pc' ? { unit: it.unit } : {}),
+            ...(it?.barcode ? { barcode: String(it.barcode).trim().slice(0, 64) } : {}),
             unitPrice,
             total: Math.round(qty * unitPrice * 100) / 100,
           };
@@ -742,9 +744,248 @@ router.put('/orders/:id/billing', async (req: Request, res: Response) => {
       },
     });
 
+    // Auto-persist any billed shop materials/products/works into the reusable DB catalogue
+    const reusableItems = (payload.items || []).filter(
+      (it: any) =>
+        String(it?.label || '').trim().length > 0 &&
+        (it.category !== 'GARMENT' || !String(it.id || '').startsWith('garment-'))
+    );
+    if (reusableItems.length > 0) {
+      void upsertShopMaterialsCatalog(
+        prisma,
+        reusableItems.map((it: any) => ({
+          name: String(it.label).trim(),
+          category: it.category || 'MATERIAL',
+          unit: it.unit === 'mtr' || it.unit === 'pc' ? it.unit : (it.category === 'MATERIAL' ? 'mtr' : 'pc'),
+          defaultRate: Number(it.unitPrice || 0),
+          barcode: it.barcode ? String(it.barcode).trim() : undefined,
+        }))
+      ).catch(() => {});
+    }
+
     res.json({ ok: true, billing: payload });
   } catch (err: any) {
     res.status(500).json({ ok: false, error: err?.message || 'Failed to save shop billing' });
+  }
+});
+
+// ── PERSISTENT SHOP BILLING MATERIALS / PRODUCTS CATALOGUE (BARCODE-READY) ───
+const SHOP_MATERIALS_KEY = 'SHOP_BILLING_MATERIALS_CATALOG';
+
+interface ShopMaterialRecord {
+  id: string;
+  barcode: string;
+  name: string;
+  category: 'GARMENT' | 'DESIGN' | 'MATERIAL' | 'EMBROIDERY' | 'EXTRA';
+  unit: 'pc' | 'mtr';
+  defaultRate: number;
+  usageCount: number;
+  lastUsedAt: string;
+}
+
+function normalizeMaterialCategory(raw: unknown): ShopMaterialRecord['category'] {
+  const up = String(raw || 'MATERIAL').toUpperCase();
+  if (up === 'GARMENT' || up === 'DESIGN' || up === 'MATERIAL' || up === 'EMBROIDERY' || up === 'EXTRA') {
+    return up;
+  }
+  return 'MATERIAL';
+}
+
+function nextAutoBarcode(existing: ShopMaterialRecord[]): string {
+  let maxNum = 1000;
+  for (const it of existing) {
+    const m = String(it.barcode || '').match(/^MAT-(\d+)$/i);
+    if (m) maxNum = Math.max(maxNum, Number(m[1]));
+  }
+  return `MAT-${maxNum + 1}`;
+}
+
+async function readShopMaterialsCatalog(prisma: ReturnType<typeof getPrisma>): Promise<ShopMaterialRecord[]> {
+  const row = await prisma.siteContent.findUnique({ where: { key: SHOP_MATERIALS_KEY } });
+  if (row && Array.isArray(row.dataJson)) {
+    return row.dataJson as unknown as ShopMaterialRecord[];
+  }
+  // Auto-bootstrap once from existing SHOP_BILL_* history so previously billed materials appear immediately
+  const billRows = await prisma.siteContent.findMany({
+    where: { section: 'SHOP_BILLING' },
+    orderBy: { updatedAt: 'desc' },
+    take: 200,
+  });
+  const seededMap = new Map<string, ShopMaterialRecord>();
+  let seq = 1001;
+  for (const br of billRows) {
+    const data = br.dataJson as any;
+    const items = Array.isArray(data?.items) ? data.items : [];
+    for (const it of items) {
+      const name = String(it?.label || '').trim();
+      if (!name) continue;
+      if (it.category === 'GARMENT' && String(it.id || '').startsWith('garment-')) continue;
+      const key = name.toLowerCase();
+      const prev = seededMap.get(key);
+      const rate = Math.max(0, Number(it.unitPrice || 0));
+      if (prev) {
+        prev.usageCount += 1;
+        if (rate > 0 && prev.defaultRate === 0) prev.defaultRate = rate;
+      } else {
+        const barcode = `MAT-${seq++}`;
+        seededMap.set(key, {
+          id: barcode,
+          barcode,
+          name,
+          category: normalizeMaterialCategory(it.category),
+          unit: it.unit === 'mtr' ? 'mtr' : normalizeMaterialCategory(it.category) === 'MATERIAL' ? 'mtr' : 'pc',
+          defaultRate: rate,
+          usageCount: 1,
+          lastUsedAt: br.updatedAt?.toISOString() || new Date().toISOString(),
+        });
+      }
+    }
+  }
+  const seeded = Array.from(seededMap.values());
+  if (seeded.length > 0) {
+    await prisma.siteContent.upsert({
+      where: { key: SHOP_MATERIALS_KEY },
+      update: { dataJson: seeded as any, updatedBy: 'SHOP_STAFF' },
+      create: {
+        key: SHOP_MATERIALS_KEY,
+        section: 'SHOP_MATERIALS',
+        title: 'Shop Billing Materials & Products Catalogue',
+        dataJson: seeded as any,
+        updatedBy: 'SHOP_STAFF',
+      },
+    }).catch(() => {});
+  }
+  return seeded;
+}
+
+async function upsertShopMaterialsCatalog(
+  prisma: ReturnType<typeof getPrisma>,
+  entries: Array<{ name: string; category?: string; unit?: 'pc' | 'mtr'; defaultRate?: number; barcode?: string }>
+): Promise<ShopMaterialRecord[]> {
+  const list = await readShopMaterialsCatalog(prisma);
+  const now = new Date().toISOString();
+
+  for (const raw of entries) {
+    const name = String(raw.name || '').trim().slice(0, 140);
+    if (!name) continue;
+    const rawBarcode = String(raw.barcode || '').trim().toUpperCase().slice(0, 64);
+    const rate = Math.max(0, Number(raw.defaultRate || 0));
+    const category = normalizeMaterialCategory(raw.category);
+    const unit: 'pc' | 'mtr' = raw.unit === 'mtr' ? 'mtr' : raw.unit === 'pc' ? 'pc' : category === 'MATERIAL' ? 'mtr' : 'pc';
+
+    const idx = list.findIndex(
+      (it) =>
+        (rawBarcode && it.barcode.toUpperCase() === rawBarcode) ||
+        it.name.trim().toLowerCase() === name.toLowerCase()
+    );
+
+    if (idx >= 0) {
+      const existing = list[idx];
+      list[idx] = {
+        ...existing,
+        name,
+        category,
+        unit: raw.unit ? unit : existing.unit || unit,
+        barcode: rawBarcode || existing.barcode,
+        defaultRate: rate > 0 ? rate : existing.defaultRate,
+        usageCount: Number(existing.usageCount || 0) + 1,
+        lastUsedAt: now,
+      };
+    } else {
+      const barcode = rawBarcode || nextAutoBarcode(list);
+      list.unshift({
+        id: `MAT-${Date.now()}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`,
+        barcode,
+        name,
+        category,
+        unit,
+        defaultRate: rate,
+        usageCount: 1,
+        lastUsedAt: now,
+      });
+    }
+  }
+
+  list.sort((a, b) => (b.usageCount - a.usageCount) || String(b.lastUsedAt).localeCompare(String(a.lastUsedAt)));
+  const trimmed = list.slice(0, 500);
+
+  await prisma.siteContent.upsert({
+    where: { key: SHOP_MATERIALS_KEY },
+    update: { dataJson: trimmed as any, updatedBy: 'SHOP_STAFF' },
+    create: {
+      key: SHOP_MATERIALS_KEY,
+      section: 'SHOP_MATERIALS',
+      title: 'Shop Billing Materials & Products Catalogue',
+      dataJson: trimmed as any,
+      updatedBy: 'SHOP_STAFF',
+    },
+  });
+  return trimmed;
+}
+
+// GET /api/shop/materials — list saved shop materials/products for billing picker & barcode scan
+router.get('/materials', async (req: Request, res: Response) => {
+  try {
+    const prisma = getPrisma();
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const all = await readShopMaterialsCatalog(prisma);
+    const filtered = q
+      ? all.filter(
+          (m) =>
+            m.name.toLowerCase().includes(q) ||
+            m.barcode.toLowerCase().includes(q) ||
+            m.category.toLowerCase().includes(q)
+        )
+      : all;
+    res.json({ ok: true, materials: filtered });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Failed to load shop materials' });
+  }
+});
+
+// POST /api/shop/materials/upsert — save or update a material/product in MariaDB for future billing
+router.post('/materials/upsert', async (req: Request, res: Response) => {
+  try {
+    const prisma = getPrisma();
+    const name = String(req.body?.name || '').trim();
+    if (!name) return res.status(400).json({ ok: false, error: 'Material/product name is required.' });
+    const updated = await upsertShopMaterialsCatalog(prisma, [
+      {
+        name,
+        category: req.body?.category,
+        unit: req.body?.unit === 'mtr' ? 'mtr' : req.body?.unit === 'pc' ? 'pc' : undefined,
+        defaultRate: Number(req.body?.defaultRate ?? req.body?.unitPrice ?? 0),
+        barcode: req.body?.barcode,
+      },
+    ]);
+    const saved = updated.find((m) => m.name.toLowerCase() === name.toLowerCase()) || updated[0];
+    res.status(201).json({ ok: true, material: saved, materials: updated });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Failed to save material' });
+  }
+});
+
+// DELETE /api/shop/materials/:id — remove a saved material/product from the reusable list
+router.delete('/materials/:id', async (req: Request, res: Response) => {
+  try {
+    const prisma = getPrisma();
+    const id = String(req.params.id || '').trim();
+    const list = await readShopMaterialsCatalog(prisma);
+    const next = list.filter((m) => m.id !== id && m.barcode !== id);
+    await prisma.siteContent.upsert({
+      where: { key: SHOP_MATERIALS_KEY },
+      update: { dataJson: next as any, updatedBy: 'SHOP_STAFF' },
+      create: {
+        key: SHOP_MATERIALS_KEY,
+        section: 'SHOP_MATERIALS',
+        title: 'Shop Billing Materials & Products Catalogue',
+        dataJson: next as any,
+        updatedBy: 'SHOP_STAFF',
+      },
+    });
+    res.json({ ok: true, materials: next });
+  } catch (err: any) {
+    res.status(500).json({ ok: false, error: err?.message || 'Failed to delete material' });
   }
 });
 
