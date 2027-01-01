@@ -127,15 +127,11 @@ export const ErpUiProvider: React.FC<{
     if (pathMod) return { current: pathMod as AppModule, history: [] };
     const raw = window.location.hash.replace(/^#\/?/, '').split('/')[0]?.toUpperCase();
     if (raw) return { current: raw as AppModule, history: [] };
-    try {
-      const savedMod = localStorage.getItem('giriraj_active_module_v1');
-      if (savedMod) return { current: savedMod as AppModule, history: [] };
-    } catch {}
-    return { current: 'OVERVIEW', history: [] };
+    return { current: 'ORDER_INTAKE', history: [] };
   });
 
   const activeModule = navState.current;
-  const canGoBack = navState.history.length > 0 || navState.current !== 'OVERVIEW';
+  const canGoBack = navState.history.length > 0 || navState.current !== 'ORDER_INTAKE';
 
   const setActiveModule = useCallback<React.Dispatch<React.SetStateAction<AppModule>>>((next) => {
     setNavState((prev) => {

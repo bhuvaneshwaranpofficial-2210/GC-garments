@@ -30,6 +30,8 @@ import { createSeoGrowthRouter } from './routes/seoGrowthRoutes';
 import { createReadyToWearRouter } from './routes/readyToWearRoutes';
 import { createTailoringWorkflowRouter } from './routes/tailoringWorkflowRoutes';
 import shopOrderRoutes from './routes/shopOrderRoutes';
+import inventoryRoutes from './routes/inventoryRoutes';
+import accountingRoutes from './routes/accountingRoutes';
 import { createProductionWorkflowRouter } from './routes/productionWorkflowRoutes';
 import { createOrderBillingLifecycleRouter } from './routes/orderBillingLifecycleRoutes';
 import { createWorkerAuthRouter } from './routes/workerAuthRoutes';
@@ -273,6 +275,8 @@ app.use('/api', (req: Request, res: Response, next) => {
 });
 app.use('/api/media', createMediaRouter(() => isDatabaseReady()));
 app.use('/api/shop', requireAuth, requireStaff, shopOrderRoutes);
+app.use('/api/inventory', inventoryRoutes);
+app.use('/api/accounting', accountingRoutes);
 app.use('/api', createCustomerAuthCheckoutRouter(() => isDatabaseReady()));
 app.use('/api', createErpRouter(() => isDatabaseReady()));
 app.use('/api/shipping/delhivery', createDelhiveryRouter());

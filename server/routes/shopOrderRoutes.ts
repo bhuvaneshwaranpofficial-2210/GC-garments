@@ -2,6 +2,7 @@ import { Router, Request, Response } from 'express';
 import { getPrisma } from '../prisma';
 import { deleteMediaFromStorage } from '../services/mediaStorageService';
 import { requirePermission } from '../middleware/auth';
+import { deductStockForShopBill, restoreStockForShopBillCancel } from '../services/inventoryService';
 
 const router = Router();
 
@@ -631,7 +632,21 @@ router.patch('/orders/:id', async (req: Request, res: Response) => {
       },
     });
 
-    res.json({ ok: true, order: updated });
+    // When a Shop Order is cancelled, restore any previously deducted inventory stock idempotently
+    let inventoryRestored: any[] = [];
+    if (String(body.status || '').toUpperCase() === 'CANCELLED') {
+      try {
+        inventoryRestored = await restoreStockForShopBillCancel({
+          orderId: id,
+          billNumber: updated.billNumber,
+          recordedBy: String((req as any).user?.username || 'SHOP_STAFF'),
+        });
+      } catch {
+        // Non-blocking restore
+      }
+    }
+
+    res.json({ ok: true, order: updated, ...(inventoryRestored.length > 0 ? { inventoryRestored } : {}) });
   } catch (err: any) {
     res.status(500).json({ ok: false, error: err?.message || 'Failed to update shop order' });
   }
@@ -766,7 +781,34 @@ router.put('/orders/:id/billing', async (req: Request, res: Response) => {
       ).catch(() => {});
     }
 
-    res.json({ ok: true, billing: payload });
+    // When a Shop Bill is finalized, deduct linked centralized Shop Inventory stock idempotently (exactly once)
+    let inventoryDeductions: any[] = [];
+    if (payload.isFinalized && Array.isArray(payload.items) && payload.items.length > 0) {
+      const billableStockItems = payload.items
+        .filter((it: any) => it.category === 'MATERIAL' || Boolean(it.barcode))
+        .map((it: any) => ({
+          barcode: it.barcode ? String(it.barcode).trim() : undefined,
+          sku: it.barcode ? String(it.barcode).trim() : undefined,
+          name: String(it.label || '').trim(),
+          quantity: Number(it.qty || 0),
+          unit: it.unit,
+        }));
+      if (billableStockItems.length > 0) {
+        try {
+          const ordMeta = await prisma.shopOrder.findUnique({ where: { id }, select: { billNumber: true } }).catch(() => null);
+          inventoryDeductions = await deductStockForShopBill({
+            orderId: id,
+            billNumber: ordMeta?.billNumber || id,
+            items: billableStockItems,
+            recordedBy: String((req as any).user?.username || 'SHOP_STAFF'),
+          });
+        } catch (invErr: any) {
+          return res.status(400).json({ ok: false, error: invErr?.message || 'Insufficient inventory stock for finalized bill' });
+        }
+      }
+    }
+
+    res.json({ ok: true, billing: payload, inventoryDeductions });
   } catch (err: any) {
     res.status(500).json({ ok: false, error: err?.message || 'Failed to save shop billing' });
   }
@@ -926,18 +968,56 @@ async function upsertShopMaterialsCatalog(
   return trimmed;
 }
 
-// GET /api/shop/materials — list saved shop materials/products for billing picker & barcode scan
+// GET /api/shop/materials — list saved shop materials/products merged with centralized Shop Inventory
 router.get('/materials', async (req: Request, res: Response) => {
   try {
     const prisma = getPrisma();
     const q = String(req.query.q || '').trim().toLowerCase();
-    const all = await readShopMaterialsCatalog(prisma);
+    const [legacyList, invItems] = await Promise.all([
+      readShopMaterialsCatalog(prisma),
+      prisma.inventoryItem.findMany({
+        where: { isArchived: false, isActive: true },
+        orderBy: { updatedAt: 'desc' },
+        take: 300,
+      }).catch(() => []),
+    ]);
+
+    const mergedMap = new Map<string, any>();
+    for (const inv of invItems) {
+      const bc = String(inv.barcode || inv.sku || inv.itemId).trim();
+      const isMetre = ['metre', 'meter', 'mtr', 'm'].includes(String(inv.unit || '').toLowerCase());
+      const availableQty = Math.max(0, Number(inv.quantity || 0) - Number(inv.reservedQty || 0));
+      const key = bc.toLowerCase();
+      mergedMap.set(key, {
+        id: inv.itemId,
+        itemId: inv.itemId,
+        barcode: bc,
+        sku: inv.sku || bc,
+        name: inv.name,
+        category: 'MATERIAL' as const,
+        unit: isMetre ? ('mtr' as const) : ('pc' as const),
+        defaultRate: Number(inv.sellingPrice || inv.purchasePrice || 0),
+        availableStock: Math.round(availableQty * 1000) / 1000,
+        inventoryBacked: true,
+        usageCount: 100,
+        lastUsedAt: inv.updatedAt?.toISOString() || new Date().toISOString(),
+      });
+    }
+    for (const m of legacyList) {
+      const key = String(m.barcode || m.name).trim().toLowerCase();
+      if (!mergedMap.has(key)) {
+        mergedMap.set(key, { ...m, inventoryBacked: false });
+      }
+    }
+
+    const all = Array.from(mergedMap.values());
     const filtered = q
       ? all.filter(
           (m) =>
-            m.name.toLowerCase().includes(q) ||
-            m.barcode.toLowerCase().includes(q) ||
-            m.category.toLowerCase().includes(q)
+            String(m.name || '').toLowerCase().includes(q) ||
+            String(m.barcode || '').toLowerCase().includes(q) ||
+            String(m.sku || '').toLowerCase().includes(q) ||
+            String(m.category || '').toLowerCase().includes(q)
         )
       : all;
     res.json({ ok: true, materials: filtered });

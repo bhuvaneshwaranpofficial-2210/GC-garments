@@ -349,11 +349,11 @@ const MainLayout: React.FC<{
             </main>
           ) : activeModule === 'INVENTORY' ? (
             <main className="flex-1 w-full min-w-0">
-              <InventoryView />
+              <InventoryView staffRole={staffUser.role} />
             </main>
           ) : activeModule === 'ACCOUNTS' ? (
             <main className="flex-1 w-full min-w-0">
-              <AccountsView />
+              <AccountsView staffRole={staffUser.role} />
             </main>
           ) : activeModule === 'ECOMMERCE' ? (
             <main className="flex-1 w-full min-w-0">
@@ -563,7 +563,7 @@ export function App() {
 
   const openAdminPortal = () => {
     const target = staffUser
-      ? ERP_MODULE_PATHS[getDefaultModuleForRole(staffUser.role)] || '/erp/dashboard'
+      ? ERP_MODULE_PATHS[getDefaultModuleForRole(staffUser.role)] || '/erp/order-intake'
       : '/staff/login';
     if (!isErpPathname(window.location.pathname, window.location.search)) {
       window.history.pushState({ erp: true }, '', target);

@@ -6,6 +6,7 @@ import { useOrder } from '../../context/OrderContext';
 import { api } from '../../services/api';
 import { shopApi } from '../../services/shopApi';
 import { CuttingWorksheetPrint } from './CuttingWorksheetPrint';
+import { OrderMaterialPanel } from '../inventory/OrderMaterialPanel';
 import { formatDateDDMMYYYY } from '../../utils/dateFormat';
 import {
   MAIN_BODY_MEASUREMENTS,
@@ -3191,6 +3192,16 @@ export const CuttingOrderDetailPage: React.FC<CuttingOrderDetailPageProps> = ({ 
           </div>
         </div>
       )}
+
+      {/* Centralized Shop Inventory — Order Material Requirements (BOM) & Issue/Return/Wastage */}
+      <div className="no-print mt-4">
+        <OrderMaterialPanel
+          orderId={order.id}
+          garmentType={resolvedOrderType || 'BLOUSE'}
+          department="CUTTING"
+          orderType={order.customer?.orderSource === 'SHOP_COUNTER' ? 'SHOP' : 'ERP'}
+        />
+      </div>
 
     </div>
   );

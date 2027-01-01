@@ -1,385 +1,883 @@
-import React, { useState, useEffect } from 'react';
-import { api } from '../../services/api';
-import { Package, AlertTriangle, Plus, ArrowUpRight, ArrowDownLeft, Search, RefreshCw } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  LayoutDashboard,
+  Package,
+  ArrowLeftRight,
+  ShoppingCart,
+  Scissors,
+  BarChart3,
+  Settings,
+  Plus,
+  Search,
+  RefreshCw,
+  Download,
+  AlertTriangle,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Edit3,
+  Trash2,
+  ScanBarcode,
+  ShoppingBag,
+  ZoomIn,
+  CheckCircle2,
+} from 'lucide-react';
+import { fetchWithAuth } from './inventoryApi';
+import { InventoryItemModal } from './InventoryItemModal';
+import {
+  CategoriesPanel,
+  StockMovementsPanel,
+  ReservationsPanel,
+  BomPanel,
+  ConsumptionPanel,
+  SuppliersPanel,
+  PurchaseOrdersPanel,
+  TransfersPanel,
+  AlertsPanel,
+  ReportsPanel,
+  SettingsPanel,
+} from './InventoryOperationsPanels';
 
-interface StockItem {
-  itemId: string;
-  name: string;
-  category: string;
-  unit: string;
-  quantity: number;
-  minStock: number;
-  branchId: string;
+type MainSectionId =
+  | 'DASHBOARD'
+  | 'ITEMS'
+  | 'STOCK'
+  | 'PURCHASING'
+  | 'PRODUCTION'
+  | 'REPORTS'
+  | 'SETTINGS';
+
+type ItemsSubTab = 'ALL' | 'FABRICS' | 'ACCESSORIES' | 'READY_MADE' | 'CATEGORIES';
+type StockSubTab = 'MOVEMENTS' | 'TRANSFERS' | 'RESERVATIONS' | 'ALERTS';
+type PurchasingSubTab = 'PURCHASE_ORDERS' | 'SUPPLIERS';
+type ProductionSubTab = 'CONSUMPTION' | 'BOM';
+
+const MAIN_SECTIONS: Array<{
+  id: MainSectionId;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { id: 'DASHBOARD', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'ITEMS', label: 'Items', icon: Package },
+  { id: 'STOCK', label: 'Stock', icon: ArrowLeftRight },
+  { id: 'PURCHASING', label: 'Purchasing', icon: ShoppingCart },
+  { id: 'PRODUCTION', label: 'Production', icon: Scissors },
+  { id: 'REPORTS', label: 'Reports', icon: BarChart3 },
+  { id: 'SETTINGS', label: 'Settings', icon: Settings },
+];
+
+interface InventoryViewProps {
+  staffRole?: string;
 }
 
-const LEGACY_STORAGE_KEY = 'giriraj_erp_inventory_items_v1';
+export const InventoryView: React.FC<InventoryViewProps> = ({ staffRole }) => {
+  // 7 main sections + clean secondary navigation inside each section
+  const [section, setSection] = useState<MainSectionId>('DASHBOARD');
+  const [itemsSub, setItemsSub] = useState<ItemsSubTab>('ALL');
+  const [stockSub, setStockSub] = useState<StockSubTab>('MOVEMENTS');
+  const [purchasingSub, setPurchasingSub] = useState<PurchasingSubTab>('PURCHASE_ORDERS');
+  const [productionSub, setProductionSub] = useState<ProductionSubTab>('CONSUMPTION');
 
-export const InventoryView: React.FC = () => {
-  const [items, setItems] = useState<StockItem[]>([]);
+  const [dashboard, setDashboard] = useState<any>(null);
+  const [items, setItems] = useState<any[]>([]);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [locations, setLocations] = useState<any[]>([]);
+  const [suppliers, setSuppliers] = useState<any[]>([]);
+  const [units, setUnits] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [newName, setNewName] = useState('');
-  const [newCat, setNewCat] = useState('Lining');
-  const [newUnit, setNewUnit] = useState('Meters');
-  const [newQty, setNewQty] = useState('0');
-  const [newMin, setNewMin] = useState('10');
-  const [legacyCount, setLegacyCount] = useState(0);
-  const [adjustItem, setAdjustItem] = useState<StockItem | null>(null);
-  const [adjustType, setAdjustType] = useState<'RECEIVED' | 'ISSUED' | 'ADJUSTMENT'>('RECEIVED');
-  const [adjustQty, setAdjustQty] = useState('');
-  const [adjustNote, setAdjustNote] = useState('');
-  const [adjustSubmitting, setAdjustSubmitting] = useState(false);
+  const [syncingEcom, setSyncingEcom] = useState(false);
 
-  const loadInventory = async (q = search) => {
-    setLoading(true);
-    setError(null);
-    const res = await api.getInventory(q, 1, 50);
-    setLoading(false);
-    if (res && Array.isArray(res.data)) {
-      setItems(res.data);
-    } else {
-      setError('Unable to load inventory from MySQL (verify staff login & connection).');
-    }
-  };
+  // Filters & search
+  const [searchQ, setSearchQ] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('ALL');
+  const [locationFilter, setLocationFilter] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [scanInput, setScanInput] = useState('');
+  const [page, setPage] = useState(1);
+  const pageSize = 20;
 
-  useEffect(() => {
-    loadInventory();
-    try {
-      const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
-      if (legacyRaw) {
-        const parsed = JSON.parse(legacyRaw);
-        if (Array.isArray(parsed) && parsed.length > 0) setLegacyCount(parsed.length);
-      }
-    } catch {}
+  // Modals & notifications
+  const [showItemModal, setShowItemModal] = useState(false);
+  const [editingItem, setEditingItem] = useState<any | null>(null);
+  const [zoomImg, setZoomImg] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ type: 'ok' | 'err'; msg: string } | null>(null);
+
+  const canManage = useMemo(() => {
+    const r = String(staffRole || 'SUPER_ADMIN').toUpperCase();
+    return ['SUPER_ADMIN', 'OWNER', 'BRANCH_MANAGER', 'INVENTORY'].includes(r);
+  }, [staffRole]);
+
+  const notify = useCallback((type: 'ok' | 'err', msg: string) => {
+    setToast({ type, msg });
+    setTimeout(() => setToast((cur) => (cur?.msg === msg ? null : cur)), 4500);
   }, []);
 
-  const handleMigrateLegacy = async () => {
+  const loadAll = useCallback(async () => {
+    setLoading(true);
     try {
-      const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
-      if (!legacyRaw) return;
-      const parsed = JSON.parse(legacyRaw);
-      const res = await api.migrateInventory(parsed);
-      if (res) {
-        setLegacyCount(0);
-        await loadInventory();
-      }
-    } catch {}
-  };
-
-  const recordMovement = async (
-    item: StockItem,
-    type: 'RECEIVED' | 'ISSUED' | 'ADJUSTMENT',
-    qty: number,
-    customNote?: string
-  ) => {
-    setError(null);
-    const res = await api.recordStockMovement(item.itemId, {
-      type,
-      quantity: qty,
-      note:
-        customNote ||
-        (type === 'RECEIVED' ? 'Stock received' : type === 'ISSUED' ? 'Issued to workshop' : 'Manual adjustment'),
-    });
-    if (!res.ok) {
-      setError(res.error || 'Failed to record stock movement');
-      return false;
-    }
-    await loadInventory();
-    return true;
-  };
-
-  const handleSubmitAdjustment = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!adjustItem) return;
-    const num = Number(adjustQty);
-    if (!Number.isFinite(num) || num === 0 || (adjustType !== 'ADJUSTMENT' && num < 0)) {
-      setError('Enter a valid non-zero quantity (use negative numbers for downward adjustments).');
-      return;
-    }
-    if (!adjustNote.trim()) {
-      setError('Please enter a reason/note for this stock movement.');
-      return;
-    }
-    setAdjustSubmitting(true);
-    try {
-      const ok = await recordMovement(adjustItem, adjustType, num, adjustNote.trim());
-      if (ok) {
-        setAdjustItem(null);
-        setAdjustQty('');
-        setAdjustNote('');
-      }
+      const [dashRes, itemsRes, catRes, locRes, supRes, setRes] = await Promise.all([
+        fetchWithAuth('/api/inventory/dashboard'),
+        fetchWithAuth('/api/inventory?limit=200&includeInactive=true'),
+        fetchWithAuth('/api/inventory/categories'),
+        fetchWithAuth('/api/inventory/locations'),
+        fetchWithAuth('/api/inventory/suppliers'),
+        fetchWithAuth('/api/inventory/settings'),
+      ]);
+      if (dashRes.ok) setDashboard(await dashRes.json());
+      if (itemsRes.ok) setItems((await itemsRes.json()).data || []);
+      if (catRes.ok) setCategories((await catRes.json()).data || []);
+      if (locRes.ok) setLocations((await locRes.json()).data || []);
+      if (supRes.ok) setSuppliers((await supRes.json()).data || []);
+      if (setRes.ok) setUnits((await setRes.json()).units || []);
+    } catch (err: any) {
+      notify('err', err?.message || 'Failed to load Shop Inventory');
     } finally {
-      setAdjustSubmitting(false);
+      setLoading(false);
     }
-  };
+  }, [notify]);
 
-  const handleAddItem = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newName.trim()) return;
-    setError(null);
-    const res = await api.createInventoryItem({
-      name: newName.trim(),
-      category: newCat,
-      unit: newUnit,
-      quantity: Number(newQty) || 0,
-      minStock: Number(newMin) || 10,
+  useEffect(() => {
+    void loadAll();
+  }, [loadAll]);
+
+  const handleSaveItem = async (payload: any, itemId?: string) => {
+    const url = itemId ? `/api/inventory/${encodeURIComponent(itemId)}` : '/api/inventory';
+    const res = await fetchWithAuth(url, {
+      method: itemId ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
     });
-    if (!res.ok) {
-      setError(res.error || 'Could not add material');
-      return;
-    }
-    setNewName('');
-    setNewQty('0');
-    setShowAddModal(false);
-    await loadInventory();
+    const d = await res.json();
+    if (!res.ok) throw new Error(d.error || 'Failed to save item');
+    notify('ok', itemId ? `Updated "${d.name}".` : `Added "${d.name}" (${d.sku}).`);
+    await loadAll();
   };
 
-  const lowStockCount = items.filter((i) => i.quantity > 0 && i.quantity <= i.minStock).length;
-  const outOfStockCount = items.filter((i) => i.quantity === 0).length;
+  const handleQuickStockOp = async (item: any, type: 'RECEIVED' | 'ISSUED') => {
+    const label = type === 'RECEIVED' ? 'Add / Receive stock quantity' : 'Issue / Remove stock quantity';
+    const raw = window.prompt(`${label} for "${item.name}" (${item.unit}):`, '1');
+    if (raw === null) return;
+    const qty = Number(raw);
+    if (!Number.isFinite(qty) || qty <= 0) return notify('err', 'Please enter a positive quantity.');
+    const note = window.prompt('Optional note or bill/order number:', '') ?? '';
+    const res = await fetchWithAuth(`/api/inventory/${encodeURIComponent(item.itemId)}/movement`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, quantity: qty, note }),
+    });
+    const d = await res.json();
+    if (!res.ok) return notify('err', d.error || 'Stock update failed');
+    notify('ok', `${item.name}: ${d.movement.previousQuantity} → ${d.movement.newQuantity} ${item.unit}`);
+    await loadAll();
+  };
+
+  const handleArchiveItem = async (item: any) => {
+    if (!window.confirm(`Archive "${item.name}" (${item.sku || item.itemId})? Stock history will be preserved.`)) return;
+    const res = await fetchWithAuth(`/api/inventory/${encodeURIComponent(item.itemId)}`, { method: 'DELETE' });
+    if (!res.ok) return notify('err', 'Failed to archive item');
+    notify('ok', `Archived "${item.name}".`);
+    await loadAll();
+  };
+
+  const handleBarcodeLookup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!scanInput.trim()) return;
+    const res = await fetchWithAuth(`/api/inventory/lookup?code=${encodeURIComponent(scanInput.trim())}`);
+    const d = await res.json();
+    if (!res.ok) return notify('err', d.error || 'No item matched scanned barcode/SKU');
+    setSearchQ(d.item.sku || d.item.barcode || d.item.itemId);
+    setSection('ITEMS');
+    setItemsSub('ALL');
+    notify('ok', `Found: ${d.item.name} — Available: ${d.item.availableQty} ${d.item.unit}`);
+    setScanInput('');
+  };
+
+  const handleSyncEcommerce = async () => {
+    setSyncingEcom(true);
+    try {
+      const res = await fetchWithAuth('/api/inventory/sync-ecommerce', { method: 'POST' });
+      const d = await res.json();
+      if (!res.ok) throw new Error(d.error || 'Sync failed');
+      notify('ok', `Ready-Made Sync complete: ${d.createdCount} added, ${d.updatedCount} linked.`);
+      await loadAll();
+    } catch (err: any) {
+      notify('err', err?.message || 'Ready-Made sync failed');
+    } finally {
+      setSyncingEcom(false);
+    }
+  };
+
+  const filteredItems = useMemo(() => {
+    let list = items;
+    if (itemsSub === 'FABRICS') {
+      list = list.filter((it) => it.itemType === 'FABRIC' || ['Fabrics', 'Silk', 'Cotton', 'Georgette', 'Chiffon', 'Satin', 'Lining'].includes(it.category));
+    } else if (itemsSub === 'ACCESSORIES') {
+      list = list.filter((it) => it.itemType === 'ACCESSORY' || it.itemType === 'MATERIAL');
+    } else if (itemsSub === 'READY_MADE') {
+      list = list.filter((it) => it.itemType === 'READY_MADE' || it.category === 'Ready-made garments');
+    }
+
+    if (categoryFilter !== 'ALL') list = list.filter((it) => it.category === categoryFilter);
+    if (statusFilter !== 'ALL') list = list.filter((it) => it.stockStatus === statusFilter);
+    if (locationFilter !== 'ALL') {
+      list = list.filter(
+        (it) =>
+          it.defaultLocationId === locationFilter ||
+          (it.locationStocks || []).some((ls: any) => ls.locationId === locationFilter && ls.onHandQty > 0)
+      );
+    }
+    if (searchQ.trim()) {
+      const q = searchQ.trim().toLowerCase();
+      list = list.filter(
+        (it) =>
+          String(it.name || '').toLowerCase().includes(q) ||
+          String(it.sku || '').toLowerCase().includes(q) ||
+          String(it.barcode || '').toLowerCase().includes(q) ||
+          String(it.itemId || '').toLowerCase().includes(q) ||
+          String(it.category || '').toLowerCase().includes(q) ||
+          String(it.color || '').toLowerCase().includes(q)
+      );
+    }
+    return list;
+  }, [items, itemsSub, categoryFilter, statusFilter, locationFilter, searchQ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
+  const pagedItems = filteredItems.slice((page - 1) * pageSize, page * pageSize);
+
+  const exportMasterCsv = () => {
+    if (filteredItems.length === 0) return;
+    const cols = ['itemId', 'sku', 'barcode', 'name', 'category', 'unit', 'quantity', 'reservedQty', 'availableQty', 'minStock', 'purchasePrice', 'sellingPrice', 'stockStatus'];
+    const csv = [
+      cols.join(','),
+      ...filteredItems.map((it) => cols.map((c) => `"${String(it[c] ?? '').replace(/"/g, '""')}"`).join(',')),
+    ].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `gcg-shop-inventory-${itemsSub.toLowerCase()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const statusBadge = (st: string) => {
+    switch (st) {
+      case 'OUT_OF_STOCK':
+        return 'bg-red-50 text-red-700 border-red-200';
+      case 'CRITICAL':
+      case 'LOW_STOCK':
+        return 'bg-amber-50 text-amber-800 border-amber-200';
+      default:
+        return 'bg-[#FAF7F0] text-[#111111] border-[#E5D4A6]';
+    }
+  };
+
+  const kpis = dashboard?.kpis || {};
+  const openAlertsCount = Number(kpis.openAlertsCount || 0);
+  const sharedOpsProps = { items, categories, locations, suppliers, units, canManage, onRefreshAll: loadAll, notify };
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-6 py-3.5 sm:py-4 space-y-4">
-      <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-11 h-11 rounded-[8px] bg-[#111111] text-white flex items-center justify-center shrink-0">
-            <Package className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-[#111111]">Material Inventory &amp; Stock Control</h1>
-            <p className="text-sm text-[#4A3E2D] mt-0.5">
-              MariaDB-backed stock ledger with traceable movements and low-stock alerts
-            </p>
-          </div>
+    <div className="p-3 sm:p-5 max-w-[1520px] mx-auto space-y-4">
+      {/* Compact Top Bar */}
+      <div className="bg-white border border-[#E5E5E5] rounded-xl px-4 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-bold text-[#111111] tracking-tight">Shop Inventory</h1>
+          <p className="text-xs text-[#666666]">
+            Fabrics, materials, ready-made stock, purchases &amp; production usage
+          </p>
         </div>
-        <div className="flex items-center gap-2.5 flex-wrap">
-          {legacyCount > 0 && (
+
+        <div className="flex flex-wrap items-center gap-2">
+          <form
+            onSubmit={handleBarcodeLookup}
+            className="flex items-center bg-[#FAFAFA] border border-[#D4D4D4] focus-within:border-[#111111] rounded-lg px-3 min-h-[40px]"
+          >
+            <ScanBarcode className="w-4 h-4 text-[#9A7B2C] mr-2 shrink-0" />
+            <input
+              value={scanInput}
+              onChange={(e) => setScanInput(e.target.value)}
+              placeholder="Scan barcode or SKU…"
+              className="bg-transparent text-xs text-[#111111] placeholder:text-[#888888] focus:outline-none w-36 sm:w-44"
+            />
+          </form>
+
+          <button
+            type="button"
+            onClick={() => void loadAll()}
+            className="min-h-[40px] px-3.5 text-xs font-semibold text-[#111111] bg-white border border-[#D4D4D4] hover:bg-[#FAF7F0] rounded-lg flex items-center gap-1.5 cursor-pointer"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            <span className="hidden sm:inline">Refresh</span>
+          </button>
+
+          {canManage && (
             <button
               type="button"
-              onClick={handleMigrateLegacy}
-              className="h-10 px-3.5 rounded-[8px] bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold cursor-pointer"
+              onClick={() => {
+                setEditingItem(null);
+                setShowItemModal(true);
+              }}
+              className="min-h-[40px] px-4 text-xs font-bold bg-[#111111] text-white hover:bg-[#262626] rounded-lg flex items-center gap-1.5 cursor-pointer"
             >
-              Import {legacyCount} Legacy Items to MariaDB
+              <Plus className="w-4 h-4 text-[#C6A75E]" />
+              Add Item
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => loadInventory()}
-            className="h-10 w-10 rounded-[8px] border border-[#EFE8D8] bg-white hover:bg-[#FFFDF7] text-[#111111] flex items-center justify-center cursor-pointer"
-            title="Refresh"
-          >
-            <RefreshCw className="w-4 h-4" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowAddModal(true)}
-            className="h-10 px-4 rounded-[8px] bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-sm font-semibold inline-flex items-center gap-2 cursor-pointer shadow-2xs"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Material</span>
-          </button>
         </div>
       </div>
 
-      {error && (
-        <div className="p-4 rounded-[10px] bg-red-50 border border-red-200 text-red-800 text-sm font-semibold">
-          {error}
+      {/* Primary 7-Section Navigation */}
+      <nav
+        aria-label="Shop Inventory Sections"
+        className="bg-white border border-[#E5E5E5] rounded-xl p-1.5 flex items-center gap-1 overflow-x-auto"
+      >
+        {MAIN_SECTIONS.map((sec) => {
+          const Icon = sec.icon;
+          const active = section === sec.id;
+          return (
+            <button
+              key={sec.id}
+              type="button"
+              onClick={() => {
+                setSection(sec.id);
+                setPage(1);
+              }}
+              className={`min-h-[42px] px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap transition cursor-pointer ${
+                active
+                  ? 'bg-[#111111] text-white'
+                  : 'text-[#333333] hover:bg-[#FAF7F0] hover:text-[#111111]'
+              }`}
+            >
+              <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-[#C6A75E]' : 'text-[#666666]'}`} />
+              <span>{sec.label}</span>
+              {sec.id === 'STOCK' && openAlertsCount > 0 && (
+                <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-red-600 text-white">
+                  {openAlertsCount}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Feedback Toast */}
+      {toast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`px-4 py-2.5 rounded-lg border text-xs font-semibold flex items-center gap-2 ${
+            toast.type === 'ok'
+              ? 'bg-[#FAF7F0] border-[#C6A75E] text-[#111111]'
+              : 'bg-red-50 border-red-200 text-red-700'
+          }`}
+        >
+          {toast.type === 'ok' ? <CheckCircle2 className="w-4 h-4 text-[#9A7B2C]" /> : <AlertTriangle className="w-4 h-4 text-red-600" />}
+          {toast.msg}
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-5 shadow-2xs">
-          <span className="text-xs font-semibold uppercase text-[#4A3E2D]">Total Stock Items</span>
-          <p className="text-2xl font-bold text-[#111111] mt-1 tabular-nums">{items.length}</p>
-        </div>
-        <div className="bg-white rounded-[10px] border border-[#EFE8D8] p-5 shadow-2xs">
-          <span className="text-xs font-semibold uppercase text-amber-700 flex items-center gap-1">
-            <AlertTriangle className="w-3.5 h-3.5" /> Low Stock Alerts
-          </span>
-          <p className="text-2xl font-bold text-amber-700 mt-1 tabular-nums">{lowStockCount}</p>
-        </div>
-        <div className="bg-white rounded-[10px] border border-red-200 p-5 shadow-2xs">
-          <span className="text-xs font-semibold uppercase text-red-700">Out of Stock</span>
-          <p className="text-2xl font-bold text-red-700 mt-1 tabular-nums">{outOfStockCount}</p>
-        </div>
-      </div>
-
-      <div className="relative flex gap-2.5">
-        <div className="relative flex-1">
-          <Search className="w-4 h-4 text-[#4A3E2D] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && loadInventory(search)}
-            placeholder="Search material by ID, name, or category..."
-            className="w-full h-10 !pl-10 pr-4 rounded-[8px] bg-white border border-[#EFE8D8] text-sm font-medium"
-          />
-        </div>
-        <button
-          type="button"
-          onClick={() => loadInventory(search)}
-          className="h-10 px-4 rounded-[8px] bg-[#111111] hover:bg-[#1A1710] text-white text-sm font-semibold cursor-pointer"
-        >
-          Search
-        </button>
-      </div>
-
-      <div className="bg-white rounded-[10px] border border-[#EFE8D8] overflow-x-auto">
-        {loading ? (
-          <div className="p-10 text-center text-sm text-[#4A3E2D]">Loading inventory...</div>
-        ) : items.length === 0 ? (
-          <div className="p-10 text-center text-sm text-[#4A3E2D] flex flex-col items-center gap-2">
-            <Package className="w-8 h-8 text-[#F5EBD0]" />
-            <span>No inventory items found in MySQL.</span>
-          </div>
-        ) : (
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-[#FFFDF7] border-b border-[#EFE8D8] text-xs font-bold uppercase text-[#4A3E2D]">
-                <th className="p-3.5">Item ID</th>
-                <th className="p-3.5">Material Name</th>
-                <th className="p-3.5">Category</th>
-                <th className="p-3.5 text-right">Available</th>
-                <th className="p-3.5">Status</th>
-                <th className="p-3.5 text-right">Stock Movement</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#EFE8D8] text-sm">
-              {items.map((item) => {
-                const isOut = item.quantity === 0;
-                const isLow = !isOut && item.quantity <= item.minStock;
-                return (
-                  <tr key={item.itemId} className="hover:bg-[#FFFDF7]/70">
-                    <td className="p-3.5 font-bold text-[#111111]">{item.itemId}</td>
-                    <td className="p-3.5 font-semibold text-[#111111]">{item.name}</td>
-                    <td className="p-3.5 text-[#4A3E2D]">{item.category}</td>
-                    <td className="p-3.5 text-right tabular-nums font-bold">
-                      {item.quantity} {item.unit}
-                    </td>
-                    <td className="p-3.5">
-                      <span
-                        className={`text-xs font-bold px-2.5 py-1 rounded-[8px] ${
-                          isOut
-                            ? 'bg-red-100 text-red-700'
-                            : isLow
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-emerald-100 text-emerald-800'
-                        }`}
-                      >
-                        {isOut ? 'Out of Stock' : isLow ? 'Low Stock' : 'In Stock'}
-                      </span>
-                    </td>
-                    <td className="p-3.5 text-right space-x-2 whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => recordMovement(item, 'RECEIVED', 10)}
-                        className="px-2.5 py-1 rounded-lg bg-[#FFFDF7] hover:bg-emerald-100 text-emerald-800 text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <ArrowDownLeft className="w-3.5 h-3.5" /> +10
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => recordMovement(item, 'ISSUED', 5)}
-                        className="px-2.5 py-1 rounded-lg bg-[#F5EBD0] hover:bg-[#D6B66B]/40 text-[#111111] text-xs font-bold inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <ArrowUpRight className="w-3.5 h-3.5" /> -5
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAdjustItem(item);
-                          setAdjustType('RECEIVED');
-                          setAdjustQty('');
-                          setAdjustNote('');
-                        }}
-                        className="px-2.5 py-1 rounded-lg bg-[#111111] hover:bg-[#D6B66B] text-white hover:text-[#080808] text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
-                      >
-                        Adjust
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
-
-      {adjustItem && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <form onSubmit={handleSubmitAdjustment} className="bg-white rounded-[8px] border border-[#B89545] max-w-md w-full p-6 space-y-4 shadow-xl">
-            <div>
-              <h2 className="text-lg font-bold text-[#111111]">Record Stock Movement</h2>
-              <p className="text-xs text-[#8F702E] mt-0.5">
-                {adjustItem.name} ({adjustItem.itemId}) · Current: {adjustItem.quantity} {adjustItem.unit}
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <select
-                value={adjustType}
-                onChange={(e) => setAdjustType(e.target.value as any)}
-                className="px-3 py-2 rounded-[8px] border border-[#EFE8D8] text-xs font-bold text-[#111111]"
+      {/* ══════════════════════════════════════════════════════════════════════
+          1. DASHBOARD
+         ══════════════════════════════════════════════════════════════════════ */}
+      {section === 'DASHBOARD' && (
+        <div className="space-y-4">
+          {/* Compact KPI Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+            {[
+              { label: 'Total Items', value: kpis.totalItems ?? 0, onClick: () => { setSection('ITEMS'); setItemsSub('ALL'); } },
+              { label: 'Stock Value', value: `₹${Number(kpis.totalStockValue || 0).toLocaleString('en-IN')}`, onClick: () => setSection('REPORTS') },
+              { label: 'Fabric Stock', value: `${kpis.fabricMeters ?? 0} m`, onClick: () => { setSection('ITEMS'); setItemsSub('FABRICS'); } },
+              { label: 'Low Stock', value: kpis.lowStockCount ?? 0, warn: (kpis.lowStockCount || 0) > 0, onClick: () => { setSection('STOCK'); setStockSub('ALERTS'); } },
+              { label: 'Out of Stock', value: kpis.outOfStockCount ?? 0, danger: (kpis.outOfStockCount || 0) > 0, onClick: () => { setSection('STOCK'); setStockSub('ALERTS'); } },
+              { label: 'Pending POs', value: kpis.pendingPurchaseOrders ?? 0, onClick: () => { setSection('PURCHASING'); setPurchasingSub('PURCHASE_ORDERS'); } },
+            ].map((k) => (
+              <button
+                key={k.label}
+                type="button"
+                onClick={k.onClick}
+                className="text-left bg-white border border-[#E5E5E5] hover:border-[#C6A75E] rounded-xl p-3.5 transition cursor-pointer"
               >
-                <option value="RECEIVED">Stock In (Received)</option>
-                <option value="ISSUED">Stock Out (Issued)</option>
-                <option value="ADJUSTMENT">Adjustment (+/-)</option>
-              </select>
-              <input
-                required
-                type="number"
-                step="any"
-                placeholder={adjustType === 'ADJUSTMENT' ? 'e.g. +5 or -3' : 'Quantity'}
-                value={adjustQty}
-                onChange={(e) => setAdjustQty(e.target.value)}
-                className="px-3 py-2 rounded-[8px] border border-[#EFE8D8] text-xs font-bold text-[#111111]"
-              />
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-[#666666]">{k.label}</div>
+                <div
+                  className={`text-xl font-bold mt-1 ${
+                    k.danger ? 'text-red-600' : k.warn ? 'text-amber-700' : 'text-[#111111]'
+                  }`}
+                >
+                  {k.value}
+                </div>
+              </button>
+            ))}
+          </div>
+
+          {/* Quick Staff Shortcuts */}
+          <div className="bg-white border border-[#E5E5E5] rounded-xl p-3 flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#666666] mr-1">Quick Actions:</span>
+            <button
+              type="button"
+              onClick={() => { setSection('STOCK'); setStockSub('MOVEMENTS'); }}
+              className="min-h-[38px] px-3.5 text-xs font-semibold bg-[#FAF7F0] border border-[#E5D4A6] hover:border-[#111111] text-[#111111] rounded-lg cursor-pointer"
+            >
+              Stock In / Out
+            </button>
+            <button
+              type="button"
+              onClick={() => { setSection('STOCK'); setStockSub('TRANSFERS'); }}
+              className="min-h-[38px] px-3.5 text-xs font-semibold bg-white border border-[#E5E5E5] hover:border-[#111111] text-[#111111] rounded-lg cursor-pointer"
+            >
+              Transfer Stock
+            </button>
+            <button
+              type="button"
+              onClick={() => { setSection('PURCHASING'); setPurchasingSub('PURCHASE_ORDERS'); }}
+              className="min-h-[38px] px-3.5 text-xs font-semibold bg-white border border-[#E5E5E5] hover:border-[#111111] text-[#111111] rounded-lg cursor-pointer"
+            >
+              New Purchase Order
+            </button>
+            <button
+              type="button"
+              onClick={() => { setSection('PRODUCTION'); setProductionSub('CONSUMPTION'); }}
+              className="min-h-[38px] px-3.5 text-xs font-semibold bg-white border border-[#E5E5E5] hover:border-[#111111] text-[#111111] rounded-lg cursor-pointer"
+            >
+              Log Cutting / Stitching Usage
+            </button>
+          </div>
+
+          {/* Two-Column Live Overview */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div className="bg-white border border-[#E5E5E5] rounded-xl p-4">
+              <div className="flex items-center justify-between border-b border-[#F0F0F0] pb-2.5 mb-2.5">
+                <h2 className="text-sm font-bold text-[#111111]">Low Stock Alerts</h2>
+                <button
+                  type="button"
+                  onClick={() => { setSection('STOCK'); setStockSub('ALERTS'); }}
+                  className="text-xs font-semibold text-[#9A7B2C] hover:underline cursor-pointer"
+                >
+                  Open Alerts →
+                </button>
+              </div>
+              {(dashboard?.alerts || []).length === 0 ? (
+                <p className="text-xs text-[#666666] py-3">All stock levels are healthy.</p>
+              ) : (
+                <div className="divide-y divide-[#F0F0F0] text-xs">
+                  {(dashboard.alerts || []).slice(0, 6).map((a: any) => (
+                    <div key={a.alertId} className="py-2 flex items-center justify-between gap-2">
+                      <div>
+                        <div className="font-semibold text-[#111111]">{a.itemName}</div>
+                        <div className="text-[#666666]">
+                          Available: <strong className="text-red-600">{a.availableQty} {a.itemUnit}</strong> (Min: {a.thresholdQty})
+                        </div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200">
+                        {a.alertType.replace(/_/g, ' ')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
-            <input
-              required
-              type="text"
-              placeholder="Reason / Note (required for audit trail)..."
-              value={adjustNote}
-              onChange={(e) => setAdjustNote(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#EFE8D8] text-xs text-[#111111]"
-            />
-            <div className="flex justify-end gap-2 pt-2">
+
+            <div className="bg-white border border-[#E5E5E5] rounded-xl p-4">
+              <div className="flex items-center justify-between border-b border-[#F0F0F0] pb-2.5 mb-2.5">
+                <h2 className="text-sm font-bold text-[#111111]">Recent Stock Activity</h2>
+                <button
+                  type="button"
+                  onClick={() => { setSection('STOCK'); setStockSub('MOVEMENTS'); }}
+                  className="text-xs font-semibold text-[#9A7B2C] hover:underline cursor-pointer"
+                >
+                  Full History →
+                </button>
+              </div>
+              {(dashboard?.recentMovements || []).length === 0 ? (
+                <p className="text-xs text-[#666666] py-3">No stock movements recorded yet.</p>
+              ) : (
+                <div className="divide-y divide-[#F0F0F0] text-xs">
+                  {(dashboard.recentMovements || []).slice(0, 6).map((m: any) => (
+                    <div key={m.movementId} className="py-2 flex items-center justify-between gap-2">
+                      <div>
+                        <div className="font-semibold text-[#111111]">{m.itemName}</div>
+                        <div className="text-[#666666]">{m.type} • {m.locationName} • {m.recordedBy}</div>
+                      </div>
+                      <div className="text-right">
+                        <div className="font-bold text-[#111111]">{m.quantity}</div>
+                        <div className="text-[11px] text-[#777777]">{m.previousQuantity} → {m.newQuantity}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════════════════
+          2. ITEMS (All Items, Fabrics, Accessories, Ready-Made, Categories)
+         ══════════════════════════════════════════════════════════════════════ */}
+      {section === 'ITEMS' && (
+        <div className="space-y-3">
+          {/* Secondary Sub-Navigation */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: 'ALL', label: 'All Items' },
+                  { id: 'FABRICS', label: 'Fabrics' },
+                  { id: 'ACCESSORIES', label: 'Accessories & Materials' },
+                  { id: 'READY_MADE', label: 'Ready-Made' },
+                  { id: 'CATEGORIES', label: 'Categories' },
+                ] as Array<{ id: ItemsSubTab; label: string }>
+              ).map((sub) => (
+                <button
+                  key={sub.id}
+                  type="button"
+                  onClick={() => { setItemsSub(sub.id); setPage(1); }}
+                  className={`min-h-[38px] px-3.5 text-xs font-semibold rounded-lg border transition cursor-pointer ${
+                    itemsSub === sub.id
+                      ? 'bg-[#FAF7F0] text-[#111111] border-[#C6A75E]'
+                      : 'bg-white text-[#555555] border-[#E5E5E5] hover:text-[#111111]'
+                  }`}
+                >
+                  {sub.label}
+                </button>
+              ))}
+            </div>
+
+            {itemsSub === 'READY_MADE' && canManage && (
               <button
                 type="button"
-                onClick={() => setAdjustItem(null)}
-                className="px-4 py-2 rounded-[8px] border border-[#D6B66B] bg-white text-xs font-bold text-[#111111] cursor-pointer"
+                onClick={() => void handleSyncEcommerce()}
+                disabled={syncingEcom}
+                className="min-h-[38px] px-3.5 text-xs font-bold bg-[#111111] text-white rounded-lg hover:bg-[#262626] flex items-center gap-1.5 cursor-pointer"
               >
-                Cancel
+                <ShoppingBag className="w-3.5 h-3.5 text-[#C6A75E]" />
+                {syncingEcom ? 'Syncing…' : 'Sync Website Ready-Made'}
               </button>
-              <button
-                type="submit"
-                disabled={adjustSubmitting}
-                className="px-4 py-2 rounded-[8px] bg-[#D6B66B] hover:bg-[#B89545] text-[#080808] text-xs font-black uppercase tracking-wider cursor-pointer disabled:opacity-50"
-              >
-                {adjustSubmitting ? 'Saving...' : 'Save Movement'}
-              </button>
-            </div>
-          </form>
+            )}
+          </div>
+
+          {itemsSub === 'CATEGORIES' ? (
+            <CategoriesPanel {...sharedOpsProps} />
+          ) : (
+            <>
+              {/* Search & Filter Row */}
+              <div className="bg-white border border-[#E5E5E5] rounded-xl p-3 flex flex-wrap items-center gap-2">
+                <div className="relative flex-1 min-w-[200px]">
+                  <Search className="w-4 h-4 text-[#777777] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    value={searchQ}
+                    onChange={(e) => { setSearchQ(e.target.value); setPage(1); }}
+                    placeholder="Search item name, SKU, barcode, color…"
+                    className="w-full min-h-[40px] pl-9 pr-3 text-xs border border-[#D4D4D4] rounded-lg focus:outline-none focus:border-[#111111]"
+                  />
+                </div>
+                <select
+                  value={categoryFilter}
+                  onChange={(e) => { setCategoryFilter(e.target.value); setPage(1); }}
+                  className="min-h-[40px] px-3 text-xs border border-[#D4D4D4] rounded-lg bg-white"
+                >
+                  <option value="ALL">All Categories</option>
+                  {categories.map((c) => <option key={c.categoryId} value={c.name}>{c.name}</option>)}
+                </select>
+                <select
+                  value={locationFilter}
+                  onChange={(e) => { setLocationFilter(e.target.value); setPage(1); }}
+                  className="min-h-[40px] px-3 text-xs border border-[#D4D4D4] rounded-lg bg-white"
+                >
+                  <option value="ALL">All Locations</option>
+                  {locations.map((l) => <option key={l.locationId} value={l.locationId}>{l.name}</option>)}
+                </select>
+                <select
+                  value={statusFilter}
+                  onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
+                  className="min-h-[40px] px-3 text-xs border border-[#D4D4D4] rounded-lg bg-white"
+                >
+                  <option value="ALL">All Status</option>
+                  <option value="HEALTHY">Healthy</option>
+                  <option value="LOW_STOCK">Low Stock</option>
+                  <option value="OUT_OF_STOCK">Out of Stock</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={exportMasterCsv}
+                  className="min-h-[40px] px-3.5 text-xs font-semibold border border-[#D4D4D4] rounded-lg bg-white hover:bg-[#FAF7F0] flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" /> CSV
+                </button>
+              </div>
+
+              {/* Clean Items Table */}
+              <div className="bg-white border border-[#E5E5E5] rounded-xl overflow-x-auto">
+                <table className="w-full text-xs">
+                  <thead className="bg-[#111111] text-white uppercase tracking-wider">
+                    <tr>
+                      <th className="text-left px-3 py-3">Item / SKU</th>
+                      <th className="text-left px-3 py-3">Category</th>
+                      <th className="text-left px-3 py-3">Location</th>
+                      <th className="text-right px-3 py-3">Available</th>
+                      <th className="text-right px-3 py-3">Price (₹)</th>
+                      <th className="text-left px-3 py-3">Status</th>
+                      <th className="text-right px-3 py-3">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#F0F0F0]">
+                    {pagedItems.length === 0 ? (
+                      <tr>
+                        <td colSpan={7} className="text-center py-10 text-[#666666]">
+                          No items found. Click <strong>"+ Add Item"</strong> to add your first stock item.
+                        </td>
+                      </tr>
+                    ) : (
+                      pagedItems.map((it) => (
+                        <tr key={it.itemId} className="hover:bg-[#FAF7F0]">
+                          <td className="px-3 py-2.5">
+                            <div className="flex items-center gap-2.5">
+                              {it.primaryImageUrl ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setZoomImg(it.primaryImageUrl)}
+                                  className="relative w-10 h-10 rounded-lg overflow-hidden border border-[#E5E5E5] shrink-0 group cursor-pointer"
+                                >
+                                  <img src={it.primaryImageUrl} alt={it.name} className="w-full h-full object-cover" />
+                                  <span className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white">
+                                    <ZoomIn className="w-3.5 h-3.5" />
+                                  </span>
+                                </button>
+                              ) : (
+                                <div className="w-10 h-10 rounded-lg bg-[#FAF7F0] border border-[#E5D4A6] flex items-center justify-center text-[#9A7B2C] font-bold text-[10px] shrink-0">
+                                  {String(it.category || 'INV').slice(0, 3).toUpperCase()}
+                                </div>
+                              )}
+                              <div>
+                                <div className="font-bold text-[#111111]">{it.name}</div>
+                                <div className="text-[11px] text-[#666666]">
+                                  {it.sku || it.itemId}
+                                  {it.color ? ` • ${it.color}` : ''}
+                                  {it.size ? ` • ${it.size}` : ''}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <div className="font-medium text-[#111111]">{it.category}</div>
+                            {it.subcategory && <div className="text-[11px] text-[#777777]">{it.subcategory}</div>}
+                          </td>
+                          <td className="px-3 py-2.5 text-[#444444]">{it.defaultLocationName}</td>
+                          <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                            <div className="font-bold text-[#111111]">{it.availableQty} {it.unit}</div>
+                            {it.reservedQty > 0 && (
+                              <div className="text-[10px] text-[#777777]">On-hand: {it.quantity} • Res: {it.reservedQty}</div>
+                            )}
+                          </td>
+                          <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                            <div className="font-bold text-[#111111]">₹{it.sellingPrice}</div>
+                            <div className="text-[10px] text-[#777777]">Cost: ₹{it.purchasePrice}</div>
+                          </td>
+                          <td className="px-3 py-2.5">
+                            <span className={`px-2 py-0.5 rounded-full border text-[10px] font-bold ${statusBadge(it.stockStatus)}`}>
+                              {it.stockStatus.replace(/_/g, ' ')}
+                            </span>
+                          </td>
+                          <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                            {canManage && (
+                              <div className="inline-flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  title="Receive Stock (+)"
+                                  onClick={() => void handleQuickStockOp(it, 'RECEIVED')}
+                                  className="min-w-[34px] min-h-[34px] px-2 rounded-lg bg-[#FAF7F0] border border-[#E5D4A6] text-[#111111] hover:border-[#111111] inline-flex items-center justify-center cursor-pointer"
+                                >
+                                  <ArrowDownToLine className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  title="Issue Stock (-)"
+                                  onClick={() => void handleQuickStockOp(it, 'ISSUED')}
+                                  className="min-w-[34px] min-h-[34px] px-2 rounded-lg bg-white border border-[#D4D4D4] text-[#111111] hover:border-[#111111] inline-flex items-center justify-center cursor-pointer"
+                                >
+                                  <ArrowUpFromLine className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  title="Edit Item"
+                                  onClick={() => { setEditingItem(it); setShowItemModal(true); }}
+                                  className="min-w-[34px] min-h-[34px] px-2 rounded-lg bg-white border border-[#D4D4D4] text-[#111111] hover:border-[#111111] inline-flex items-center justify-center cursor-pointer"
+                                >
+                                  <Edit3 className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  title="Archive Item"
+                                  onClick={() => void handleArchiveItem(it)}
+                                  className="min-w-[34px] min-h-[34px] px-2 rounded-lg bg-white border border-red-200 text-red-600 hover:bg-red-50 inline-flex items-center justify-center cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between text-xs text-[#555555]">
+                  <span>Showing {pagedItems.length} of {filteredItems.length} items</span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      disabled={page <= 1}
+                      onClick={() => setPage((p) => p - 1)}
+                      className="min-h-[36px] px-3 border border-[#D4D4D4] rounded-lg bg-white disabled:opacity-40 cursor-pointer"
+                    >
+                      Previous
+                    </button>
+                    <span className="px-2 font-semibold">Page {page} / {totalPages}</span>
+                    <button
+                      type="button"
+                      disabled={page >= totalPages}
+                      onClick={() => setPage((p) => p + 1)}
+                      className="min-h-[36px] px-3 border border-[#D4D4D4] rounded-lg bg-white disabled:opacity-40 cursor-pointer"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </div>
       )}
 
-      {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <form onSubmit={handleAddItem} className="bg-white rounded-[8px] max-w-md w-full p-6 space-y-4">
-            <h2 className="text-lg font-bold text-[#111111]">Add Inventory Material</h2>
-            <input required type="text" placeholder="Material Name" value={newName} onChange={(e) => setNewName(e.target.value)} className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm" />
-            <div className="grid grid-cols-2 gap-3">
-              <input type="text" placeholder="Category" value={newCat} onChange={(e) => setNewCat(e.target.value)} className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm" />
-              <input type="text" placeholder="Unit (Meters/Pcs)" value={newUnit} onChange={(e) => setNewUnit(e.target.value)} className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm" />
-              <input type="number" placeholder="Initial Qty" value={newQty} onChange={(e) => setNewQty(e.target.value)} className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm" />
-              <input type="number" placeholder="Min Stock Alert" value={newMin} onChange={(e) => setNewMin(e.target.value)} className="w-full px-3.5 py-2.5 rounded-[8px] border border-[#EFE8D8] text-sm" />
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setShowAddModal(false)} className="px-4 py-2 rounded-[8px] bg-[#F5EBD0] text-sm font-semibold cursor-pointer">Cancel</button>
-              <button type="submit" className="px-5 py-2 rounded-[8px] bg-[#1A1710] hover:bg-[#111111] text-white text-sm font-bold cursor-pointer">Save Material</button>
-            </div>
-          </form>
+      {/* ══════════════════════════════════════════════════════════════════════
+          3. STOCK (Stock In/Out, Transfers, Reservations, Low Stock Alerts)
+         ══════════════════════════════════════════════════════════════════════ */}
+      {section === 'STOCK' && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'MOVEMENTS', label: 'Stock In / Out' },
+                { id: 'TRANSFERS', label: 'Transfers' },
+                { id: 'RESERVATIONS', label: 'Reservations' },
+                { id: 'ALERTS', label: openAlertsCount > 0 ? `Low Stock Alerts (${openAlertsCount})` : 'Low Stock Alerts' },
+              ] as Array<{ id: StockSubTab; label: string }>
+            ).map((sub) => (
+              <button
+                key={sub.id}
+                type="button"
+                onClick={() => setStockSub(sub.id)}
+                className={`min-h-[38px] px-3.5 text-xs font-semibold rounded-lg border transition cursor-pointer ${
+                  stockSub === sub.id
+                    ? 'bg-[#FAF7F0] text-[#111111] border-[#C6A75E]'
+                    : 'bg-white text-[#555555] border-[#E5E5E5] hover:text-[#111111]'
+                }`}
+              >
+                {sub.label}
+              </button>
+            ))}
+          </div>
+
+          {stockSub === 'MOVEMENTS' && <StockMovementsPanel {...sharedOpsProps} />}
+          {stockSub === 'TRANSFERS' && <TransfersPanel {...sharedOpsProps} />}
+          {stockSub === 'RESERVATIONS' && <ReservationsPanel {...sharedOpsProps} />}
+          {stockSub === 'ALERTS' && <AlertsPanel {...sharedOpsProps} />}
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════════════════
+          4. PURCHASING (Purchase Orders, Suppliers)
+         ══════════════════════════════════════════════════════════════════════ */}
+      {section === 'PURCHASING' && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'PURCHASE_ORDERS', label: 'Purchase Orders' },
+                { id: 'SUPPLIERS', label: 'Suppliers' },
+              ] as Array<{ id: PurchasingSubTab; label: string }>
+            ).map((sub) => (
+              <button
+                key={sub.id}
+                type="button"
+                onClick={() => setPurchasingSub(sub.id)}
+                className={`min-h-[38px] px-3.5 text-xs font-semibold rounded-lg border transition cursor-pointer ${
+                  purchasingSub === sub.id
+                    ? 'bg-[#FAF7F0] text-[#111111] border-[#C6A75E]'
+                    : 'bg-white text-[#555555] border-[#E5E5E5] hover:text-[#111111]'
+                }`}
+              >
+                {sub.label}
+              </button>
+            ))}
+          </div>
+
+          {purchasingSub === 'PURCHASE_ORDERS' && <PurchaseOrdersPanel {...sharedOpsProps} />}
+          {purchasingSub === 'SUPPLIERS' && <SuppliersPanel {...sharedOpsProps} />}
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════════════════
+          5. PRODUCTION (Material Usage, Material Guide / BOM)
+         ══════════════════════════════════════════════════════════════════════ */}
+      {section === 'PRODUCTION' && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: 'CONSUMPTION', label: 'Material Usage & Wastage' },
+                { id: 'BOM', label: 'Material Guide (BOM)' },
+              ] as Array<{ id: ProductionSubTab; label: string }>
+            ).map((sub) => (
+              <button
+                key={sub.id}
+                type="button"
+                onClick={() => setProductionSub(sub.id)}
+                className={`min-h-[38px] px-3.5 text-xs font-semibold rounded-lg border transition cursor-pointer ${
+                  productionSub === sub.id
+                    ? 'bg-[#FAF7F0] text-[#111111] border-[#C6A75E]'
+                    : 'bg-white text-[#555555] border-[#E5E5E5] hover:text-[#111111]'
+                }`}
+              >
+                {sub.label}
+              </button>
+            ))}
+          </div>
+
+          {productionSub === 'CONSUMPTION' && <ConsumptionPanel {...sharedOpsProps} />}
+          {productionSub === 'BOM' && <BomPanel {...sharedOpsProps} />}
+        </div>
+      )}
+
+      {/* ══════════════════════════════════════════════════════════════════════
+          6. REPORTS
+         ══════════════════════════════════════════════════════════════════════ */}
+      {section === 'REPORTS' && <ReportsPanel {...sharedOpsProps} />}
+
+      {/* ══════════════════════════════════════════════════════════════════════
+          7. SETTINGS
+         ══════════════════════════════════════════════════════════════════════ */}
+      {section === 'SETTINGS' && <SettingsPanel {...sharedOpsProps} />}
+
+      {/* Create / Edit Item Modal */}
+      <InventoryItemModal
+        isOpen={showItemModal}
+        onClose={() => setShowItemModal(false)}
+        onSave={handleSaveItem}
+        editingItem={editingItem}
+        categories={categories}
+        locations={locations}
+        suppliers={suppliers}
+        units={units}
+      />
+
+      {zoomImg && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-6 cursor-pointer"
+          onClick={() => setZoomImg(null)}
+        >
+          <img src={zoomImg} alt="Reference Zoom" className="max-w-full max-h-[85vh] rounded-xl shadow-2xl" />
         </div>
       )}
     </div>

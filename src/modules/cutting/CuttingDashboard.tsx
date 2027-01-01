@@ -4,6 +4,7 @@ import { Order, CuttingStatus } from '../../types/order';
 import { shopApi, type ShopOrderDTO } from '../../services/shopApi';
 import { OrderTypeBadge } from '../../components/OrderTypeBadge';
 import { decodeShopOrderNotes } from '../../components/print/OrderIntakeThreeFoldPrint';
+import { OnlineOrdersForCuttingView } from './OnlineOrdersForCuttingView';
 
 const CuttingOrderDetailPage = lazy(() =>
   import('./CuttingOrderDetailPage').then((m) => ({ default: m.CuttingOrderDetailPage }))
@@ -247,6 +248,13 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
 
   const [shopOrdersMapped, setShopOrdersMapped] = useState<Order[]>([]);
   const [isRefreshingShop, setIsRefreshingShop] = useState(false);
+  const [cuttingSectionTab, setCuttingSectionTab] = useState<'QUEUE' | 'ONLINE_FOR_CUTTING'>(
+    orderScope === 'ONLINE' ? 'ONLINE_FOR_CUTTING' : 'QUEUE'
+  );
+
+  useEffect(() => {
+    setCuttingSectionTab(orderScope === 'ONLINE' ? 'ONLINE_FOR_CUTTING' : 'QUEUE');
+  }, [orderScope]);
 
   const loadShopOrders = React.useCallback(() => {
     if (orderScope !== 'SHOP') return;
@@ -812,6 +820,36 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
 
   return (
     <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-5 py-3 space-y-3 text-[#111111]">
+      {/* Dedicated Cutting Section Switcher: Cutting Queue vs Online Orders for Cutting */}
+      <div className="bg-white border border-[#EFE8D8] rounded-[10px] p-1.5 flex flex-wrap items-center gap-1.5 no-print">
+        <button
+          type="button"
+          onClick={() => setCuttingSectionTab('QUEUE')}
+          className={`min-h-[38px] px-4 text-xs font-bold rounded-lg transition cursor-pointer ${
+            cuttingSectionTab === 'QUEUE'
+              ? 'bg-[#111111] text-white'
+              : 'text-[#444444] hover:bg-[#FAF7F0]'
+          }`}
+        >
+          {orderScope === 'SHOP' ? 'Shop Cutting Queue' : 'ERP Cutting Queue'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setCuttingSectionTab('ONLINE_FOR_CUTTING')}
+          className={`min-h-[38px] px-4 text-xs font-bold rounded-lg transition cursor-pointer ${
+            cuttingSectionTab === 'ONLINE_FOR_CUTTING'
+              ? 'bg-[#111111] text-white'
+              : 'text-[#444444] hover:bg-[#FAF7F0]'
+          }`}
+        >
+          Online Orders for Cutting
+        </button>
+      </div>
+
+      {cuttingSectionTab === 'ONLINE_FOR_CUTTING' ? (
+        <OnlineOrdersForCuttingView />
+      ) : (
+        <>
       {/* Compact Header + Mini Stat Pills */}
       <div className="bg-white border border-[#EFE8D8] rounded-[10px] px-4 py-3 shadow-2xs flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
@@ -1338,6 +1376,8 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
             </div>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

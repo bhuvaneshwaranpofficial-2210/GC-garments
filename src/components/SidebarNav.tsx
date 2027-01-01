@@ -177,6 +177,12 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       icon: Package,
     },
     {
+      id: 'INVENTORY',
+      label: 'Shop Inventory',
+      shortLabel: 'Shop Inv',
+      icon: Boxes,
+    },
+    {
       id: 'SHOP_AUDIT',
       label: 'Shop Business Audit',
       shortLabel: 'Shop Audit',
@@ -260,12 +266,6 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
       shortLabel: 'Employees',
       icon: Briefcase,
       section: 'BUSINESS MANAGEMENT'
-    },
-    {
-      id: 'INVENTORY',
-      label: 'Material Inventory',
-      shortLabel: 'Inventory',
-      icon: Boxes,
     },
     {
       id: 'ACCOUNTS',

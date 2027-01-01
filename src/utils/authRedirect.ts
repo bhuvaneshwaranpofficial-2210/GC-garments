@@ -55,7 +55,7 @@ export function resolvePostLoginDestination(
   search: string
 ): { path: string; module: string } {
   const defaultModule = getDefaultModuleForRole(role);
-  const defaultPath = ERP_MODULE_PATHS[defaultModule] || '/erp/dashboard';
+  const defaultPath = ERP_MODULE_PATHS[defaultModule] || '/erp/order-intake';
 
   try {
     const params = new URLSearchParams(search || '');

@@ -17,7 +17,12 @@ import {
 
 const VALID_COMMERCE_ORDER_STATUSES = [
   'NEW',
+  'PENDING_REVIEW',
+  'UNDER_REVIEW',
+  'AWAITING_CUSTOMER_INFO',
+  'AWAITING_PAYMENT',
   'CONFIRMED',
+  'READY_FOR_ERP',
   'PAYMENT_PENDING',
   'PARTIALLY_PAID',
   'PAID',
@@ -26,14 +31,22 @@ const VALID_COMMERCE_ORDER_STATUSES = [
   'READY_FOR_DISPATCH',
   'DISPATCHED',
   'DELIVERED',
+  'REJECTED',
   'CANCELLED',
   'REFUNDED',
 ] as const;
 
 const VALID_PRODUCTION_STATUSES = [
-  'MATERIAL_RECEIVED',
+  'AWAITING_CUTTING',
+  'CUTTING_REVIEW',
+  'READY_FOR_CUTTING',
+  'CUTTING_ASSIGNED',
+  'CUTTING_IN_PROGRESS',
   'CUTTING_STARTED',
   'CUTTING_COMPLETED',
+  'CUTTING_ISSUE',
+  'AWAITING_CLARIFICATION',
+  'MATERIAL_RECEIVED',
   'STITCHING_STARTED',
   'READY_FOR_QC',
   'QC_PASSED',
@@ -485,10 +498,27 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
             };
           }
 
-          if (order.status !== 'CONFIRMED') {
+          if (!['CONFIRMED', 'READY_FOR_ERP'].includes(order.status)) {
             return {
               status: 400,
-              body: { error: `Order must be CONFIRMED before sending to ERP (current: ${order.status})` },
+              body: {
+                error: `Order must be CONFIRMED or READY_FOR_ERP before sending to ERP (current: ${order.status})`,
+              },
+            };
+          }
+
+          // Pre-send readiness verification (prevent incomplete orders entering Cutting/ERP)
+          const missingInfo: string[] = [];
+          if (!String(order.customerName || '').trim()) missingInfo.push('Customer Name');
+          if (!String(order.customerPhone || '').trim()) missingInfo.push('Customer Phone');
+          if (!Array.isArray(order.items) || order.items.length === 0) missingInfo.push('Order Items');
+          if (missingInfo.length > 0) {
+            return {
+              status: 400,
+              body: {
+                error: `Cannot send to ERP: missing required order details (${missingInfo.join(', ')})`,
+                missingFields: missingInfo,
+              },
             };
           }
 
@@ -506,7 +536,7 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
               sourceSystem: 'COMMERCE',
               idempotencyKey,
               transferStatus: 'RECEIVED',
-              productionStatus: 'MATERIAL_RECEIVED',
+              productionStatus: 'AWAITING_CUTTING',
               sourceOrderVersion: order.version,
               transferredBy: req.user?.username || 'ADMIN',
               dueDate: order.deliveryDate,
@@ -554,7 +584,7 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
               status: 'SENT_TO_ERP',
               transferStatus: 'RECEIVED',
               erpReference,
-              productionStatus: 'MATERIAL_RECEIVED',
+              productionStatus: 'AWAITING_CUTTING',
               statusHistory: {
                 create: {
                   fromState: order.status,
@@ -863,6 +893,235 @@ export function createCommerceRouter(isDbConnected: () => boolean): Router {
         });
       } catch (err: any) {
         return res.status(500).json({ error: err?.message || 'Failed to update production status' });
+      }
+    }
+  );
+
+  // ── 5B. CONTROLLED ONLINE CUTTING WORKFLOW & MULTI-GARMENT ITEM TRACKING ──
+  const VALID_CUTTING_STATUSES = [
+    'AWAITING_CUTTING',
+    'CUTTING_REVIEW',
+    'READY_FOR_CUTTING',
+    'CUTTING_ASSIGNED',
+    'CUTTING_IN_PROGRESS',
+    'CUTTING_COMPLETED',
+    'CUTTING_ISSUE',
+    'AWAITING_CLARIFICATION',
+  ] as const;
+
+  router.patch(
+    '/erp/commerce-handoffs/:erpReference/cutting-status',
+    requireAuth,
+    requireStaff,
+    requirePermission('production'),
+    noCache,
+    async (req: AuthenticatedRequest, res: Response) => {
+      if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+      try {
+        const erpReference = String(req.params.erpReference);
+        const cuttingStatus = String(req.body?.cuttingStatus || '').toUpperCase();
+        const assignedTo = String(req.body?.assignedTo || '').trim();
+        const note = String(req.body?.note || '').trim();
+        const issueImageUrl = String(req.body?.issueImageUrl || '').trim();
+        const forceVerified = Boolean(req.body?.verifiedByCuttingAdmin);
+
+        if (!(VALID_CUTTING_STATUSES as readonly string[]).includes(cuttingStatus)) {
+          return res.status(400).json({ error: `Invalid cuttingStatus: ${cuttingStatus}` });
+        }
+
+        const existing = await prisma.erpCommerceHandoff.findUnique({
+          where: { erpReference },
+          include: { workItems: true, customerSnapshot: true },
+        });
+        if (!existing) return res.status(404).json({ error: 'Online cutting order not found' });
+
+        // Gate 1: Block starting cutting when critical tailoring info is missing
+        if (cuttingStatus === 'CUTTING_IN_PROGRESS' && !forceVerified) {
+          const missingFields: string[] = [];
+          if (!existing.workItems || existing.workItems.length === 0) {
+            missingFields.push('Garment Items');
+          } else {
+            for (const wi of existing.workItems) {
+              const qty = Number(wi.quantity || 0);
+              if (qty <= 0) missingFields.push(`Quantity for ${wi.garmentName}`);
+              const custObj = wi.customization && typeof wi.customization === 'object' ? (wi.customization as any) : null;
+              const isCustom = Boolean(custObj?.isCustomTailoring || String(wi.category || '').toLowerCase().includes('custom'));
+              const hasMeas = wi.measurements && typeof wi.measurements === 'object' && Object.keys(wi.measurements as any).length > 0;
+              if (isCustom && !hasMeas) {
+                missingFields.push(`Measurements for ${wi.garmentName}`);
+              }
+            }
+          }
+          if (missingFields.length > 0) {
+            return res.status(400).json({
+              error: `Cannot start cutting: missing required details (${missingFields.join(', ')})`,
+              missingFields,
+            });
+          }
+        }
+
+        // Gate 2: Require explicit issue description when logging a Cutting Issue
+        if ((cuttingStatus === 'CUTTING_ISSUE' || cuttingStatus === 'AWAITING_CLARIFICATION') && !note) {
+          return res.status(400).json({ error: 'A clear issue description / clarification note is required.' });
+        }
+
+        // Gate 3: Prevent marking parent order CUTTING_COMPLETED if multi-garment child items are still pending
+        if (cuttingStatus === 'CUTTING_COMPLETED' && existing.workItems.length > 1) {
+          const incomplete = existing.workItems.filter(
+            (w) => !['CUTTING_COMPLETED', 'STITCHING_STARTED', 'READY_FOR_QC', 'QC_PASSED', 'COMPLETED'].includes(w.workStatus)
+          );
+          if (incomplete.length > 0 && !req.body?.completeAllItems) {
+            return res.status(400).json({
+              error: `Cannot complete parent cutting while ${incomplete.length} garment item(s) are still pending (${incomplete.map((i) => i.garmentName).join(', ')}). Update each item or confirm completeAllItems.`,
+              incompleteItems: incomplete.map((i) => ({ id: Number(i.id), garmentName: i.garmentName, workStatus: i.workStatus })),
+            });
+          }
+        }
+
+        const autoAdvanceToStitching = cuttingStatus === 'CUTTING_COMPLETED' && Boolean(req.body?.sendToNextStage);
+        const finalProdStatus = autoAdvanceToStitching ? 'STITCHING_STARTED' : cuttingStatus;
+
+        const updated = await prisma.$transaction(async (tx) => {
+          if (cuttingStatus === 'CUTTING_COMPLETED' && req.body?.completeAllItems) {
+            await tx.erpCommerceWorkItem.updateMany({
+              where: { handoffId: existing.id },
+              data: { workStatus: autoAdvanceToStitching ? 'STITCHING_STARTED' : 'CUTTING_COMPLETED' },
+            });
+          }
+
+          const h = await tx.erpCommerceHandoff.update({
+            where: { erpReference },
+            data: {
+              productionStatus: finalProdStatus,
+              transferStatus: 'IN_PRODUCTION',
+              history: {
+                create: {
+                  eventType: cuttingStatus === 'CUTTING_ISSUE' ? 'CUTTING_ISSUE_REPORTED' : 'CUTTING_STATUS_UPDATED',
+                  status: finalProdStatus,
+                  actor: req.user?.username || 'CUTTING_ADMIN',
+                  note: [
+                    assignedTo ? `Assigned: ${assignedTo}` : '',
+                    note || `Cutting updated to ${finalProdStatus}`,
+                    issueImageUrl ? `Image: ${issueImageUrl}` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' | '),
+                },
+              },
+            },
+            include: { customerSnapshot: true, workItems: true, history: { orderBy: { createdAt: 'desc' }, take: 15 } },
+          });
+
+          const linked = await tx.commerceOrder.findUnique({
+            where: { orderId: existing.sourceCommerceOrderId },
+            select: { orderId: true },
+          });
+          if (linked) {
+            await tx.commerceOrder.update({
+              where: { orderId: existing.sourceCommerceOrderId },
+              data: {
+                productionStatus: finalProdStatus,
+                fulfillment: {
+                  create: {
+                    erpReference,
+                    productionStatus: finalProdStatus,
+                    updatedBy: req.user?.username || 'CUTTING_ADMIN',
+                    note: note || `Cutting stage: ${finalProdStatus}`,
+                  },
+                },
+              },
+            });
+          }
+          return h;
+        });
+
+        return res.json({
+          ok: true,
+          handoff: {
+            ...updated,
+            id: Number(updated.id),
+            operationalCost: Number(updated.operationalCost),
+            customerSnapshot: updated.customerSnapshot
+              ? { ...updated.customerSnapshot, id: Number(updated.customerSnapshot.id), handoffId: Number(updated.customerSnapshot.handoffId) }
+              : null,
+            workItems: updated.workItems.map((w) => ({ ...w, id: Number(w.id), handoffId: Number(w.handoffId) })),
+            history: updated.history.map((e) => ({ ...e, id: Number(e.id), handoffId: Number(e.handoffId) })),
+          },
+        });
+      } catch (err: any) {
+        return res.status(500).json({ error: err?.message || 'Failed to update cutting status' });
+      }
+    }
+  );
+
+  // Item-level status update for multi-garment online orders (e.g., 2 Blouses + 1 Kurthi + 1 Nighty)
+  router.patch(
+    '/erp/commerce-handoffs/:erpReference/items/:itemId/status',
+    requireAuth,
+    requireStaff,
+    requirePermission('production'),
+    noCache,
+    async (req: AuthenticatedRequest, res: Response) => {
+      if (!isDbConnected()) return res.status(503).json({ error: 'Database unavailable' });
+      try {
+        const erpReference = String(req.params.erpReference);
+        const itemId = BigInt(String(req.params.itemId));
+        const workStatus = String(req.body?.workStatus || '').toUpperCase();
+        const note = String(req.body?.note || '').trim();
+
+        const validItemStatuses = [
+          'RECEIVED',
+          'CUTTING_ASSIGNED',
+          'CUTTING_IN_PROGRESS',
+          'CUTTING_COMPLETED',
+          'STITCHING_STARTED',
+          'READY_FOR_QC',
+          'QC_PASSED',
+          'COMPLETED',
+          'CUTTING_ISSUE',
+        ];
+        if (!validItemStatuses.includes(workStatus)) {
+          return res.status(400).json({ error: `Invalid item workStatus: ${workStatus}` });
+        }
+
+        const handoff = await prisma.erpCommerceHandoff.findUnique({
+          where: { erpReference },
+          include: { workItems: true },
+        });
+        if (!handoff) return res.status(404).json({ error: 'ERP handoff not found' });
+
+        const targetItem = handoff.workItems.find((w) => w.id === itemId);
+        if (!targetItem) return res.status(404).json({ error: 'Garment work item not found on this order' });
+
+        const updatedItem = await prisma.$transaction(async (tx) => {
+          const item = await tx.erpCommerceWorkItem.update({
+            where: { id: itemId },
+            data: { workStatus },
+          });
+          await tx.erpCommerceHandoffHistory.create({
+            data: {
+              handoffId: handoff.id,
+              eventType: 'ITEM_STATUS_UPDATED',
+              status: workStatus,
+              actor: req.user?.username || 'STAFF',
+              note: `Item "${targetItem.garmentName}" (qty ${targetItem.quantity}) → ${workStatus}${note ? `: ${note}` : ''}`,
+            },
+          });
+          return item;
+        });
+
+        const allItems = await prisma.erpCommerceWorkItem.findMany({ where: { handoffId: handoff.id } });
+        const allCut = allItems.every((w) => ['CUTTING_COMPLETED', 'STITCHING_STARTED', 'READY_FOR_QC', 'QC_PASSED', 'COMPLETED'].includes(w.workStatus));
+
+        return res.json({
+          ok: true,
+          item: { ...updatedItem, id: Number(updatedItem.id), handoffId: Number(updatedItem.handoffId) },
+          allItemsCuttingCompleted: allCut,
+          completedCount: allItems.filter((w) => ['CUTTING_COMPLETED', 'STITCHING_STARTED', 'READY_FOR_QC', 'QC_PASSED', 'COMPLETED'].includes(w.workStatus)).length,
+          totalItems: allItems.length,
+        });
+      } catch (err: any) {
+        return res.status(500).json({ error: err?.message || 'Failed to update garment item status' });
       }
     }
   );
