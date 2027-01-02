@@ -28,19 +28,20 @@ const SESSION_GRACE_MS = 15 * 1000;
 export function getSessionPolicyDurationsMs() {
   const day = 24 * 60 * 60 * 1000;
   const min = 60 * 1000;
+  const defaultAccessMinutes = 365 * 24 * 60; // 365 days — no automatic login timeout
   return {
-    accessMinutes: Math.max(15, Number(process.env.ACCESS_TOKEN_MINUTES || 20)),
-    accessMs: Math.max(15, Number(process.env.ACCESS_TOKEN_MINUTES || 20)) * min,
-    customerDays: Math.max(1, Number(process.env.CUSTOMER_SESSION_DAYS || 90)),
-    customerMs: Math.max(1, Number(process.env.CUSTOMER_SESSION_DAYS || 90)) * day,
-    trustedCounterDays: Math.max(1, Number(process.env.TRUSTED_COUNTER_SESSION_DAYS || 90)),
-    trustedCounterMs: Math.max(1, Number(process.env.TRUSTED_COUNTER_SESSION_DAYS || 90)) * day,
-    remoteStaffDays: Math.max(1, Number(process.env.REMOTE_STAFF_SESSION_DAYS || 30)),
-    remoteStaffMs: Math.max(1, Number(process.env.REMOTE_STAFF_SESSION_DAYS || 30)) * day,
-    commerceAdminDays: Math.max(1, Number(process.env.COMMERCE_ADMIN_SESSION_DAYS || 30)),
-    commerceAdminMs: Math.max(1, Number(process.env.COMMERCE_ADMIN_SESSION_DAYS || 30)) * day,
-    inactivityDays: Math.max(1, Number(process.env.SESSION_INACTIVITY_DAYS || 14)),
-    inactivityMs: Math.max(1, Number(process.env.SESSION_INACTIVITY_DAYS || 14)) * day,
+    accessMinutes: Math.max(15, Number(process.env.ACCESS_TOKEN_MINUTES || defaultAccessMinutes)),
+    accessMs: Math.max(15, Number(process.env.ACCESS_TOKEN_MINUTES || defaultAccessMinutes)) * min,
+    customerDays: Math.max(1, Number(process.env.CUSTOMER_SESSION_DAYS || 365)),
+    customerMs: Math.max(1, Number(process.env.CUSTOMER_SESSION_DAYS || 365)) * day,
+    trustedCounterDays: Math.max(1, Number(process.env.TRUSTED_COUNTER_SESSION_DAYS || 365)),
+    trustedCounterMs: Math.max(1, Number(process.env.TRUSTED_COUNTER_SESSION_DAYS || 365)) * day,
+    remoteStaffDays: Math.max(1, Number(process.env.REMOTE_STAFF_SESSION_DAYS || 365)),
+    remoteStaffMs: Math.max(1, Number(process.env.REMOTE_STAFF_SESSION_DAYS || 365)) * day,
+    commerceAdminDays: Math.max(1, Number(process.env.COMMERCE_ADMIN_SESSION_DAYS || 365)),
+    commerceAdminMs: Math.max(1, Number(process.env.COMMERCE_ADMIN_SESSION_DAYS || 365)) * day,
+    inactivityDays: Math.max(1, Number(process.env.SESSION_INACTIVITY_DAYS || 3650)),
+    inactivityMs: Math.max(1, Number(process.env.SESSION_INACTIVITY_DAYS || 3650)) * day,
   };
 }
 
@@ -438,14 +439,7 @@ export async function rotateRefreshSession(params: {
     return { ok: false, reason: 'SESSION_EXPIRED' };
   }
 
-  if (now.getTime() - new Date(session.lastActiveAt).getTime() > policy.inactivityMs) {
-    await prisma.authSession.update({
-      where: { sessionId },
-      data: { revokedAt: now, revokeReason: 'INACTIVITY_TIMEOUT' },
-    }).catch(() => {});
-    clearAuthCookiesForDomain(params.res, params.domain);
-    return { ok: false, reason: 'INACTIVITY_TIMEOUT' };
-  }
+  // Inactivity timeout disabled so shop/ERP staff remain logged in until explicit logout
 
   // Refresh token reuse detection -> revoke entire family
   if (session.refreshTokenHash !== incomingHash) {

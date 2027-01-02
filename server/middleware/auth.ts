@@ -108,7 +108,7 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
 }
 
 export function signAuthToken(payload: AuthPayload): string {
-  const ttl = (process.env.ACCESS_TOKEN_TTL || '20m') as jwt.SignOptions['expiresIn'];
+  const ttl = (process.env.ACCESS_TOKEN_TTL || '365d') as jwt.SignOptions['expiresIn'];
   return jwt.sign(payload, getJwtSecret(), { algorithm: 'HS256', expiresIn: ttl });
 }
 

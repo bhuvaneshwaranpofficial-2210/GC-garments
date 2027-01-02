@@ -110,7 +110,7 @@ function getCommerceJwtSecret(): string {
 }
 
 export function signCommerceAuthToken(payload: Omit<CommerceAuthPayload, 'scope'>): string {
-  const ttl = (process.env.ACCESS_TOKEN_TTL || '20m') as jwt.SignOptions['expiresIn'];
+  const ttl = (process.env.ACCESS_TOKEN_TTL || '365d') as jwt.SignOptions['expiresIn'];
   return jwt.sign({ ...payload, scope: 'COMMERCE_ADMIN' }, getCommerceJwtSecret(), {
     algorithm: 'HS256',
     expiresIn: ttl,
