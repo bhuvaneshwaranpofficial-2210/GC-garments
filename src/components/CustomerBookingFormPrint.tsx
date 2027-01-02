@@ -1374,6 +1374,10 @@ export function printCustomerBookingForm(
   });
 }
 
-export function printBlankBookingForm(): void {
-  printCustomerBookingForm(null);
+export function printBlankBookingForm(mode: 'BLOUSE' | 'KURTHI' = 'BLOUSE'): void {
+  printCustomerBookingForm(null, undefined, {
+    hideBottomFold: mode !== 'KURTHI',
+    includeReferenceImages: false,
+    mode,
+  });
 }

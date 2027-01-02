@@ -4,6 +4,7 @@ import { Order, CuttingStatus } from '../../types/order';
 import { shopApi, type ShopOrderDTO } from '../../services/shopApi';
 import { OrderTypeBadge } from '../../components/OrderTypeBadge';
 import { decodeShopOrderNotes } from '../../components/print/OrderIntakeThreeFoldPrint';
+import { printBlankBookingForm } from '../../components/CustomerBookingFormPrint';
 import { OnlineOrdersForCuttingView } from './OnlineOrdersForCuttingView';
 
 const CuttingOrderDetailPage = lazy(() =>
@@ -901,6 +902,26 @@ export const CuttingDashboard: React.FC<CuttingDashboardProps> = ({ orderScope =
               </span>
             </button>
           ))}
+
+          <button
+            type="button"
+            onClick={() => printBlankBookingForm('BLOUSE')}
+            className="h-9 px-3 bg-white hover:bg-[#FFFDF7] text-[#111111] border border-[#EFE8D8] hover:border-[#111111] rounded-[8px] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+            title="Print Blank 3-Fold A4 Sheet (Blouse)"
+          >
+            <Printer className="w-3.5 h-3.5 text-[#9A7B2C]" />
+            <span>Blank 3-Fold (Blouse)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => printBlankBookingForm('KURTHI')}
+            className="h-9 px-3 bg-white hover:bg-[#FFFDF7] text-[#111111] border border-[#EFE8D8] hover:border-[#111111] rounded-[8px] text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
+            title="Print Blank 3-Fold A4 Sheet (Kurthi)"
+          >
+            <Printer className="w-3.5 h-3.5 text-[#9A7B2C]" />
+            <span>Blank 3-Fold (Kurthi)</span>
+          </button>
 
           <button
             type="button"
